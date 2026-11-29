@@ -83,13 +83,22 @@ These rules apply to addresses here and to every later write API.
   An unknown path is `InvalidArgument`. A path whose field is unset clears it,
   except where a field has a documented default (here, `formatted_address`).
   `Create` takes no mask: unset fields are null.
-- **Responses** return a `<Thing>Version`: the read message as of the
-  written legal row, with that row's new `etag` in it, plus that row's
-  `legal_valid_from` and `legal_valid_to` (unset when open). A client
-  editing bitemporal data needs the row's bounds, which the read API
-  doesn't expose. The etag lives only on the read message, so reads and
-  writes hand it out in the same field.
+- **Legal bounds are part of the read message.** It carries the
+  `legal_valid_from` and `legal_valid_to` (unset when open) of the row it
+  was read from, next to that row's `etag`. A client editing bitemporal data
+  needs them to choose between `Correct` and `Change`, and to know where a
+  change or retirement will land. Every write needs them, so they're
+  returned on reads, not only by writes.
+- **Responses** return the read message itself, as of the written legal row
+  ([AIP-133](https://google.aip.dev/133), [AIP-134](https://google.aip.dev/134)).
+  Reads and writes return the same shape, with the bounds and the etag in
+  the same fields, so no separate version message is needed.
   `Void` returns an empty message, because nothing readable remains.
+- **Composite records.** A record whose read joins several legal tables,
+  such as a parcel's geometry and attributes, has no single row. Its spec
+  gives each part's bounds and etag on that part's message, or names the
+  one row its writes act on. An address has one attribute table, so this
+  doesn't arise here.
 - **Legal times** take the same lower bound as the read API's `legal_as_of`
   (after 0001-01-01). Future times are allowed: a change can be scheduled.
 - **`trace_id`** comes from `traceparent` or is generated, as in
@@ -111,8 +120,7 @@ read, and that it hasn't changed since.
   own write, or skip a check the caller could skip by leaving it out. The
   reader and writer share its encoding in one internal Go package.
 - **Reads and writes** both return it in `Address.etag`: for a read, the
-  etag of the row read; for a write, the etag of the row written, in
-  `AddressVersion.address`. A read with no row at its legal time returns
+  etag of the row read; for a write, the etag of the row written. A read with no row at its legal time returns
   nothing, so there's no etag.
 - **The check.** When a write carries an etag, the writer first locks the
   identity row, then finds the record's attribute row starting at the
@@ -184,10 +192,10 @@ Until then:
 Added to `civil.public.addresses.v1.AddressesService`:
 
 ```proto
-rpc CreateAddress(CreateAddressRequest) returns (AddressVersion) {}
-rpc CorrectAddress(CorrectAddressRequest) returns (AddressVersion) {}
-rpc ChangeAddress(ChangeAddressRequest) returns (AddressVersion) {}
-rpc RetireAddress(RetireAddressRequest) returns (AddressVersion) {}
+rpc CreateAddress(CreateAddressRequest) returns (Address) {}
+rpc CorrectAddress(CorrectAddressRequest) returns (Address) {}
+rpc ChangeAddress(ChangeAddressRequest) returns (Address) {}
+rpc RetireAddress(RetireAddressRequest) returns (Address) {}
 rpc VoidAddress(VoidAddressRequest) returns (VoidAddressResponse) {}
 ```
 
@@ -243,13 +251,6 @@ message VoidAddressRequest {
 }
 
 message VoidAddressResponse {}
-
-// An address as of one legal row, returned by writes.
-message AddressVersion {
-  Address address = 1;
-  google.protobuf.Timestamp legal_valid_from = 2;
-  optional google.protobuf.Timestamp legal_valid_to = 3; // unset when open
-}
 ```
 
 Validation (protovalidate): UUIDs on every ID; legal times bounded as in
@@ -261,6 +262,9 @@ null. To clear a field, name it in the mask and leave it unset.
 Read-side additions, all additive:
 
 - `Address.etag = 12`.
+- `Address.legal_valid_from = 13` and `optional Address.legal_valid_to = 14`
+  (unset when open): the bounds of the row the address was read from. The
+  reader already selects that row, so it's one more column.
 - `Country.id = 3` and `AdministrativeArea.id = 3`, their `public_id`s, so
   a client can send back the reference it read.
 
@@ -388,7 +392,8 @@ The synthetic fixtures' `5 Fixture Way, Testville ZZ000` fits the rule
   its own unit tests.
 - **Gateway:** `AddressServer` gains a writer client. The five handlers
   check the writer is configured, forward `traceparent` and map the
-  messages. The reader's `GetAddressesById` gains `etag` and the two `id`s.
+  messages. The reader's `GetAddressesById` gains `etag`, `legal_valid_from`,
+  `legal_valid_to` and the two `id`s.
 - **Schema:** no change. Every check uses existing columns and indexes.
 
 ## Documentation
@@ -399,8 +404,8 @@ The synthetic fixtures' `5 Fixture Way, Testville ZZ000` fits the rule
   `AddressesWriteService`. "Corrections, not new facts" becomes a short
   account of correct, change, retire and void.
 - `CLAUDE.md`, Rules: "Writes follow the pattern in
-  `docs/address-writes/spec.md`: no `Update` verbs, a field mask, and
-  version responses."
+  `docs/address-writes/spec.md`: no `Update` verbs, a field mask, legal
+  bounds and an etag on the read message, and writes that return it."
 
 ## Release
 
@@ -412,8 +417,8 @@ The synthetic fixtures' `5 Fixture Way, Testville ZZ000` fits the rule
 Writer integration tests (testcontainers PostGIS), each checking the
 history rows the trigger wrote:
 
-1. Create writes an identity row and one open row, and returns the ID, the
-   bounds and an etag in `address.etag`. A repeated `legacy_id` is `AlreadyExists`.
+1. Create writes an identity row and one open row, and returns the address
+   with its ID, its bounds and its etag. A repeated `legacy_id` is `AlreadyExists`.
 2. Correct rewrites only the masked fields of the row at `legal_as_of`. A
    masked, unset field is cleared. Bounds are unchanged. One history row is
    written.
@@ -433,11 +438,14 @@ history rows the trigger wrote:
    token's row. An unchanged etag from the `[2023, ∞)` row sent with a
    `Change` at 2021 or a `Correct` at 2021 is `FailedPrecondition`, and
    nothing changes. A reopening `Change` with an etag is rejected.
-7. The formatter's unit tests cover every combination of empty parts, the
+7. Reader integration tests: `GetAddressesById` on fixture address 5
+   returns `legal_valid_from` 2023 and no `legal_valid_to` now, and
+   `[2020, 2023)` at 2021, each with that row's etag.
+8. The formatter's unit tests cover every combination of empty parts, the
    rebuild-on-mask rules and a custom value surviving an unrelated edit.
-8. Gateway handler tests map each RPC, return `Unavailable` without a
+9. Gateway handler tests map each RPC, return `Unavailable` without a
    writer and forward `traceparent`.
-9. The e2e smoke tests create, change, correct, retire and void an address
+10. The e2e smoke tests create, change, correct, retire and void an address
    through the gateway, and read it back after each step.
 
 ## Out of scope

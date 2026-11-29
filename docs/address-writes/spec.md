@@ -84,9 +84,11 @@ These rules apply to addresses here and to every later write API.
   except where a field has a documented default (here, `formatted_address`).
   `Create` takes no mask: unset fields are null.
 - **Responses** return a `<Thing>Version`: the read message as of the
-  written legal row, that row's `legal_valid_from` and `legal_valid_to`
-  (unset when open), and that row's new `etag`. A client editing
-  bitemporal data needs the row's bounds, which the read API doesn't expose.
+  written legal row, with that row's new `etag` in it, plus that row's
+  `legal_valid_from` and `legal_valid_to` (unset when open). A client
+  editing bitemporal data needs the row's bounds, which the read API
+  doesn't expose. The etag lives only on the read message, so reads and
+  writes hand it out in the same field.
   `Void` returns an empty message, because nothing readable remains.
 - **Legal times** take the same lower bound as the read API's `legal_as_of`
   (after 0001-01-01). Future times are allowed: a change can be scheduled.
@@ -108,9 +110,10 @@ read, and that it hasn't changed since.
   request. The token isn't signed. A forged one can only fail the caller's
   own write, or skip a check the caller could skip by leaving it out. The
   reader and writer share its encoding in one internal Go package.
-- **Reads** return the etag of the row they read (`Address.etag`). Writes
-  return the etag of the row they wrote (`AddressVersion.etag`). A read with
-  no row at its legal time returns nothing, so there's no etag.
+- **Reads and writes** both return it in `Address.etag`: for a read, the
+  etag of the row read; for a write, the etag of the row written, in
+  `AddressVersion.address`. A read with no row at its legal time returns
+  nothing, so there's no etag.
 - **The check.** When a write carries an etag, the writer first locks the
   identity row, then finds the record's attribute row starting at the
   token's `legal_valid_from`. If no such row exists, or its
@@ -246,7 +249,6 @@ message AddressVersion {
   Address address = 1;
   google.protobuf.Timestamp legal_valid_from = 2;
   optional google.protobuf.Timestamp legal_valid_to = 3; // unset when open
-  string etag = 4;
 }
 ```
 
@@ -411,7 +413,7 @@ Writer integration tests (testcontainers PostGIS), each checking the
 history rows the trigger wrote:
 
 1. Create writes an identity row and one open row, and returns the ID, the
-   bounds and an etag. A repeated `legacy_id` is `AlreadyExists`.
+   bounds and an etag in `address.etag`. A repeated `legacy_id` is `AlreadyExists`.
 2. Correct rewrites only the masked fields of the row at `legal_as_of`. A
    masked, unset field is cleared. Bounds are unchanged. One history row is
    written.

@@ -96,11 +96,14 @@ These rules apply to addresses here and to every later write API.
   needs them to choose between `Correct` and `Change`, and to know where a
   change or retirement will land. Every write needs them, so they're
   returned on reads, not only by writes.
-- **Responses** return the read message itself, as of the written legal row
-  ([AIP-133](https://google.aip.dev/133), [AIP-134](https://google.aip.dev/134)).
-  Reads and writes return the same shape, with the bounds and the etag in
-  the same fields, so no separate version message is needed.
-  `Void` returns an empty message, because nothing readable remains.
+- **Every RPC has its own response message**, `<Rpc>Response`, as buf's
+  `STANDARD` lint rules (`RPC_RESPONSE_STANDARD_NAME`,
+  `RPC_REQUEST_RESPONSE_UNIQUE`) already require. A field can then be added
+  to one RPC's response without changing the others.
+- **A write's response holds the read message** as of the written legal row,
+  so reads and writes carry the bounds and the etag in the same fields, and
+  no separate version message is needed. `Void`'s response is empty,
+  because nothing readable remains.
 - **Composite records.** A record whose read joins several legal tables,
   such as a parcel's geometry and attributes, has no single row. Its spec
   gives each part's bounds and etag on that part's message, or names the
@@ -127,8 +130,9 @@ read, and that it hasn't changed since.
   own write, or skip a check the caller could skip by leaving it out. The
   reader and writer share its encoding in one internal Go package.
 - **Reads and writes** both return it in `Address.etag`: for a read, the
-  etag of the row read; for a write, the etag of the row written. A read with no row at its legal time returns
-  nothing, so there's no etag.
+  etag of the row read; for a write, the etag of the row written, in the
+  `Address` its response holds. A read with no row at its legal time
+  returns nothing, so there's no etag.
 - **The check.** When a write carries an etag, the writer first locks the
   identity row, then finds the record's attribute row starting at the
   token's `legal_valid_from`. If no such row exists, or its
@@ -204,13 +208,13 @@ Until then:
 Added to `civil.public.addresses.v1.AddressesService`:
 
 ```proto
-rpc CreateAddress(CreateAddressRequest) returns (Address) {}
-rpc CorrectAddress(CorrectAddressRequest) returns (Address) {}
-rpc ChangeAddress(ChangeAddressRequest) returns (Address) {}
-rpc RetireAddress(RetireAddressRequest) returns (Address) {}
+rpc CreateAddress(CreateAddressRequest) returns (CreateAddressResponse) {}
+rpc CorrectAddress(CorrectAddressRequest) returns (CorrectAddressResponse) {}
+rpc ChangeAddress(ChangeAddressRequest) returns (ChangeAddressResponse) {}
+rpc RetireAddress(RetireAddressRequest) returns (RetireAddressResponse) {}
 rpc VoidAddress(VoidAddressRequest) returns (VoidAddressResponse) {}
-rpc MoveAddressBoundary(MoveAddressBoundaryRequest) returns (AddressBoundaryResponse) {}
-rpc RemoveAddressBoundary(RemoveAddressBoundaryRequest) returns (AddressBoundaryResponse) {}
+rpc MoveAddressBoundary(MoveAddressBoundaryRequest) returns (MoveAddressBoundaryResponse) {}
+rpc RemoveAddressBoundary(RemoveAddressBoundaryRequest) returns (RemoveAddressBoundaryResponse) {}
 ```
 
 ### Messages
@@ -264,8 +268,6 @@ message VoidAddressRequest {
   optional string etag = 2;
 }
 
-message VoidAddressResponse {}
-
 message MoveAddressBoundaryRequest {
   string address_id = 1;
   google.protobuf.Timestamp boundary = 2; // required; an existing start or end
@@ -287,10 +289,32 @@ enum Keep {
   KEEP_LATER = 2;
 }
 
-// The rows a boundary correction touched, ordered by legal_valid_from,
-// each with its new bounds and etag. Shared by both boundary RPCs.
-message AddressBoundaryResponse {
-  repeated Address rows = 1;
+message CreateAddressResponse {
+  Address address = 1;  // the new row
+}
+
+message CorrectAddressResponse {
+  Address address = 1;  // the corrected row
+}
+
+message ChangeAddressResponse {
+  Address address = 1;  // the new row from T
+}
+
+message RetireAddressResponse {
+  Address address = 1;  // the row that now ends at T
+}
+
+message VoidAddressResponse {}
+
+message MoveAddressBoundaryResponse {
+  // The one or two rows that meet at the moved boundary, ordered by
+  // legal_valid_from, each with its new bounds and etag.
+  repeated Address addresses = 1;
+}
+
+message RemoveAddressBoundaryResponse {
+  Address address = 1;  // the row that now spans the removed boundary
 }
 ```
 
@@ -496,7 +520,8 @@ The synthetic fixtures' `5 Fixture Way, Testville ZZ000` fits the rule
   account of correct, change, retire and void.
 - `CLAUDE.md`, Rules: "Writes follow the pattern in
   `docs/address-writes/spec.md`: no `Update` verbs, a field mask, legal
-  bounds and an etag on the read message, and writes that return it."
+  bounds and an etag on the read message, and a response message
+  per RPC that holds it."
 
 ## Release
 

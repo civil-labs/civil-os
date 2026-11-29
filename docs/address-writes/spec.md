@@ -48,6 +48,7 @@ addresses. The order of the work goes in `plan.md`.
 | Placement | **Decided.** Public `AddressesService`; mesh `AddressesWriteService` on the database-writer. |
 | Authorization | **Decided.** Out of scope. Authorization through OPA is its own future intent, and this spec doesn't depend on it. Writes pass the same OIDC check as reads. |
 | `UpdateParcel` | **Decided.** It becomes `CorrectParcel` when the parcel write APIs follow this template. Not part of this spec. |
+| Correcting legal bounds | **Decided.** Two RPCs, `MoveAddressBoundary` and `RemoveAddressBoundary`, correct where a boundary between legal rows was recorded ([MoveAddressBoundary](#moveaddressboundary), [RemoveAddressBoundary](#removeaddressboundary)). |
 | Concurrency | **Decided.** An optional per-row `etag` ([Concurrency](#concurrency)). |
 | Retries | **Decided.** AIP-155 request IDs are their own feature, [`../request-ids/intent.md`](../request-ids/intent.md). This spec doesn't depend on it ([Retries](#retries)). |
 | A change dated in a gap | **Decided.** `ChangeAddress` reopens the address ([ChangeAddress](#changeaddress)). |
@@ -64,9 +65,15 @@ These rules apply to addresses here and to every later write API.
 | **Add** | n/a. A record we forgot is a create with a past `effective_from`. | `Create<Thing>(effective_from)` |
 | **Modify** | `Correct<Thing>(legal_as_of)`: rewrite one legal row in place. | `Change<Thing>(effective_from)`: a new legal row from T. |
 | **Remove** | `Void<Thing>`: it never existed. | `Retire<Thing>(effective_to)`: it stopped existing at T. |
+| **Boundaries** | `Move<Thing>Boundary`: the boundary was really at T′. `Remove<Thing>Boundary`: it was never real. | Made by `Create`, `Change` and `Retire`. |
 
 - A **correction** never moves a legal boundary. The history trigger keeps
   the old version.
+- Only the **boundary corrections** move or remove a boundary already
+  recorded. They act on the boundary, not on one row, so every row that
+  meets there moves in one transaction and the timeline never gains a gap
+  or an overlap by accident. A boundary is a time where one of the
+  record's rows starts or ends.
 - A **change** never rewrites a fact already recorded for another legal
   time. It splits the row that contains T.
 - **Voiding** never touches the facts. Reads hide voided records, and every
@@ -143,6 +150,10 @@ read, and that it hasn't changed since.
     was nothing to read. It must not send an etag. One that does fails with
     `Aborted` if the token's row has changed, and `FailedPrecondition`
     otherwise.
+  - `MoveAddressBoundary` acts on the rows meeting at the boundary. The
+    token may name either of them. `RemoveAddressBoundary` with a `keep`
+    must name the kept row, because its values come to span the merged
+    range. Without a `keep` it names the one row at the boundary.
   - `Void` acts on the whole record. It ignores the token's row and checks
     only that the address isn't voided, which `NotFound` already covers.
 - **What it gains:** an edit to the 2019 row doesn't make an editor's 2024
@@ -184,8 +195,9 @@ Until then:
   second address. `legacy_id`, which is unique, guards imports.
 - **The other writes are.** A repeated `Correct` writes the same values. A
   repeated `Change` finds T at the start of a row and fails. A repeated
-  `Retire` or `Void` finds the work done and fails (see each RPC). The
-  caller can treat that failure as success.
+  `Retire` or `Void` finds the work done and fails (see each RPC). So
+  does a repeated boundary correction: the boundary is no longer at
+  `boundary`. The caller can treat that failure as success.
 
 ## Address RPCs
 
@@ -197,6 +209,8 @@ rpc CorrectAddress(CorrectAddressRequest) returns (Address) {}
 rpc ChangeAddress(ChangeAddressRequest) returns (Address) {}
 rpc RetireAddress(RetireAddressRequest) returns (Address) {}
 rpc VoidAddress(VoidAddressRequest) returns (VoidAddressResponse) {}
+rpc MoveAddressBoundary(MoveAddressBoundaryRequest) returns (AddressBoundaryResponse) {}
+rpc RemoveAddressBoundary(RemoveAddressBoundaryRequest) returns (AddressBoundaryResponse) {}
 ```
 
 ### Messages
@@ -251,6 +265,33 @@ message VoidAddressRequest {
 }
 
 message VoidAddressResponse {}
+
+message MoveAddressBoundaryRequest {
+  string address_id = 1;
+  google.protobuf.Timestamp boundary = 2; // required; an existing start or end
+  google.protobuf.Timestamp move_to = 3;  // required
+  optional string etag = 4;
+}
+
+message RemoveAddressBoundaryRequest {
+  string address_id = 1;
+  google.protobuf.Timestamp boundary = 2; // required; an existing start or end
+  Keep keep = 3; // required between two adjacent rows; otherwise unspecified
+  optional string etag = 4;
+}
+
+// Whose values span the range when two adjacent rows merge.
+enum Keep {
+  KEEP_UNSPECIFIED = 0;
+  KEEP_EARLIER = 1;
+  KEEP_LATER = 2;
+}
+
+// The rows a boundary correction touched, ordered by legal_valid_from,
+// each with its new bounds and etag. Shared by both boundary RPCs.
+message AddressBoundaryResponse {
+  repeated Address rows = 1;
+}
 ```
 
 Validation (protovalidate): UUIDs on every ID; legal times bounded as in
@@ -287,7 +328,8 @@ row.
 - No row at `legal_as_of` (before the address began, after it retired, or
   in a gap): `FailedPrecondition`.
 - Correcting a row's legal bounds, for example an effective date entered
-  wrongly, is out of scope (see [Out of scope](#out-of-scope)).
+  wrongly, is done by [`MoveAddressBoundary`](#moveaddressboundary) and
+  [`RemoveAddressBoundary`](#removeaddressboundary).
 
 ### ChangeAddress
 
@@ -339,6 +381,54 @@ they are.
   the address at **any** legal time: `FailedPrecondition`, naming up to 10.
   A voided address never existed, so nothing may ever have been at it.
 
+### MoveAddressBoundary
+
+Corrects where a boundary was recorded: it was really at T′ = `move_to`.
+
+| At `boundary` | What moves |
+|---|---|
+| Two adjacent rows (made by a `Change`) | Both: the earlier row now ends at T′ and the later one starts there. |
+| Only an earlier row (a retirement, or the start of a gap) | That row's end. |
+| Only a later row (the address's first start, or the end of a gap) | That row's start. |
+
+- `boundary` isn't a start or end of any row: `FailedPrecondition`, naming
+  the nearest boundaries.
+- T′ must fall strictly between the neighbouring boundaries. A move that
+  would empty a row or pass another boundary is `FailedPrecondition`,
+  naming the boundary in the way. To get past one, remove it first.
+- T′ equal to `boundary`: `InvalidArgument`.
+- A move that uncovers legal time can leave something pointing at an
+  address that no longer exists. That happens when the first start moves
+  later, an end moves earlier, or a gap widens. The same check as
+  `RetireAddress` step 4 applies over the uncovered interval:
+  `FailedPrecondition`, naming up to 10 referrers.
+- The writer shrinks the row that loses time before growing the other, so
+  the exclusion constraint never fires mid-transaction.
+
+Returns the one or two rows touched.
+
+### RemoveAddressBoundary
+
+Corrects a boundary that was never real.
+
+| At `boundary` | Result | `keep` |
+|---|---|---|
+| Two adjacent rows | They merge into one row over both ranges. The row not kept is deleted, and the trigger keeps it in history. "That change never happened." | Required. |
+| Only an earlier row (a retirement, or the start of a gap) | That row extends to the next row's start, or stays open if there is none. "It was never retired." | Must be unspecified. |
+| Only a later row, at the end of a gap | That row extends back to the previous row's end, closing the gap. | Must be unspecified. |
+| Only a later row, at the address's first start | `FailedPrecondition`: an address needs a start. Move it instead. | n/a |
+
+- `boundary` isn't a start or end of any row: `FailedPrecondition`, as for
+  a move.
+- `keep` missing where it's required: `InvalidArgument`. `keep` given
+  where it isn't allowed: `InvalidArgument`.
+- Removing a boundary never uncovers legal time, so no reference check is
+  needed.
+- When merging, the writer deletes the row not kept before extending the
+  other.
+
+Returns the row that now spans the boundary.
+
 ### Formatted address
 
 When a write leaves `formatted_address` unset, the writer builds it:
@@ -374,23 +464,23 @@ The synthetic fixtures' `5 Fixture Way, Testville ZZ000` fits the rule
 
 | Code | When |
 |---|---|
-| `InvalidArgument` | Validation fails; the mask is missing, empty or names an unknown path; a referenced country or administrative area doesn't exist; no formatted address can be built. |
+| `InvalidArgument` | Validation fails; the mask is missing, empty or names an unknown path; a referenced country or administrative area doesn't exist; no formatted address can be built; `move_to` equals `boundary`; `keep` is missing where required or given where not allowed. |
 | `NotFound` | The address is unknown or voided (every RPC but `Create`). |
 | `AlreadyExists` | `Create` with a `legacy_id` in use. |
 | `Aborted` | The row the `etag` names is gone or has changed. |
-| `FailedPrecondition` | No row at the legal time, T at the start of a row, rows after a retirement, the address is referenced, or the `etag` names a current row the write doesn't act on. The message says which. |
+| `FailedPrecondition` | No row at the legal time, T at the start of a row, rows after a retirement, the address is referenced, or the `etag` names a current row the write doesn't act on. For boundary corrections: no boundary at that time, a move that empties a row or passes another boundary, uncovered legal time that something refers to, or removing the first start. The message says which. |
 | `Unavailable` | The gateway has no writer configured (`CIVIL_OS_GATEWAY_WRITER_HOST` unset), as for `UpdateParcel`. |
 | `Internal` | Anything else. The cause is logged, not returned. |
 
 ## Mesh, writer and gateway
 
 - **Mesh:** `civil.mesh.addresses.v1.AddressesWriteService` with the same
-  five RPCs and messages. `TestMeshServiceNames` accepts the name as it is.
+  seven RPCs and messages. `TestMeshServiceNames` accepts the name as it is.
 - **Writer:** a new `addresses.go` with an `AddressServer`, registered in
   `main.go` alongside `ParcelServer`. It shares `traceIDFromTraceparent`
   and the check-violation mapping. The formatter is a pure function with
   its own unit tests.
-- **Gateway:** `AddressServer` gains a writer client. The five handlers
+- **Gateway:** `AddressServer` gains a writer client. The seven handlers
   check the writer is configured, forward `traceparent` and map the
   messages. The reader's `GetAddressesById` gains `etag`, `legal_valid_from`,
   `legal_valid_to` and the two `id`s.
@@ -398,8 +488,9 @@ The synthetic fixtures' `5 Fixture Way, Testville ZZ000` fits the rule
 
 ## Documentation
 
-- `api/proto/public/README.md`: the five RPCs in the services table, and a
-  short "Writes" section on the verbs, the field mask and the `etag`.
+- `api/proto/public/README.md`: the seven RPCs in the services table, and a
+  short "Writes" section on the verbs, the boundary corrections, the field
+  mask and the `etag`.
 - `docs/architecture.md`: the writer serves `ParcelsWriteService` and
   `AddressesWriteService`. "Corrections, not new facts" becomes a short
   account of correct, change, retire and void.
@@ -438,23 +529,35 @@ history rows the trigger wrote:
    token's row. An unchanged etag from the `[2023, ∞)` row sent with a
    `Change` at 2021 or a `Correct` at 2021 is `FailedPrecondition`, and
    nothing changes. A reopening `Change` with an etag is rejected.
-7. Reader integration tests: `GetAddressesById` on fixture address 5
+7. Boundary corrections on fixture address 5:
+   - Moving 2023 to 2022 gives `[2020, 2022)` and `[2022, ∞)`, with two
+     history rows.
+   - Moving 2023 to 2019 or to 2020 is `FailedPrecondition`, because it
+     passes a boundary or empties a row.
+   - Removing 2023 with `KEEP_LATER` gives one row `[2020, ∞)` with the
+     later row's values. The deleted row is in history.
+   - After a retire at 2025, removing 2025 makes the address open again.
+   - Moving 2020 to 2021 while a parcel refers to the address in 2020 is
+     `FailedPrecondition`.
+   - Removing 2020, the first start, is `FailedPrecondition`.
+   - An etag naming the dropped row on a remove is `FailedPrecondition`.
+     A stale etag is `Aborted`.
+8. Reader integration tests: `GetAddressesById` on fixture address 5
    returns `legal_valid_from` 2023 and no `legal_valid_to` now, and
    `[2020, 2023)` at 2021, each with that row's etag.
-8. The formatter's unit tests cover every combination of empty parts, the
+9. The formatter's unit tests cover every combination of empty parts, the
    rebuild-on-mask rules and a custom value surviving an unrelated edit.
-9. Gateway handler tests map each RPC, return `Unavailable` without a
+10. Gateway handler tests map each RPC, return `Unavailable` without a
    writer and forward `traceparent`.
-10. The e2e smoke tests create, change, correct, retire and void an address
-   through the gateway, and read it back after each step.
+11. The e2e smoke tests create, change, correct, move a boundary of,
+    remove a boundary of, retire and void an address through the gateway,
+    and read it back after each step.
 
 ## Out of scope
 
 - Authorization (a future OPA intent).
 - RPCs that list countries and administrative areas (a separate intent).
 - `UnvoidAddress`.
-- Correcting a row's legal bounds (an effective date entered wrongly).
-  A later `CorrectAddressEffectiveDates`, or a range on `CorrectAddress`.
 - Reading every legal version of an address (`GetAddressVersions`), which
   an editing UI will want for a timeline.
 - Address standardization or validation against USPS data.

@@ -40,7 +40,7 @@ These were checked against the code. None changes the spec.
    qualifying trigger:
 
    ```sql
-   SELECT c.oid::regclass::text
+   SELECT n.nspname || '.' || c.relname
    FROM pg_attribute a
    JOIN pg_class c ON c.oid = a.attrelid AND c.relkind IN ('r', 'p')
    JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -61,8 +61,11 @@ These were checked against the code. None changes the spec.
 
    A second query counts the tables with the column, and the test fails if
    that is zero (the spec's "a broken catalog query can't pass").
-5. **Today's state.** Before the change, the guard lists exactly the four
-   tables. Every history table has its `record_<table>_history` trigger
+5. **Today's state.** Before the change, the query returns exactly the four
+   tables (run once against a migrated database while planning). The
+   names are built from `pg_namespace` and `pg_class`, not
+   `oid::regclass::text`, which drops `core.` because `core` is on the
+   search path. Every history table has its `record_<table>_history` trigger
    firing `BEFORE UPDATE OR DELETE`, which passes the bit tests above.
 
 ## Steps

@@ -50,7 +50,7 @@ They are additive. The other constraints stand.
 | Question (intent) | Decision |
 |---|---|
 | Fixed IDs or lookup by code | **Fixed IDs**, keeping the numbering deployed databases hold: countries 1–194 and areas 1–59 (listed in the [appendix](#appendix-fixed-ids)). New rows take the next fixed IDs. Countries 1–999 and areas 1–9999 are **reserved** for reference rows the migrations insert. The identity sequences restart at 1000 and 10000, so a generated ID never lands in a reserved range. Code that can should still resolve by `code`. |
-| How Atlas carries the data | **A data migration**: a versioned migration of plain `INSERT`s and checks, between two schema migrations (see [Migrations](#migrations)). The owner creates the file with `atlas migrate new`, since agents never write in `database/migrations`, and pastes in the SQL that the plan's PR drafts. It runs under `dev/migrate.sh` and `testutil.ExecFiles` unchanged. |
+| How Atlas carries the data | **Atlas `data` blocks** in the schema source, in `UPSERT` mode, so `db:diff` generates the `INSERT`s and `UPDATE`s like any other change (see [Reference data in the schema](#reference-data-in-the-schema)). Adding or renaming a country later is a change to a row in the HCL. A small hand-written migration does the two things a data block can't (see [Migrations](#migrations)). |
 | Where alternative names live | **A table, `core.country_names`**: one row per name, with its source, and unique on the normalized name across all countries. An array column couldn't enforce that a name finds only one country. |
 | Which alternative names | Where they differ from `name`, the ISO short name and the ISO official name; former ISO short names of codes still assigned (listed below); and an ASCII spelling of every name with accents. Other names seen in real addresses are added later, one migration at a time. |
 | Puerto Rico and the other territories | **Both forms are allowed, and each resolves as written.** See [US territories have two forms](#us-territories-have-two-forms). |
@@ -63,7 +63,7 @@ They are additive. The other constraints stand.
 ### Countries
 
 All 249 ISO 3166-1 alpha-2 entries, as published in Debian `iso-codes` 4.16
-(`iso_3166-1.json`). The data migration names the source and version in a
+(`iso_3166-1.json`). The reference-data file names the source and version in a
 comment.
 
 - **1–194** are the sovereign states, with the codes and names in the
@@ -90,13 +90,13 @@ country, takes the next free ID below 10000.
 
 | Column | Type | |
 |---|---|---|
-| `country_name_id` | `bigint` identity | primary key |
+| `name` | `varchar(200)` | primary key |
 | `country_id` | `bigint` | `NOT NULL`, references `countries`, `ON DELETE CASCADE`, indexed |
-| `name` | `varchar(200)` | `NOT NULL` |
 | `source` | `varchar(20)` | `NOT NULL`, one of `name`, `iso_short`, `iso_official`, `iso_former`, `ascii` |
 | `trace_id` | `varchar(32)` | `NOT NULL` |
 
-A unique index on `core.search_normalize(name)` means a normalized name finds
+The name is the primary key, so its `data` block rows need no ID. A unique
+index on `core.search_normalize(name)` means a normalized name finds
 at most one country. Every country has one row with source `name`, equal to
 its `countries.name`, so a lookup needs only this table:
 
@@ -167,35 +167,117 @@ Changes to `database/schema/schema.pg.hcl`:
 The writer doesn't change. Addresses read back as before, except that more
 of them now resolve to a country or an area.
 
+## Reference data in the schema
+
+The rows live in a new file, `database/schema/reference.pg.hcl`, as one
+Atlas `data` block per table. The data is about 760 rows, and keeping it
+apart keeps it out of the way of the table definitions:
+
+```hcl
+# Countries: ISO 3166-1, from Debian iso-codes 4.16 (iso_3166-1.json).
+# IDs 1-999 are reserved for these rows (docs/countries-and-administrative-areas/spec.md).
+data {
+  table = table.countries
+  rows = [
+    { country_id = 1, code = "AF", name = "Afghanistan", trace_id = "00000000000000000000000000000000" },
+    # ...
+    { country_id = 185, code = "US", name = "United States", trace_id = "00000000000000000000000000000000" },
+    # ...
+  ]
+}
+
+# US administrative areas: USPS state abbreviations. IDs 1-9999 are reserved.
+data {
+  table = table.administrative_areas
+  rows = [
+    { administrative_area_id = 1, country_id = 185, code = "AL", name = "Alabama", trace_id = "00000000000000000000000000000000" },
+    # ...
+  ]
+}
+
+data {
+  table = table.country_names
+  rows = [
+    { name = "Afghanistan", country_id = 1, source = "name", trace_id = "00000000000000000000000000000000" },
+    # ...
+  ]
+}
+```
+
+`database/atlas.hcl` loads both files as `src`, and turns on data
+management for these three tables only:
+
+```hcl
+env "local" {
+  src = ["file://schema/schema.pg.hcl", "file://schema/reference.pg.hcl"]
+  # ...
+  data {
+    mode         = UPSERT
+    include      = ["countries", "administrative_areas", "country_names"]
+    preserve_ids = true
+    skip_diff    = ["*.public_id", "*.system_updated_at"]
+  }
+}
+```
+
+- **`UPSERT`** inserts missing rows and updates declared rows that differ,
+  matched by primary key. It never deletes. So:
+  - rows a database adds itself, such as the fixtures' `ZZ`, stay;
+  - reserved rows whose names differ take this spec's names, so every
+    environment ends up the same;
+  - areas 1–59 get `country_id` 185 as an update, which is the backfill.
+- **`preserve_ids`** keeps the fixed IDs. Atlas writes them with `OVERRIDING
+  SYSTEM VALUE`, since both ID columns are `GENERATED ALWAYS`.
+- **`skip_diff`** leaves out `public_id` and `system_updated_at`, which the
+  rows don't declare, so existing rows keep their `public_id`.
+- Data blocks are an Atlas Pro feature. Only the owner runs Atlas, under
+  their licence. CI and the local tooling only apply the generated SQL, so
+  they need nothing new.
+
+**To check when the plan's PR first runs `db:diff`.** Atlas's documentation
+doesn't cover these points, so the owner and the agent check them in the
+generated SQL before going on:
+- that `migrate diff` puts the data changes in the versioned migration;
+- that it creates or alters the tables before writing their rows;
+- that it writes `countries` before the `administrative_areas` and
+  `country_names` rows that reference it;
+- the exact `include` pattern, whether bare table names or `core.`-qualified.
+
+If one of these fails, the plan stops and asks the owner. It doesn't work
+around a generated file.
+
 ## Migrations
 
 Three versioned migrations, in this order, in one PR:
 
-1. **Schema, first pass** (generated by `db:diff`): `country_names`, the
-   unique index on `countries.code`, and `administrative_areas.country_id`
-   as a nullable column with its foreign key and index.
-2. **Data** (created by the owner with `atlas migrate new`, with its body
-   drafted in the PR). In one transaction:
+1. **Guard** (hand-written: the owner creates the file with `atlas migrate
+   new`, and the PR drafts its SQL, since agents never write in
+   `database/migrations`). It does the two things a data block can't:
    1. **Check** that every existing row with an ID in a reserved range has
       the code this spec gives that ID, and that no listed code exists under
-      another ID. Otherwise `RAISE EXCEPTION`, naming the rows. A local
-      database whose fixtures took ID 1 fails here, and is recreated.
-   2. **Insert** every listed country and area with `OVERRIDING SYSTEM
-      VALUE … ON CONFLICT DO NOTHING`, with a `trace_id` of 32 zeros.
-      Existing rows keep their `public_id`.
-   3. **Update** `name` on reserved rows to this spec's names, so every
-      environment ends up the same.
-   4. **Set** `country_id = 185` on areas 1–59. If any other area has no
-      country, the migration fails, naming it.
-   5. **Insert** `country_names`.
-   6. **Restart** the identity sequences: `countries` at 1000 and
+      another ID. Otherwise `RAISE EXCEPTION`, naming the rows. Without this
+      check, the upsert would quietly rewrite a wrongly numbered row, and
+      every address pointing at it would change country. A local database
+      whose fixtures took ID 1 fails here, and is recreated.
+   2. **Restart** the identity sequences: `countries` at 1000 and
       `administrative_areas` at 10000, unless a row is already higher.
+      Explicit IDs don't move a sequence, and Atlas doesn't restart one.
+2. **Schema and data, first pass** (generated by `db:diff`):
+   `country_names`, the unique index on `countries.code`,
+   `administrative_areas.country_id` as a nullable column with its foreign
+   key and index, and then the rows from `reference.pg.hcl`.
 3. **Schema, second pass** (generated by `db:diff`):
    `administrative_areas.country_id` becomes `NOT NULL`, with the unique
-   index on `(country_id, code)`.
+   index on `(country_id, code)`. This fails if any area is still without a
+   country.
 
 `db:validate` runs once over all three. The fixtures change in the same PR:
 the `ZZ-FX` insert sets `country_id` from `ZZ`.
+
+**Later changes** to the reference rows are edits to `reference.pg.hcl`,
+followed by `db:diff`. Rows are never removed by the upsert. To retire a
+listed row, a later spec has to decide what happens to the addresses that
+point at it.
 
 **For loaders.** Once migration 3 has run, inserting an administrative area
 without a `country_id` fails. A loader that inserted these reference rows
@@ -450,10 +532,13 @@ tests cover them.
 10. The fixtures load: `ZZ` and `ZZ-FX` take IDs 1000 and 10000, and the
     integration and e2e tests pass. The e2e test calls the three reads
     through the gateway.
+11. Running `db:diff` again after the PR's migrations generates nothing, so
+    the schema files and the migrations agree. The owner runs this check,
+    since only they run Atlas.
 
 Criteria 1–7 are integration tests against migrated databases. Criteria 2
 and 3 start from a database that holds countries 1–194 and areas 1–59 (or a
-broken copy of them) before the data migration runs. Criteria 8 and 9 are
+broken copy of them) before the migrations above run. Criteria 8 and 9 are
 reader integration tests, plus gateway handler tests.
 
 ## Appendix: fixed IDs

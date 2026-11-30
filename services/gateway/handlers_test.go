@@ -24,6 +24,7 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/dynamicpb"
 
+	publicaddressesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1"
 	publicaddressesv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1/addressesv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/improvements/v1/improvementsv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/instance/v1/instancev1connect"
@@ -34,6 +35,7 @@ import (
 	publictransfersv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/transfers/v1/transfersv1connect"
 	publicvaluationsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/valuations/v1/valuationsv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/zoning/v1/zoningv1connect"
+	meshaddressesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1"
 	"github.com/civil-labs/civil-os/internal/testutil"
 )
 
@@ -467,7 +469,10 @@ func TestUpdateParcelWithoutWriter(t *testing.T) {
 
 // addressWrites are the AddressesService RPCs served by the database writer.
 // Later PRs add rows (docs/address-writes/plan.md).
-var addressWrites = []string{"CreateAddress", "CorrectAddress", "ChangeAddress", "RetireAddress", "VoidAddress"}
+var addressWrites = []string{
+	"CreateAddress", "CorrectAddress", "ChangeAddress", "RetireAddress", "VoidAddress",
+	"MoveAddressBoundary", "RemoveAddressBoundary",
+}
 
 func addressMethod(t *testing.T, name string) protoreflect.MethodDescriptor {
 	t.Helper()
@@ -491,6 +496,23 @@ func TestAddressWritesListed(t *testing.T) {
 	}
 	if !slices.Equal(writes, addressWrites) {
 		t.Errorf("AddressesService writes = %v, addressWrites = %v", writes, addressWrites)
+	}
+}
+
+// RemoveAddressBoundary maps Keep by number, so the public and mesh enums
+// must agree on every value.
+func TestKeepValuesMatch(t *testing.T) {
+	pub := publicaddressesv1.Keep(0).Descriptor().Values()
+	mesh := meshaddressesv1.Keep(0).Descriptor().Values()
+	if pub.Len() != mesh.Len() {
+		t.Fatalf("public Keep has %d values, mesh %d", pub.Len(), mesh.Len())
+	}
+	for i := 0; i < pub.Len(); i++ {
+		p := pub.Get(i)
+		m := mesh.ByNumber(p.Number())
+		if m == nil || m.Name() != p.Name() {
+			t.Errorf("public %s = %d, mesh has %v", p.Name(), p.Number(), m)
+		}
 	}
 }
 

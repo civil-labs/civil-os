@@ -208,3 +208,45 @@ func (s *AddressServer) VoidAddress(
 	}
 	return connect.NewResponse(&publicaddressesv1.VoidAddressResponse{}), nil
 }
+
+func (s *AddressServer) MoveAddressBoundary(
+	ctx context.Context,
+	req *connect.Request[publicaddressesv1.MoveAddressBoundaryRequest],
+) (*connect.Response[publicaddressesv1.MoveAddressBoundaryResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s, "MoveAddressBoundary", req, &meshaddressesv1.MoveAddressBoundaryRequest{
+		AddressId: m.AddressId,
+		Boundary:  m.Boundary,
+		MoveTo:    m.MoveTo,
+		Etag:      m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.MoveAddressBoundaryRequest]) (*connect.Response[meshaddressesv1.MoveAddressBoundaryResponse], error) {
+		return s.dbWriterClient.MoveAddressBoundary(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	addresses := make([]*publicaddressesv1.Address, 0, len(res.Addresses))
+	for _, a := range res.Addresses {
+		addresses = append(addresses, mapAddress(a))
+	}
+	return connect.NewResponse(&publicaddressesv1.MoveAddressBoundaryResponse{Addresses: addresses}), nil
+}
+
+func (s *AddressServer) RemoveAddressBoundary(
+	ctx context.Context,
+	req *connect.Request[publicaddressesv1.RemoveAddressBoundaryRequest],
+) (*connect.Response[publicaddressesv1.RemoveAddressBoundaryResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s, "RemoveAddressBoundary", req, &meshaddressesv1.RemoveAddressBoundaryRequest{
+		AddressId: m.AddressId,
+		Boundary:  m.Boundary,
+		Keep:      meshaddressesv1.Keep(m.Keep), // the same values on both sides
+		Etag:      m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.RemoveAddressBoundaryRequest]) (*connect.Response[meshaddressesv1.RemoveAddressBoundaryResponse], error) {
+		return s.dbWriterClient.RemoveAddressBoundary(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicaddressesv1.RemoveAddressBoundaryResponse{Address: mapWrittenAddress(res.Address)}), nil
+}

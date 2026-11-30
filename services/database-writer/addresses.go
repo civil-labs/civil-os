@@ -701,3 +701,249 @@ func (s *AddressServer) VoidAddress(
 	}
 	return connect.NewResponse(&addressesv1.VoidAddressResponse{}), nil
 }
+
+// boundaryAt is what meets at a boundary B (docs/address-writes/spec.md,
+// MoveAddressBoundary): e is the row ending at B and l the row starting
+// there, either of which may be nil. prev and next are the boundaries either
+// side of B (nil: unbounded). afterRow is true when prev is the end of a row
+// before a gap, rather than e's start or nothing.
+type boundaryAt struct {
+	e, l       *attrRow
+	prev, next *time.Time
+	afterRow   bool
+}
+
+// classify finds what meets at b. No row starting or ending there is
+// FailedPrecondition, naming the nearest boundaries.
+func classify(rows []attrRow, b time.Time) (boundaryAt, error) {
+	var at boundaryAt
+	for i := range rows {
+		r := &rows[i]
+		if r.to != nil && r.to.Equal(b) {
+			at.e = r
+		}
+		if r.from != nil && r.from.Equal(b) {
+			at.l = r
+		}
+	}
+	if at.e == nil && at.l == nil {
+		var before, after *time.Time
+		for _, r := range rows {
+			for _, t := range []*time.Time{r.from, r.to} {
+				if t == nil {
+					continue
+				}
+				if t.Before(b) && (before == nil || t.After(*before)) {
+					before = t
+				}
+				if t.After(b) && (after == nil || t.Before(*after)) {
+					after = t
+				}
+			}
+		}
+		near := []string{}
+		for _, t := range []*time.Time{before, after} {
+			if t != nil {
+				near = append(near, describeStart(t))
+			}
+		}
+		msg := fmt.Sprintf("no row starts or ends at %s", describeStart(&b))
+		if len(near) > 0 {
+			msg += "; the nearest boundaries are " + strings.Join(near, " and ")
+		}
+		return at, connect.NewError(connect.CodeFailedPrecondition, errors.New(msg))
+	}
+
+	if at.e != nil {
+		at.prev = at.e.from
+	} else {
+		// Only l: the end of the last row before the gap, if any.
+		for _, r := range rows {
+			if r.to != nil && !r.to.After(b) && (at.prev == nil || r.to.After(*at.prev)) {
+				at.prev, at.afterRow = r.to, true
+			}
+		}
+	}
+	if at.l != nil {
+		at.next = at.l.to
+	} else {
+		// Only e: the start of the first row after the gap, if any.
+		for _, r := range rows {
+			if r.from != nil && r.from.After(b) && (at.next == nil || r.from.Before(*at.next)) {
+				at.next = r.from
+			}
+		}
+	}
+	return at, nil
+}
+
+// MoveAddressBoundary corrects where a boundary was recorded: every row
+// meeting at it moves to move_to (docs/address-writes/spec.md,
+// MoveAddressBoundary).
+func (s *AddressServer) MoveAddressBoundary(
+	ctx context.Context,
+	req *connect.Request[addressesv1.MoveAddressBoundaryRequest],
+) (*connect.Response[addressesv1.MoveAddressBoundaryResponse], error) {
+	m := req.Msg
+	if m.Boundary == nil || m.MoveTo == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("boundary and move_to are required"))
+	}
+	b, to := m.Boundary.AsTime(), m.MoveTo.AsTime()
+	if b.Equal(to) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("move_to is the same as boundary"))
+	}
+	var out []*addressesv1.Address
+	_, err := s.write(ctx, "MoveAddressBoundary", req.Header(), m.GetAddressId(), func(tx pgx.Tx, traceID string) (*addressesv1.Address, error) {
+		addressID, err := lockAddress(ctx, tx, m.GetAddressId())
+		if err != nil {
+			return nil, err
+		}
+		rows, err := loadRows(ctx, tx, addressID)
+		if err != nil {
+			return nil, err
+		}
+		at, err := classify(rows, b)
+		if err != nil {
+			return nil, err
+		}
+		if at.prev != nil && !to.After(*at.prev) {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+				"moving to %s would empty a row or pass the boundary at %s: remove that boundary first",
+				describeStart(&to), describeStart(at.prev)))
+		}
+		if at.next != nil && !to.Before(*at.next) {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+				"moving to %s would empty a row or pass the boundary at %s: remove that boundary first",
+				describeStart(&to), describeStart(at.next)))
+		}
+		if err := checkEtag(rows, m.Etag, at.e, at.l); err != nil {
+			return nil, err
+		}
+
+		// A move that uncovers legal time must not strand a referrer there.
+		switch {
+		case at.e == nil && to.After(b):
+			err = referrers(ctx, tx, addressID, &b, &to, "move the address's start later")
+		case at.l == nil && to.Before(b):
+			err = referrers(ctx, tx, addressID, &to, &b, "move the address's end earlier")
+		}
+		if err != nil {
+			return nil, err
+		}
+
+		// The row that loses time moves first, so the rows never overlap.
+		moveE := func() error { return setRange(ctx, tx, at.e.id, at.e.from, &to, traceID) }
+		moveL := func() error { return setRange(ctx, tx, at.l.id, &to, at.l.to, traceID) }
+		var steps []func() error
+		switch {
+		case at.e != nil && at.l != nil && to.Before(b):
+			steps = []func() error{moveE, moveL}
+		case at.e != nil && at.l != nil:
+			steps = []func() error{moveL, moveE}
+		case at.e != nil:
+			steps = []func() error{moveE}
+		default:
+			steps = []func() error{moveL}
+		}
+		for _, step := range steps {
+			if err := step(); err != nil {
+				return nil, err
+			}
+		}
+		for _, r := range []*attrRow{at.e, at.l} {
+			if r == nil {
+				continue
+			}
+			a, err := readAddress(ctx, tx, r.id)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, a)
+		}
+		return nil, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&addressesv1.MoveAddressBoundaryResponse{Addresses: out}), nil
+}
+
+// RemoveAddressBoundary corrects a boundary that was never real: the rows
+// meeting there merge, a retirement is undone, or a gap is closed
+// (docs/address-writes/spec.md, RemoveAddressBoundary).
+func (s *AddressServer) RemoveAddressBoundary(
+	ctx context.Context,
+	req *connect.Request[addressesv1.RemoveAddressBoundaryRequest],
+) (*connect.Response[addressesv1.RemoveAddressBoundaryResponse], error) {
+	m := req.Msg
+	if m.Boundary == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("boundary is required"))
+	}
+	b := m.Boundary.AsTime()
+	keep := m.GetKeep()
+	if keep != addressesv1.Keep_KEEP_UNSPECIFIED && keep != addressesv1.Keep_KEEP_EARLIER && keep != addressesv1.Keep_KEEP_LATER {
+		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("keep %d is not a Keep value", keep))
+	}
+	out, err := s.write(ctx, "RemoveAddressBoundary", req.Header(), m.GetAddressId(), func(tx pgx.Tx, traceID string) (*addressesv1.Address, error) {
+		addressID, err := lockAddress(ctx, tx, m.GetAddressId())
+		if err != nil {
+			return nil, err
+		}
+		rows, err := loadRows(ctx, tx, addressID)
+		if err != nil {
+			return nil, err
+		}
+		at, err := classify(rows, b)
+		if err != nil {
+			return nil, err
+		}
+		merging := at.e != nil && at.l != nil
+		switch {
+		case merging && keep == addressesv1.Keep_KEEP_UNSPECIFIED:
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New(
+				"two rows meet at the boundary: keep must say whose values span the merged range"))
+		case !merging && keep != addressesv1.Keep_KEEP_UNSPECIFIED:
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New(
+				"only one row meets at the boundary: keep must be unspecified"))
+		case at.e == nil && !at.afterRow:
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New(
+				"the boundary is the address's first start, and an address needs a start: move it instead"))
+		}
+
+		var kept *attrRow
+		var from, until *time.Time
+		switch {
+		case merging:
+			kept, from, until = at.l, at.e.from, at.l.to
+			if keep == addressesv1.Keep_KEEP_EARLIER {
+				kept = at.e
+			}
+		case at.e != nil:
+			kept, from, until = at.e, at.e.from, at.next
+		default:
+			kept, from, until = at.l, at.prev, at.l.to
+		}
+		if err := checkEtag(rows, m.Etag, kept); err != nil {
+			return nil, err
+		}
+		if merging {
+			// Delete the row not kept before extending the other; the
+			// history trigger keeps it.
+			dropped := at.e
+			if kept == at.e {
+				dropped = at.l
+			}
+			if _, err := tx.Exec(ctx, `DELETE FROM core.address_attributes WHERE address_attribute_id = $1`, dropped.id); err != nil {
+				return nil, err
+			}
+		}
+		if err := setRange(ctx, tx, kept.id, from, until, traceID); err != nil {
+			return nil, err
+		}
+		return readAddress(ctx, tx, kept.id)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&addressesv1.RemoveAddressBoundaryResponse{Address: out}), nil
+}

@@ -48,8 +48,8 @@ adds the protos, the reader, the gateway and the docs. It needs
 
 ## Findings from planning
 
-These were checked against the code. Finding 8 needs the owner's
-agreement (see [Owner decision](#owner-decision)). The others don't change
+These were checked against the code. The owner agreed to finding 8 on
+2026-11-30 (see [Owner decision](#owner-decision)). The others don't change
 the spec.
 
 1. **The normalized-name index needs no ordering work.**
@@ -278,7 +278,8 @@ its test in PR 2's description:
 
 ## Owner decision
 
-**Finding 8:** amend acceptance criterion 2 in step 1.3's commit to read:
+**Finding 8**, agreed by the owner on 2026-11-30: amend acceptance
+criterion 2 in step 1.3's commit to read:
 "After migrating, a country or area inserted without an ID takes 1000 or
 10000." Loaders' own fixed IDs stay below those numbers, as the spec's
 "What loaders do" already says.

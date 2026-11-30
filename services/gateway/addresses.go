@@ -9,16 +9,11 @@ import (
 	"connectrpc.com/connect"
 
 	publicaddressesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1"
-	publicaddressesv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1/addressesv1connect"
 	meshaddressesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1"
 	meshaddressesv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1/addressesv1connect"
 )
 
 type AddressServer struct {
-	// Answers ChangeAddress, RetireAddress and VoidAddress with Unimplemented
-	// until their handlers land (docs/address-writes/plan.md, step 3.4).
-	publicaddressesv1connect.UnimplementedAddressesServiceHandler
-
 	dbReaderClient meshaddressesv1connect.AddressesReadServiceClient
 	dbWriterClient meshaddressesv1connect.AddressesWriteServiceClient // nil when writes are disabled
 	logger         *slog.Logger
@@ -158,4 +153,58 @@ func (s *AddressServer) CorrectAddress(
 		return nil, err
 	}
 	return connect.NewResponse(&publicaddressesv1.CorrectAddressResponse{Address: mapWrittenAddress(res.Address)}), nil
+}
+
+func (s *AddressServer) ChangeAddress(
+	ctx context.Context,
+	req *connect.Request[publicaddressesv1.ChangeAddressRequest],
+) (*connect.Response[publicaddressesv1.ChangeAddressResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s, "ChangeAddress", req, &meshaddressesv1.ChangeAddressRequest{
+		AddressId:     m.AddressId,
+		Fields:        mapAddressFields(m.Fields),
+		UpdateMask:    m.UpdateMask,
+		EffectiveFrom: m.EffectiveFrom,
+		Etag:          m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.ChangeAddressRequest]) (*connect.Response[meshaddressesv1.ChangeAddressResponse], error) {
+		return s.dbWriterClient.ChangeAddress(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicaddressesv1.ChangeAddressResponse{Address: mapWrittenAddress(res.Address)}), nil
+}
+
+func (s *AddressServer) RetireAddress(
+	ctx context.Context,
+	req *connect.Request[publicaddressesv1.RetireAddressRequest],
+) (*connect.Response[publicaddressesv1.RetireAddressResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s, "RetireAddress", req, &meshaddressesv1.RetireAddressRequest{
+		AddressId:   m.AddressId,
+		EffectiveTo: m.EffectiveTo,
+		Etag:        m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.RetireAddressRequest]) (*connect.Response[meshaddressesv1.RetireAddressResponse], error) {
+		return s.dbWriterClient.RetireAddress(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicaddressesv1.RetireAddressResponse{Address: mapWrittenAddress(res.Address)}), nil
+}
+
+func (s *AddressServer) VoidAddress(
+	ctx context.Context,
+	req *connect.Request[publicaddressesv1.VoidAddressRequest],
+) (*connect.Response[publicaddressesv1.VoidAddressResponse], error) {
+	m := req.Msg
+	if _, err := forwardWrite(ctx, s, "VoidAddress", req, &meshaddressesv1.VoidAddressRequest{
+		AddressId: m.AddressId,
+		Etag:      m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.VoidAddressRequest]) (*connect.Response[meshaddressesv1.VoidAddressResponse], error) {
+		return s.dbWriterClient.VoidAddress(ctx, r)
+	}); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicaddressesv1.VoidAddressResponse{}), nil
 }

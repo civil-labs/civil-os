@@ -467,7 +467,7 @@ func TestUpdateParcelWithoutWriter(t *testing.T) {
 
 // addressWrites are the AddressesService RPCs served by the database writer.
 // Later PRs add rows (docs/address-writes/plan.md).
-var addressWrites = []string{"CreateAddress", "CorrectAddress"}
+var addressWrites = []string{"CreateAddress", "CorrectAddress", "ChangeAddress", "RetireAddress", "VoidAddress"}
 
 func addressMethod(t *testing.T, name string) protoreflect.MethodDescriptor {
 	t.Helper()

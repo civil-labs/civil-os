@@ -116,7 +116,12 @@ the spec.
   - the same territories `comment`.
 - A new `table "country_names"` after `administrative_areas`, in the style
   of the tables around it:
-  - `name varchar(200)` as the primary key;
+  - `country_name_id bigint`, identity `GENERATED ALWAYS`, as the primary
+    key, with the default start (loaders don't assign these IDs);
+  - `public_id uuid NOT NULL` with default `gen_random_uuid()`, and
+    `index "idx_country_names_public_id"`, unique, as on every other table;
+  - `name varchar(200) NOT NULL`. It needs no unique index of its own,
+    since the normalized-name index below already rejects a repeated name;
   - `country_id bigint NOT NULL`, with `foreign_key` (`ON DELETE CASCADE`)
     and an index;
   - `trace_id varchar(32) NOT NULL`;
@@ -142,7 +147,10 @@ the locks are brief.
 
 - `database/fixtures/synthetic.sql`:
   - the `ZZ-FX` insert sets `country_id` from `ZZ` by code;
-  - `country_names` gets "Testland" and "Republic of Testland" for `ZZ`.
+  - `country_names` gets "Testland" and "Republic of Testland" for `ZZ`,
+    with `public_id`s `pg_temp.fid('82000000', 1)` and `(…, 2)`, and the
+    header's prefix list gains `82000000 country names`.
+- `internal/testutil/fixtures.go`: `CountryNamePrefix = "82000000"`.
 - `database/migrations_integration_test.go`, covering criteria 1–4 and
   7's IDs:
   - **`TestCountryAreaMigrationKeepsRows`**: apply migrations up to the new
@@ -159,8 +167,8 @@ the locks are brief.
     "TESTLAND!") are rejected.
   - **`TestFixturesLoad`** (existing): also checks `ZZ` is 1000 and `ZZ-FX`
     is 10000 with `ZZ`'s `country_id`.
-- `internal/testutil/fixtures.go`: nothing new. The tests look rows up by
-  `public_id` (`CountryPrefix`, `AdministrativeAreaPrefix`).
+- The tests look rows up by `public_id` (`CountryPrefix`,
+  `AdministrativeAreaPrefix`, `CountryNamePrefix`).
 
 **Checks:**
 - `mise run check`;

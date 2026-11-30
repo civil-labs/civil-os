@@ -40,9 +40,18 @@ That check leaves three gaps:
    address's area must belong to its country. Postgres's default `MATCH
    SIMPLE` skips the check when either column is null, so an address with no
    country or no area is still allowed.
-3. **Existing data is checked, not assumed.** Before the constraint is
+3. **The writer check no longer lets a null country through.** Today an
+   area whose `country_id` is null passes the writer check
+   ([Writer check](../countries-and-administrative-areas/spec.md#writer-check)).
+   This change removes that exception, so the writer rejects such an area
+   with `InvalidArgument`, as it does a mismatch. Once
+   `administrative_areas.country_id` is `NOT NULL`, such an area can't
+   exist. The writer still says so in its own words, rather than surfacing
+   a database error, and the countries spec's Writer check section is
+   updated to match.
+4. **Existing data is checked, not assumed.** Before the constraint is
    validated, a query lists the rows that would break it, and they are fixed.
-4. **The history tables are left alone.** History records what was stored,
+5. **The history tables are left alone.** History records what was stored,
    mismatches included.
 
 ## Affected users and systems
@@ -51,9 +60,9 @@ That check leaves three gaps:
   matching pairs on addresses, before a database takes this migration.
 - **Deployed databases:** areas loaded before loaders set their country, and
   any mismatched address rows, block the migration until they are fixed.
-- **The writer:** its check becomes a friendlier error ahead of the
-  constraint. The constraint itself would surface as an unexpected database
-  error.
+- **The writer:** its check loses the null-country exception (outcome 3),
+  and stays as the friendly error ahead of the constraint. The constraint
+  itself would surface as an unexpected database error.
 
 ## Constraints
 
@@ -71,6 +80,8 @@ That check leaves three gaps:
 - An `address_attributes` row whose area belongs to another country can't be
   inserted or updated, whether by the writer, a loader or SQL.
 - An administrative area can't be inserted without a country.
+- The writer rejects an area with no country with `InvalidArgument`, and
+  the countries spec no longer describes that exception.
 - A deployed database that meets the rollout conditions migrates without a
   long lock on `address_attributes`. One that doesn't fails with a message
   naming the rows to fix.

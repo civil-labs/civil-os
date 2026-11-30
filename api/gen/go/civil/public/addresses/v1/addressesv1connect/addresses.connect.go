@@ -57,6 +57,15 @@ const (
 	// AddressesServiceRemoveAddressBoundaryProcedure is the fully-qualified name of the
 	// AddressesService's RemoveAddressBoundary RPC.
 	AddressesServiceRemoveAddressBoundaryProcedure = "/civil.public.addresses.v1.AddressesService/RemoveAddressBoundary"
+	// AddressesServiceGetCountriesProcedure is the fully-qualified name of the AddressesService's
+	// GetCountries RPC.
+	AddressesServiceGetCountriesProcedure = "/civil.public.addresses.v1.AddressesService/GetCountries"
+	// AddressesServiceGetAdministrativeAreasProcedure is the fully-qualified name of the
+	// AddressesService's GetAdministrativeAreas RPC.
+	AddressesServiceGetAdministrativeAreasProcedure = "/civil.public.addresses.v1.AddressesService/GetAdministrativeAreas"
+	// AddressesServiceGetCountriesByNameProcedure is the fully-qualified name of the AddressesService's
+	// GetCountriesByName RPC.
+	AddressesServiceGetCountriesByNameProcedure = "/civil.public.addresses.v1.AddressesService/GetCountriesByName"
 )
 
 // AddressesServiceClient is a client for the civil.public.addresses.v1.AddressesService service.
@@ -102,6 +111,17 @@ type AddressesServiceClient interface {
 	// row, or stays open ("it was never retired"). A row starting after a gap
 	// extends back to close it. The address's first start can't be removed.
 	RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error)
+	// Lists every country in the database. Unpaginated: a full ISO 3166-1
+	// list is 249 entries.
+	GetCountries(context.Context, *connect.Request[v1.GetCountriesRequest]) (*connect.Response[v1.GetCountriesResponse], error)
+	// Lists one country's administrative areas. Unpaginated: no country has
+	// more than a few hundred. `INVALID_ARGUMENT` without a `country_id`, and
+	// `NOT_FOUND` when it names no country.
+	GetAdministrativeAreas(context.Context, *connect.Request[v1.GetAdministrativeAreasRequest]) (*connect.Response[v1.GetAdministrativeAreasResponse], error)
+	// Finds countries by the names addresses use, as listed for this
+	// database: such as a country's own name, its ISO names, or a spelling
+	// without accents. Case, punctuation and spacing don't matter.
+	GetCountriesByName(context.Context, *connect.Request[v1.GetCountriesByNameRequest]) (*connect.Response[v1.GetCountriesByNameResponse], error)
 }
 
 // NewAddressesServiceClient constructs a client for the civil.public.addresses.v1.AddressesService
@@ -164,19 +184,43 @@ func NewAddressesServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(addressesServiceMethods.ByName("RemoveAddressBoundary")),
 			connect.WithClientOptions(opts...),
 		),
+		getCountries: connect.NewClient[v1.GetCountriesRequest, v1.GetCountriesResponse](
+			httpClient,
+			baseURL+AddressesServiceGetCountriesProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("GetCountries")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		getAdministrativeAreas: connect.NewClient[v1.GetAdministrativeAreasRequest, v1.GetAdministrativeAreasResponse](
+			httpClient,
+			baseURL+AddressesServiceGetAdministrativeAreasProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("GetAdministrativeAreas")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		getCountriesByName: connect.NewClient[v1.GetCountriesByNameRequest, v1.GetCountriesByNameResponse](
+			httpClient,
+			baseURL+AddressesServiceGetCountriesByNameProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("GetCountriesByName")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // addressesServiceClient implements AddressesServiceClient.
 type addressesServiceClient struct {
-	getAddressesById      *connect.Client[v1.GetAddressesByIdRequest, v1.GetAddressesByIdResponse]
-	createAddress         *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
-	correctAddress        *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
-	changeAddress         *connect.Client[v1.ChangeAddressRequest, v1.ChangeAddressResponse]
-	retireAddress         *connect.Client[v1.RetireAddressRequest, v1.RetireAddressResponse]
-	voidAddress           *connect.Client[v1.VoidAddressRequest, v1.VoidAddressResponse]
-	moveAddressBoundary   *connect.Client[v1.MoveAddressBoundaryRequest, v1.MoveAddressBoundaryResponse]
-	removeAddressBoundary *connect.Client[v1.RemoveAddressBoundaryRequest, v1.RemoveAddressBoundaryResponse]
+	getAddressesById       *connect.Client[v1.GetAddressesByIdRequest, v1.GetAddressesByIdResponse]
+	createAddress          *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
+	correctAddress         *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
+	changeAddress          *connect.Client[v1.ChangeAddressRequest, v1.ChangeAddressResponse]
+	retireAddress          *connect.Client[v1.RetireAddressRequest, v1.RetireAddressResponse]
+	voidAddress            *connect.Client[v1.VoidAddressRequest, v1.VoidAddressResponse]
+	moveAddressBoundary    *connect.Client[v1.MoveAddressBoundaryRequest, v1.MoveAddressBoundaryResponse]
+	removeAddressBoundary  *connect.Client[v1.RemoveAddressBoundaryRequest, v1.RemoveAddressBoundaryResponse]
+	getCountries           *connect.Client[v1.GetCountriesRequest, v1.GetCountriesResponse]
+	getAdministrativeAreas *connect.Client[v1.GetAdministrativeAreasRequest, v1.GetAdministrativeAreasResponse]
+	getCountriesByName     *connect.Client[v1.GetCountriesByNameRequest, v1.GetCountriesByNameResponse]
 }
 
 // GetAddressesById calls civil.public.addresses.v1.AddressesService.GetAddressesById.
@@ -217,6 +261,21 @@ func (c *addressesServiceClient) MoveAddressBoundary(ctx context.Context, req *c
 // RemoveAddressBoundary calls civil.public.addresses.v1.AddressesService.RemoveAddressBoundary.
 func (c *addressesServiceClient) RemoveAddressBoundary(ctx context.Context, req *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error) {
 	return c.removeAddressBoundary.CallUnary(ctx, req)
+}
+
+// GetCountries calls civil.public.addresses.v1.AddressesService.GetCountries.
+func (c *addressesServiceClient) GetCountries(ctx context.Context, req *connect.Request[v1.GetCountriesRequest]) (*connect.Response[v1.GetCountriesResponse], error) {
+	return c.getCountries.CallUnary(ctx, req)
+}
+
+// GetAdministrativeAreas calls civil.public.addresses.v1.AddressesService.GetAdministrativeAreas.
+func (c *addressesServiceClient) GetAdministrativeAreas(ctx context.Context, req *connect.Request[v1.GetAdministrativeAreasRequest]) (*connect.Response[v1.GetAdministrativeAreasResponse], error) {
+	return c.getAdministrativeAreas.CallUnary(ctx, req)
+}
+
+// GetCountriesByName calls civil.public.addresses.v1.AddressesService.GetCountriesByName.
+func (c *addressesServiceClient) GetCountriesByName(ctx context.Context, req *connect.Request[v1.GetCountriesByNameRequest]) (*connect.Response[v1.GetCountriesByNameResponse], error) {
+	return c.getCountriesByName.CallUnary(ctx, req)
 }
 
 // AddressesServiceHandler is an implementation of the civil.public.addresses.v1.AddressesService
@@ -263,6 +322,17 @@ type AddressesServiceHandler interface {
 	// row, or stays open ("it was never retired"). A row starting after a gap
 	// extends back to close it. The address's first start can't be removed.
 	RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error)
+	// Lists every country in the database. Unpaginated: a full ISO 3166-1
+	// list is 249 entries.
+	GetCountries(context.Context, *connect.Request[v1.GetCountriesRequest]) (*connect.Response[v1.GetCountriesResponse], error)
+	// Lists one country's administrative areas. Unpaginated: no country has
+	// more than a few hundred. `INVALID_ARGUMENT` without a `country_id`, and
+	// `NOT_FOUND` when it names no country.
+	GetAdministrativeAreas(context.Context, *connect.Request[v1.GetAdministrativeAreasRequest]) (*connect.Response[v1.GetAdministrativeAreasResponse], error)
+	// Finds countries by the names addresses use, as listed for this
+	// database: such as a country's own name, its ISO names, or a spelling
+	// without accents. Case, punctuation and spacing don't matter.
+	GetCountriesByName(context.Context, *connect.Request[v1.GetCountriesByNameRequest]) (*connect.Response[v1.GetCountriesByNameResponse], error)
 }
 
 // NewAddressesServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -321,6 +391,27 @@ func NewAddressesServiceHandler(svc AddressesServiceHandler, opts ...connect.Han
 		connect.WithSchema(addressesServiceMethods.ByName("RemoveAddressBoundary")),
 		connect.WithHandlerOptions(opts...),
 	)
+	addressesServiceGetCountriesHandler := connect.NewUnaryHandler(
+		AddressesServiceGetCountriesProcedure,
+		svc.GetCountries,
+		connect.WithSchema(addressesServiceMethods.ByName("GetCountries")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesServiceGetAdministrativeAreasHandler := connect.NewUnaryHandler(
+		AddressesServiceGetAdministrativeAreasProcedure,
+		svc.GetAdministrativeAreas,
+		connect.WithSchema(addressesServiceMethods.ByName("GetAdministrativeAreas")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesServiceGetCountriesByNameHandler := connect.NewUnaryHandler(
+		AddressesServiceGetCountriesByNameProcedure,
+		svc.GetCountriesByName,
+		connect.WithSchema(addressesServiceMethods.ByName("GetCountriesByName")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.public.addresses.v1.AddressesService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AddressesServiceGetAddressesByIdProcedure:
@@ -339,6 +430,12 @@ func NewAddressesServiceHandler(svc AddressesServiceHandler, opts ...connect.Han
 			addressesServiceMoveAddressBoundaryHandler.ServeHTTP(w, r)
 		case AddressesServiceRemoveAddressBoundaryProcedure:
 			addressesServiceRemoveAddressBoundaryHandler.ServeHTTP(w, r)
+		case AddressesServiceGetCountriesProcedure:
+			addressesServiceGetCountriesHandler.ServeHTTP(w, r)
+		case AddressesServiceGetAdministrativeAreasProcedure:
+			addressesServiceGetAdministrativeAreasHandler.ServeHTTP(w, r)
+		case AddressesServiceGetCountriesByNameProcedure:
+			addressesServiceGetCountriesByNameHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -378,4 +475,16 @@ func (UnimplementedAddressesServiceHandler) MoveAddressBoundary(context.Context,
 
 func (UnimplementedAddressesServiceHandler) RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.RemoveAddressBoundary is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) GetCountries(context.Context, *connect.Request[v1.GetCountriesRequest]) (*connect.Response[v1.GetCountriesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.GetCountries is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) GetAdministrativeAreas(context.Context, *connect.Request[v1.GetAdministrativeAreasRequest]) (*connect.Response[v1.GetAdministrativeAreasResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.GetAdministrativeAreas is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) GetCountriesByName(context.Context, *connect.Request[v1.GetCountriesByNameRequest]) (*connect.Response[v1.GetCountriesByNameResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.GetCountriesByName is not implemented"))
 }

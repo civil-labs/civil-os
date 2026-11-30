@@ -38,6 +38,15 @@ const (
 	// AddressesReadServiceGetAddressesByIdProcedure is the fully-qualified name of the
 	// AddressesReadService's GetAddressesById RPC.
 	AddressesReadServiceGetAddressesByIdProcedure = "/civil.mesh.addresses.v1.AddressesReadService/GetAddressesById"
+	// AddressesReadServiceGetCountriesProcedure is the fully-qualified name of the
+	// AddressesReadService's GetCountries RPC.
+	AddressesReadServiceGetCountriesProcedure = "/civil.mesh.addresses.v1.AddressesReadService/GetCountries"
+	// AddressesReadServiceGetAdministrativeAreasProcedure is the fully-qualified name of the
+	// AddressesReadService's GetAdministrativeAreas RPC.
+	AddressesReadServiceGetAdministrativeAreasProcedure = "/civil.mesh.addresses.v1.AddressesReadService/GetAdministrativeAreas"
+	// AddressesReadServiceGetCountriesByNameProcedure is the fully-qualified name of the
+	// AddressesReadService's GetCountriesByName RPC.
+	AddressesReadServiceGetCountriesByNameProcedure = "/civil.mesh.addresses.v1.AddressesReadService/GetCountriesByName"
 	// AddressesWriteServiceCreateAddressProcedure is the fully-qualified name of the
 	// AddressesWriteService's CreateAddress RPC.
 	AddressesWriteServiceCreateAddressProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/CreateAddress"
@@ -65,6 +74,11 @@ const (
 // service.
 type AddressesReadServiceClient interface {
 	GetAddressesById(context.Context, *connect.Request[v1.GetAddressesByIdRequest]) (*connect.Response[v1.GetAddressesByIdResponse], error)
+	// Reference reads (docs/countries-and-administrative-areas/spec.md). The
+	// reader checks country_id itself, since the mesh has no protovalidate.
+	GetCountries(context.Context, *connect.Request[v1.GetCountriesRequest]) (*connect.Response[v1.GetCountriesResponse], error)
+	GetAdministrativeAreas(context.Context, *connect.Request[v1.GetAdministrativeAreasRequest]) (*connect.Response[v1.GetAdministrativeAreasResponse], error)
+	GetCountriesByName(context.Context, *connect.Request[v1.GetCountriesByNameRequest]) (*connect.Response[v1.GetCountriesByNameResponse], error)
 }
 
 // NewAddressesReadServiceClient constructs a client for the
@@ -85,12 +99,36 @@ func NewAddressesReadServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(addressesReadServiceMethods.ByName("GetAddressesById")),
 			connect.WithClientOptions(opts...),
 		),
+		getCountries: connect.NewClient[v1.GetCountriesRequest, v1.GetCountriesResponse](
+			httpClient,
+			baseURL+AddressesReadServiceGetCountriesProcedure,
+			connect.WithSchema(addressesReadServiceMethods.ByName("GetCountries")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		getAdministrativeAreas: connect.NewClient[v1.GetAdministrativeAreasRequest, v1.GetAdministrativeAreasResponse](
+			httpClient,
+			baseURL+AddressesReadServiceGetAdministrativeAreasProcedure,
+			connect.WithSchema(addressesReadServiceMethods.ByName("GetAdministrativeAreas")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		getCountriesByName: connect.NewClient[v1.GetCountriesByNameRequest, v1.GetCountriesByNameResponse](
+			httpClient,
+			baseURL+AddressesReadServiceGetCountriesByNameProcedure,
+			connect.WithSchema(addressesReadServiceMethods.ByName("GetCountriesByName")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // addressesReadServiceClient implements AddressesReadServiceClient.
 type addressesReadServiceClient struct {
-	getAddressesById *connect.Client[v1.GetAddressesByIdRequest, v1.GetAddressesByIdResponse]
+	getAddressesById       *connect.Client[v1.GetAddressesByIdRequest, v1.GetAddressesByIdResponse]
+	getCountries           *connect.Client[v1.GetCountriesRequest, v1.GetCountriesResponse]
+	getAdministrativeAreas *connect.Client[v1.GetAdministrativeAreasRequest, v1.GetAdministrativeAreasResponse]
+	getCountriesByName     *connect.Client[v1.GetCountriesByNameRequest, v1.GetCountriesByNameResponse]
 }
 
 // GetAddressesById calls civil.mesh.addresses.v1.AddressesReadService.GetAddressesById.
@@ -98,10 +136,30 @@ func (c *addressesReadServiceClient) GetAddressesById(ctx context.Context, req *
 	return c.getAddressesById.CallUnary(ctx, req)
 }
 
+// GetCountries calls civil.mesh.addresses.v1.AddressesReadService.GetCountries.
+func (c *addressesReadServiceClient) GetCountries(ctx context.Context, req *connect.Request[v1.GetCountriesRequest]) (*connect.Response[v1.GetCountriesResponse], error) {
+	return c.getCountries.CallUnary(ctx, req)
+}
+
+// GetAdministrativeAreas calls civil.mesh.addresses.v1.AddressesReadService.GetAdministrativeAreas.
+func (c *addressesReadServiceClient) GetAdministrativeAreas(ctx context.Context, req *connect.Request[v1.GetAdministrativeAreasRequest]) (*connect.Response[v1.GetAdministrativeAreasResponse], error) {
+	return c.getAdministrativeAreas.CallUnary(ctx, req)
+}
+
+// GetCountriesByName calls civil.mesh.addresses.v1.AddressesReadService.GetCountriesByName.
+func (c *addressesReadServiceClient) GetCountriesByName(ctx context.Context, req *connect.Request[v1.GetCountriesByNameRequest]) (*connect.Response[v1.GetCountriesByNameResponse], error) {
+	return c.getCountriesByName.CallUnary(ctx, req)
+}
+
 // AddressesReadServiceHandler is an implementation of the
 // civil.mesh.addresses.v1.AddressesReadService service.
 type AddressesReadServiceHandler interface {
 	GetAddressesById(context.Context, *connect.Request[v1.GetAddressesByIdRequest]) (*connect.Response[v1.GetAddressesByIdResponse], error)
+	// Reference reads (docs/countries-and-administrative-areas/spec.md). The
+	// reader checks country_id itself, since the mesh has no protovalidate.
+	GetCountries(context.Context, *connect.Request[v1.GetCountriesRequest]) (*connect.Response[v1.GetCountriesResponse], error)
+	GetAdministrativeAreas(context.Context, *connect.Request[v1.GetAdministrativeAreasRequest]) (*connect.Response[v1.GetAdministrativeAreasResponse], error)
+	GetCountriesByName(context.Context, *connect.Request[v1.GetCountriesByNameRequest]) (*connect.Response[v1.GetCountriesByNameResponse], error)
 }
 
 // NewAddressesReadServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -117,10 +175,37 @@ func NewAddressesReadServiceHandler(svc AddressesReadServiceHandler, opts ...con
 		connect.WithSchema(addressesReadServiceMethods.ByName("GetAddressesById")),
 		connect.WithHandlerOptions(opts...),
 	)
+	addressesReadServiceGetCountriesHandler := connect.NewUnaryHandler(
+		AddressesReadServiceGetCountriesProcedure,
+		svc.GetCountries,
+		connect.WithSchema(addressesReadServiceMethods.ByName("GetCountries")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesReadServiceGetAdministrativeAreasHandler := connect.NewUnaryHandler(
+		AddressesReadServiceGetAdministrativeAreasProcedure,
+		svc.GetAdministrativeAreas,
+		connect.WithSchema(addressesReadServiceMethods.ByName("GetAdministrativeAreas")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesReadServiceGetCountriesByNameHandler := connect.NewUnaryHandler(
+		AddressesReadServiceGetCountriesByNameProcedure,
+		svc.GetCountriesByName,
+		connect.WithSchema(addressesReadServiceMethods.ByName("GetCountriesByName")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.mesh.addresses.v1.AddressesReadService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AddressesReadServiceGetAddressesByIdProcedure:
 			addressesReadServiceGetAddressesByIdHandler.ServeHTTP(w, r)
+		case AddressesReadServiceGetCountriesProcedure:
+			addressesReadServiceGetCountriesHandler.ServeHTTP(w, r)
+		case AddressesReadServiceGetAdministrativeAreasProcedure:
+			addressesReadServiceGetAdministrativeAreasHandler.ServeHTTP(w, r)
+		case AddressesReadServiceGetCountriesByNameProcedure:
+			addressesReadServiceGetCountriesByNameHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -132,6 +217,18 @@ type UnimplementedAddressesReadServiceHandler struct{}
 
 func (UnimplementedAddressesReadServiceHandler) GetAddressesById(context.Context, *connect.Request[v1.GetAddressesByIdRequest]) (*connect.Response[v1.GetAddressesByIdResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesReadService.GetAddressesById is not implemented"))
+}
+
+func (UnimplementedAddressesReadServiceHandler) GetCountries(context.Context, *connect.Request[v1.GetCountriesRequest]) (*connect.Response[v1.GetCountriesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesReadService.GetCountries is not implemented"))
+}
+
+func (UnimplementedAddressesReadServiceHandler) GetAdministrativeAreas(context.Context, *connect.Request[v1.GetAdministrativeAreasRequest]) (*connect.Response[v1.GetAdministrativeAreasResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesReadService.GetAdministrativeAreas is not implemented"))
+}
+
+func (UnimplementedAddressesReadServiceHandler) GetCountriesByName(context.Context, *connect.Request[v1.GetCountriesByNameRequest]) (*connect.Response[v1.GetCountriesByNameResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesReadService.GetCountriesByName is not implemented"))
 }
 
 // AddressesWriteServiceClient is a client for the civil.mesh.addresses.v1.AddressesWriteService

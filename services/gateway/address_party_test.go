@@ -74,8 +74,10 @@ func TestAddressPartyPageSizeDefault(t *testing.T) {
 	}
 }
 
-// TestReverseLookupPlacement: AddressesService's only read is of addresses
-// (its other RPCs are address writes), and each reverse lookup is served by
+// TestReverseLookupPlacement: AddressesService's reads are of addresses and
+// the countries and areas they reference
+// (docs/countries-and-administrative-areas/spec.md); its other RPCs are
+// address writes. Each reverse lookup is served by
 // the public and mesh services of the records it returns
 // (docs/reverse-lookups-by-returned-type/spec.md). The routing test in
 // handlers_test.go only checks the method name, so it wouldn't notice a
@@ -87,8 +89,9 @@ func TestReverseLookupPlacement(t *testing.T) {
 			reads = append(reads, string(md.Name()))
 		}
 	}
-	if !slices.Equal(reads, []string{"GetAddressesById"}) {
-		t.Errorf("AddressesService reads = %v, want only GetAddressesById", reads)
+	wantReads := []string{"GetAddressesById", "GetCountries", "GetAdministrativeAreas", "GetCountriesByName"}
+	if !slices.Equal(reads, wantReads) {
+		t.Errorf("AddressesService reads = %v, want %v", reads, wantReads)
 	}
 
 	g := startGateway(t, nil)

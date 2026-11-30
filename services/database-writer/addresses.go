@@ -304,6 +304,42 @@ func applyFields(ctx context.Context, tx pgx.Tx, base addressAttrs, f *addresses
 	return a, nil
 }
 
+// checkAreaCountry fails a write whose administrative area belongs to a
+// country other than the row's (docs/countries-and-administrative-areas/spec.md,
+// "Writer check"). It runs only when paths name country_id or
+// administrative_area_id, so a row that already mismatches can still be
+// corrected in its other fields. An area with no country passes, until
+// loaders set every area's country
+// (docs/address-area-country-constraint/intent.md).
+func checkAreaCountry(ctx context.Context, tx pgx.Tx, a addressAttrs, paths []string) error {
+	if a.areaID == nil || !slices.ContainsFunc(paths, func(p string) bool {
+		return p == "country_id" || p == "administrative_area_id"
+	}) {
+		return nil
+	}
+	var areaPublicID, areaCode, areaCountry string
+	var rowCountry *string
+	err := tx.QueryRow(ctx, `
+		SELECT ar.public_id::text, ar.code, arc.code, c.code
+		FROM core.administrative_areas ar
+		JOIN core.countries arc ON arc.country_id = ar.country_id
+		LEFT JOIN core.countries c ON c.country_id = $2
+		WHERE ar.administrative_area_id = $1 AND ar.country_id IS DISTINCT FROM $2`,
+		*a.areaID, a.countryID).Scan(&areaPublicID, &areaCode, &areaCountry, &rowCountry)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil // no country on the area, or the same one
+	}
+	if err != nil {
+		return err
+	}
+	not := "no country"
+	if rowCountry != nil {
+		not = *rowCountry
+	}
+	return connect.NewError(connect.CodeInvalidArgument,
+		fmt.Errorf("administrative_area_id %s (%s) belongs to %s, not %s", areaPublicID, areaCode, areaCountry, not))
+}
+
 // setFormatted sets a's formatted address: built from the parts when rebuild
 // is true, the one sent when the write names it (named) with a value, and
 // otherwise unchanged. Nothing to build from is InvalidArgument.
@@ -404,6 +440,9 @@ func (s *AddressServer) CreateAddress(
 		if err != nil {
 			return nil, err
 		}
+		if err := checkAreaCountry(ctx, tx, a, allPaths); err != nil {
+			return nil, err
+		}
 		if err := setFormatted(&a, f, true, f.FormattedAddress == nil); err != nil {
 			return nil, err
 		}
@@ -471,6 +510,9 @@ func (s *AddressServer) CorrectAddress(
 		}
 		a, err := applyFields(ctx, tx, base, f, paths)
 		if err != nil {
+			return nil, err
+		}
+		if err := checkAreaCountry(ctx, tx, a, paths); err != nil {
 			return nil, err
 		}
 		named := slices.Contains(paths, "formatted_address")
@@ -604,6 +646,9 @@ func (s *AddressServer) ChangeAddress(
 		}
 		a, err := applyFields(ctx, tx, base, f, paths)
 		if err != nil {
+			return nil, err
+		}
+		if err := checkAreaCountry(ctx, tx, a, paths); err != nil {
 			return nil, err
 		}
 		if err := setFormatted(&a, f, named, rebuild); err != nil {

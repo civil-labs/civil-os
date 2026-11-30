@@ -72,6 +72,26 @@ service AddressesService {
   // row, or stays open ("it was never retired"). A row starting after a gap
   // extends back to close it. The address's first start can't be removed.
   rpc RemoveAddressBoundary(RemoveAddressBoundaryRequest) returns (RemoveAddressBoundaryResponse) {}
+
+  // Lists every country in the database. Unpaginated: a full ISO 3166-1
+  // list is 249 entries.
+  rpc GetCountries(GetCountriesRequest) returns (GetCountriesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Lists one country's administrative areas. Unpaginated: no country has
+  // more than a few hundred. `INVALID_ARGUMENT` without a `country_id`, and
+  // `NOT_FOUND` when it names no country.
+  rpc GetAdministrativeAreas(GetAdministrativeAreasRequest) returns (GetAdministrativeAreasResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Finds countries by the names addresses use, as listed for this
+  // database: such as a country's own name, its ISO names, or a spelling
+  // without accents. Case, punctuation and spacing don't matter.
+  rpc GetCountriesByName(GetCountriesByNameRequest) returns (GetCountriesByNameResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 // An address as of `legal_as_of`.
@@ -110,23 +130,34 @@ message Address {
 }
 
 message Country {
-  // The ISO 3166-1 alpha-2 code.
+  // Up to 2 characters: the ISO 3166-1 alpha-2 code, such as "US" or "HK",
+  // where the loader uses ISO codes. Unique.
   string code = 1;
+  // The country's name, such as "United States" or "Hong Kong".
   string name = 2;
 
-  // The country's UUID, to send as an address's `country_id` on a write.
+  // The country's UUID, to send as an address's `country_id` on a write, or
+  // as `GetAdministrativeAreasRequest.country_id`. Each database generates
+  // its own, so match countries across databases by `code`, not `id`.
   string id = 3;
 }
 
 // A state, province or similar subdivision of a country.
 message AdministrativeArea {
-  // Up to 10 characters.
+  // Up to 10 characters, such as the USPS state abbreviation "FL", "DC",
+  // "PR" or "AE" for the US. Unique within its country, not across
+  // countries.
   string code = 1;
+  // Such as "Florida", "District of Columbia" or "Armed Forces Europe".
   string name = 2;
 
   // The administrative area's UUID, to send as an address's
   // `administrative_area_id` on a write.
   string id = 3;
+
+  // The UUID of the country it belongs to: the `id` of a `Country`. Empty
+  // when no country has been set for the area.
+  string country_id = 4;
 }
 
 message GetAddressesByIdRequest {
@@ -351,4 +382,50 @@ enum Keep {
 message RemoveAddressBoundaryResponse {
   // The address as of the row that now spans the removed boundary.
   Address address = 1;
+}
+
+message GetCountriesRequest {}
+
+message GetCountriesResponse {
+  // Every country, keyed by its `id`. Map order means nothing: sort by
+  // `name` or `code` to display.
+  map<string, Country> countries = 1;
+}
+
+message GetAdministrativeAreasRequest {
+  // The country whose areas to return.
+  string country_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.uuid = true
+  ];
+}
+
+message GetAdministrativeAreasResponse {
+  // The country's administrative areas, keyed by each area's own `id` (the
+  // `AdministrativeArea.id`, not the `country_id` sent). Every area carries
+  // the requested `country_id`. Empty when the country has none.
+  map<string, AdministrativeArea> administrative_areas = 1;
+}
+
+message GetCountriesByNameRequest {
+  // 1 to 100 unique names to look up, as written in addresses.
+  repeated string names = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 100
+    unique: true
+    items: {
+      string: {
+        min_len: 1
+        max_len: 200
+      }
+    }
+  }];
+}
+
+message GetCountriesByNameResponse {
+  // Each name that found a country, exactly as sent (same case, accents
+  // and spacing), to that country. A name that found nothing is absent, so
+  // the names sent but missing from the keys are the ones to report or fix.
+  // Several names can find the same country.
+  map<string, Country> countries = 1;
 }

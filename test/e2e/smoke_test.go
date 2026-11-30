@@ -432,6 +432,35 @@ func TestSmoke(t *testing.T) {
 		}
 	})
 
+	t.Run("countries and administrative areas", func(t *testing.T) {
+		addresses := addressesv1connect.NewAddressesServiceClient(httpClient, gatewayURL)
+		zz, zzFX := tu.FixtureID(tu.CountryPrefix, 1), tu.FixtureID(tu.AdministrativeAreaPrefix, 1)
+
+		cr, err := addresses.GetCountries(ctx, authed(token, &addressesv1.GetCountriesRequest{}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c := cr.Msg.GetCountries()[zz]; c.GetCode() != "ZZ" {
+			t.Fatalf("countries[ZZ] = %v", c)
+		}
+
+		ar, err := addresses.GetAdministrativeAreas(ctx, authed(token, &addressesv1.GetAdministrativeAreasRequest{CountryId: zz}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a := ar.Msg.GetAdministrativeAreas()[zzFX]; a.GetCode() != "ZZ-FX" || a.GetCountryId() != zz {
+			t.Fatalf("ZZ's areas = %v", ar.Msg.GetAdministrativeAreas())
+		}
+
+		nr, err := addresses.GetCountriesByName(ctx, authed(token, &addressesv1.GetCountriesByNameRequest{Names: []string{"Testland"}}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c := nr.Msg.GetCountries()["Testland"]; c.GetId() != zz {
+			t.Fatalf("countries by name = %v", nr.Msg.GetCountries())
+		}
+	})
+
 	t.Run("addresses and parties", func(t *testing.T) {
 		// Parcel 3 -> its owner, party 3 -> the owner's parcels and mailing address.
 		parties := partiesv1connect.NewPartiesServiceClient(httpClient, gatewayURL)

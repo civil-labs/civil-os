@@ -13,7 +13,7 @@ one port.
 | `civil.public.neighborhoods.v1` | `NeighborhoodsService` | Neighborhood definitions (with `is_legal`), and neighborhoods with the definitions that use them, optionally filtered by definition. Both RPCs accept Connect GET. |
 | `civil.public.valuations.v1` | `ValuationsService` | Valuations |
 | `civil.public.transfers.v1` | `RealPropertyTransfersService` | Real property transfers by transfer, parcel, map feature or party, with grantors, grantees, shares, codes and recordings. Paginated. |
-| `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary` (see [Writes](#writes)). |
+| `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s; the area also carries its own country's `id`. Countries (`GetCountries`, `GetCountriesByName`) and one country's administrative areas (`GetAdministrativeAreas`), unpaginated. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary` (see [Writes](#writes)). |
 | `civil.public.parties.v1` | `PartiesService` | Parties (owners, grantors, grantees) by ID, and the parties with a mailing address (paginated) |
 | `civil.public.instance.v1` | `InstanceService` | Instance metadata and auth issuer (no token needed) |
 | `civil.public.dex.v1` | `DexService` | Dex OIDC client administration, when the instance runs Dex |
@@ -81,6 +81,10 @@ one, they return `Unavailable`.
   `fields` and their names in `update_mask` ([AIP-134](https://google.aip.dev/134)). A field
   named in the mask and left unset is cleared. A field not named is left as
   it is. `Create` takes no mask: unset fields are null.
+- **An area must belong to its country.** A write that sets `country_id` or
+  `administrative_area_id` fails with `INVALID_ARGUMENT` when the area
+  belongs to a different country, or the address has none. An area with no
+  country set passes.
 - **Formatted addresses.** When a write leaves `formatted_address` unset,
   it's built from the other fields. A correction to any part of it rebuilds
   it, unless the same request sends a new one.

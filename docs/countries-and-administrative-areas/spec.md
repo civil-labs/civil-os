@@ -213,40 +213,178 @@ Each response has a bound:
 - areas: one country's at a time;
 - name lookups: 100 names at most.
 
+These are the public messages, with the comments and rules the protos will
+carry:
+
 ```proto
-// Every country, keyed by `id`.
-rpc GetCountries(GetCountriesRequest) returns (GetCountriesResponse);
+service AddressesService {
+  // ... the existing address reads and writes ...
 
-// One country's administrative areas, keyed by `id`.
-rpc GetAdministrativeAreas(GetAdministrativeAreasRequest) returns (GetAdministrativeAreasResponse);
+  // Lists every country. Unpaginated: the list is ISO 3166-1 (249 entries)
+  // plus any a database adds itself.
+  rpc GetCountries(GetCountriesRequest) returns (GetCountriesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
-// Countries found by the names addresses use, keyed by the name as sent.
-rpc GetCountriesByName(GetCountriesByNameRequest) returns (GetCountriesByNameResponse);
+  // Lists one country's administrative areas. Unpaginated: no country has
+  // more than a few hundred. `INVALID_ARGUMENT` without a `country_id`, and
+  // `NOT_FOUND` when it names no country.
+  rpc GetAdministrativeAreas(GetAdministrativeAreasRequest) returns (GetAdministrativeAreasResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Finds countries by the names addresses use: the country's name, its ISO
+  // short and official names, former ISO names, and spellings without
+  // accents. Case, punctuation and spacing don't matter.
+  rpc GetCountriesByName(GetCountriesByNameRequest) returns (GetCountriesByNameResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// Existing message; unchanged.
+message Country {
+  // The ISO 3166-1 alpha-2 code, in upper case, such as "US" or "HK".
+  // The same in every database.
+  string code = 1;
+  // The country's English short name, such as "United States" or
+  // "Hong Kong". Not the ISO formal name.
+  string name = 2;
+  // The country's UUID, to send as an address's `country_id` on a write, or
+  // as `GetAdministrativeAreasRequest.country_id`. Each database generates
+  // its own, so match countries across databases by `code`, not `id`.
+  string id = 3;
+}
+
+// Existing message; gains `country_id`.
+message AdministrativeArea {
+  // Up to 10 characters. For the US, the USPS state abbreviation, such as
+  // "FL", "DC", "PR" or "AE". Unique within its country, not across
+  // countries.
+  string code = 1;
+  // Such as "Florida", "District of Columbia" or "Armed Forces Europe".
+  string name = 2;
+  // The administrative area's UUID, to send as an address's
+  // `administrative_area_id` on a write.
+  string id = 3;
+  // The UUID of the country it belongs to: the `id` of a `Country`.
+  string country_id = 4;
+}
 
 message GetCountriesRequest {}
+
 message GetCountriesResponse {
+  // Every country, keyed by its `id`. Map order means nothing: sort by
+  // `name` or `code` to display.
   map<string, Country> countries = 1;
 }
 
 message GetAdministrativeAreasRequest {
-  // The country whose areas to return. Required.
-  string country_id = 1;            // uuid
+  // The country whose areas to return.
+  string country_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.uuid = true
+  ];
 }
+
 message GetAdministrativeAreasResponse {
+  // The country's areas, keyed by `id`, each with that `country_id`. Empty
+  // when the country has none, which today is every country but the US.
   map<string, AdministrativeArea> administrative_areas = 1;
 }
 
 message GetCountriesByNameRequest {
-  repeated string names = 1;        // 1–100 items, each 1–200 characters, unique
+  // 1 to 100 unique names to look up, as written in addresses.
+  repeated string names = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 100
+    unique: true
+    items: {
+      string: {min_len: 1, max_len: 200}
+    }
+  }];
 }
+
 message GetCountriesByNameResponse {
-  // Each matched name, as sent, to its country. Unmatched names are absent.
+  // Each name that found a country, exactly as sent (same case, accents
+  // and spacing), to that country. A name that found nothing is absent, so
+  // the names sent but missing from the keys are the ones to report or fix.
+  // Several names can find the same country.
   map<string, Country> countries = 1;
 }
 ```
 
-- **`AdministrativeArea`** gains `string country_id = 4`, the UUID of its
-  country.
+### Example responses
+
+In Connect's JSON form. The UUIDs are placeholders: each database generates
+its own.
+
+**`GetCountries {}`** returns every country: 249 in a migrated database, and
+250 with the fixtures, which add `ZZ`.
+
+```json
+{
+  "countries": {
+    "0b4e…": { "id": "0b4e…", "code": "US", "name": "United States" },
+    "7c1a…": { "id": "7c1a…", "code": "HK", "name": "Hong Kong" },
+    "a93f…": { "id": "a93f…", "code": "PR", "name": "Puerto Rico" }
+  }
+}
+```
+
+(246 more.)
+
+**`GetAdministrativeAreas { country_id: "0b4e…" }`** (the US) returns the 59
+US areas, each with the US's `id` as `countryId`:
+
+```json
+{
+  "administrativeAreas": {
+    "5d20…": { "id": "5d20…", "code": "FL", "name": "Florida", "countryId": "0b4e…" },
+    "e817…": { "id": "e817…", "code": "PR", "name": "Puerto Rico", "countryId": "0b4e…" },
+    "41c9…": { "id": "41c9…", "code": "AE", "name": "Armed Forces Europe", "countryId": "0b4e…" }
+  }
+}
+```
+
+(56 more.)
+
+With Hong Kong's `id` it returns `{}`, since no areas are listed outside the
+US. The country `PR` returns `{}` too: Puerto Rico's area form belongs to the
+US ([US territories have two forms](#us-territories-have-two-forms)).
+
+**`GetCountriesByName { names: ["Russian Federation", "curacao", "Curaçao",
+"Korea Republic Of", "US", "Atlantis"] }`**:
+
+```json
+{
+  "countries": {
+    "Russian Federation": { "id": "…", "code": "RU", "name": "Russia" },
+    "curacao": { "id": "…", "code": "CW", "name": "Curaçao" },
+    "Curaçao": { "id": "…", "code": "CW", "name": "Curaçao" },
+    "Korea Republic Of": { "id": "…", "code": "KR", "name": "South Korea" }
+  }
+}
+```
+
+- "Russian Federation" is RU's ISO short name. The result carries the
+  country's own `name`, "Russia".
+- "curacao" and "Curaçao" are different strings, so each is a key, and both
+  map to `CW`.
+- "Korea Republic Of" matches "Korea, Republic of", since case and
+  punctuation are ignored.
+- "US" is a code, not a listed name, so it is absent, as is "Atlantis".
+
+### Errors
+
+| Request | Code |
+|---|---|
+| `GetAdministrativeAreas` without `country_id`, or with one that isn't a UUID | `INVALID_ARGUMENT` |
+| `GetAdministrativeAreas` with a UUID that names no country | `NOT_FOUND` |
+| `GetCountriesByName` with no names, more than 100, an empty name, a name over 200 characters, or the same string twice | `INVALID_ARGUMENT` |
+| `GetCountriesByName` with names that match nothing | Not an error: those names are absent from the map. |
+
+### Notes
+
 - **`GetAdministrativeAreas` takes a required country and isn't paginated.**
   - *Why the country is required:* worldwide, ISO 3166-2 has about 5,000
     subdivisions, which is too many for one unpaginated response. Per
@@ -256,15 +394,11 @@ message GetCountriesByNameResponse {
     loop for what is nearly always one page.
   - *Why decide now:* adding pagination or a required filter to the call
     later would break clients.
-  - *Errors:* a missing `country_id` is `InvalidArgument`, and one that
-    names no country is `NotFound`. A country with no areas returns an
-    empty map.
-- **`GetCountriesByName`** matches through `country_names`, as in the query
-  above: case, punctuation and spacing don't matter. "korea, republic of"
-  and "Korea Republic Of" both find `KR`. A name that is an ISO code, such
-  as "US", matches only if it is also a listed name.
-- **Validation** is protovalidate rules on the public messages: `country_id`
-  is required and a UUID, and `names` has the limits above.
+- **`GetCountriesByName`** matches through `country_names`, with the query
+  in [Country names](#country-names). An ISO code, such as "US", matches
+  only if it is also a listed name. To look up codes, use `GetCountries`.
+- **Validation** is the protovalidate rules above, on the public messages.
+  The mesh messages mirror them without rules.
 - **Reads return every row**, including those a database adds itself (such
   as the fixtures' `ZZ`), since none is voided or time-bound.
 - The README's services table lists the three RPCs.

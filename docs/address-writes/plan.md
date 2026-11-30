@@ -391,7 +391,8 @@ acts on:
   `FailedPrecondition`; else `UPDATE core.addresses SET is_voided = true,
   voided_at = now(), trace_id = $n`.
 - **`referrers(tx, addressID, interval)`**, shared with PR 4: one
-  `UNION ALL` over `parcel_attributes` join `parcels`,
+  `UNION` (*amended in PR 3:* not `UNION ALL`, since a record with several
+  attribute rows at the address would otherwise be named more than once) over `parcel_attributes` join `parcels`,
   `improvement_attributes` join `improvements`, and `party_attributes` join
   `parties`, each `NOT is_voided`, on the address's `address_id`, and with
   `legal_valid_range && interval` (unbounded for Void). Returns the type

@@ -8,7 +8,6 @@ import (
 	"os"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -17,8 +16,8 @@ import (
 )
 
 // Tests for the country and administrative area schema
-// (docs/countries-and-administrative-areas/spec.md, acceptance criteria 1-4,
-// 7 and 10).
+// (docs/countries-and-administrative-areas/spec.md, acceptance criteria 1-4
+// and 7). Criterion 10 is TestLookupRowsTouchSystemUpdatedAt.
 
 // migrated returns a connection to an empty database with the migrations
 // applied: all of them, or only those before the country and area change
@@ -154,33 +153,6 @@ func TestCountryAreaUniqueness(t *testing.T) {
 	} {
 		if _, err := conn.Exec(ctx, c.sql); !uniqueViolation(err) {
 			t.Errorf("%s: got %v, want a unique violation", c.what, err)
-		}
-	}
-}
-
-// Criterion 10: an update moves system_updated_at even when it doesn't set it.
-func TestReferenceRowsTouchSystemUpdatedAt(t *testing.T) {
-	ctx := context.Background()
-	conn, _ := migrated(t, false)
-
-	mustExec(t, conn, `INSERT INTO core.countries (country_id, code, name, trace_id)
-		OVERRIDING SYSTEM VALUE VALUES (1, 'AA', 'Alphaland', 'test')`)
-	mustExec(t, conn, `INSERT INTO core.administrative_areas (country_id, code, name, trace_id) VALUES (1, 'X1', 'Alpha X1', 'test')`)
-	mustExec(t, conn, `INSERT INTO core.country_names (country_id, name, trace_id) VALUES (1, 'Alphaland', 'test')`)
-
-	for _, table := range []string{"countries", "administrative_areas", "country_names"} {
-		var inserted time.Time
-		if err := conn.QueryRow(ctx, `SELECT system_updated_at FROM core.`+table).Scan(&inserted); err != nil {
-			t.Fatal(err)
-		}
-		// Each statement is its own transaction, so now() moves on.
-		var updated time.Time
-		if err := conn.QueryRow(ctx, `UPDATE core.`+table+` SET name = name || ' (renamed)'
-			RETURNING system_updated_at`).Scan(&updated); err != nil {
-			t.Fatal(err)
-		}
-		if !updated.After(inserted) {
-			t.Errorf("%s: system_updated_at %v after the update, not later than %v", table, updated, inserted)
 		}
 	}
 }

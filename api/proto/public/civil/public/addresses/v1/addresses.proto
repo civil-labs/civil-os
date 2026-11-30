@@ -41,12 +41,28 @@ message Address {
   // The address's location in WGS84. Unset when the address has no
   // coordinates.
   optional google.type.LatLng coordinates = 11;
+
+  // The etag of the legal row this address was read from. Send it back on a
+  // write to that row to fail with `ABORTED` if the row has changed since.
+  // Opaque: don't parse it.
+  string etag = 12;
+
+  // When the legal row this address was read from starts. Unset when the row
+  // has no recorded start.
+  optional google.protobuf.Timestamp legal_valid_from = 13;
+
+  // When the legal row this address was read from ends (exclusive). Unset
+  // when the row is open, valid until further notice.
+  optional google.protobuf.Timestamp legal_valid_to = 14;
 }
 
 message Country {
   // The ISO 3166-1 alpha-2 code.
   string code = 1;
   string name = 2;
+
+  // The country's UUID, to send as an address's `country_id` on a write.
+  string id = 3;
 }
 
 // A state, province or similar subdivision of a country.
@@ -54,6 +70,10 @@ message AdministrativeArea {
   // Up to 10 characters.
   string code = 1;
   string name = 2;
+
+  // The administrative area's UUID, to send as an address's
+  // `administrative_area_id` on a write.
+  string id = 3;
 }
 
 message GetAddressesByIdRequest {

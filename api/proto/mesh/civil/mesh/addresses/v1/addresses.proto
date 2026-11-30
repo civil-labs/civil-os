@@ -23,16 +23,21 @@ message Address {
   optional AdministrativeArea administrative_area = 9;
   optional Country country = 10;
   optional google.type.LatLng coordinates = 11;
+  string etag = 12;
+  optional google.protobuf.Timestamp legal_valid_from = 13; // unset when unbounded below
+  optional google.protobuf.Timestamp legal_valid_to = 14; // unset when open
 }
 
 message Country {
   string code = 1;
   string name = 2;
+  string id = 3;
 }
 
 message AdministrativeArea {
   string code = 1;
   string name = 2;
+  string id = 3;
 }
 
 message GetAddressesByIdRequest {

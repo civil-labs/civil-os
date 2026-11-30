@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-11-30 |
-| **Status** | Draft. The decisions marked *proposed* wait for the owner. Accepted when merged. |
+| **Status** | Draft. The owner confirmed every decision below on 2026-11-30. Accepted when merged. |
 | **Intent** | [`intent.md`](intent.md) (#83) |
 
 This spec covers three things:
@@ -50,10 +50,10 @@ They are additive. The other constraints stand.
 | Question (intent) | Decision |
 |---|---|
 | Fixed IDs or lookup by code | **Fixed IDs**, keeping the numbering deployed databases hold: countries 1–194 and areas 1–59 (listed in the [appendix](#appendix-fixed-ids)). New rows take the next fixed IDs. Countries 1–999 and areas 1–9999 are **reserved** for reference rows the migrations insert. The identity sequences restart at 1000 and 10000, so a generated ID never lands in a reserved range. Code that can should still resolve by `code`. |
-| How Atlas carries the data | **A data migration**: a versioned migration of plain `INSERT`s and checks, between two schema migrations (see [Migrations](#migrations)). The owner creates the file with `atlas migrate new`, since agents never write in `database/migrations`, and pastes in the SQL that the plan's PR drafts. It runs under `dev/migrate.sh` and `testutil.ExecFiles` unchanged. *Proposed alternative:* Atlas's declarative data management, if the owner's licence and Atlas 1.3 support it for these tables. The plan uses it only if the owner confirms. |
+| How Atlas carries the data | **A data migration**: a versioned migration of plain `INSERT`s and checks, between two schema migrations (see [Migrations](#migrations)). The owner creates the file with `atlas migrate new`, since agents never write in `database/migrations`, and pastes in the SQL that the plan's PR drafts. It runs under `dev/migrate.sh` and `testutil.ExecFiles` unchanged. |
 | Where alternative names live | **A table, `core.country_names`**: one row per name, with its source, and unique on the normalized name across all countries. An array column couldn't enforce that a name finds only one country. |
-| Which alternative names | *Proposed:* where they differ from `name`, the ISO short name and the ISO official name; former ISO short names of codes still assigned (listed below); and an ASCII spelling of every name with accents. Other names seen in real addresses are added later, one migration at a time. |
-| Puerto Rico and the other territories | *Proposed:* **resolve as written.** An address whose country is "Puerto Rico" gets country `PR`. A US address with state `PR` (the USPS form, `San Juan PR 00901`) gets country `US` and area `PR`. Neither form is rewritten into the other, so `country_names` holds "Puerto Rico" for `PR` only. The same holds for `GU`, `VI`, `AS` and `MP`. |
+| Which alternative names | Where they differ from `name`, the ISO short name and the ISO official name; former ISO short names of codes still assigned (listed below); and an ASCII spelling of every name with accents. Other names seen in real addresses are added later, one migration at a time. |
+| Puerto Rico and the other territories | **Both forms are allowed, and each resolves as written.** See [US territories have two forms](#us-territories-have-two-forms). |
 | Unique `code` | **`countries.code` is unique.** Administrative areas get a **`country_id`** column, `NOT NULL` and referencing `countries`, and `(country_id, code)` is unique, so a later Canadian `ON` can't clash with anything in the US. |
 | The fixtures' IDs | **Generated**, so they land at 1000 and 10000 after the restart and never take a reserved ID. The fixtures already look up their rows by code. `ZZ-FX` gets the `country_id` of `ZZ`. |
 | Where the reads live | **`AddressesService`**, since `Country` and `AdministrativeArea` are messages in `civil.public.addresses.v1`. The mesh RPCs go on `AddressesReadService`. |
@@ -121,6 +121,35 @@ That comes to about 450 rows. If a name normalized to the same string for
 two countries, the list would be wrong, and the unique index would make the
 migration fail. The lists above have no such name.
 
+## US territories have two forms
+
+Puerto Rico (`PR`), Guam (`GU`), the U.S. Virgin Islands (`VI`), American
+Samoa (`AS`) and the Northern Mariana Islands (`MP`) are each both a country
+and a US administrative area, and both are standard:
+
+- **As a country.** ISO 3166-1 gives each its own code, and lists built from
+  it offer them as countries. These include CLDR, many international forms,
+  and UN M49. The United States Minor Outlying Islands (`UM`) are a country
+  only.
+- **As a US area.** USPS treats them as domestic: `San Juan PR 00901`, with
+  the territory as the state, a US ZIP code, and no country line. ISO
+  3166-2:US also lists them as US subdivisions (`US-PR`, …).
+
+civil-os allows both forms, and **resolves each address as written**:
+
+- An address whose country is "Puerto Rico" gets country `PR` and no area.
+- An address in the US with state `PR` gets country `US` and area `PR`.
+- Nothing rewrites one form into the other. `country_names` holds "Puerto
+  Rico" for country `PR` only.
+
+So one place can be stored either way. Anything that selects, counts,
+groups, deduplicates or validates addresses in a territory must accept both:
+country `PR`, or country `US` with area `PR`. The same goes for `GU`, `VI`,
+`AS` and `MP`. To keep that in front of later work:
+
+- the schema's comments on `countries` and `administrative_areas` say so;
+- `CLAUDE.md`'s "Known mistakes" lists it, with a link here.
+
 ## Schema
 
 Changes to `database/schema/schema.pg.hcl`:
@@ -131,6 +160,9 @@ Changes to `database/schema/schema.pg.hcl`:
   unique index on `(country_id, code)` (see [Migrations](#migrations) for
   the two steps).
 - `country_names`, as above.
+- A comment on `countries` and on `administrative_areas` naming the five
+  territories that appear in both tables, with a link to
+  [US territories have two forms](#us-territories-have-two-forms).
 
 The writer doesn't change. Addresses read back as before, except that more
 of them now resolve to a country or an area.

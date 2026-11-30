@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Implements** | [`spec.md`](spec.md) (accepted in `e84835c`, #106) |
+| **Implements** | [`spec.md`](spec.md) (accepted in `e84835c`, #106, and amended in #108 with the writer check and criterion 2) |
 | **Author** | Claude (drafted for Jackson, owner / approving engineer) |
 | **Date** | 2026-11-30 |
 | **Status** | Draft. Accepted when merged. |
@@ -40,10 +40,10 @@ that nothing holds port 8080.
 | PR | Branch | Title | Release effect |
 |---|---|---|---|
 | 1 | `feat/country-area-schema` | `feat: unique country codes, area countries and country names in the schema` | Go module |
-| 2 | `feat/country-area-reads` | `feat: read countries and administrative areas` | public-api minor and Go module |
+| 2 | `feat/country-area-reads` | `feat: read countries and administrative areas, and check an address's area country` | public-api minor and Go module |
 
 PR 1 changes only the schema and the fixtures, and is where Atlas runs. PR 2
-adds the protos, the reader, the gateway and the docs. It needs
+adds the protos, the reader, the gateway, the writer check and the docs. It needs
 `administrative_areas.country_id` and `country_names`, so it waits for PR 1.
 
 ## Findings from planning
@@ -245,7 +245,29 @@ RPCs and their rules. `TestPublicRPCValidation` gets cases for:
 - no names, 101 names, an empty name, a 201-character name, and a
   duplicate name.
 
-**2.5 e2e and docs** (`docs: country and administrative area reads`):
+**2.5 Writer check** (`feat: check that an address's area belongs to its country`),
+per the spec's [Writer check](spec.md#writer-check), covering criterion 9:
+- **`services/database-writer/addresses.go`:**
+  - `attrRow`'s loaded attributes (`loadAttrs`) and `applyFields` also carry
+    the area's `country_id`. The area lookup becomes `SELECT
+    administrative_area_id, code, country_id FROM core.administrative_areas
+    WHERE public_id = $1::uuid`.
+  - A new `checkAreaCountry(ctx, tx, a)` runs after `applyFields`, on
+    `CreateAddress` always, and on `CorrectAddress` and `ChangeAddress`
+    (including a reopening change) when the mask names `country_id` or
+    `administrative_area_id`.
+  - If the area has a country and the row's `country_id` differs or is
+    null, the write fails with `InvalidArgument`. The message is built from
+    one query for the two codes, such as `administrative_area_id <uuid>
+    (PR) belongs to US, not PR`, or `…, not no country`.
+- **Tests:** `services/database-writer/addresses_area_country_integration_test.go`.
+  The test inserts a second country and an area with no country, letting
+  the database generate their IDs. It covers every case of criterion 9. Rejected writes leave
+  the rows and history unchanged, as the other writer tests check.
+- `docs/address-writes/spec.md`'s errors table already names the case
+  (#108). `api/proto/public/README.md`'s "Writes" section gets one line.
+
+**2.6 e2e and docs** (`docs: country and administrative area reads`):
 - `test/e2e/smoke_test.go`: a subtest that calls the three reads through
   the gateway. It finds `ZZ` with `GetCountries` and `ZZ-FX` with
   `GetAdministrativeAreas`, and checks `GetCountriesByName` with "Testland".
@@ -273,16 +295,17 @@ its test in PR 2's description:
 |---|---|
 | 1–4 | PR 1's migration tests |
 | 5–6 | PR 2's reader tests and gateway tests |
+| 9 | PR 2's writer check tests (step 2.5) |
 | 7 | `TestFixturesLoad`, plus every suite and e2e |
 | 8 | The owner's second `db:diff` |
 
 ## Owner decision
 
-**Finding 8**, agreed by the owner on 2026-11-30: amend acceptance
-criterion 2 in step 1.3's commit to read:
-"After migrating, a country or area inserted without an ID takes 1000 or
-10000." Loaders' own fixed IDs stay below those numbers, as the spec's
-"What loaders do" already says.
+**Finding 8**, agreed by the owner on 2026-11-30. Acceptance criterion 2
+now reads: "After migrating, a country or area inserted without an ID takes
+1000 or 10000." The spec amendment (#108) makes the change, so step 1.3
+doesn't need to. Loaders' own fixed IDs stay below those numbers, as the
+spec's "What loaders do" already says.
 
 ## Risks
 
@@ -304,5 +327,7 @@ criterion 2 in step 1.3's commit to read:
 
 - Loading countries, areas or names in any migration.
 - Making `administrative_areas.country_id` `NOT NULL`.
-- Looking up areas by name, writer checks that an area belongs to its
-  country, and writes to countries, areas or names.
+- Looking up areas by name, and writes to countries, areas or names.
+- The database constraint that an address's area belongs to its country
+  ([`../address-area-country-constraint/intent.md`](../address-area-country-constraint/intent.md),
+  #109).

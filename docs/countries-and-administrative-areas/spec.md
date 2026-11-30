@@ -176,13 +176,16 @@ IDs don't change, so loaders that use them keep working.
 Three RPCs on the public `AddressesService`, each `NO_SIDE_EFFECTS`, and on
 the mesh `AddressesReadService`. They follow the existing reference-data
 reads (`GetLandUses`, `GetImprovementTypes`): unpaginated, and keyed by ID.
-The lists are small: 249 countries and, for now, 59 areas.
+Each response has a bound:
+- countries: 249 today;
+- areas: one country's at a time;
+- name lookups: 100 names at most.
 
 ```proto
 // Every country, keyed by `id`.
 rpc GetCountries(GetCountriesRequest) returns (GetCountriesResponse);
 
-// Administrative areas, keyed by `id`: every area, or those of one country.
+// One country's administrative areas, keyed by `id`.
 rpc GetAdministrativeAreas(GetAdministrativeAreasRequest) returns (GetAdministrativeAreasResponse);
 
 // Countries found by the names addresses use, keyed by the name as sent.
@@ -194,8 +197,8 @@ message GetCountriesResponse {
 }
 
 message GetAdministrativeAreasRequest {
-  // Only this country's areas. Unset: every area.
-  optional string country_id = 1;   // uuid
+  // The country whose areas to return. Required.
+  string country_id = 1;            // uuid
 }
 message GetAdministrativeAreasResponse {
   map<string, AdministrativeArea> administrative_areas = 1;
@@ -212,14 +215,24 @@ message GetCountriesByNameResponse {
 
 - **`AdministrativeArea`** gains `string country_id = 4`, the UUID of its
   country.
-- **`GetAdministrativeAreas`** with a `country_id` that names no country
-  returns `NotFound`. A country with no areas returns an empty map.
+- **`GetAdministrativeAreas` takes a required country and isn't paginated.**
+  - *Why the country is required:* worldwide, ISO 3166-2 has about 5,000
+    subdivisions, which is too many for one unpaginated response. Per
+    country, it is at most 221 (`GB`, counting every level). A client
+    always picks or resolves an area within a known country.
+  - *Why no pagination:* the bound is enough. Paging would make a client
+    loop for what is nearly always one page.
+  - *Why decide now:* adding pagination or a required filter to the call
+    later would break clients.
+  - *Errors:* a missing `country_id` is `InvalidArgument`, and one that
+    names no country is `NotFound`. A country with no areas returns an
+    empty map.
 - **`GetCountriesByName`** matches through `country_names`, as in the query
   above: case, punctuation and spacing don't matter. "korea, republic of"
   and "Korea Republic Of" both find `KR`. A name that is an ISO code, such
   as "US", matches only if it is also a listed name.
 - **Validation** is protovalidate rules on the public messages: `country_id`
-  a UUID, and the limits on `names`.
+  is required and a UUID, and `names` has the limits above.
 - **Reads return every row**, including those a database adds itself (such
   as the fixtures' `ZZ`), since none is voided or time-bound.
 - The README's services table lists the three RPCs.
@@ -258,9 +271,10 @@ tests cover them.
    and "Cote d'Ivoire".
 7. No two countries share a normalized name.
 8. `GetCountries` returns every country, with `id`, `code` and `name`.
-   `GetAdministrativeAreas` returns every area, each with its `country_id`.
-   With `US`'s ID it returns the 59 US areas; with `ZZ`'s, only `ZZ-FX`.
-   With an unknown country it returns `NotFound`.
+   `GetAdministrativeAreas` with `US`'s ID returns the 59 US areas, each
+   with its `country_id`. With `ZZ`'s ID it returns only `ZZ-FX`. With a
+   country that has no areas, it returns an empty map. A missing
+   `country_id` is `InvalidArgument`, and an unknown one is `NotFound`.
 9. `GetCountriesByName` with "Russian Federation", "curacao", "Puerto Rico"
    and "Atlantis" returns `RU`, `CW` and `PR`, keyed by those names as sent,
    and leaves "Atlantis" out. An empty list, more than 100 names, or a

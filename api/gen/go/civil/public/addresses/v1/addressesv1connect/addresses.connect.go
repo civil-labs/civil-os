@@ -42,6 +42,15 @@ const (
 	// AddressesServiceCorrectAddressProcedure is the fully-qualified name of the AddressesService's
 	// CorrectAddress RPC.
 	AddressesServiceCorrectAddressProcedure = "/civil.public.addresses.v1.AddressesService/CorrectAddress"
+	// AddressesServiceChangeAddressProcedure is the fully-qualified name of the AddressesService's
+	// ChangeAddress RPC.
+	AddressesServiceChangeAddressProcedure = "/civil.public.addresses.v1.AddressesService/ChangeAddress"
+	// AddressesServiceRetireAddressProcedure is the fully-qualified name of the AddressesService's
+	// RetireAddress RPC.
+	AddressesServiceRetireAddressProcedure = "/civil.public.addresses.v1.AddressesService/RetireAddress"
+	// AddressesServiceVoidAddressProcedure is the fully-qualified name of the AddressesService's
+	// VoidAddress RPC.
+	AddressesServiceVoidAddressProcedure = "/civil.public.addresses.v1.AddressesService/VoidAddress"
 )
 
 // AddressesServiceClient is a client for the civil.public.addresses.v1.AddressesService service.
@@ -57,6 +66,23 @@ type AddressesServiceClient interface {
 	// `legal_as_of`: "we recorded it wrong". The row's legal bounds don't
 	// change. No row at `legal_as_of` is `FAILED_PRECONDITION`.
 	CorrectAddress(context.Context, *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error)
+	// Records that the masked fields took new values at `effective_from`: "the
+	// world changed". The row containing it is split there, and the new row
+	// runs to where that row ended, so later rows are untouched. A change
+	// dated at the start of a row is `FAILED_PRECONDITION`: correct that row
+	// instead. A change where no row exists (after a retirement, in a gap, or
+	// before the first row) reopens the address with a row up to the next
+	// one, whose unmasked fields are null.
+	ChangeAddress(context.Context, *connect.Request[v1.ChangeAddressRequest]) (*connect.Response[v1.ChangeAddressResponse], error)
+	// Records that the address stopped existing at `effective_to`, by ending
+	// the row containing it there. `FAILED_PRECONDITION` when no row contains
+	// it, when it's a row's start, when a later row exists, or when a parcel,
+	// improvement or party refers to the address at or after it.
+	RetireAddress(context.Context, *connect.Request[v1.RetireAddressRequest]) (*connect.Response[v1.RetireAddressResponse], error)
+	// Voids the address: a statement that it never existed. Reads then leave
+	// it out, and every write is `NOT_FOUND`. Permanent. `FAILED_PRECONDITION`
+	// while a parcel, improvement or party refers to it at any legal time.
+	VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error)
 }
 
 // NewAddressesServiceClient constructs a client for the civil.public.addresses.v1.AddressesService
@@ -89,6 +115,24 @@ func NewAddressesServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(addressesServiceMethods.ByName("CorrectAddress")),
 			connect.WithClientOptions(opts...),
 		),
+		changeAddress: connect.NewClient[v1.ChangeAddressRequest, v1.ChangeAddressResponse](
+			httpClient,
+			baseURL+AddressesServiceChangeAddressProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("ChangeAddress")),
+			connect.WithClientOptions(opts...),
+		),
+		retireAddress: connect.NewClient[v1.RetireAddressRequest, v1.RetireAddressResponse](
+			httpClient,
+			baseURL+AddressesServiceRetireAddressProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("RetireAddress")),
+			connect.WithClientOptions(opts...),
+		),
+		voidAddress: connect.NewClient[v1.VoidAddressRequest, v1.VoidAddressResponse](
+			httpClient,
+			baseURL+AddressesServiceVoidAddressProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("VoidAddress")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -97,6 +141,9 @@ type addressesServiceClient struct {
 	getAddressesById *connect.Client[v1.GetAddressesByIdRequest, v1.GetAddressesByIdResponse]
 	createAddress    *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
 	correctAddress   *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
+	changeAddress    *connect.Client[v1.ChangeAddressRequest, v1.ChangeAddressResponse]
+	retireAddress    *connect.Client[v1.RetireAddressRequest, v1.RetireAddressResponse]
+	voidAddress      *connect.Client[v1.VoidAddressRequest, v1.VoidAddressResponse]
 }
 
 // GetAddressesById calls civil.public.addresses.v1.AddressesService.GetAddressesById.
@@ -114,6 +161,21 @@ func (c *addressesServiceClient) CorrectAddress(ctx context.Context, req *connec
 	return c.correctAddress.CallUnary(ctx, req)
 }
 
+// ChangeAddress calls civil.public.addresses.v1.AddressesService.ChangeAddress.
+func (c *addressesServiceClient) ChangeAddress(ctx context.Context, req *connect.Request[v1.ChangeAddressRequest]) (*connect.Response[v1.ChangeAddressResponse], error) {
+	return c.changeAddress.CallUnary(ctx, req)
+}
+
+// RetireAddress calls civil.public.addresses.v1.AddressesService.RetireAddress.
+func (c *addressesServiceClient) RetireAddress(ctx context.Context, req *connect.Request[v1.RetireAddressRequest]) (*connect.Response[v1.RetireAddressResponse], error) {
+	return c.retireAddress.CallUnary(ctx, req)
+}
+
+// VoidAddress calls civil.public.addresses.v1.AddressesService.VoidAddress.
+func (c *addressesServiceClient) VoidAddress(ctx context.Context, req *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error) {
+	return c.voidAddress.CallUnary(ctx, req)
+}
+
 // AddressesServiceHandler is an implementation of the civil.public.addresses.v1.AddressesService
 // service.
 type AddressesServiceHandler interface {
@@ -128,6 +190,23 @@ type AddressesServiceHandler interface {
 	// `legal_as_of`: "we recorded it wrong". The row's legal bounds don't
 	// change. No row at `legal_as_of` is `FAILED_PRECONDITION`.
 	CorrectAddress(context.Context, *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error)
+	// Records that the masked fields took new values at `effective_from`: "the
+	// world changed". The row containing it is split there, and the new row
+	// runs to where that row ended, so later rows are untouched. A change
+	// dated at the start of a row is `FAILED_PRECONDITION`: correct that row
+	// instead. A change where no row exists (after a retirement, in a gap, or
+	// before the first row) reopens the address with a row up to the next
+	// one, whose unmasked fields are null.
+	ChangeAddress(context.Context, *connect.Request[v1.ChangeAddressRequest]) (*connect.Response[v1.ChangeAddressResponse], error)
+	// Records that the address stopped existing at `effective_to`, by ending
+	// the row containing it there. `FAILED_PRECONDITION` when no row contains
+	// it, when it's a row's start, when a later row exists, or when a parcel,
+	// improvement or party refers to the address at or after it.
+	RetireAddress(context.Context, *connect.Request[v1.RetireAddressRequest]) (*connect.Response[v1.RetireAddressResponse], error)
+	// Voids the address: a statement that it never existed. Reads then leave
+	// it out, and every write is `NOT_FOUND`. Permanent. `FAILED_PRECONDITION`
+	// while a parcel, improvement or party refers to it at any legal time.
+	VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error)
 }
 
 // NewAddressesServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -156,6 +235,24 @@ func NewAddressesServiceHandler(svc AddressesServiceHandler, opts ...connect.Han
 		connect.WithSchema(addressesServiceMethods.ByName("CorrectAddress")),
 		connect.WithHandlerOptions(opts...),
 	)
+	addressesServiceChangeAddressHandler := connect.NewUnaryHandler(
+		AddressesServiceChangeAddressProcedure,
+		svc.ChangeAddress,
+		connect.WithSchema(addressesServiceMethods.ByName("ChangeAddress")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesServiceRetireAddressHandler := connect.NewUnaryHandler(
+		AddressesServiceRetireAddressProcedure,
+		svc.RetireAddress,
+		connect.WithSchema(addressesServiceMethods.ByName("RetireAddress")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesServiceVoidAddressHandler := connect.NewUnaryHandler(
+		AddressesServiceVoidAddressProcedure,
+		svc.VoidAddress,
+		connect.WithSchema(addressesServiceMethods.ByName("VoidAddress")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.public.addresses.v1.AddressesService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AddressesServiceGetAddressesByIdProcedure:
@@ -164,6 +261,12 @@ func NewAddressesServiceHandler(svc AddressesServiceHandler, opts ...connect.Han
 			addressesServiceCreateAddressHandler.ServeHTTP(w, r)
 		case AddressesServiceCorrectAddressProcedure:
 			addressesServiceCorrectAddressHandler.ServeHTTP(w, r)
+		case AddressesServiceChangeAddressProcedure:
+			addressesServiceChangeAddressHandler.ServeHTTP(w, r)
+		case AddressesServiceRetireAddressProcedure:
+			addressesServiceRetireAddressHandler.ServeHTTP(w, r)
+		case AddressesServiceVoidAddressProcedure:
+			addressesServiceVoidAddressHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -183,4 +286,16 @@ func (UnimplementedAddressesServiceHandler) CreateAddress(context.Context, *conn
 
 func (UnimplementedAddressesServiceHandler) CorrectAddress(context.Context, *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.CorrectAddress is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) ChangeAddress(context.Context, *connect.Request[v1.ChangeAddressRequest]) (*connect.Response[v1.ChangeAddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.ChangeAddress is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) RetireAddress(context.Context, *connect.Request[v1.RetireAddressRequest]) (*connect.Response[v1.RetireAddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.RetireAddress is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.VoidAddress is not implemented"))
 }

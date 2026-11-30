@@ -37,6 +37,26 @@ service AddressesService {
   // `legal_as_of`: "we recorded it wrong". The row's legal bounds don't
   // change. No row at `legal_as_of` is `FAILED_PRECONDITION`.
   rpc CorrectAddress(CorrectAddressRequest) returns (CorrectAddressResponse) {}
+
+  // Records that the masked fields took new values at `effective_from`: "the
+  // world changed". The row containing it is split there, and the new row
+  // runs to where that row ended, so later rows are untouched. A change
+  // dated at the start of a row is `FAILED_PRECONDITION`: correct that row
+  // instead. A change where no row exists (after a retirement, in a gap, or
+  // before the first row) reopens the address with a row up to the next
+  // one, whose unmasked fields are null.
+  rpc ChangeAddress(ChangeAddressRequest) returns (ChangeAddressResponse) {}
+
+  // Records that the address stopped existing at `effective_to`, by ending
+  // the row containing it there. `FAILED_PRECONDITION` when no row contains
+  // it, when it's a row's start, when a later row exists, or when a parcel,
+  // improvement or party refers to the address at or after it.
+  rpc RetireAddress(RetireAddressRequest) returns (RetireAddressResponse) {}
+
+  // Voids the address: a statement that it never existed. Reads then leave
+  // it out, and every write is `NOT_FOUND`. Permanent. `FAILED_PRECONDITION`
+  // while a parcel, improvement or party refers to it at any legal time.
+  rpc VoidAddress(VoidAddressRequest) returns (VoidAddressResponse) {}
 }
 
 // An address as of `legal_as_of`.
@@ -194,3 +214,62 @@ message CorrectAddressResponse {
   // The address as of the corrected row.
   Address address = 1;
 }
+
+message ChangeAddressRequest {
+  string address_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`. Unmasked fields
+  // keep the values of the row being split.
+  AddressFields fields = 2;
+
+  // The `AddressFields` paths that change, as for `CorrectAddress`.
+  // Required and non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // When the change took effect in legal time. May be in the future.
+  google.protobuf.Timestamp effective_from = 4 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The `etag` of the row containing `effective_from`, as read. Must be
+  // left out when no row contains it.
+  optional string etag = 5 [(buf.validate.field).string.max_len = 1000];
+}
+
+message ChangeAddressResponse {
+  // The address as of the new row from `effective_from`.
+  Address address = 1;
+}
+
+message RetireAddressRequest {
+  string address_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // When the address stopped existing in legal time (exclusive).
+  google.protobuf.Timestamp effective_to = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The `etag` of the row containing `effective_to`, as read.
+  optional string etag = 3 [(buf.validate.field).string.max_len = 1000];
+}
+
+message RetireAddressResponse {
+  // The address as of the row that now ends at `effective_to`.
+  Address address = 1;
+}
+
+message VoidAddressRequest {
+  string address_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // Accepted for symmetry with the other writes, but not checked against a
+  // row: voiding acts on the whole address.
+  optional string etag = 2 [(buf.validate.field).string.max_len = 1000];
+}
+
+message VoidAddressResponse {}

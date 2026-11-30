@@ -44,6 +44,15 @@ const (
 	// AddressesWriteServiceCorrectAddressProcedure is the fully-qualified name of the
 	// AddressesWriteService's CorrectAddress RPC.
 	AddressesWriteServiceCorrectAddressProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/CorrectAddress"
+	// AddressesWriteServiceChangeAddressProcedure is the fully-qualified name of the
+	// AddressesWriteService's ChangeAddress RPC.
+	AddressesWriteServiceChangeAddressProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/ChangeAddress"
+	// AddressesWriteServiceRetireAddressProcedure is the fully-qualified name of the
+	// AddressesWriteService's RetireAddress RPC.
+	AddressesWriteServiceRetireAddressProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/RetireAddress"
+	// AddressesWriteServiceVoidAddressProcedure is the fully-qualified name of the
+	// AddressesWriteService's VoidAddress RPC.
+	AddressesWriteServiceVoidAddressProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/VoidAddress"
 )
 
 // AddressesReadServiceClient is a client for the civil.mesh.addresses.v1.AddressesReadService
@@ -124,6 +133,9 @@ func (UnimplementedAddressesReadServiceHandler) GetAddressesById(context.Context
 type AddressesWriteServiceClient interface {
 	CreateAddress(context.Context, *connect.Request[v1.CreateAddressRequest]) (*connect.Response[v1.CreateAddressResponse], error)
 	CorrectAddress(context.Context, *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error)
+	ChangeAddress(context.Context, *connect.Request[v1.ChangeAddressRequest]) (*connect.Response[v1.ChangeAddressResponse], error)
+	RetireAddress(context.Context, *connect.Request[v1.RetireAddressRequest]) (*connect.Response[v1.RetireAddressResponse], error)
+	VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error)
 }
 
 // NewAddressesWriteServiceClient constructs a client for the
@@ -150,6 +162,24 @@ func NewAddressesWriteServiceClient(httpClient connect.HTTPClient, baseURL strin
 			connect.WithSchema(addressesWriteServiceMethods.ByName("CorrectAddress")),
 			connect.WithClientOptions(opts...),
 		),
+		changeAddress: connect.NewClient[v1.ChangeAddressRequest, v1.ChangeAddressResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceChangeAddressProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("ChangeAddress")),
+			connect.WithClientOptions(opts...),
+		),
+		retireAddress: connect.NewClient[v1.RetireAddressRequest, v1.RetireAddressResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceRetireAddressProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("RetireAddress")),
+			connect.WithClientOptions(opts...),
+		),
+		voidAddress: connect.NewClient[v1.VoidAddressRequest, v1.VoidAddressResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceVoidAddressProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("VoidAddress")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -157,6 +187,9 @@ func NewAddressesWriteServiceClient(httpClient connect.HTTPClient, baseURL strin
 type addressesWriteServiceClient struct {
 	createAddress  *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
 	correctAddress *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
+	changeAddress  *connect.Client[v1.ChangeAddressRequest, v1.ChangeAddressResponse]
+	retireAddress  *connect.Client[v1.RetireAddressRequest, v1.RetireAddressResponse]
+	voidAddress    *connect.Client[v1.VoidAddressRequest, v1.VoidAddressResponse]
 }
 
 // CreateAddress calls civil.mesh.addresses.v1.AddressesWriteService.CreateAddress.
@@ -169,11 +202,29 @@ func (c *addressesWriteServiceClient) CorrectAddress(ctx context.Context, req *c
 	return c.correctAddress.CallUnary(ctx, req)
 }
 
+// ChangeAddress calls civil.mesh.addresses.v1.AddressesWriteService.ChangeAddress.
+func (c *addressesWriteServiceClient) ChangeAddress(ctx context.Context, req *connect.Request[v1.ChangeAddressRequest]) (*connect.Response[v1.ChangeAddressResponse], error) {
+	return c.changeAddress.CallUnary(ctx, req)
+}
+
+// RetireAddress calls civil.mesh.addresses.v1.AddressesWriteService.RetireAddress.
+func (c *addressesWriteServiceClient) RetireAddress(ctx context.Context, req *connect.Request[v1.RetireAddressRequest]) (*connect.Response[v1.RetireAddressResponse], error) {
+	return c.retireAddress.CallUnary(ctx, req)
+}
+
+// VoidAddress calls civil.mesh.addresses.v1.AddressesWriteService.VoidAddress.
+func (c *addressesWriteServiceClient) VoidAddress(ctx context.Context, req *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error) {
+	return c.voidAddress.CallUnary(ctx, req)
+}
+
 // AddressesWriteServiceHandler is an implementation of the
 // civil.mesh.addresses.v1.AddressesWriteService service.
 type AddressesWriteServiceHandler interface {
 	CreateAddress(context.Context, *connect.Request[v1.CreateAddressRequest]) (*connect.Response[v1.CreateAddressResponse], error)
 	CorrectAddress(context.Context, *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error)
+	ChangeAddress(context.Context, *connect.Request[v1.ChangeAddressRequest]) (*connect.Response[v1.ChangeAddressResponse], error)
+	RetireAddress(context.Context, *connect.Request[v1.RetireAddressRequest]) (*connect.Response[v1.RetireAddressResponse], error)
+	VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error)
 }
 
 // NewAddressesWriteServiceHandler builds an HTTP handler from the service implementation. It
@@ -195,12 +246,36 @@ func NewAddressesWriteServiceHandler(svc AddressesWriteServiceHandler, opts ...c
 		connect.WithSchema(addressesWriteServiceMethods.ByName("CorrectAddress")),
 		connect.WithHandlerOptions(opts...),
 	)
+	addressesWriteServiceChangeAddressHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceChangeAddressProcedure,
+		svc.ChangeAddress,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("ChangeAddress")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesWriteServiceRetireAddressHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceRetireAddressProcedure,
+		svc.RetireAddress,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("RetireAddress")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesWriteServiceVoidAddressHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceVoidAddressProcedure,
+		svc.VoidAddress,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("VoidAddress")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.mesh.addresses.v1.AddressesWriteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AddressesWriteServiceCreateAddressProcedure:
 			addressesWriteServiceCreateAddressHandler.ServeHTTP(w, r)
 		case AddressesWriteServiceCorrectAddressProcedure:
 			addressesWriteServiceCorrectAddressHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceChangeAddressProcedure:
+			addressesWriteServiceChangeAddressHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceRetireAddressProcedure:
+			addressesWriteServiceRetireAddressHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceVoidAddressProcedure:
+			addressesWriteServiceVoidAddressHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -216,4 +291,16 @@ func (UnimplementedAddressesWriteServiceHandler) CreateAddress(context.Context, 
 
 func (UnimplementedAddressesWriteServiceHandler) CorrectAddress(context.Context, *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.CorrectAddress is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) ChangeAddress(context.Context, *connect.Request[v1.ChangeAddressRequest]) (*connect.Response[v1.ChangeAddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.ChangeAddress is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) RetireAddress(context.Context, *connect.Request[v1.RetireAddressRequest]) (*connect.Response[v1.RetireAddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.RetireAddress is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.VoidAddress is not implemented"))
 }

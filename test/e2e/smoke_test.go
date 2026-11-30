@@ -251,6 +251,43 @@ func TestSmoke(t *testing.T) {
 		if code := connect.CodeOf(err); code != connect.CodeAborted {
 			t.Errorf("stale etag: got %v (%v), want Aborted", code, err)
 		}
+
+		// Change it in 2024, with the etag of the row containing 2024.
+		change := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+		changed, err := addresses.ChangeAddress(ctx, authed(token, &addressesv1.ChangeAddressRequest{
+			AddressId:     id,
+			Fields:        &addressesv1.AddressFields{PostalCode: proto.String("ZZ002")},
+			UpdateMask:    &fieldmaskpb.FieldMask{Paths: []string{"postal_code"}},
+			EffectiveFrom: timestamppb.New(change),
+			Etag:          proto.String(a.GetEtag()),
+		}))
+		if err != nil {
+			t.Fatalf("ChangeAddress: %v", err)
+		}
+		a = read(id)
+		if a.GetPostalCode() != "ZZ002" || !a.GetLegalValidFrom().AsTime().Equal(change) || a.GetEtag() != changed.Msg.GetAddress().GetEtag() {
+			t.Errorf("changed address reads back as %v", a)
+		}
+
+		// Retire it in 2025. Afterwards, reads now leave it out.
+		retire := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+		if _, err := addresses.RetireAddress(ctx, authed(token, &addressesv1.RetireAddressRequest{
+			AddressId: id, EffectiveTo: timestamppb.New(retire), Etag: proto.String(a.GetEtag()),
+		})); err != nil {
+			t.Fatalf("RetireAddress: %v", err)
+		}
+		if got := read(id); got != nil {
+			t.Errorf("a retired address reads back now as %v", got)
+		}
+
+		// Void it, so repeated runs don't leave addresses behind.
+		if _, err := addresses.VoidAddress(ctx, authed(token, &addressesv1.VoidAddressRequest{AddressId: id})); err != nil {
+			t.Fatalf("VoidAddress: %v", err)
+		}
+		_, err = addresses.VoidAddress(ctx, authed(token, &addressesv1.VoidAddressRequest{AddressId: id}))
+		if code := connect.CodeOf(err); code != connect.CodeNotFound {
+			t.Errorf("void twice: got %v (%v), want NotFound", code, err)
+		}
 	})
 
 	t.Run("bathrooms", func(t *testing.T) {

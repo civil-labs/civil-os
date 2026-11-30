@@ -487,3 +487,217 @@ func (s *AddressServer) CorrectAddress(
 	}
 	return connect.NewResponse(&addressesv1.CorrectAddressResponse{Address: out}), nil
 }
+
+// setRange moves an attribute row's legal bounds to [from, to) (nil from:
+// unbounded below; nil to: open). The history trigger keeps the old range.
+func setRange(ctx context.Context, tx pgx.Tx, rowID int64, from, to *time.Time, traceID string) error {
+	_, err := tx.Exec(ctx, `
+		UPDATE core.address_attributes SET legal_valid_range = tstzrange($2, $3, '[)'), trace_id = $4
+		WHERE address_attribute_id = $1`, rowID, from, to, traceID)
+	return err
+}
+
+// maxReferrers is how many referrers an error names.
+const maxReferrers = 10
+
+// referrers returns an error naming the non-voided parcels, improvements and
+// parties whose attribute rows refer to the address over any part of
+// [from, to) (nil: unbounded), or nil when there are none. what says what the
+// write would do, for the message.
+func referrers(ctx context.Context, tx pgx.Tx, addressID int64, from, to *time.Time, what string) error {
+	rows, err := tx.Query(ctx, `
+		SELECT kind, public_id FROM (
+			SELECT 'parcel' AS kind, p.public_id::text AS public_id
+			FROM core.parcel_attributes x JOIN core.parcels p ON p.parcel_id = x.parcel_id
+			WHERE x.address_id = $1 AND NOT p.is_voided AND x.legal_valid_range && tstzrange($2, $3, '[)')
+			UNION
+			SELECT 'improvement', i.public_id::text
+			FROM core.improvement_attributes x JOIN core.improvements i ON i.improvement_id = x.improvement_id
+			WHERE x.address_id = $1 AND NOT i.is_voided AND x.legal_valid_range && tstzrange($2, $3, '[)')
+			UNION
+			SELECT 'party', pt.public_id::text
+			FROM core.party_attributes x JOIN core.parties pt ON pt.party_id = x.party_id
+			WHERE x.address_id = $1 AND NOT pt.is_voided AND x.legal_valid_range && tstzrange($2, $3, '[)')
+		) r
+		ORDER BY kind, public_id
+		LIMIT $4`, addressID, from, to, maxReferrers+1)
+	if err != nil {
+		return err
+	}
+	found, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (string, error) {
+		var kind, id string
+		err := r.Scan(&kind, &id)
+		return kind + " " + id, err
+	})
+	if err != nil || len(found) == 0 {
+		return err
+	}
+	more := ""
+	if len(found) > maxReferrers {
+		found, more = found[:maxReferrers], ", and more"
+	}
+	return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+		"cannot %s: it is referred to by %s%s", what, strings.Join(found, ", "), more))
+}
+
+// ChangeAddress records that the masked fields took new values at
+// effective_from. It splits the row containing it, or reopens the address
+// where no row does (docs/address-writes/spec.md, ChangeAddress).
+func (s *AddressServer) ChangeAddress(
+	ctx context.Context,
+	req *connect.Request[addressesv1.ChangeAddressRequest],
+) (*connect.Response[addressesv1.ChangeAddressResponse], error) {
+	m := req.Msg
+	paths := m.GetUpdateMask().GetPaths()
+	if err := checkMask(paths); err != nil {
+		return nil, err
+	}
+	if m.EffectiveFrom == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("effective_from is required"))
+	}
+	f := m.GetFields()
+	if f == nil {
+		f = &addressesv1.AddressFields{}
+	}
+	at := m.EffectiveFrom.AsTime()
+	named := slices.Contains(paths, "formatted_address")
+	out, err := s.write(ctx, "ChangeAddress", req.Header(), m.GetAddressId(), func(tx pgx.Tx, traceID string) (*addressesv1.Address, error) {
+		addressID, err := lockAddress(ctx, tx, m.GetAddressId())
+		if err != nil {
+			return nil, err
+		}
+		rows, err := loadRows(ctx, tx, addressID)
+		if err != nil {
+			return nil, err
+		}
+		r := rowAt(rows, at)
+		if err := checkEtag(rows, m.Etag, r); err != nil {
+			return nil, err
+		}
+
+		var base addressAttrs
+		var to *time.Time
+		rebuild := needsRebuild(paths, f.FormattedAddress != nil)
+		if r != nil {
+			if r.startsAt(&at) {
+				return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+					"a row starts at %s, so nothing would be split: use CorrectAddress to rewrite it",
+					describeStart(&at)))
+			}
+			if base, err = loadAttrs(ctx, tx, r.id); err != nil {
+				return nil, err
+			}
+			to = r.to
+			// Shrink R before inserting, so the rows never overlap.
+			if err := setRange(ctx, tx, r.id, r.from, &at, traceID); err != nil {
+				return nil, err
+			}
+		} else {
+			// Reopen: a row up to the next one's start, with unmasked fields null.
+			for i := range rows {
+				if rows[i].from != nil && rows[i].from.After(at) {
+					to = rows[i].from
+					break
+				}
+			}
+			rebuild = !named || f.FormattedAddress == nil
+		}
+		a, err := applyFields(ctx, tx, base, f, paths)
+		if err != nil {
+			return nil, err
+		}
+		if err := setFormatted(&a, f, named, rebuild); err != nil {
+			return nil, err
+		}
+		rowID, err := insertRow(ctx, tx, addressID, a, at, to, traceID)
+		if err != nil {
+			return nil, err
+		}
+		return readAddress(ctx, tx, rowID)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&addressesv1.ChangeAddressResponse{Address: out}), nil
+}
+
+// RetireAddress records that the address stopped existing at effective_to,
+// by ending the row containing it there (docs/address-writes/spec.md,
+// RetireAddress).
+func (s *AddressServer) RetireAddress(
+	ctx context.Context,
+	req *connect.Request[addressesv1.RetireAddressRequest],
+) (*connect.Response[addressesv1.RetireAddressResponse], error) {
+	m := req.Msg
+	if m.EffectiveTo == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("effective_to is required"))
+	}
+	at := m.EffectiveTo.AsTime()
+	out, err := s.write(ctx, "RetireAddress", req.Header(), m.GetAddressId(), func(tx pgx.Tx, traceID string) (*addressesv1.Address, error) {
+		addressID, err := lockAddress(ctx, tx, m.GetAddressId())
+		if err != nil {
+			return nil, err
+		}
+		rows, err := loadRows(ctx, tx, addressID)
+		if err != nil {
+			return nil, err
+		}
+		r := rowAt(rows, at)
+		if r == nil {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+				"address %s has no legal row at %s: it is already retired, or hasn't begun",
+				m.GetAddressId(), describeStart(&at)))
+		}
+		if err := checkEtag(rows, m.Etag, r); err != nil {
+			return nil, err
+		}
+		if r.startsAt(&at) {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+				"the row starting at %s would be empty: retire later, or remove that boundary", describeStart(&at)))
+		}
+		for i := range rows {
+			if r.to != nil && rows[i].from != nil && !rows[i].from.Before(*r.to) {
+				return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+					"a later row starts at %s: retire after it, or correct it first", describeStart(rows[i].from)))
+			}
+		}
+		if err := referrers(ctx, tx, addressID, &at, nil, "retire the address"); err != nil {
+			return nil, err
+		}
+		if err := setRange(ctx, tx, r.id, r.from, &at, traceID); err != nil {
+			return nil, err
+		}
+		return readAddress(ctx, tx, r.id)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&addressesv1.RetireAddressResponse{Address: out}), nil
+}
+
+// VoidAddress marks the address voided: it never existed. The attribute rows
+// stay as they are. The etag isn't checked, since voiding acts on the whole
+// address (docs/address-writes/spec.md, VoidAddress).
+func (s *AddressServer) VoidAddress(
+	ctx context.Context,
+	req *connect.Request[addressesv1.VoidAddressRequest],
+) (*connect.Response[addressesv1.VoidAddressResponse], error) {
+	m := req.Msg
+	_, err := s.write(ctx, "VoidAddress", req.Header(), m.GetAddressId(), func(tx pgx.Tx, traceID string) (*addressesv1.Address, error) {
+		addressID, err := lockAddress(ctx, tx, m.GetAddressId())
+		if err != nil {
+			return nil, err
+		}
+		if err := referrers(ctx, tx, addressID, nil, nil, "void the address"); err != nil {
+			return nil, err
+		}
+		_, err = tx.Exec(ctx, `
+			UPDATE core.addresses SET is_voided = true, voided_at = now(), trace_id = $2
+			WHERE address_id = $1`, addressID, traceID)
+		return nil, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&addressesv1.VoidAddressResponse{}), nil
+}

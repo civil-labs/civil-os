@@ -18,8 +18,8 @@ serves one jurisdiction.
              ▼                ▼                 ▼
      ┌───────────────┐ ┌───────────────┐ ┌─────────────┐
      │database-reader│ │database-writer│ │ tile-server │
-     │  *ReadService │ │ParcelWrite-   │ │  (Martin)   │
-     │               │ │  Service      │ │             │
+     │  *ReadService │ │ *WriteService │ │  (Martin)   │
+     │               │ │               │ │             │
      └───────┬───────┘ └───────┬───────┘ └──────┬──────┘
              └─────────────────┼────────────────┘
                                ▼
@@ -31,7 +31,7 @@ serves one jurisdiction.
 |---|---|---|---|
 | gateway | `services/gateway` | 8080 | The only public entry point. Validates OIDC ID tokens, applies CORS, serves the public API, maps public requests to mesh calls, and proxies `/tiles/` to the tile server. |
 | database-reader | `services/database-reader` | 50051 | Serves every mesh `*ReadService` with read-only SQL: parcels, improvements, land uses, zoning, valuations, neighborhoods, real property transfers, addresses and parties. |
-| database-writer | `services/database-writer` | 50052 | Serves `ParcelsWriteService` (`UpdateParcel`). Optional: without it, the gateway answers writes with `Unavailable`. |
+| database-writer | `services/database-writer` | 50052 | Serves `ParcelsWriteService` (`UpdateParcel`) and `AddressesWriteService` (the address writes). Optional: without it, the gateway answers writes with `Unavailable`. |
 | tile-server | `services/tile-server` | 3000 | [Martin](https://maplibre.org/martin/), serving vector tiles from the database's `core.get_parcel_tiles` function. |
 
 ## Public and mesh APIs
@@ -57,10 +57,10 @@ the reader) or `WriteService` (served by the writer): `ParcelsService` has
 `ParcelsReadService` and `ParcelsWriteService`. New public services take a
 plural domain name unless the noun has none (`ZoningService`), so going from
 a public service to its mesh service only swaps the suffix
-(`docs/mesh-plural-service-names/spec.md`). Today the only write service is
-`ParcelsWriteService`. The public API keeps one `ParcelsService` for
-both. The gateway sends `UpdateParcel` to the writer and every other parcel RPC
-to the reader.
+(`docs/mesh-plural-service-names/spec.md`). The write services are
+`ParcelsWriteService` and `AddressesWriteService`. The public API keeps one
+service for both reads and writes: the gateway sends `UpdateParcel` and the
+address writes to the writer, and every other RPC to the reader.
 
 Each service gets its own database credentials
 (`CIVIL_OS_READER_DB_*` and `CIVIL_OS_WRITER_DB_*`). Deployments should give the
@@ -86,9 +86,14 @@ extensions, all in the `extensions` schema.
   `traceparent` header, or generates one.
 - **Voiding.** A parcel recorded in error is marked `is_voided`. Every current
   read hides voided parcels, and `UpdateParcel` treats them as not found.
-- **Corrections, not new facts.** `UpdateParcel` corrects the current legal row
-  in place, and the history trigger keeps the previous value. Recording a new
-  legal fact with its own effective date would be a separate RPC.
+- **Writes say which time they act in**
+  ([`address-writes/spec.md`](address-writes/spec.md), the pattern for every
+  write API). A *correction* ("we recorded it wrong") rewrites one legal row in
+  place, and its bounds don't move: `CorrectAddress`, and `UpdateParcel`, which
+  predates the pattern. A *change* ("the world changed on date T") splits the
+  row containing T: `ChangeAddress`. A *retirement* ends the record in legal
+  time: `RetireAddress`. *Voiding* says it never existed: `VoidAddress`. In
+  every case the history trigger keeps what was there before.
 
 Migrations are plain SQL. CI applies them in order to an empty PostGIS
 container. [Atlas](https://atlasgo.io) is used only on a developer machine to

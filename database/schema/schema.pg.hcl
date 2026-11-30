@@ -6512,8 +6512,8 @@ trigger "history_immutable" {
 
 // Lookup tables have no history twin, so no history trigger moves their
 // system_updated_at on update. This does
-// (docs/countries-and-administrative-areas/spec.md; the other lookup tables
-// follow in docs/lookup-system-updated-at/intent.md).
+// (docs/countries-and-administrative-areas/spec.md and
+// docs/lookup-system-updated-at/spec.md).
 function "touch_system_updated_at" {
   schema = schema.core
   lang   = "plpgsql"
@@ -6561,6 +6561,70 @@ trigger "touch_administrative_areas_system_updated_at" {
 
 trigger "touch_country_names_system_updated_at" {
   on = table.country_names
+
+  before {
+    insert = false
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.touch_system_updated_at
+  }
+}
+
+trigger "touch_affordance_types_system_updated_at" {
+  on = table.affordance_types
+
+  before {
+    insert = false
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.touch_system_updated_at
+  }
+}
+
+trigger "touch_land_use_types_system_updated_at" {
+  on = table.land_use_types
+
+  before {
+    insert = false
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.touch_system_updated_at
+  }
+}
+
+trigger "touch_land_uses_system_updated_at" {
+  on = table.land_uses
+
+  before {
+    insert = false
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.touch_system_updated_at
+  }
+}
+
+trigger "touch_improvement_types_system_updated_at" {
+  on = table.improvement_types
 
   before {
     insert = false

@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -226,4 +227,94 @@ func deref(p *int32) any {
 		return nil
 	}
 	return *p
+}
+
+// TestLookupRowsTouchSystemUpdatedAt: on the lookup tables, which have no
+// history trigger, an update moves system_updated_at even when it doesn't
+// set it (docs/countries-and-administrative-areas/spec.md, criterion 10, and
+// docs/lookup-system-updated-at/spec.md, criterion 1).
+func TestLookupRowsTouchSystemUpdatedAt(t *testing.T) {
+	ctx := context.Background()
+	conn, _ := migrated(t, false)
+
+	mustExec(t, conn, `INSERT INTO core.countries (country_id, code, name, trace_id)
+		OVERRIDING SYSTEM VALUE VALUES (1, 'AA', 'Alphaland', 'test')`)
+	mustExec(t, conn, `INSERT INTO core.administrative_areas (country_id, code, name, trace_id) VALUES (1, 'X1', 'Alpha X1', 'test')`)
+	mustExec(t, conn, `INSERT INTO core.country_names (country_id, name, trace_id) VALUES (1, 'Alphaland', 'test')`)
+	tables := []string{"countries", "administrative_areas", "country_names",
+		"affordance_types", "land_use_types", "land_uses", "improvement_types"}
+	for _, table := range tables[3:] {
+		mustExec(t, conn, `INSERT INTO core.`+table+` (name, trace_id) VALUES ('A', 'test')`)
+	}
+
+	for _, table := range tables {
+		var inserted time.Time
+		if err := conn.QueryRow(ctx, `SELECT system_updated_at FROM core.`+table).Scan(&inserted); err != nil {
+			t.Fatalf("%s: %v", table, err)
+		}
+		// Each statement is its own transaction, so now() moves on.
+		var updated time.Time
+		if err := conn.QueryRow(ctx, `UPDATE core.`+table+` SET name = name || ' (renamed)'
+			RETURNING system_updated_at`).Scan(&updated); err != nil {
+			t.Fatalf("%s: %v", table, err)
+		}
+		if !updated.After(inserted) {
+			t.Errorf("%s: system_updated_at %v after the update, not later than %v", table, updated, inserted)
+		}
+	}
+}
+
+// systemUpdatedAtUnguarded lists each table with a system_updated_at column
+// but no enabled BEFORE UPDATE row trigger that sets it: one calling
+// core.touch_system_updated_at, or the table's own core.record_<table>_history.
+const systemUpdatedAtUnguarded = `
+	SELECT n.nspname || '.' || c.relname
+	FROM pg_attribute a
+	JOIN pg_class c ON c.oid = a.attrelid AND c.relkind IN ('r', 'p')
+	JOIN pg_namespace n ON n.oid = c.relnamespace
+	WHERE a.attname = 'system_updated_at' AND NOT a.attisdropped
+	  AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+	  AND NOT EXISTS (
+	    SELECT 1 FROM pg_trigger t
+	    JOIN pg_proc p ON p.oid = t.tgfoid
+	    JOIN pg_namespace pn ON pn.oid = p.pronamespace
+	    WHERE t.tgrelid = c.oid AND NOT t.tgisinternal AND t.tgenabled <> 'D'
+	      AND t.tgtype & 1 = 1    -- ROW
+	      AND t.tgtype & 2 = 2    -- BEFORE
+	      AND t.tgtype & 16 = 16  -- UPDATE
+	      AND pn.nspname = 'core'
+	      AND p.proname IN ('touch_system_updated_at', 'record_' || c.relname || '_history'))
+	ORDER BY 1`
+
+// TestSystemUpdatedAtTriggers: every table with a system_updated_at column
+// has a trigger that keeps it current (docs/lookup-system-updated-at/spec.md,
+// "The guard test"). A new table with the column needs a
+// touch_<table>_system_updated_at trigger or a history twin.
+func TestSystemUpdatedAtTriggers(t *testing.T) {
+	ctx := context.Background()
+	conn, _ := migrated(t, false)
+
+	var withColumn int
+	if err := conn.QueryRow(ctx, `SELECT count(*) FROM pg_attribute a
+		JOIN pg_class c ON c.oid = a.attrelid AND c.relkind IN ('r', 'p')
+		JOIN pg_namespace n ON n.oid = c.relnamespace
+		WHERE a.attname = 'system_updated_at' AND NOT a.attisdropped
+		  AND n.nspname NOT IN ('pg_catalog', 'information_schema')`).Scan(&withColumn); err != nil {
+		t.Fatal(err)
+	}
+	if withColumn == 0 {
+		t.Fatal("no table has a system_updated_at column; the catalog query is wrong")
+	}
+
+	rows, err := conn.Query(ctx, systemUpdatedAtUnguarded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unguarded, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(unguarded) > 0 {
+		t.Errorf("tables whose system_updated_at no trigger keeps current: %v", unguarded)
+	}
 }

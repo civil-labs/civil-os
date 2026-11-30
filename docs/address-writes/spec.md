@@ -496,7 +496,7 @@ write asks for it (`plan.md`, finding 4).
 
 | Code | When |
 |---|---|
-| `InvalidArgument` | Validation fails; the mask is missing, empty or names an unknown path; a referenced country or administrative area doesn't exist; no formatted address can be built; `move_to` equals `boundary`; `keep` is missing where required or given where not allowed. |
+| `InvalidArgument` | Validation fails; the mask is missing, empty or names an unknown path; a referenced country or administrative area doesn't exist, or the area belongs to another country ([`../countries-and-administrative-areas/spec.md`](../countries-and-administrative-areas/spec.md#writer-check)); no formatted address can be built; `move_to` equals `boundary`; `keep` is missing where required or given where not allowed. |
 | `NotFound` | The address is unknown or voided (every RPC but `Create`). |
 | `AlreadyExists` | `Create` with a `legacy_id` in use. |
 | `Aborted` | The row the `etag` names is gone or has changed. |

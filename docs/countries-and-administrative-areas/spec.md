@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-11-30 |
-| **Status** | Draft. The owner confirmed every decision below on 2026-11-30. Accepted when merged. |
+| **Status** | Accepted in `e84835c` (#106). Amended on 2026-11-30: the writer checks that an address's administrative area belongs to its country, and criterion 2 no longer promises to skip past higher IDs. |
 | **Intent** | [`intent.md`](intent.md) (#83) |
 
 This spec covers:
@@ -97,7 +97,7 @@ writes `NULLS NOT DISTINCT`.
 `public_id`, and adds no rows. It fails if two countries already share a
 code, or two areas share a code. Those rows need fixing by hand first.
 
-The writer doesn't change.
+The writer gains one check (see [Writer check](#writer-check)).
 
 ## What loaders do
 
@@ -349,6 +349,32 @@ The reader serves them from `core.countries`, `core.administrative_areas` and
 deployment. The gateway forwards them like the other reads, and its handler
 tests cover them.
 
+## Writer check
+
+`CreateAddress`, `CorrectAddress` and `ChangeAddress` check that an
+address's administrative area belongs to its country. The check runs when
+the write sets either field: on every `CreateAddress`, and on a correction
+or change whose `update_mask` names `country_id` or
+`administrative_area_id`. It looks at the row the write would produce,
+including the unmasked value carried over from the row it acts on:
+
+- **No area, or an area whose `country_id` is null:** passes. Areas loaded
+  before loaders set their country would otherwise block every write that
+  uses them. The later database constraint closes this gap
+  ([`../address-area-country-constraint/intent.md`](../address-area-country-constraint/intent.md)).
+- **An area with a country:** the row's `country_id` must be that country.
+  Otherwise the write fails with `InvalidArgument`, and the message names
+  the area and both countries' codes, such as `administrative_area_id … (PR)
+  belongs to US, not PR`. A row with no country fails the same way.
+
+So the mixed territory form, country `PR` with the US area `PR`, is
+rejected (see [US territories have two forms](#us-territories-have-two-forms)).
+A write that names neither field isn't checked, so an existing row that
+already mismatches can still be corrected in its other fields.
+
+The address-writes spec's errors table lists this case under
+`InvalidArgument` ([`../address-writes/spec.md`](../address-writes/spec.md#errors)).
+
 ## Fixtures
 
 `database/fixtures/synthetic.sql`:
@@ -363,8 +389,9 @@ tests cover them.
 - Making `administrative_areas.country_id` `NOT NULL`. That's a later
   change, once loaders set it everywhere.
 - Looking up administrative areas by name, and alternative area names.
-- Checking, in the writer, that an address's administrative area belongs to
-  its country.
+- A database constraint that an address's area belongs to its country.
+  That's a later change
+  ([`../address-area-country-constraint/intent.md`](../address-area-country-constraint/intent.md)).
 - Writes to countries, areas or names through the API.
 
 ## Acceptance criteria
@@ -372,7 +399,7 @@ tests cover them.
 1. Migrating a database that already holds countries and areas keeps every
    row, ID and `public_id`, and adds no rows.
 2. After migrating, a country or area inserted without an ID takes 1000 or
-   10000 or above, or the next ID after any higher one.
+   10000.
 3. The unique indexes reject a second country with an existing code, and a
    second area with an existing code in the same country, or with no
    country.
@@ -395,8 +422,18 @@ tests cover them.
    through the gateway.
 8. Running `db:diff` again after the PR's migration generates nothing. The
    owner runs this check, since only they run Atlas.
+9. With a second fixture-style country and an area of `ZZ`:
+   - `CreateAddress` with `ZZ` and `ZZ-FX` succeeds;
+   - with the other country and `ZZ-FX`, or no country and `ZZ-FX`, it is
+     `InvalidArgument`, naming both codes;
+   - with an area that has no country, it succeeds;
+   - `CorrectAddress` with a mask of only `country_id`, setting the other
+     country on an address in `ZZ-FX`, is `InvalidArgument`;
+   - so is a `ChangeAddress` with the same mask;
+   - a correction of `postal_code` alone on a row that already mismatches
+     succeeds.
 
 Criteria 1–4 are migration integration tests. Criterion 1 starts from a
 database that holds a few countries and areas, with fixed IDs, before the
 migration runs. Criteria 5 and 6 are reader integration tests, plus gateway
-handler tests.
+handler tests. Criterion 9 is writer integration tests.

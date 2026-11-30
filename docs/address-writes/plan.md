@@ -68,8 +68,9 @@ cut between them is harmless.
 ## Findings from planning
 
 These were checked against the code. None changes a decision in the spec,
-but (3), (4) and (5) correct details the spec gets wrong or leaves open, and
-need the owner's agreement (see [Owner decisions](#owner-decisions)).
+but (3), (4) and (5) correct details the spec gets wrong or leaves open.
+The owner decided (3); (4) and (5) need the owner's agreement (see
+[Owner decisions](#owner-decisions)).
 
 1. **The etag's versioning holds.** `core.record_address_attributes_history`
    is a `BEFORE UPDATE OR DELETE` trigger that sets
@@ -86,16 +87,21 @@ need the owner's agreement (see [Owner decisions](#owner-decisions)).
 3. **A legal range can start unbounded.** No constraint stops a
    `legal_valid_range` with a null lower bound, and the ELT builds ranges as
    `tstzrange(<date>, NULL)`, which is unbounded below when the date is
-   null. The spec assumes every row has a `legal_valid_from`. The plan:
-   - `Address.legal_valid_from` is unset when the row is unbounded below,
-     documented on the field the way `legal_valid_to` is;
+   null. The spec assumes every row has a `legal_valid_from`. Decided by
+   the owner on 2026-11-30:
+   - `Address.legal_valid_from` is declared `optional` and is unset when
+     the row is unbounded below, documented on the field the way
+     `legal_valid_to` is;
    - the etag encodes "unbounded" as its own value, not a sentinel time;
    - the writer finds the token's row with
      `lower(legal_valid_range) IS NOT DISTINCT FROM $n`;
    - `Change` and `Retire` treat an unbounded `lo` as never equal to T, and
      an unbounded start can't be named as a `boundary`.
 
-   Rows the writer creates always have a lower bound.
+   Rows the writer creates always have a lower bound. The API can't give an
+   unbounded row a start: that needs SQL, or a later spec change letting
+   `MoveAddressBoundary` name the unbounded start. Stopping the ELT from
+   producing these rows is outside this plan.
 4. **The fixtures don't fit the formatter rule as the spec says.** Every
    fixture address has administrative area `ZZ-FX`, so a formatted address
    built from fixture 5's parts reads `5 Fixture Way, Testville ZZ-FX ZZ000`,
@@ -155,7 +161,7 @@ need the owner's agreement (see [Owner decisions](#owner-decisions)).
 one commit:
 
 - Mesh and public `Address` gain `string etag = 12`,
-  `google.protobuf.Timestamp legal_valid_from = 13` and
+  `optional google.protobuf.Timestamp legal_valid_from = 13` and
   `optional google.protobuf.Timestamp legal_valid_to = 14`. `Country` and
   `AdministrativeArea` gain `string id = 3`. The public comments say what
   each is for: the row's bounds (unset when open, or for
@@ -188,6 +194,8 @@ criterion 8:
 
 **1.4 Docs** (`docs: address bounds and etags`): `api/proto/public/README.md`
 mentions the bounds, `Address.etag` and the two `id`s in the addresses row.
+`docs/address-writes/spec.md` records decision 1: `legal_valid_from` is
+`optional`, and unset when the row is unbounded below.
 
 **Checks:**
 - `mise run check`, and `buf format --diff --exit-code` in `api/`.
@@ -335,8 +343,8 @@ Create and Correct parts of 6:
   short "Writes" section on the verbs, the field mask, the bounds and the
   etag.
 - `docs/address-writes/spec.md`: correct the fixture sentence (finding 4),
-  document an unbounded `legal_valid_from` (finding 3), and note that the
-  retiring tests use a new address (finding 5), as the owner agreed.
+  and note that the retiring tests use a new address (finding 5), as the
+  owner agreed.
 - The PR description lists the writer grants (finding 6).
 
 **Checks:** as PR 1, plus `npm pack ./sdk/js` exports `AddressFields` and
@@ -517,10 +525,14 @@ description:
 
 ## Owner decisions
 
-Needed before PR 2's docs commit (2.7); the plan assumes the default.
+1. **Unbounded `legal_valid_from`** (finding 3). **Decided** on
+   2026-11-30: declared `optional` on `Address`, unset when the row is
+   unbounded below, and encoded as "unbounded" in the etag. PR 1 records it
+   in the spec.
 
-1. **Unbounded `legal_valid_from`** (finding 3). Default: unset on
-   `Address`, encoded as "unbounded" in the etag, and the spec says so.
+Still needed, before PR 2's docs commit (2.7); the plan assumes the
+default.
+
 2. **The fixture sentence** (finding 4). Default: the spec's example becomes
    `5 Fixture Way, Testville ZZ-FX ZZ000`.
 3. **Retiring in criteria 3 and 7** (finding 5). Default: those steps run on

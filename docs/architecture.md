@@ -92,7 +92,10 @@ extensions, all in the `extensions` schema.
   place, and its bounds don't move: `CorrectAddress`, and `UpdateParcel`, which
   predates the pattern. A *change* ("the world changed on date T") splits the
   row containing T: `ChangeAddress`. A *retirement* ends the record in legal
-  time: `RetireAddress`. *Voiding* says it never existed: `VoidAddress`. In
+  time: `RetireAddress`. *Voiding* says it never existed: `VoidAddress`.
+  *Boundary corrections* say a recorded boundary between rows was really
+  elsewhere, or never real: `MoveAddressBoundary` and
+  `RemoveAddressBoundary`, which move every row meeting there together. In
   every case the history trigger keeps what was there before.
 
 Migrations are plain SQL. CI applies them in order to an empty PostGIS

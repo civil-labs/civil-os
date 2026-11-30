@@ -55,6 +55,9 @@ message GetAddressesByIdResponse {
 service AddressesWriteService {
   rpc CreateAddress(CreateAddressRequest) returns (CreateAddressResponse) {}
   rpc CorrectAddress(CorrectAddressRequest) returns (CorrectAddressResponse) {}
+  rpc ChangeAddress(ChangeAddressRequest) returns (ChangeAddressResponse) {}
+  rpc RetireAddress(RetireAddressRequest) returns (RetireAddressResponse) {}
+  rpc VoidAddress(VoidAddressRequest) returns (VoidAddressResponse) {}
 }
 
 message AddressFields {
@@ -91,3 +94,32 @@ message CorrectAddressRequest {
 message CorrectAddressResponse {
   Address address = 1;
 }
+
+message ChangeAddressRequest {
+  string address_id = 1;
+  AddressFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  google.protobuf.Timestamp effective_from = 4;
+  optional string etag = 5;
+}
+
+message ChangeAddressResponse {
+  Address address = 1;
+}
+
+message RetireAddressRequest {
+  string address_id = 1;
+  google.protobuf.Timestamp effective_to = 2;
+  optional string etag = 3;
+}
+
+message RetireAddressResponse {
+  Address address = 1;
+}
+
+message VoidAddressRequest {
+  string address_id = 1;
+  optional string etag = 2;
+}
+
+message VoidAddressResponse {}

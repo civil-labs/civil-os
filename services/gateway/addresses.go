@@ -9,11 +9,16 @@ import (
 	"connectrpc.com/connect"
 
 	publicaddressesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1"
+	publicaddressesv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1/addressesv1connect"
 	meshaddressesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1"
 	meshaddressesv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1/addressesv1connect"
 )
 
 type AddressServer struct {
+	// Answers ChangeAddress, RetireAddress and VoidAddress with Unimplemented
+	// until their handlers land (docs/address-writes/plan.md, step 3.4).
+	publicaddressesv1connect.UnimplementedAddressesServiceHandler
+
 	dbReaderClient meshaddressesv1connect.AddressesReadServiceClient
 	dbWriterClient meshaddressesv1connect.AddressesWriteServiceClient // nil when writes are disabled
 	logger         *slog.Logger

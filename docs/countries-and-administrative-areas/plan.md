@@ -114,6 +114,16 @@ the spec.
   - `index "idx_administrative_areas_country_id_code"`, unique, on
     `(country_id, code)`, with `nulls_distinct = false`;
   - the same territories `comment`.
+- A new `function "touch_system_updated_at"` in `core`, `PLpgSQL`, returning
+  `trigger`: `NEW.system_updated_at = now(); RETURN NEW;`. It goes beside the
+  existing functions.
+- Three `trigger` blocks, `touch_countries_system_updated_at`,
+  `touch_administrative_areas_system_updated_at` and
+  `touch_country_names_system_updated_at`, each `before { update = true }`,
+  `for = ROW`, with `execute { function = function.touch_system_updated_at
+  }`. They go beside the `record_*_history` triggers, in their style. The
+  trigger names the function, so Atlas orders the function first. That's
+  unlike an index `expr`, so no `depends_on` is needed.
 - A new `table "country_names"` after `administrative_areas`, in the style
   of the tables around it:
   - `country_name_id bigint`, identity `GENERATED ALWAYS`, as the primary
@@ -123,7 +133,7 @@ the spec.
   - `name varchar(200) NOT NULL`. It needs no unique index of its own,
     since the normalized-name index below already rejects a repeated name;
   - `system_updated_at timestamptz NOT NULL` with default `now()`, as on
-    `countries`. There is no history table or trigger, as for `countries`;
+    `countries`. There is no history table, as for `countries`;
   - `country_id bigint NOT NULL`, with `foreign_key` (`ON DELETE CASCADE`)
     and an index;
   - `trace_id varchar(32) NOT NULL`;
@@ -169,6 +179,10 @@ the locks are brief.
     "TESTLAND!") are rejected.
   - **`TestFixturesLoad`** (existing): also checks `ZZ` is 1000 and `ZZ-FX`
     is 10000 with `ZZ`'s `country_id`.
+  - **`TestReferenceRowsTouchSystemUpdatedAt`** (criterion 10): insert a
+    country, an area and a name in one transaction. In a later one, update
+    each row's `name` without setting `system_updated_at`, and check the
+    value moved forward.
 - The tests look rows up by `public_id` (`CountryPrefix`,
   `AdministrativeAreaPrefix`, `CountryNamePrefix`).
 
@@ -303,7 +317,7 @@ its test in PR 2's description:
 
 | Criterion | Test |
 |---|---|
-| 1–4 | PR 1's migration tests |
+| 1–4, 10 | PR 1's migration tests |
 | 5–6 | PR 2's reader tests and gateway tests |
 | 9 | PR 2's writer check tests (step 2.5) |
 | 7 | `TestFixturesLoad`, plus every suite and e2e |

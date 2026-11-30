@@ -57,6 +57,9 @@ test reads, run `mise run check` yourself.
 - **RPC placement:** an RPC lives on the service of the records it returns,
   whatever it looks them up by. A link record belongs to the side the request
   doesn't name. See `docs/reverse-lookups-by-returned-type/spec.md`.
+- **Writes follow the pattern in `docs/address-writes/spec.md`:** no `Update`
+  verbs, a field mask, legal bounds and an etag on the read message, and a
+  response message per RPC that holds it.
 - **Config:** env vars are `CIVIL_OS_<SERVICE>_<SETTING>`. Services refuse to
   start if a pre-rename `CIVIL_*` variable is set. Update the table in
   `docs/architecture.md` when you add one.

@@ -51,6 +51,12 @@ const (
 	// AddressesServiceVoidAddressProcedure is the fully-qualified name of the AddressesService's
 	// VoidAddress RPC.
 	AddressesServiceVoidAddressProcedure = "/civil.public.addresses.v1.AddressesService/VoidAddress"
+	// AddressesServiceMoveAddressBoundaryProcedure is the fully-qualified name of the
+	// AddressesService's MoveAddressBoundary RPC.
+	AddressesServiceMoveAddressBoundaryProcedure = "/civil.public.addresses.v1.AddressesService/MoveAddressBoundary"
+	// AddressesServiceRemoveAddressBoundaryProcedure is the fully-qualified name of the
+	// AddressesService's RemoveAddressBoundary RPC.
+	AddressesServiceRemoveAddressBoundaryProcedure = "/civil.public.addresses.v1.AddressesService/RemoveAddressBoundary"
 )
 
 // AddressesServiceClient is a client for the civil.public.addresses.v1.AddressesService service.
@@ -83,6 +89,19 @@ type AddressesServiceClient interface {
 	// it out, and every write is `NOT_FOUND`. Permanent. `FAILED_PRECONDITION`
 	// while a parcel, improvement or party refers to it at any legal time.
 	VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error)
+	// Corrects where a boundary between legal rows was recorded: it was
+	// really at `move_to`. Every row meeting at `boundary` moves with it, so
+	// the timeline never gains a gap or an overlap. `FAILED_PRECONDITION` when
+	// no row starts or ends at `boundary`, when the move would empty a row or
+	// pass another boundary, or when it would uncover legal time in which
+	// something refers to the address.
+	MoveAddressBoundary(context.Context, *connect.Request[v1.MoveAddressBoundaryRequest]) (*connect.Response[v1.MoveAddressBoundaryResponse], error)
+	// Corrects a boundary that was never real. Two rows meeting there merge
+	// into one, with the values of the row named by `keep` ("that change never
+	// happened"). A row ending there with no row after it extends to the next
+	// row, or stays open ("it was never retired"). A row starting after a gap
+	// extends back to close it. The address's first start can't be removed.
+	RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error)
 }
 
 // NewAddressesServiceClient constructs a client for the civil.public.addresses.v1.AddressesService
@@ -133,17 +152,31 @@ func NewAddressesServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(addressesServiceMethods.ByName("VoidAddress")),
 			connect.WithClientOptions(opts...),
 		),
+		moveAddressBoundary: connect.NewClient[v1.MoveAddressBoundaryRequest, v1.MoveAddressBoundaryResponse](
+			httpClient,
+			baseURL+AddressesServiceMoveAddressBoundaryProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("MoveAddressBoundary")),
+			connect.WithClientOptions(opts...),
+		),
+		removeAddressBoundary: connect.NewClient[v1.RemoveAddressBoundaryRequest, v1.RemoveAddressBoundaryResponse](
+			httpClient,
+			baseURL+AddressesServiceRemoveAddressBoundaryProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("RemoveAddressBoundary")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // addressesServiceClient implements AddressesServiceClient.
 type addressesServiceClient struct {
-	getAddressesById *connect.Client[v1.GetAddressesByIdRequest, v1.GetAddressesByIdResponse]
-	createAddress    *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
-	correctAddress   *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
-	changeAddress    *connect.Client[v1.ChangeAddressRequest, v1.ChangeAddressResponse]
-	retireAddress    *connect.Client[v1.RetireAddressRequest, v1.RetireAddressResponse]
-	voidAddress      *connect.Client[v1.VoidAddressRequest, v1.VoidAddressResponse]
+	getAddressesById      *connect.Client[v1.GetAddressesByIdRequest, v1.GetAddressesByIdResponse]
+	createAddress         *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
+	correctAddress        *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
+	changeAddress         *connect.Client[v1.ChangeAddressRequest, v1.ChangeAddressResponse]
+	retireAddress         *connect.Client[v1.RetireAddressRequest, v1.RetireAddressResponse]
+	voidAddress           *connect.Client[v1.VoidAddressRequest, v1.VoidAddressResponse]
+	moveAddressBoundary   *connect.Client[v1.MoveAddressBoundaryRequest, v1.MoveAddressBoundaryResponse]
+	removeAddressBoundary *connect.Client[v1.RemoveAddressBoundaryRequest, v1.RemoveAddressBoundaryResponse]
 }
 
 // GetAddressesById calls civil.public.addresses.v1.AddressesService.GetAddressesById.
@@ -174,6 +207,16 @@ func (c *addressesServiceClient) RetireAddress(ctx context.Context, req *connect
 // VoidAddress calls civil.public.addresses.v1.AddressesService.VoidAddress.
 func (c *addressesServiceClient) VoidAddress(ctx context.Context, req *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error) {
 	return c.voidAddress.CallUnary(ctx, req)
+}
+
+// MoveAddressBoundary calls civil.public.addresses.v1.AddressesService.MoveAddressBoundary.
+func (c *addressesServiceClient) MoveAddressBoundary(ctx context.Context, req *connect.Request[v1.MoveAddressBoundaryRequest]) (*connect.Response[v1.MoveAddressBoundaryResponse], error) {
+	return c.moveAddressBoundary.CallUnary(ctx, req)
+}
+
+// RemoveAddressBoundary calls civil.public.addresses.v1.AddressesService.RemoveAddressBoundary.
+func (c *addressesServiceClient) RemoveAddressBoundary(ctx context.Context, req *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error) {
+	return c.removeAddressBoundary.CallUnary(ctx, req)
 }
 
 // AddressesServiceHandler is an implementation of the civil.public.addresses.v1.AddressesService
@@ -207,6 +250,19 @@ type AddressesServiceHandler interface {
 	// it out, and every write is `NOT_FOUND`. Permanent. `FAILED_PRECONDITION`
 	// while a parcel, improvement or party refers to it at any legal time.
 	VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error)
+	// Corrects where a boundary between legal rows was recorded: it was
+	// really at `move_to`. Every row meeting at `boundary` moves with it, so
+	// the timeline never gains a gap or an overlap. `FAILED_PRECONDITION` when
+	// no row starts or ends at `boundary`, when the move would empty a row or
+	// pass another boundary, or when it would uncover legal time in which
+	// something refers to the address.
+	MoveAddressBoundary(context.Context, *connect.Request[v1.MoveAddressBoundaryRequest]) (*connect.Response[v1.MoveAddressBoundaryResponse], error)
+	// Corrects a boundary that was never real. Two rows meeting there merge
+	// into one, with the values of the row named by `keep` ("that change never
+	// happened"). A row ending there with no row after it extends to the next
+	// row, or stays open ("it was never retired"). A row starting after a gap
+	// extends back to close it. The address's first start can't be removed.
+	RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error)
 }
 
 // NewAddressesServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -253,6 +309,18 @@ func NewAddressesServiceHandler(svc AddressesServiceHandler, opts ...connect.Han
 		connect.WithSchema(addressesServiceMethods.ByName("VoidAddress")),
 		connect.WithHandlerOptions(opts...),
 	)
+	addressesServiceMoveAddressBoundaryHandler := connect.NewUnaryHandler(
+		AddressesServiceMoveAddressBoundaryProcedure,
+		svc.MoveAddressBoundary,
+		connect.WithSchema(addressesServiceMethods.ByName("MoveAddressBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesServiceRemoveAddressBoundaryHandler := connect.NewUnaryHandler(
+		AddressesServiceRemoveAddressBoundaryProcedure,
+		svc.RemoveAddressBoundary,
+		connect.WithSchema(addressesServiceMethods.ByName("RemoveAddressBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.public.addresses.v1.AddressesService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AddressesServiceGetAddressesByIdProcedure:
@@ -267,6 +335,10 @@ func NewAddressesServiceHandler(svc AddressesServiceHandler, opts ...connect.Han
 			addressesServiceRetireAddressHandler.ServeHTTP(w, r)
 		case AddressesServiceVoidAddressProcedure:
 			addressesServiceVoidAddressHandler.ServeHTTP(w, r)
+		case AddressesServiceMoveAddressBoundaryProcedure:
+			addressesServiceMoveAddressBoundaryHandler.ServeHTTP(w, r)
+		case AddressesServiceRemoveAddressBoundaryProcedure:
+			addressesServiceRemoveAddressBoundaryHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -298,4 +370,12 @@ func (UnimplementedAddressesServiceHandler) RetireAddress(context.Context, *conn
 
 func (UnimplementedAddressesServiceHandler) VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.VoidAddress is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) MoveAddressBoundary(context.Context, *connect.Request[v1.MoveAddressBoundaryRequest]) (*connect.Response[v1.MoveAddressBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.MoveAddressBoundary is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.RemoveAddressBoundary is not implemented"))
 }

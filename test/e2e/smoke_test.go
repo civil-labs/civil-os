@@ -196,8 +196,10 @@ func TestSmoke(t *testing.T) {
 	})
 
 	t.Run("address writes", func(t *testing.T) {
-		// docs/address-writes/spec.md, acceptance criterion 11. The address
-		// has no legacy_id, so the stack can be reused: each run makes its own.
+		// docs/address-writes/spec.md, acceptance criterion 11: create,
+		// correct, change, move a boundary, remove it, retire and void. The
+		// address has no legacy_id, so the stack can be reused: each run makes
+		// its own, and voids it at the end.
 		addresses := addressesv1connect.NewAddressesServiceClient(httpClient, gatewayURL)
 		from := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
 		read := func(id string) *addressesv1.Address {
@@ -267,6 +269,34 @@ func TestSmoke(t *testing.T) {
 		a = read(id)
 		if a.GetPostalCode() != "ZZ002" || !a.GetLegalValidFrom().AsTime().Equal(change) || a.GetEtag() != changed.Msg.GetAddress().GetEtag() {
 			t.Errorf("changed address reads back as %v", a)
+		}
+
+		// The change was really in 2023: move the boundary, with the later row's etag.
+		moved, err := addresses.MoveAddressBoundary(ctx, authed(token, &addressesv1.MoveAddressBoundaryRequest{
+			AddressId: id, Boundary: timestamppb.New(change), MoveTo: timestamppb.New(time.Date(2023, 1, 1, 0, 0, 0, 0, time.UTC)),
+			Etag: proto.String(a.GetEtag()),
+		}))
+		if err != nil {
+			t.Fatalf("MoveAddressBoundary: %v", err)
+		}
+		if n := len(moved.Msg.GetAddresses()); n != 2 {
+			t.Fatalf("MoveAddressBoundary returned %d rows, want 2", n)
+		}
+		a = read(id)
+		if a.GetLegalValidFrom().AsTime().Year() != 2023 || a.GetEtag() != moved.Msg.GetAddresses()[1].GetEtag() {
+			t.Errorf("after the move, the address reads back as %v", a)
+		}
+
+		// It never changed at all: remove the boundary, keeping the later values.
+		removed, err := addresses.RemoveAddressBoundary(ctx, authed(token, &addressesv1.RemoveAddressBoundaryRequest{
+			AddressId: id, Boundary: a.GetLegalValidFrom(), Keep: addressesv1.Keep_KEEP_LATER, Etag: proto.String(a.GetEtag()),
+		}))
+		if err != nil {
+			t.Fatalf("RemoveAddressBoundary: %v", err)
+		}
+		a = read(id)
+		if !a.GetLegalValidFrom().AsTime().Equal(from) || a.GetPostalCode() != "ZZ002" || a.GetEtag() != removed.Msg.GetAddress().GetEtag() {
+			t.Errorf("after the remove, the address reads back as %v", a)
 		}
 
 		// Retire it in 2025. Afterwards, reads now leave it out.

@@ -169,10 +169,14 @@ of them now resolve to a country or an area.
 
 ## Reference data in the schema
 
-The rows go in `database/schema/schema.pg.hcl`, as one Atlas `data` block
-per table, after the table they fill. That's about 760 rows in all:
+The rows go at the end of `database/schema/schema.pg.hcl`, under their own
+header, as one Atlas `data` block per table. That's about 760 rows in all:
 
 ```hcl
+##############################
+### Reference Data
+##############################
+
 # Countries: ISO 3166-1, from Debian iso-codes 4.16 (iso_3166-1.json).
 # IDs 1-999 are reserved for these rows (docs/countries-and-administrative-areas/spec.md).
 data {

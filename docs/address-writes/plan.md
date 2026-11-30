@@ -539,13 +539,14 @@ description:
    unbounded below, and encoded as "unbounded" in the etag. PR 1 records it
    in the spec.
 
-Still needed, before PR 2's docs commit (2.7); the plan assumes the
-default.
-
-2. **The fixture sentence** (finding 4). Default: the spec's example becomes
+2. **The fixture sentence** (finding 4). The spec's example becomes
    `5 Fixture Way, Testville ZZ-FX ZZ000`.
-3. **Retiring in criteria 3 and 7** (finding 5). Default: those steps run on
-   a new address with address 5's rows, and the spec's criteria say so.
+3. **Retiring in criteria 3 and 7** (finding 5). Those steps run on a new
+   address with address 5's rows, and the spec's criteria say so.
+
+*Amended in PR 2:* the plan merged with defaults for 2 and 3, so PR 2's
+docs commit applies them to the spec. The owner can still reverse either
+in review.
 
 ## Risks
 

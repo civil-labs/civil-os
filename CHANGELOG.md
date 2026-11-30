@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.2](https://github.com/civil-labs/civil-os/compare/v0.7.1...v0.7.2) (2026-11-30)
+
+
+### Features
+
+* address bounds, etags and reference IDs on reads ([#100](https://github.com/civil-labs/civil-os/issues/100)) ([d81cbd3](https://github.com/civil-labs/civil-os/commit/d81cbd394f99dd1802c8b0df956a95a3fcf6886c))
+* change, retire and void addresses ([#103](https://github.com/civil-labs/civil-os/issues/103)) ([d661550](https://github.com/civil-labs/civil-os/commit/d661550b466af5e0ef8d71950449a8ef3f26eeed))
+* create and correct addresses ([#102](https://github.com/civil-labs/civil-os/issues/102)) ([62092b5](https://github.com/civil-labs/civil-os/commit/62092b5e5f1ba1fccf27eb480ba7c8f1badd6fd5))
+* keep system_updated_at current on the lookup tables ([#116](https://github.com/civil-labs/civil-os/issues/116)) ([f835c50](https://github.com/civil-labs/civil-os/commit/f835c506f4e8086c209c494c86e827690f56a034))
+* move and remove address boundaries ([#104](https://github.com/civil-labs/civil-os/issues/104)) ([c3ce103](https://github.com/civil-labs/civil-os/commit/c3ce1030d13bd5e6f49c8638e14f909f84810371))
+* read countries and administrative areas, and check an address's area country ([#113](https://github.com/civil-labs/civil-os/issues/113)) ([110f4fb](https://github.com/civil-labs/civil-os/commit/110f4fb948e4d11f84366e23d7ce936c7d21b45a))
+* unique country codes, area countries and country names in the schema ([#112](https://github.com/civil-labs/civil-os/issues/112)) ([8a04acb](https://github.com/civil-labs/civil-os/commit/8a04acb74704b28fba97b916f942f307a1827ebf))
+
 ## [0.7.1](https://github.com/civil-labs/civil-os/compare/v0.7.0...v0.7.1) (2026-11-26)
 
 

@@ -13,7 +13,7 @@ one port.
 | `civil.public.neighborhoods.v1` | `NeighborhoodsService` | Neighborhood definitions (with `is_legal`), and neighborhoods with the definitions that use them, optionally filtered by definition. Both RPCs accept Connect GET. |
 | `civil.public.valuations.v1` | `ValuationsService` | Valuations |
 | `civil.public.transfers.v1` | `RealPropertyTransfersService` | Real property transfers by transfer, parcel, map feature or party, with grantors, grantees, shares, codes and recordings. Paginated. |
-| `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s. Writes: `CreateAddress`, `CorrectAddress` (see [Writes](#writes)). |
+| `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress` (see [Writes](#writes)). |
 | `civil.public.parties.v1` | `PartiesService` | Parties (owners, grantors, grantees) by ID, and the parties with a mailing address (paginated) |
 | `civil.public.instance.v1` | `InstanceService` | Instance metadata and auth issuer (no token needed) |
 | `civil.public.dex.v1` | `DexService` | Dex OIDC client administration, when the instance runs Dex |
@@ -54,27 +54,39 @@ one, they return `Unavailable`.
 - **Legal rows.** A record's facts are kept as rows, each valid over a range
   of legal time. A read returns the row at `legal_as_of`, with its
   `legal_valid_from` and `legal_valid_to` (each unset when unbounded).
-- **Corrections and changes are different RPCs.** "We recorded it wrong" is
-  a correction, such as `CorrectAddress`: it rewrites one row in place, and
-  its bounds don't move. No write is called `Update`. The history of every
-  correction is kept.
-- **Field masks.** `Correct` takes the fields to write in `fields` and their
-  names in `update_mask` ([AIP-134](https://google.aip.dev/134)). A field
+- **Corrections and changes are different RPCs.** No write is called
+  `Update`, and the history of every write is kept.
+  - "We recorded it wrong" is a correction, `CorrectAddress`: it rewrites
+    one row in place, and its bounds don't move.
+  - "The world changed on date T" is a change, `ChangeAddress`: it splits
+    the row containing T, and the new row runs to where that row ended. A
+    change where no row exists reopens the address.
+  - "It stopped existing at T" is a retirement, `RetireAddress`: it ends the
+    row containing T. Refused while anything refers to the address after T.
+  - "It never existed" is a void, `VoidAddress`. Permanent, and refused
+    while anything has ever referred to the address.
+- **Field masks.** `Correct` and `Change` take the fields to write in
+  `fields` and their names in `update_mask` ([AIP-134](https://google.aip.dev/134)). A field
   named in the mask and left unset is cleared. A field not named is left as
   it is. `Create` takes no mask: unset fields are null.
 - **Formatted addresses.** When a write leaves `formatted_address` unset,
   it's built from the other fields. A correction to any part of it rebuilds
   it, unless the same request sends a new one.
 - **Etags.** Send the `etag` of the row you read back with a write to that
-  row ([AIP-154](https://google.aip.dev/154)). The write fails with
+  row ([AIP-154](https://google.aip.dev/154)): for a change or retirement,
+  the row containing T. A change that reopens the address acts on no row,
+  so it takes no etag. `VoidAddress` doesn't check one. The write fails with
   `Aborted` if the row has changed since, and with `FailedPrecondition` if
   the etag is for a different row than the write acts on. Without an etag,
   the last write wins. Etags are opaque.
 - **Responses.** Each write returns the `Address` as of the row it wrote,
-  with that row's bounds and new etag, as a read would.
+  with that row's bounds and new etag, as a read would. `VoidAddress`
+  returns nothing, since nothing readable remains.
 - **Retries.** `CreateAddress` isn't safe to retry: a lost response and a
   retry make two addresses. A unique `legacy_id` guards imports.
-  A repeated correction writes the same values.
+  The other writes are: a repeated correction writes the same values, and a
+  repeated change, retirement or void fails because the work is done. Treat
+  that failure as success.
 
 ## Pagination
 

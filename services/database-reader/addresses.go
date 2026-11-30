@@ -3,14 +3,11 @@ package main
 import (
 	"context"
 	"log/slog"
-	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
-	"google.golang.org/genproto/googleapis/type/latlng"
-	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/civil-labs/civil-os/internal/etag"
+	"github.com/civil-labs/civil-os/internal/addressrow"
 
 	addressesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1"
 	improvementsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/improvements/v1"
@@ -43,11 +40,10 @@ func (s *APIServer) GetAddressesById(
 		return connect.NewResponse(res), nil
 	}
 	rows, err := s.db.Query(ctx, `
-		SELECT `+addressColumns+`
+		SELECT `+addressrow.Columns+`
 		FROM core.addresses a
-		JOIN core.address_attributes aa ON aa.address_id = a.address_id AND aa.legal_valid_range @> $1::timestamptz
-		LEFT JOIN core.administrative_areas ar ON ar.administrative_area_id = aa.administrative_area_id
-		LEFT JOIN core.countries c ON c.country_id = aa.country_id
+		JOIN core.address_attributes aa ON aa.address_id = a.address_id AND aa.legal_valid_range @> $1::timestamptz`+
+		addressrow.Joins+`
 		WHERE NOT a.is_voided AND a.public_id = ANY($2::uuid[])`,
 		getTargetTime(req.Msg.LegalAsOf), req.Msg.AddressIds)
 	if err != nil {
@@ -55,7 +51,7 @@ func (s *APIServer) GetAddressesById(
 	}
 	defer rows.Close()
 	for rows.Next() {
-		a, err := scanAddress(rows)
+		a, err := addressrow.Scan(rows)
 		if err != nil {
 			return nil, s.dbError("addresses", err)
 		}
@@ -65,52 +61,6 @@ func (s *APIServer) GetAddressesById(
 		return nil, s.dbError("addresses", err)
 	}
 	return connect.NewResponse(res), nil
-}
-
-// addressColumns selects one address row: the identity a, the attribute row
-// aa, and the optional joins ar (administrative area) and c (country).
-// scanAddress reads it. The database writer reads written rows back the same
-// way (services/database-writer/addresses.go), so a write returns what a read
-// would.
-const addressColumns = `a.public_id::text, aa.formatted_address,
-		       aa.address_line_1, aa.address_line_2, aa.address_line_3,
-		       aa.locality, aa.sublocality, aa.postal_code,
-		       ar.public_id::text, ar.code, ar.name, c.public_id::text, c.code, c.name,
-		       ST_Y(aa.coordinates), ST_X(aa.coordinates),
-		       lower(aa.legal_valid_range), upper(aa.legal_valid_range), aa.system_updated_at`
-
-// scanAddress builds an Address from a row selected with addressColumns,
-// including its legal bounds and etag (docs/address-writes/spec.md).
-func scanAddress(row pgx.Row) (*addressesv1.Address, error) {
-	a := &addressesv1.Address{}
-	var areaID, areaCode, areaName, countryID, countryCode, countryName *string
-	var lat, lng *float64
-	var legalFrom, legalTo *time.Time
-	var version time.Time
-	if err := row.Scan(&a.AddressId, &a.FormattedAddress,
-		&a.AddressLine_1, &a.AddressLine_2, &a.AddressLine_3,
-		&a.Locality, &a.Sublocality, &a.PostalCode,
-		&areaID, &areaCode, &areaName, &countryID, &countryCode, &countryName,
-		&lat, &lng, &legalFrom, &legalTo, &version); err != nil {
-		return nil, err
-	}
-	if areaCode != nil {
-		a.AdministrativeArea = &addressesv1.AdministrativeArea{Id: deref(areaID), Code: *areaCode, Name: deref(areaName)}
-	}
-	if countryCode != nil {
-		a.Country = &addressesv1.Country{Id: deref(countryID), Code: *countryCode, Name: deref(countryName)}
-	}
-	if lat != nil && lng != nil {
-		a.Coordinates = &latlng.LatLng{Latitude: *lat, Longitude: *lng}
-	}
-	if legalFrom != nil {
-		a.LegalValidFrom = timestamppb.New(*legalFrom)
-	}
-	if legalTo != nil {
-		a.LegalValidTo = timestamppb.New(*legalTo)
-	}
-	a.Etag = etag.Encode(legalFrom, version)
-	return a, nil
 }
 
 func (s *APIServer) GetParcelsByAddressId(

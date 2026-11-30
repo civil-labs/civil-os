@@ -486,8 +486,11 @@ The rule, after USPS Publication 28's single-line form:
   applied: they read worse in the apps, and search already normalizes case.
 - An address with nothing to build from is `InvalidArgument`.
 
-The synthetic fixtures' `5 Fixture Way, Testville ZZ000` fits the rule
-(with no administrative area code).
+The synthetic fixtures don't fit the rule: every fixture address has
+administrative area `ZZ-FX`, so one built from fixture address 5's parts is
+`5 Fixture Way, Testville ZZ-FX ZZ000`, not the stored
+`5 Fixture Way, Testville ZZ000`. Stored values are only rebuilt when a
+write asks for it (`plan.md`, finding 4).
 
 ### Errors
 
@@ -548,6 +551,9 @@ history rows the trigger wrote:
    copies unmasked fields from `[2020, 2023)`. Change at exactly 2023 is
    `FailedPrecondition`. After retiring the address at 2025, a change at
    2026 reopens it with a row `[2026, ∞)` whose unmasked fields are null.
+   Parcel 5 refers to fixture address 5 with no end, so the steps that
+   retire use an address the test creates with the same rows (`plan.md`,
+   finding 5).
 4. Retire ends the containing row, and a read after T leaves the address
    out. Retiring before a later row, or while a parcel refers to the address
    after T, is `FailedPrecondition`.
@@ -566,7 +572,8 @@ history rows the trigger wrote:
      passes a boundary or empties a row.
    - Removing 2023 with `KEEP_LATER` gives one row `[2020, ∞)` with the
      later row's values. The deleted row is in history.
-   - After a retire at 2025, removing 2025 makes the address open again.
+   - After a retire at 2025, removing 2025 makes the address open again
+     (on an address the test creates with the same rows, as in 3).
    - Moving 2020 to 2021 while a parcel refers to the address in 2020 is
      `FailedPrecondition`.
    - Removing 2020, the first start, is `FailedPrecondition`.

@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package civil.mesh.addresses.v1;
 
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 import "google/type/latlng.proto";
 
@@ -47,4 +48,46 @@ message GetAddressesByIdRequest {
 
 message GetAddressesByIdResponse {
   map<string, Address> addresses = 1;
+}
+
+// Writes addresses. Served by the database writer; see
+// docs/address-writes/spec.md for the contract.
+service AddressesWriteService {
+  rpc CreateAddress(CreateAddressRequest) returns (CreateAddressResponse) {}
+  rpc CorrectAddress(CorrectAddressRequest) returns (CorrectAddressResponse) {}
+}
+
+message AddressFields {
+  optional string formatted_address = 1;
+  optional string address_line_1 = 2;
+  optional string address_line_2 = 3;
+  optional string address_line_3 = 4;
+  optional string locality = 5;
+  optional string sublocality = 6;
+  optional string postal_code = 7;
+  optional string administrative_area_id = 8;
+  optional string country_id = 9;
+  optional google.type.LatLng coordinates = 10;
+}
+
+message CreateAddressRequest {
+  AddressFields fields = 1;
+  google.protobuf.Timestamp effective_from = 2;
+  optional string legacy_id = 3;
+}
+
+message CreateAddressResponse {
+  Address address = 1;
+}
+
+message CorrectAddressRequest {
+  string address_id = 1;
+  AddressFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  optional google.protobuf.Timestamp legal_as_of = 4;
+  optional string etag = 5;
+}
+
+message CorrectAddressResponse {
+  Address address = 1;
 }

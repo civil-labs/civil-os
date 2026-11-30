@@ -321,6 +321,13 @@ func newHandler(config *Config, logger *slog.Logger) (http.Handler, error) {
 		dbReaderClient: meshaddressesv1connect.NewAddressesReadServiceClient(http.DefaultClient, dbReaderAddress),
 		logger:         logger,
 	}
+	// Address writes are optional too: without a writer host they return Unavailable.
+	if config.DBWriterHost != "" {
+		addressesServer.dbWriterClient = meshaddressesv1connect.NewAddressesWriteServiceClient(
+			http.DefaultClient,
+			"http://"+config.DBWriterHost,
+		)
+	}
 	addressesPath, addressesHandler := publicaddressesv1connect.NewAddressesServiceHandler(
 		addressesServer,
 		connect.WithInterceptors(validate.NewInterceptor()),

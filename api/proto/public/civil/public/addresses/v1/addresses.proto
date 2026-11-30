@@ -3,22 +3,40 @@ syntax = "proto3";
 package civil.public.addresses.v1;
 
 import "buf/validate/validate.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 import "google/type/latlng.proto";
 
-// Reads addresses. The records at an address are read from their own
-// services: `ParcelsService.GetParcelsByAddressId`,
+// Reads and writes addresses. The records at an address are read from their
+// own services: `ParcelsService.GetParcelsByAddressId`,
 // `ImprovementsService.GetImprovementsByAddressId` and
 // `PartiesService.GetPartiesByAddressId`.
 //
 // Every read takes an optional `legal_as_of`, defaulting to now. An address
 // is returned only when it isn't voided and has a record at that time.
+//
+// Writes follow docs/address-writes/spec.md. An address's facts are kept as
+// legal rows, each valid over a range of legal time. A write that says "we
+// recorded it wrong" is a correction; one that says "the world changed on a
+// date" is a change. Each write's response holds the `Address` as of the row
+// it wrote, with that row's bounds and new `etag`. Writes return
+// `UNAVAILABLE` when the gateway has no database writer.
 service AddressesService {
   // Returns the requested addresses. Unknown IDs, voided addresses and
   // addresses with no record at `legal_as_of` are left out.
   rpc GetAddressesById(GetAddressesByIdRequest) returns (GetAddressesByIdResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Creates an address with one legal row from `effective_from`, open-ended.
+  // A `legacy_id` already in use, by a voided address or not, is
+  // `ALREADY_EXISTS`. Not safe to retry: a retry creates a second address.
+  rpc CreateAddress(CreateAddressRequest) returns (CreateAddressResponse) {}
+
+  // Corrects, in place, the masked fields of the legal row containing
+  // `legal_as_of`: "we recorded it wrong". The row's legal bounds don't
+  // change. No row at `legal_as_of` is `FAILED_PRECONDITION`.
+  rpc CorrectAddress(CorrectAddressRequest) returns (CorrectAddressResponse) {}
 }
 
 // An address as of `legal_as_of`.
@@ -97,4 +115,82 @@ message GetAddressesByIdRequest {
 message GetAddressesByIdResponse {
   // The addresses found, keyed by address UUID.
   map<string, Address> addresses = 1;
+}
+
+// The writable fields of an address. Which of them a write sets is given by
+// its `update_mask`, or for a create, by which are set.
+message AddressFields {
+  // The whole address as one line. When a write leaves it unset, it's built
+  // from the other fields as `{line 1} {line 2} {line 3}, {locality}
+  // {administrative area code} {postal code}`, after USPS Publication 28,
+  // with empty parts left out and each part's case kept.
+  optional string formatted_address = 1 [(buf.validate.field).string.max_len = 1000];
+
+  optional string address_line_1 = 2 [(buf.validate.field).string.max_len = 1000];
+  optional string address_line_2 = 3 [(buf.validate.field).string.max_len = 1000];
+  optional string address_line_3 = 4 [(buf.validate.field).string.max_len = 1000];
+  optional string locality = 5 [(buf.validate.field).string.max_len = 1000];
+  optional string sublocality = 6 [(buf.validate.field).string.max_len = 1000];
+  optional string postal_code = 7 [(buf.validate.field).string.max_len = 1000];
+
+  // An `AdministrativeArea.id`.
+  optional string administrative_area_id = 8 [(buf.validate.field).string.uuid = true];
+
+  // A `Country.id`.
+  optional string country_id = 9 [(buf.validate.field).string.uuid = true];
+
+  // The address's location in WGS84.
+  optional google.type.LatLng coordinates = 10 [(buf.validate.field).cel = {
+    id: "coordinates.range"
+    message: "latitude must be in [-90, 90] and longitude in [-180, 180]"
+    expression: "this.latitude >= -90.0 && this.latitude <= 90.0 && this.longitude >= -180.0 && this.longitude <= 180.0"
+  }];
+}
+
+message CreateAddressRequest {
+  // The new address's fields. Unset fields are null.
+  AddressFields fields = 1;
+
+  // When the address starts existing in legal time.
+  google.protobuf.Timestamp effective_from = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The address's ID in the system it was imported from. Unique.
+  optional string legacy_id = 3 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CreateAddressResponse {
+  // The new address, as of its one legal row.
+  Address address = 1;
+}
+
+message CorrectAddressRequest {
+  string address_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  AddressFields fields = 2;
+
+  // The `AddressFields` paths to write. A path whose field is unset clears
+  // it, except `formatted_address`, which is then built. An unknown path is
+  // `INVALID_ARGUMENT`. Required and non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // A legal time in the row to correct. Defaults to now.
+  optional google.protobuf.Timestamp legal_as_of = 4 [(buf.validate.field).timestamp = {
+    gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+  }];
+
+  // The `etag` of the row to correct, as read. The write fails with
+  // `ABORTED` if that row has changed since, and with `FAILED_PRECONDITION`
+  // if it isn't the row at `legal_as_of`. Without it, the last write wins.
+  optional string etag = 5 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CorrectAddressResponse {
+  // The address as of the corrected row.
+  Address address = 1;
 }

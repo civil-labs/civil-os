@@ -36,6 +36,12 @@ const (
 	// AddressesServiceGetAddressesByIdProcedure is the fully-qualified name of the AddressesService's
 	// GetAddressesById RPC.
 	AddressesServiceGetAddressesByIdProcedure = "/civil.public.addresses.v1.AddressesService/GetAddressesById"
+	// AddressesServiceCreateAddressProcedure is the fully-qualified name of the AddressesService's
+	// CreateAddress RPC.
+	AddressesServiceCreateAddressProcedure = "/civil.public.addresses.v1.AddressesService/CreateAddress"
+	// AddressesServiceCorrectAddressProcedure is the fully-qualified name of the AddressesService's
+	// CorrectAddress RPC.
+	AddressesServiceCorrectAddressProcedure = "/civil.public.addresses.v1.AddressesService/CorrectAddress"
 )
 
 // AddressesServiceClient is a client for the civil.public.addresses.v1.AddressesService service.
@@ -43,6 +49,14 @@ type AddressesServiceClient interface {
 	// Returns the requested addresses. Unknown IDs, voided addresses and
 	// addresses with no record at `legal_as_of` are left out.
 	GetAddressesById(context.Context, *connect.Request[v1.GetAddressesByIdRequest]) (*connect.Response[v1.GetAddressesByIdResponse], error)
+	// Creates an address with one legal row from `effective_from`, open-ended.
+	// A `legacy_id` already in use, by a voided address or not, is
+	// `ALREADY_EXISTS`. Not safe to retry: a retry creates a second address.
+	CreateAddress(context.Context, *connect.Request[v1.CreateAddressRequest]) (*connect.Response[v1.CreateAddressResponse], error)
+	// Corrects, in place, the masked fields of the legal row containing
+	// `legal_as_of`: "we recorded it wrong". The row's legal bounds don't
+	// change. No row at `legal_as_of` is `FAILED_PRECONDITION`.
+	CorrectAddress(context.Context, *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error)
 }
 
 // NewAddressesServiceClient constructs a client for the civil.public.addresses.v1.AddressesService
@@ -63,17 +77,41 @@ func NewAddressesServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		createAddress: connect.NewClient[v1.CreateAddressRequest, v1.CreateAddressResponse](
+			httpClient,
+			baseURL+AddressesServiceCreateAddressProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("CreateAddress")),
+			connect.WithClientOptions(opts...),
+		),
+		correctAddress: connect.NewClient[v1.CorrectAddressRequest, v1.CorrectAddressResponse](
+			httpClient,
+			baseURL+AddressesServiceCorrectAddressProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("CorrectAddress")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // addressesServiceClient implements AddressesServiceClient.
 type addressesServiceClient struct {
 	getAddressesById *connect.Client[v1.GetAddressesByIdRequest, v1.GetAddressesByIdResponse]
+	createAddress    *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
+	correctAddress   *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
 }
 
 // GetAddressesById calls civil.public.addresses.v1.AddressesService.GetAddressesById.
 func (c *addressesServiceClient) GetAddressesById(ctx context.Context, req *connect.Request[v1.GetAddressesByIdRequest]) (*connect.Response[v1.GetAddressesByIdResponse], error) {
 	return c.getAddressesById.CallUnary(ctx, req)
+}
+
+// CreateAddress calls civil.public.addresses.v1.AddressesService.CreateAddress.
+func (c *addressesServiceClient) CreateAddress(ctx context.Context, req *connect.Request[v1.CreateAddressRequest]) (*connect.Response[v1.CreateAddressResponse], error) {
+	return c.createAddress.CallUnary(ctx, req)
+}
+
+// CorrectAddress calls civil.public.addresses.v1.AddressesService.CorrectAddress.
+func (c *addressesServiceClient) CorrectAddress(ctx context.Context, req *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error) {
+	return c.correctAddress.CallUnary(ctx, req)
 }
 
 // AddressesServiceHandler is an implementation of the civil.public.addresses.v1.AddressesService
@@ -82,6 +120,14 @@ type AddressesServiceHandler interface {
 	// Returns the requested addresses. Unknown IDs, voided addresses and
 	// addresses with no record at `legal_as_of` are left out.
 	GetAddressesById(context.Context, *connect.Request[v1.GetAddressesByIdRequest]) (*connect.Response[v1.GetAddressesByIdResponse], error)
+	// Creates an address with one legal row from `effective_from`, open-ended.
+	// A `legacy_id` already in use, by a voided address or not, is
+	// `ALREADY_EXISTS`. Not safe to retry: a retry creates a second address.
+	CreateAddress(context.Context, *connect.Request[v1.CreateAddressRequest]) (*connect.Response[v1.CreateAddressResponse], error)
+	// Corrects, in place, the masked fields of the legal row containing
+	// `legal_as_of`: "we recorded it wrong". The row's legal bounds don't
+	// change. No row at `legal_as_of` is `FAILED_PRECONDITION`.
+	CorrectAddress(context.Context, *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error)
 }
 
 // NewAddressesServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -98,10 +144,26 @@ func NewAddressesServiceHandler(svc AddressesServiceHandler, opts ...connect.Han
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	addressesServiceCreateAddressHandler := connect.NewUnaryHandler(
+		AddressesServiceCreateAddressProcedure,
+		svc.CreateAddress,
+		connect.WithSchema(addressesServiceMethods.ByName("CreateAddress")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesServiceCorrectAddressHandler := connect.NewUnaryHandler(
+		AddressesServiceCorrectAddressProcedure,
+		svc.CorrectAddress,
+		connect.WithSchema(addressesServiceMethods.ByName("CorrectAddress")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.public.addresses.v1.AddressesService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AddressesServiceGetAddressesByIdProcedure:
 			addressesServiceGetAddressesByIdHandler.ServeHTTP(w, r)
+		case AddressesServiceCreateAddressProcedure:
+			addressesServiceCreateAddressHandler.ServeHTTP(w, r)
+		case AddressesServiceCorrectAddressProcedure:
+			addressesServiceCorrectAddressHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -113,4 +175,12 @@ type UnimplementedAddressesServiceHandler struct{}
 
 func (UnimplementedAddressesServiceHandler) GetAddressesById(context.Context, *connect.Request[v1.GetAddressesByIdRequest]) (*connect.Response[v1.GetAddressesByIdResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.GetAddressesById is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) CreateAddress(context.Context, *connect.Request[v1.CreateAddressRequest]) (*connect.Response[v1.CreateAddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.CreateAddress is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) CorrectAddress(context.Context, *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.CorrectAddress is not implemented"))
 }

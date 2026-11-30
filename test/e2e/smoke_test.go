@@ -29,6 +29,8 @@ import (
 	"buf.build/go/protovalidate"
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	addressesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1/addressesv1connect"
@@ -190,6 +192,64 @@ func TestSmoke(t *testing.T) {
 		}
 		if got := back.Msg.Values[id]; math.Abs(got-want) > 1e-6 {
 			t.Errorf("frontage read back %v, want %v", got, want)
+		}
+	})
+
+	t.Run("address writes", func(t *testing.T) {
+		// docs/address-writes/spec.md, acceptance criterion 11. The address
+		// has no legacy_id, so the stack can be reused: each run makes its own.
+		addresses := addressesv1connect.NewAddressesServiceClient(httpClient, gatewayURL)
+		from := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+		read := func(id string) *addressesv1.Address {
+			t.Helper()
+			res, err := addresses.GetAddressesById(ctx, authed(token, &addressesv1.GetAddressesByIdRequest{AddressIds: []string{id}}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return res.Msg.Addresses[id]
+		}
+
+		created, err := addresses.CreateAddress(ctx, authed(token, &addressesv1.CreateAddressRequest{
+			Fields: &addressesv1.AddressFields{
+				AddressLine_1: proto.String("99 Smoke Test Way"),
+				Locality:      proto.String("Testville"),
+				PostalCode:    proto.String("ZZ000"),
+			},
+			EffectiveFrom: timestamppb.New(from),
+		}))
+		if err != nil {
+			t.Fatalf("CreateAddress: %v", err)
+		}
+		id := created.Msg.GetAddress().GetAddressId()
+		a := read(id)
+		if a.GetFormattedAddress() != "99 Smoke Test Way, Testville ZZ000" || !a.GetLegalValidFrom().AsTime().Equal(from) ||
+			a.LegalValidTo != nil || a.GetEtag() != created.Msg.GetAddress().GetEtag() {
+			t.Fatalf("created address reads back as %v", a)
+		}
+
+		corrected, err := addresses.CorrectAddress(ctx, authed(token, &addressesv1.CorrectAddressRequest{
+			AddressId:  id,
+			Fields:     &addressesv1.AddressFields{AddressLine_1: proto.String("98 Smoke Test Way")},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"address_line_1"}},
+			Etag:       proto.String(a.GetEtag()),
+		}))
+		if err != nil {
+			t.Fatalf("CorrectAddress: %v", err)
+		}
+		a = read(id)
+		if a.GetFormattedAddress() != "98 Smoke Test Way, Testville ZZ000" || a.GetEtag() != corrected.Msg.GetAddress().GetEtag() {
+			t.Errorf("corrected address reads back as %v", a)
+		}
+
+		// The etag read before the correction is now stale.
+		_, err = addresses.CorrectAddress(ctx, authed(token, &addressesv1.CorrectAddressRequest{
+			AddressId:  id,
+			Fields:     &addressesv1.AddressFields{PostalCode: proto.String("ZZ001")},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"postal_code"}},
+			Etag:       proto.String(created.Msg.GetAddress().GetEtag()),
+		}))
+		if code := connect.CodeOf(err); code != connect.CodeAborted {
+			t.Errorf("stale etag: got %v (%v), want Aborted", code, err)
 		}
 	})
 

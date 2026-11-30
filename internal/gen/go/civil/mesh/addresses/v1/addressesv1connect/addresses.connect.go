@@ -23,6 +23,8 @@ const _ = connect.IsAtLeastVersion1_13_0
 const (
 	// AddressesReadServiceName is the fully-qualified name of the AddressesReadService service.
 	AddressesReadServiceName = "civil.mesh.addresses.v1.AddressesReadService"
+	// AddressesWriteServiceName is the fully-qualified name of the AddressesWriteService service.
+	AddressesWriteServiceName = "civil.mesh.addresses.v1.AddressesWriteService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -36,6 +38,12 @@ const (
 	// AddressesReadServiceGetAddressesByIdProcedure is the fully-qualified name of the
 	// AddressesReadService's GetAddressesById RPC.
 	AddressesReadServiceGetAddressesByIdProcedure = "/civil.mesh.addresses.v1.AddressesReadService/GetAddressesById"
+	// AddressesWriteServiceCreateAddressProcedure is the fully-qualified name of the
+	// AddressesWriteService's CreateAddress RPC.
+	AddressesWriteServiceCreateAddressProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/CreateAddress"
+	// AddressesWriteServiceCorrectAddressProcedure is the fully-qualified name of the
+	// AddressesWriteService's CorrectAddress RPC.
+	AddressesWriteServiceCorrectAddressProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/CorrectAddress"
 )
 
 // AddressesReadServiceClient is a client for the civil.mesh.addresses.v1.AddressesReadService
@@ -109,4 +117,103 @@ type UnimplementedAddressesReadServiceHandler struct{}
 
 func (UnimplementedAddressesReadServiceHandler) GetAddressesById(context.Context, *connect.Request[v1.GetAddressesByIdRequest]) (*connect.Response[v1.GetAddressesByIdResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesReadService.GetAddressesById is not implemented"))
+}
+
+// AddressesWriteServiceClient is a client for the civil.mesh.addresses.v1.AddressesWriteService
+// service.
+type AddressesWriteServiceClient interface {
+	CreateAddress(context.Context, *connect.Request[v1.CreateAddressRequest]) (*connect.Response[v1.CreateAddressResponse], error)
+	CorrectAddress(context.Context, *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error)
+}
+
+// NewAddressesWriteServiceClient constructs a client for the
+// civil.mesh.addresses.v1.AddressesWriteService service. By default, it uses the Connect protocol
+// with the binary Protobuf Codec, asks for gzipped responses, and sends uncompressed requests. To
+// use the gRPC or gRPC-Web protocols, supply the connect.WithGRPC() or connect.WithGRPCWeb()
+// options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewAddressesWriteServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) AddressesWriteServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	addressesWriteServiceMethods := v1.File_civil_mesh_addresses_v1_addresses_proto.Services().ByName("AddressesWriteService").Methods()
+	return &addressesWriteServiceClient{
+		createAddress: connect.NewClient[v1.CreateAddressRequest, v1.CreateAddressResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceCreateAddressProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("CreateAddress")),
+			connect.WithClientOptions(opts...),
+		),
+		correctAddress: connect.NewClient[v1.CorrectAddressRequest, v1.CorrectAddressResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceCorrectAddressProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("CorrectAddress")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// addressesWriteServiceClient implements AddressesWriteServiceClient.
+type addressesWriteServiceClient struct {
+	createAddress  *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
+	correctAddress *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
+}
+
+// CreateAddress calls civil.mesh.addresses.v1.AddressesWriteService.CreateAddress.
+func (c *addressesWriteServiceClient) CreateAddress(ctx context.Context, req *connect.Request[v1.CreateAddressRequest]) (*connect.Response[v1.CreateAddressResponse], error) {
+	return c.createAddress.CallUnary(ctx, req)
+}
+
+// CorrectAddress calls civil.mesh.addresses.v1.AddressesWriteService.CorrectAddress.
+func (c *addressesWriteServiceClient) CorrectAddress(ctx context.Context, req *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error) {
+	return c.correctAddress.CallUnary(ctx, req)
+}
+
+// AddressesWriteServiceHandler is an implementation of the
+// civil.mesh.addresses.v1.AddressesWriteService service.
+type AddressesWriteServiceHandler interface {
+	CreateAddress(context.Context, *connect.Request[v1.CreateAddressRequest]) (*connect.Response[v1.CreateAddressResponse], error)
+	CorrectAddress(context.Context, *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error)
+}
+
+// NewAddressesWriteServiceHandler builds an HTTP handler from the service implementation. It
+// returns the path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewAddressesWriteServiceHandler(svc AddressesWriteServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	addressesWriteServiceMethods := v1.File_civil_mesh_addresses_v1_addresses_proto.Services().ByName("AddressesWriteService").Methods()
+	addressesWriteServiceCreateAddressHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceCreateAddressProcedure,
+		svc.CreateAddress,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("CreateAddress")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesWriteServiceCorrectAddressHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceCorrectAddressProcedure,
+		svc.CorrectAddress,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("CorrectAddress")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/civil.mesh.addresses.v1.AddressesWriteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case AddressesWriteServiceCreateAddressProcedure:
+			addressesWriteServiceCreateAddressHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceCorrectAddressProcedure:
+			addressesWriteServiceCorrectAddressHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedAddressesWriteServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedAddressesWriteServiceHandler struct{}
+
+func (UnimplementedAddressesWriteServiceHandler) CreateAddress(context.Context, *connect.Request[v1.CreateAddressRequest]) (*connect.Response[v1.CreateAddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.CreateAddress is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) CorrectAddress(context.Context, *connect.Request[v1.CorrectAddressRequest]) (*connect.Response[v1.CorrectAddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.CorrectAddress is not implemented"))
 }

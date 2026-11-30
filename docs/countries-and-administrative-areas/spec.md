@@ -287,8 +287,10 @@ message GetAdministrativeAreasRequest {
 }
 
 message GetAdministrativeAreasResponse {
-  // The country's areas, keyed by `id`, each with that `country_id`. Empty
-  // when the country has none, which today is every country but the US.
+  // The country's administrative areas, keyed by each area's own `id` (the
+  // `AdministrativeArea.id`, not the `country_id` sent). Every area carries
+  // the requested `country_id`. Empty when the country has none, which today
+  // is every country but the US.
   map<string, AdministrativeArea> administrative_areas = 1;
 }
 

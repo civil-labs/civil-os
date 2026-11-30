@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/dynamicpb"
 
 	publicaddressesv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1/addressesv1connect"
@@ -73,18 +74,21 @@ func TestAddressPartyPageSizeDefault(t *testing.T) {
 	}
 }
 
-// TestReverseLookupPlacement: AddressesService only reads addresses, and each
-// reverse lookup is served by the public and mesh services of the records it
-// returns (docs/reverse-lookups-by-returned-type/spec.md). The routing test
-// in handlers_test.go only checks the method name, so it wouldn't notice a
+// TestReverseLookupPlacement: AddressesService's only read is of addresses
+// (its other RPCs are address writes), and each reverse lookup is served by
+// the public and mesh services of the records it returns
+// (docs/reverse-lookups-by-returned-type/spec.md). The routing test in
+// handlers_test.go only checks the method name, so it wouldn't notice a
 // lookup sent to the wrong mesh service.
 func TestReverseLookupPlacement(t *testing.T) {
-	var names []string
+	var reads []string
 	for _, md := range methods(t, publicaddressesv1connect.AddressesServiceName) {
-		names = append(names, string(md.Name()))
+		if opts, ok := md.Options().(*descriptorpb.MethodOptions); ok && opts.GetIdempotencyLevel() == descriptorpb.MethodOptions_NO_SIDE_EFFECTS {
+			reads = append(reads, string(md.Name()))
+		}
 	}
-	if !slices.Equal(names, []string{"GetAddressesById"}) {
-		t.Errorf("AddressesService methods = %v, want only GetAddressesById", names)
+	if !slices.Equal(reads, []string{"GetAddressesById"}) {
+		t.Errorf("AddressesService reads = %v, want only GetAddressesById", reads)
 	}
 
 	g := startGateway(t, nil)

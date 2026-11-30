@@ -2,22 +2,20 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"net/http"
 
 	"connectrpc.com/connect"
 
 	publicaddressesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1"
-	publicaddressesv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1/addressesv1connect"
 	meshaddressesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1"
 	meshaddressesv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1/addressesv1connect"
 )
 
 type AddressServer struct {
-	// Answers the write RPCs with Unimplemented until their handlers land
-	// (docs/address-writes/plan.md, step 2.6).
-	publicaddressesv1connect.UnimplementedAddressesServiceHandler
-
 	dbReaderClient meshaddressesv1connect.AddressesReadServiceClient
+	dbWriterClient meshaddressesv1connect.AddressesWriteServiceClient // nil when writes are disabled
 	logger         *slog.Logger
 }
 
@@ -64,4 +62,95 @@ func mapAddress(m *meshaddressesv1.Address) *publicaddressesv1.Address {
 		a.Country = &publicaddressesv1.Country{Id: c.GetId(), Code: c.GetCode(), Name: c.GetName()}
 	}
 	return a
+}
+
+// forwardWrite sends an address write to the database writer, forwarding the
+// caller's W3C trace context so the writer records it as trace_id. Without a
+// writer it's Unavailable. The writer's error code passes through unchanged.
+func forwardWrite[Req, Res any](
+	ctx context.Context,
+	s *AddressServer,
+	rpc string,
+	public interface{ Header() http.Header },
+	msg *Req,
+	call func(context.Context, *connect.Request[Req]) (*connect.Response[Res], error),
+) (*Res, error) {
+	s.logger.Debug("received " + rpc + " request")
+	if s.dbWriterClient == nil {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("writes are not enabled on this instance"))
+	}
+	meshReq := connect.NewRequest(msg)
+	if traceparent := public.Header().Get("traceparent"); traceparent != "" {
+		meshReq.Header().Set("traceparent", traceparent)
+	}
+	res, err := call(ctx, meshReq)
+	if err != nil {
+		s.logger.Warn("upstream "+rpc+" request failed", slog.Any("error", err))
+		return nil, err
+	}
+	return res.Msg, nil
+}
+
+func mapAddressFields(f *publicaddressesv1.AddressFields) *meshaddressesv1.AddressFields {
+	if f == nil {
+		return nil
+	}
+	return &meshaddressesv1.AddressFields{
+		FormattedAddress:     f.FormattedAddress,
+		AddressLine_1:        f.AddressLine_1,
+		AddressLine_2:        f.AddressLine_2,
+		AddressLine_3:        f.AddressLine_3,
+		Locality:             f.Locality,
+		Sublocality:          f.Sublocality,
+		PostalCode:           f.PostalCode,
+		AdministrativeAreaId: f.AdministrativeAreaId,
+		CountryId:            f.CountryId,
+		Coordinates:          f.Coordinates, // google.type.LatLng on both sides
+	}
+}
+
+// mapWrittenAddress maps a write response's address; nil stays nil.
+func mapWrittenAddress(a *meshaddressesv1.Address) *publicaddressesv1.Address {
+	if a == nil {
+		return nil
+	}
+	return mapAddress(a)
+}
+
+func (s *AddressServer) CreateAddress(
+	ctx context.Context,
+	req *connect.Request[publicaddressesv1.CreateAddressRequest],
+) (*connect.Response[publicaddressesv1.CreateAddressResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s, "CreateAddress", req, &meshaddressesv1.CreateAddressRequest{
+		Fields:        mapAddressFields(m.Fields),
+		EffectiveFrom: m.EffectiveFrom,
+		LegacyId:      m.LegacyId,
+	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.CreateAddressRequest]) (*connect.Response[meshaddressesv1.CreateAddressResponse], error) {
+		return s.dbWriterClient.CreateAddress(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicaddressesv1.CreateAddressResponse{Address: mapWrittenAddress(res.Address)}), nil
+}
+
+func (s *AddressServer) CorrectAddress(
+	ctx context.Context,
+	req *connect.Request[publicaddressesv1.CorrectAddressRequest],
+) (*connect.Response[publicaddressesv1.CorrectAddressResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s, "CorrectAddress", req, &meshaddressesv1.CorrectAddressRequest{
+		AddressId:  m.AddressId,
+		Fields:     mapAddressFields(m.Fields),
+		UpdateMask: m.UpdateMask,
+		LegalAsOf:  m.LegalAsOf,
+		Etag:       m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.CorrectAddressRequest]) (*connect.Response[meshaddressesv1.CorrectAddressResponse], error) {
+		return s.dbWriterClient.CorrectAddress(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicaddressesv1.CorrectAddressResponse{Address: mapWrittenAddress(res.Address)}), nil
 }

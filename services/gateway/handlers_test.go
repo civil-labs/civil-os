@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -20,6 +21,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
+	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/dynamicpb"
 
 	publicaddressesv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1/addressesv1connect"
@@ -112,6 +114,14 @@ func fillValid(m protoreflect.Message, depth int) {
 }
 
 func fixStrings(m protoreflect.Message) {
+	if m.Descriptor().FullName() == "google.protobuf.FieldMask" {
+		// The JSON form needs paths that are field names.
+		paths := m.Mutable(m.Descriptor().Fields().ByName("paths")).List()
+		for i := 0; i < paths.Len(); i++ {
+			paths.Set(i, protoreflect.ValueOfString("postal_code"))
+		}
+		return
+	}
 	if m.Descriptor().FullName() == "google.type.Interval" {
 		// Validation requires start_time < end_time.
 		end := m.Descriptor().Fields().ByName("end_time")
@@ -452,6 +462,76 @@ func TestUpdateParcelWithoutWriter(t *testing.T) {
 	}
 	if calls := g.mesh.reset(0); len(calls) != 0 {
 		t.Errorf("mesh was called %d times", len(calls))
+	}
+}
+
+// addressWrites are the AddressesService RPCs served by the database writer.
+// Later PRs add rows (docs/address-writes/plan.md).
+var addressWrites = []string{"CreateAddress", "CorrectAddress"}
+
+func addressMethod(t *testing.T, name string) protoreflect.MethodDescriptor {
+	t.Helper()
+	for _, md := range methods(t, publicaddressesv1connect.AddressesServiceName) {
+		if string(md.Name()) == name {
+			return md
+		}
+	}
+	t.Fatalf("AddressesService.%s not found", name)
+	return nil
+}
+
+// Every AddressesService RPC that isn't a read is in addressWrites, so the
+// tests below can't miss one.
+func TestAddressWritesListed(t *testing.T) {
+	var writes []string
+	for _, md := range methods(t, publicaddressesv1connect.AddressesServiceName) {
+		if opts, ok := md.Options().(*descriptorpb.MethodOptions); !ok || opts.GetIdempotencyLevel() != descriptorpb.MethodOptions_NO_SIDE_EFFECTS {
+			writes = append(writes, string(md.Name()))
+		}
+	}
+	if !slices.Equal(writes, addressWrites) {
+		t.Errorf("AddressesService writes = %v, addressWrites = %v", writes, addressWrites)
+	}
+}
+
+func TestAddressWritesForwardTraceparent(t *testing.T) {
+	g := startGateway(t, nil)
+	const tp = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+	for _, name := range addressWrites {
+		t.Run(name, func(t *testing.T) {
+			md := addressMethod(t, name)
+			req := dynamicpb.NewMessage(md.Input())
+			fillValid(req, 3)
+			g.mesh.reset(0)
+			if _, err := g.call(t, md, req, http.Header{"Traceparent": {tp}}); err != nil {
+				t.Fatal(err)
+			}
+			calls := g.mesh.reset(0)
+			if len(calls) != 1 || calls[0].procedure != "/civil.mesh.addresses.v1.AddressesWriteService/"+name {
+				t.Fatalf("expected one AddressesWriteService/%s call, got %+v", name, calls)
+			}
+			if got := calls[0].header.Get("Traceparent"); got != tp {
+				t.Errorf("traceparent = %q, want %q", got, tp)
+			}
+		})
+	}
+}
+
+func TestAddressWritesWithoutWriter(t *testing.T) {
+	g := startGateway(t, func(c *Config) { c.DBWriterHost = "" })
+	for _, name := range addressWrites {
+		t.Run(name, func(t *testing.T) {
+			md := addressMethod(t, name)
+			req := dynamicpb.NewMessage(md.Input())
+			fillValid(req, 3)
+			_, err := g.call(t, md, req, nil)
+			if code := connect.CodeOf(err); code != connect.CodeUnavailable {
+				t.Errorf("got %v (%v), want Unavailable", code, err)
+			}
+			if calls := g.mesh.reset(0); len(calls) != 0 {
+				t.Errorf("mesh was called %d times", len(calls))
+			}
+		})
 	}
 }
 

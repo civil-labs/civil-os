@@ -122,6 +122,8 @@ the spec.
     `index "idx_country_names_public_id"`, unique, as on every other table;
   - `name varchar(200) NOT NULL`. It needs no unique index of its own,
     since the normalized-name index below already rejects a repeated name;
+  - `system_updated_at timestamptz NOT NULL` with default `now()`, as on
+    `countries`. There is no history table or trigger, as for `countries`;
   - `country_id bigint NOT NULL`, with `foreign_key` (`ON DELETE CASCADE`)
     and an index;
   - `trace_id varchar(32) NOT NULL`;

@@ -249,7 +249,9 @@ func formatAddress(p addressParts) (string, bool) // false: nothing to build fro
   and `needsRebuild` for each rule, including a custom value surviving a
   `coordinates`-only edit.
 
-**2.3 Writer: shared address code** (`feat: address write plumbing in the database writer`):
+**2.3 Writer: shared address code**, one commit with 2.4
+(`feat: create and correct addresses in the database writer`), since
+neither is testable without the other. *Amended in PR 2.*
 `services/database-writer/addresses.go`:
 
 - `AddressServer` with `db` and `logger`, registered in `newHandler`
@@ -268,20 +270,27 @@ func formatAddress(p addressParts) (string, bool) // false: nothing to build fro
   `acceptable` (otherwise, or when nothing is acceptable:
   `FailedPrecondition`, naming both rows' starts). Taking a list covers
   `MoveAddressBoundary`, where either neighbour may be named.
-- `resolveRefs(tx, fields)`: `country_id` and `administrative_area_id` to
-  internal IDs with `lookupID`; unknown is `InvalidArgument`. Also returns
-  the area's code for the formatter.
-- `applyMask(base attrs, fields, mask) (attrs, error)`: validates each path
-  against `AddressFields` (`fieldmaskpb.New` / `IsValid`); unknown or empty
-  is `InvalidArgument`. A masked, unset field clears; a masked `""` stores
-  `""`.
-- `readAddress(tx, rowID) (*Address, error)`: reads a written row back with
-  the reader's joins, bounds and etag, so every response holds the same
-  `Address` a read would.
+- `checkMask(paths)`: required, non-empty, and every path one of the ten
+  `AddressFields` names; anything else is `InvalidArgument`. *Amended in
+  PR 2:* an explicit list, not `fieldmaskpb.IsValid`, which would accept
+  sub-paths such as `coordinates.latitude` that aren't writable alone.
+- `applyFields(tx, base, fields, paths)`: sets each path from the fields;
+  a masked, unset field clears, and a masked `""` stores `""`. It resolves
+  `country_id` and `administrative_area_id` to internal IDs (unknown is
+  `InvalidArgument`), and keeps the area's code for the formatter. A create
+  applies every path.
+- `setFormatted`: the sent value when the mask names `formatted_address`,
+  or the built one when `needsRebuild` (always on a create without one).
+- `readAddress(tx, rowID) (*Address, error)`: reads a written row back, so
+  every response holds the same `Address` a read would. *Amended in PR 2:*
+  the reader's `addressColumns` and `scanAddress` move to a shared
+  `internal/addressrow` package (`Columns`, `Joins`, `Scan`), used by both,
+  with `extensions.`-qualified PostGIS calls
+  ([`../reader-qualified-extension-calls/intent.md`](../reader-qualified-extension-calls/intent.md)).
 - Error mapping as in `UpdateParcel`: `*connect.Error` passes through,
   `23514` is `InvalidArgument`, anything else is logged and `Internal`.
 
-**2.4 Writer: Create and Correct** (`feat: create and correct addresses in the database writer`):
+**2.4 Writer: Create and Correct** (in 2.3's commit):
 
 - **Create:** insert `core.addresses` (with `legacy_id`; a unique violation,
   `23505` on `idx_addresses_legacy_id`, is `AlreadyExists`), then one

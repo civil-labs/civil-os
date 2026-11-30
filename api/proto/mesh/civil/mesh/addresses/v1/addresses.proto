@@ -10,6 +10,18 @@ import "google/type/latlng.proto";
 // database reader; see docs/address-party-read-api/spec.md for the contract.
 service AddressesReadService {
   rpc GetAddressesById(GetAddressesByIdRequest) returns (GetAddressesByIdResponse) {}
+
+  // Reference reads (docs/countries-and-administrative-areas/spec.md). The
+  // reader checks country_id itself, since the mesh has no protovalidate.
+  rpc GetCountries(GetCountriesRequest) returns (GetCountriesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc GetAdministrativeAreas(GetAdministrativeAreasRequest) returns (GetAdministrativeAreasResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc GetCountriesByName(GetCountriesByNameRequest) returns (GetCountriesByNameResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message Address {
@@ -39,6 +51,7 @@ message AdministrativeArea {
   string code = 1;
   string name = 2;
   string id = 3;
+  string country_id = 4; // empty when the area has no country
 }
 
 message GetAddressesByIdRequest {
@@ -152,4 +165,26 @@ enum Keep {
 
 message RemoveAddressBoundaryResponse {
   Address address = 1;
+}
+
+message GetCountriesRequest {}
+
+message GetCountriesResponse {
+  map<string, Country> countries = 1; // keyed by Country.id
+}
+
+message GetAdministrativeAreasRequest {
+  string country_id = 1;
+}
+
+message GetAdministrativeAreasResponse {
+  map<string, AdministrativeArea> administrative_areas = 1; // keyed by AdministrativeArea.id
+}
+
+message GetCountriesByNameRequest {
+  repeated string names = 1;
+}
+
+message GetCountriesByNameResponse {
+  map<string, Country> countries = 1; // keyed by the name as sent
 }

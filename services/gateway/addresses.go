@@ -56,10 +56,10 @@ func mapAddress(m *meshaddressesv1.Address) *publicaddressesv1.Address {
 		LegalValidTo:     m.LegalValidTo,
 	}
 	if ar := m.AdministrativeArea; ar != nil {
-		a.AdministrativeArea = &publicaddressesv1.AdministrativeArea{Id: ar.GetId(), Code: ar.GetCode(), Name: ar.GetName()}
+		a.AdministrativeArea = mapAdministrativeArea(ar)
 	}
 	if c := m.Country; c != nil {
-		a.Country = &publicaddressesv1.Country{Id: c.GetId(), Code: c.GetCode(), Name: c.GetName()}
+		a.Country = mapCountry(c)
 	}
 	return a
 }

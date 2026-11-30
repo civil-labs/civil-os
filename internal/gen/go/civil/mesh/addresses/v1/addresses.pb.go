@@ -36,6 +36,9 @@ type Address struct {
 	AdministrativeArea *AdministrativeArea    `protobuf:"bytes,9,opt,name=administrative_area,json=administrativeArea,proto3,oneof" json:"administrative_area,omitempty"`
 	Country            *Country               `protobuf:"bytes,10,opt,name=country,proto3,oneof" json:"country,omitempty"`
 	Coordinates        *latlng.LatLng         `protobuf:"bytes,11,opt,name=coordinates,proto3,oneof" json:"coordinates,omitempty"`
+	Etag               string                 `protobuf:"bytes,12,opt,name=etag,proto3" json:"etag,omitempty"`
+	LegalValidFrom     *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=legal_valid_from,json=legalValidFrom,proto3,oneof" json:"legal_valid_from,omitempty"` // unset when unbounded below
+	LegalValidTo       *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=legal_valid_to,json=legalValidTo,proto3,oneof" json:"legal_valid_to,omitempty"`       // unset when open
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -147,10 +150,32 @@ func (x *Address) GetCoordinates() *latlng.LatLng {
 	return nil
 }
 
+func (x *Address) GetEtag() string {
+	if x != nil {
+		return x.Etag
+	}
+	return ""
+}
+
+func (x *Address) GetLegalValidFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LegalValidFrom
+	}
+	return nil
+}
+
+func (x *Address) GetLegalValidTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LegalValidTo
+	}
+	return nil
+}
+
 type Country struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Id            string                 `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -199,10 +224,18 @@ func (x *Country) GetName() string {
 	return ""
 }
 
+func (x *Country) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
 type AdministrativeArea struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Id            string                 `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -247,6 +280,13 @@ func (x *AdministrativeArea) GetCode() string {
 func (x *AdministrativeArea) GetName() string {
 	if x != nil {
 		return x.Name
+	}
+	return ""
+}
+
+func (x *AdministrativeArea) GetId() string {
+	if x != nil {
+		return x.Id
 	}
 	return ""
 }
@@ -351,7 +391,7 @@ var File_civil_mesh_addresses_v1_addresses_proto protoreflect.FileDescriptor
 
 const file_civil_mesh_addresses_v1_addresses_proto_rawDesc = "" +
 	"\n" +
-	"'civil/mesh/addresses/v1/addresses.proto\x12\x17civil.mesh.addresses.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x18google/type/latlng.proto\"\xbe\x05\n" +
+	"'civil/mesh/addresses/v1/addresses.proto\x12\x17civil.mesh.addresses.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x18google/type/latlng.proto\"\x8c\a\n" +
 	"\aAddress\x12\x1d\n" +
 	"\n" +
 	"address_id\x18\x01 \x01(\tR\taddressId\x12+\n" +
@@ -366,7 +406,11 @@ const file_civil_mesh_addresses_v1_addresses_proto_rawDesc = "" +
 	"\x13administrative_area\x18\t \x01(\v2+.civil.mesh.addresses.v1.AdministrativeAreaH\x06R\x12administrativeArea\x88\x01\x01\x12?\n" +
 	"\acountry\x18\n" +
 	" \x01(\v2 .civil.mesh.addresses.v1.CountryH\aR\acountry\x88\x01\x01\x12:\n" +
-	"\vcoordinates\x18\v \x01(\v2\x13.google.type.LatLngH\bR\vcoordinates\x88\x01\x01B\x11\n" +
+	"\vcoordinates\x18\v \x01(\v2\x13.google.type.LatLngH\bR\vcoordinates\x88\x01\x01\x12\x12\n" +
+	"\x04etag\x18\f \x01(\tR\x04etag\x12I\n" +
+	"\x10legal_valid_from\x18\r \x01(\v2\x1a.google.protobuf.TimestampH\tR\x0elegalValidFrom\x88\x01\x01\x12E\n" +
+	"\x0elegal_valid_to\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampH\n" +
+	"R\flegalValidTo\x88\x01\x01B\x11\n" +
 	"\x0f_address_line_1B\x11\n" +
 	"\x0f_address_line_2B\x11\n" +
 	"\x0f_address_line_3B\v\n" +
@@ -376,13 +420,17 @@ const file_civil_mesh_addresses_v1_addresses_proto_rawDesc = "" +
 	"\x14_administrative_areaB\n" +
 	"\n" +
 	"\b_countryB\x0e\n" +
-	"\f_coordinates\"1\n" +
+	"\f_coordinatesB\x13\n" +
+	"\x11_legal_valid_fromB\x11\n" +
+	"\x0f_legal_valid_to\"A\n" +
 	"\aCountry\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"<\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x0e\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\"L\n" +
 	"\x12AdministrativeArea\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\x8b\x01\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x0e\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\"\x8b\x01\n" +
 	"\x17GetAddressesByIdRequest\x12\x1f\n" +
 	"\vaddress_ids\x18\x01 \x03(\tR\n" +
 	"addressIds\x12?\n" +
@@ -424,16 +472,18 @@ var file_civil_mesh_addresses_v1_addresses_proto_depIdxs = []int32{
 	2, // 0: civil.mesh.addresses.v1.Address.administrative_area:type_name -> civil.mesh.addresses.v1.AdministrativeArea
 	1, // 1: civil.mesh.addresses.v1.Address.country:type_name -> civil.mesh.addresses.v1.Country
 	6, // 2: civil.mesh.addresses.v1.Address.coordinates:type_name -> google.type.LatLng
-	7, // 3: civil.mesh.addresses.v1.GetAddressesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	5, // 4: civil.mesh.addresses.v1.GetAddressesByIdResponse.addresses:type_name -> civil.mesh.addresses.v1.GetAddressesByIdResponse.AddressesEntry
-	0, // 5: civil.mesh.addresses.v1.GetAddressesByIdResponse.AddressesEntry.value:type_name -> civil.mesh.addresses.v1.Address
-	3, // 6: civil.mesh.addresses.v1.AddressesReadService.GetAddressesById:input_type -> civil.mesh.addresses.v1.GetAddressesByIdRequest
-	4, // 7: civil.mesh.addresses.v1.AddressesReadService.GetAddressesById:output_type -> civil.mesh.addresses.v1.GetAddressesByIdResponse
-	7, // [7:8] is the sub-list for method output_type
-	6, // [6:7] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	7, // 3: civil.mesh.addresses.v1.Address.legal_valid_from:type_name -> google.protobuf.Timestamp
+	7, // 4: civil.mesh.addresses.v1.Address.legal_valid_to:type_name -> google.protobuf.Timestamp
+	7, // 5: civil.mesh.addresses.v1.GetAddressesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	5, // 6: civil.mesh.addresses.v1.GetAddressesByIdResponse.addresses:type_name -> civil.mesh.addresses.v1.GetAddressesByIdResponse.AddressesEntry
+	0, // 7: civil.mesh.addresses.v1.GetAddressesByIdResponse.AddressesEntry.value:type_name -> civil.mesh.addresses.v1.Address
+	3, // 8: civil.mesh.addresses.v1.AddressesReadService.GetAddressesById:input_type -> civil.mesh.addresses.v1.GetAddressesByIdRequest
+	4, // 9: civil.mesh.addresses.v1.AddressesReadService.GetAddressesById:output_type -> civil.mesh.addresses.v1.GetAddressesByIdResponse
+	9, // [9:10] is the sub-list for method output_type
+	8, // [8:9] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_civil_mesh_addresses_v1_addresses_proto_init() }

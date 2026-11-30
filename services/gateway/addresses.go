@@ -48,12 +48,15 @@ func mapAddress(m *meshaddressesv1.Address) *publicaddressesv1.Address {
 		Sublocality:      m.Sublocality,
 		PostalCode:       m.PostalCode,
 		Coordinates:      m.Coordinates, // google.type.LatLng on both sides
+		Etag:             m.GetEtag(),
+		LegalValidFrom:   m.LegalValidFrom,
+		LegalValidTo:     m.LegalValidTo,
 	}
 	if ar := m.AdministrativeArea; ar != nil {
-		a.AdministrativeArea = &publicaddressesv1.AdministrativeArea{Code: ar.GetCode(), Name: ar.GetName()}
+		a.AdministrativeArea = &publicaddressesv1.AdministrativeArea{Id: ar.GetId(), Code: ar.GetCode(), Name: ar.GetName()}
 	}
 	if c := m.Country; c != nil {
-		a.Country = &publicaddressesv1.Country{Code: c.GetCode(), Name: c.GetName()}
+		a.Country = &publicaddressesv1.Country{Id: c.GetId(), Code: c.GetCode(), Name: c.GetName()}
 	}
 	return a
 }

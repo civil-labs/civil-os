@@ -327,9 +327,14 @@ null. To clear a field, name it in the mask and leave it unset.
 Read-side additions, all additive:
 
 - `Address.etag = 12`.
-- `Address.legal_valid_from = 13` and `optional Address.legal_valid_to = 14`
-  (unset when open): the bounds of the row the address was read from. The
-  reader already selects that row, so it's one more column.
+- `optional Address.legal_valid_from = 13` (unset when the row is unbounded
+  below) and `optional Address.legal_valid_to = 14` (unset when open): the
+  bounds of the row the address was read from. The reader already selects
+  that row, so it's one more column. No constraint stops a legal range with
+  no lower bound, and imports can produce one. Such a row's etag encodes
+  "unbounded", and it can't be named as a `boundary`: giving it a start
+  needs SQL for now. Decided by the owner on 2026-11-30 (`plan.md`,
+  finding 3).
 - `Country.id = 3` and `AdministrativeArea.id = 3`, their `public_id`s, so
   a client can send back the reference it read.
 

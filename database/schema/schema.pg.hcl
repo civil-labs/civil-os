@@ -5120,14 +5120,23 @@ table "affordance_types" {
 }
 
 table "countries" {
-  schema = schema.core
+  schema  = schema.core
+  comment = "PR, GU, VI, AS and MP are also US administrative areas; addresses use either form (docs/countries-and-administrative-areas/spec.md)"
+
+  // PR, GU, VI, AS and MP are both countries and US administrative areas.
+  // Addresses are stored as written: country PR, or country US with area PR.
+  // Code that selects, groups or validates addresses in a territory must
+  // handle both (docs/countries-and-administrative-areas/spec.md, "US
+  // territories have two forms").
 
   column "country_id" {
     type = bigint
     null = false
 
+    // IDs below 1000 are left for loaders that assign their own.
     identity {
       generated = ALWAYS
+      start     = 1000
     }
   }
 
@@ -5167,18 +5176,39 @@ table "countries" {
     columns = [column.public_id]
   }
 
+  index "idx_countries_code" {
+    unique  = true
+    columns = [column.code]
+  }
+
 }
 
 table "administrative_areas" {
-  schema = schema.core
+  schema  = schema.core
+  comment = "PR, GU, VI, AS and MP are also countries; addresses use either form (docs/countries-and-administrative-areas/spec.md)"
+
+  // PR, GU, VI, AS and MP are both countries and US administrative areas.
+  // Addresses are stored as written: country PR, or country US with area PR.
+  // Code that selects, groups or validates addresses in a territory must
+  // handle both (docs/countries-and-administrative-areas/spec.md, "US
+  // territories have two forms").
 
   column "administrative_area_id" {
     type = bigint
     null = false
 
+    // IDs below 10000 are left for loaders that assign their own.
     identity {
       generated = ALWAYS
+      start     = 10000
     }
+  }
+
+  // Nullable until loaders set it everywhere
+  // (docs/address-area-country-constraint/intent.md).
+  column "country_id" {
+    type = bigint
+    null = true
   }
 
   column "public_id" {
@@ -5215,6 +5245,95 @@ table "administrative_areas" {
   index "idx_administrative_areas_public_id" {
     unique  = true
     columns = [column.public_id]
+  }
+
+  index "idx_administrative_areas_country_id" {
+    columns = [column.country_id]
+  }
+
+  // A code is unique within its country. NULLS NOT DISTINCT: areas with no
+  // country can't share a code either.
+  index "idx_administrative_areas_country_id_code" {
+    unique         = true
+    columns        = [column.country_id, column.code]
+    nulls_distinct = false
+  }
+
+  foreign_key "fk_country_id" {
+    columns     = [column.country_id]
+    ref_columns = [table.countries.column.country_id]
+    on_delete   = RESTRICT
+  }
+
+}
+
+table "country_names" {
+  schema  = schema.core
+  comment = "Names addresses use for a country, including its own; filled by loaders (docs/countries-and-administrative-areas/spec.md)"
+
+  column "country_name_id" {
+    type = bigint
+    null = false
+
+    identity {
+      generated = ALWAYS
+    }
+  }
+
+  column "public_id" {
+    type    = uuid
+    null    = false
+    default = sql("gen_random_uuid()")
+  }
+
+  // Unique through idx_country_names_normalized below.
+  column "name" {
+    type = varchar(200)
+    null = false
+  }
+
+  column "country_id" {
+    type = bigint
+    null = false
+  }
+
+  column "system_updated_at" {
+    type    = timestamptz
+    null    = false
+    default = sql("now()")
+  }
+
+  column "trace_id" {
+    type = varchar(32)
+    null = false
+  }
+
+  primary_key {
+    columns = [column.country_name_id]
+  }
+
+  index "idx_country_names_public_id" {
+    unique  = true
+    columns = [column.public_id]
+  }
+
+  index "idx_country_names_country_id" {
+    columns = [column.country_id]
+  }
+
+  // A normalized name finds at most one country. core.search_normalize is
+  // created in an earlier migration, so no depends_on is needed.
+  index "idx_country_names_normalized" {
+    unique = true
+    on {
+      expr = "core.search_normalize(name)"
+    }
+  }
+
+  foreign_key "fk_country_id" {
+    columns     = [column.country_id]
+    ref_columns = [table.countries.column.country_id]
+    on_delete   = CASCADE
   }
 
 }
@@ -6384,6 +6503,75 @@ trigger "history_immutable" {
 
   execute {
     function = function.prevent_history_tampering
+  }
+}
+
+##############################
+### Timestamp Triggers
+##############################
+
+// Lookup tables have no history twin, so no history trigger moves their
+// system_updated_at on update. This does
+// (docs/countries-and-administrative-areas/spec.md; the other lookup tables
+// follow in docs/lookup-system-updated-at/intent.md).
+function "touch_system_updated_at" {
+  schema = schema.core
+  lang   = "plpgsql"
+  return = trigger
+
+  as = <<-SQL
+      BEGIN
+        NEW.system_updated_at = now();
+        RETURN NEW;
+      END;
+  SQL
+}
+
+trigger "touch_countries_system_updated_at" {
+  on = table.countries
+
+  before {
+    insert = false
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.touch_system_updated_at
+  }
+}
+
+trigger "touch_administrative_areas_system_updated_at" {
+  on = table.administrative_areas
+
+  before {
+    insert = false
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.touch_system_updated_at
+  }
+}
+
+trigger "touch_country_names_system_updated_at" {
+  on = table.country_names
+
+  before {
+    insert = false
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.touch_system_updated_at
   }
 }
 

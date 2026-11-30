@@ -12,7 +12,7 @@
 --   50000000 improvement types    51000000 improvement conditions
 --   52000000 improvement qualities 53000000 improvements
 --   60000000 valuations           70000000 neighborhood defs  71000000 neighborhoods
---   80000000 countries            81000000 administrative areas
+--   80000000 countries            81000000 administrative areas  82000000 country names
 --   90000000 real property transfers
 --   91000000 transfer code types  92000000 transfer codes
 --   a0000000 parcels (1..21; feature_id = 1000 + n)
@@ -98,8 +98,15 @@ CREATE FUNCTION pg_temp.fid(prefix text, n int) RETURNS uuid
 INSERT INTO core.countries (public_id, code, name, trace_id)
 VALUES (pg_temp.fid('80000000', 1), 'ZZ', 'Testland', 'fixture');
 
-INSERT INTO core.administrative_areas (public_id, code, name, trace_id)
-VALUES (pg_temp.fid('81000000', 1), 'ZZ-FX', 'Fixture Province', 'fixture');
+INSERT INTO core.administrative_areas (public_id, country_id, code, name, trace_id)
+SELECT pg_temp.fid('81000000', 1), country_id, 'ZZ-FX', 'Fixture Province', 'fixture'
+FROM core.countries WHERE code = 'ZZ';
+
+-- The country's own name and an alternative, for GetCountriesByName.
+INSERT INTO core.country_names (public_id, country_id, name, trace_id)
+SELECT pg_temp.fid('82000000', v.n), c.country_id, v.name, 'fixture'
+FROM core.countries c, (VALUES (1, 'Testland'), (2, 'Republic of Testland')) AS v(n, name)
+WHERE c.code = 'ZZ';
 
 INSERT INTO core.land_use_types (public_id, code, name, description, trace_id) VALUES
   (pg_temp.fid('10000000', 1), 'RES', 'Residential', 'Fixture residential uses', 'fixture'),

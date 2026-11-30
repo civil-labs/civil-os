@@ -27,6 +27,8 @@ const (
 	TransferPrefix             = "90000000"
 	TransferCodeTypePrefix     = "91000000"
 	TransferCodePrefix         = "92000000"
+	CountryPrefix              = "80000000"
+	AdministrativeAreaPrefix   = "81000000"
 	ParcelPrefix               = "a0000000"
 )
 

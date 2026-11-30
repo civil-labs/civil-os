@@ -25,6 +25,58 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Whose values span the range when two adjacent rows merge.
+type Keep int32
+
+const (
+	Keep_KEEP_UNSPECIFIED Keep = 0
+	// The earlier row's values: the later change never happened.
+	Keep_KEEP_EARLIER Keep = 1
+	// The later row's values: they were true all along.
+	Keep_KEEP_LATER Keep = 2
+)
+
+// Enum value maps for Keep.
+var (
+	Keep_name = map[int32]string{
+		0: "KEEP_UNSPECIFIED",
+		1: "KEEP_EARLIER",
+		2: "KEEP_LATER",
+	}
+	Keep_value = map[string]int32{
+		"KEEP_UNSPECIFIED": 0,
+		"KEEP_EARLIER":     1,
+		"KEEP_LATER":       2,
+	}
+)
+
+func (x Keep) Enum() *Keep {
+	p := new(Keep)
+	*p = x
+	return p
+}
+
+func (x Keep) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Keep) Descriptor() protoreflect.EnumDescriptor {
+	return file_civil_public_addresses_v1_addresses_proto_enumTypes[0].Descriptor()
+}
+
+func (Keep) Type() protoreflect.EnumType {
+	return &file_civil_public_addresses_v1_addresses_proto_enumTypes[0]
+}
+
+func (x Keep) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Keep.Descriptor instead.
+func (Keep) EnumDescriptor() ([]byte, []int) {
+	return file_civil_public_addresses_v1_addresses_proto_rawDescGZIP(), []int{0}
+}
+
 // An address as of `legal_as_of`.
 type Address struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1097,6 +1149,242 @@ func (*VoidAddressResponse) Descriptor() ([]byte, []int) {
 	return file_civil_public_addresses_v1_addresses_proto_rawDescGZIP(), []int{15}
 }
 
+type MoveAddressBoundaryRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	AddressId string                 `protobuf:"bytes,1,opt,name=address_id,json=addressId,proto3" json:"address_id,omitempty"`
+	// An existing start or end of one of the address's rows.
+	Boundary *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=boundary,proto3" json:"boundary,omitempty"`
+	// Where the boundary really was. Must differ from `boundary`, and fall
+	// strictly between the boundaries either side of it.
+	MoveTo *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=move_to,json=moveTo,proto3" json:"move_to,omitempty"`
+	// The `etag` of either row meeting at `boundary`, as read.
+	Etag          *string `protobuf:"bytes,4,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MoveAddressBoundaryRequest) Reset() {
+	*x = MoveAddressBoundaryRequest{}
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveAddressBoundaryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveAddressBoundaryRequest) ProtoMessage() {}
+
+func (x *MoveAddressBoundaryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveAddressBoundaryRequest.ProtoReflect.Descriptor instead.
+func (*MoveAddressBoundaryRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_addresses_v1_addresses_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *MoveAddressBoundaryRequest) GetAddressId() string {
+	if x != nil {
+		return x.AddressId
+	}
+	return ""
+}
+
+func (x *MoveAddressBoundaryRequest) GetBoundary() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Boundary
+	}
+	return nil
+}
+
+func (x *MoveAddressBoundaryRequest) GetMoveTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.MoveTo
+	}
+	return nil
+}
+
+func (x *MoveAddressBoundaryRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type MoveAddressBoundaryResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The one or two rows that meet at the moved boundary, ordered by
+	// `legal_valid_from`, each with its new bounds and etag.
+	Addresses     []*Address `protobuf:"bytes,1,rep,name=addresses,proto3" json:"addresses,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MoveAddressBoundaryResponse) Reset() {
+	*x = MoveAddressBoundaryResponse{}
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveAddressBoundaryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveAddressBoundaryResponse) ProtoMessage() {}
+
+func (x *MoveAddressBoundaryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveAddressBoundaryResponse.ProtoReflect.Descriptor instead.
+func (*MoveAddressBoundaryResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_addresses_v1_addresses_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *MoveAddressBoundaryResponse) GetAddresses() []*Address {
+	if x != nil {
+		return x.Addresses
+	}
+	return nil
+}
+
+type RemoveAddressBoundaryRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	AddressId string                 `protobuf:"bytes,1,opt,name=address_id,json=addressId,proto3" json:"address_id,omitempty"`
+	// An existing start or end of one of the address's rows.
+	Boundary *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=boundary,proto3" json:"boundary,omitempty"`
+	// Whose values span the merged range when two rows meet at `boundary`.
+	// Required then, and must be unspecified otherwise.
+	Keep Keep `protobuf:"varint,3,opt,name=keep,proto3,enum=civil.public.addresses.v1.Keep" json:"keep,omitempty"`
+	// The `etag` of the row that will span the boundary, as read: the kept
+	// row, or the one row at `boundary`.
+	Etag          *string `protobuf:"bytes,4,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveAddressBoundaryRequest) Reset() {
+	*x = RemoveAddressBoundaryRequest{}
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveAddressBoundaryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveAddressBoundaryRequest) ProtoMessage() {}
+
+func (x *RemoveAddressBoundaryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveAddressBoundaryRequest.ProtoReflect.Descriptor instead.
+func (*RemoveAddressBoundaryRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_addresses_v1_addresses_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *RemoveAddressBoundaryRequest) GetAddressId() string {
+	if x != nil {
+		return x.AddressId
+	}
+	return ""
+}
+
+func (x *RemoveAddressBoundaryRequest) GetBoundary() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Boundary
+	}
+	return nil
+}
+
+func (x *RemoveAddressBoundaryRequest) GetKeep() Keep {
+	if x != nil {
+		return x.Keep
+	}
+	return Keep_KEEP_UNSPECIFIED
+}
+
+func (x *RemoveAddressBoundaryRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type RemoveAddressBoundaryResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The address as of the row that now spans the removed boundary.
+	Address       *Address `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveAddressBoundaryResponse) Reset() {
+	*x = RemoveAddressBoundaryResponse{}
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveAddressBoundaryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveAddressBoundaryResponse) ProtoMessage() {}
+
+func (x *RemoveAddressBoundaryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveAddressBoundaryResponse.ProtoReflect.Descriptor instead.
+func (*RemoveAddressBoundaryResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_addresses_v1_addresses_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *RemoveAddressBoundaryResponse) GetAddress() *Address {
+	if x != nil {
+		return x.Address
+	}
+	return nil
+}
+
 var File_civil_public_addresses_v1_addresses_proto protoreflect.FileDescriptor
 
 const file_civil_public_addresses_v1_addresses_proto_rawDesc = "" +
@@ -1220,14 +1508,39 @@ const file_civil_public_addresses_v1_addresses_proto_rawDesc = "" +
 	"address_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\taddressId\x12!\n" +
 	"\x04etag\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
 	"\x05_etag\"\x15\n" +
-	"\x13VoidAddressResponse2\xe0\x05\n" +
+	"\x13VoidAddressResponse\"\x8e\x02\n" +
+	"\x1aMoveAddressBoundaryRequest\x12'\n" +
+	"\n" +
+	"address_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\taddressId\x12N\n" +
+	"\bboundary\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x16\xbaH\x13\xc8\x01\x01\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01R\bboundary\x12K\n" +
+	"\amove_to\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x16\xbaH\x13\xc8\x01\x01\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01R\x06moveTo\x12!\n" +
+	"\x04etag\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"_\n" +
+	"\x1bMoveAddressBoundaryResponse\x12@\n" +
+	"\taddresses\x18\x01 \x03(\v2\".civil.public.addresses.v1.AddressR\taddresses\"\x82\x02\n" +
+	"\x1cRemoveAddressBoundaryRequest\x12'\n" +
+	"\n" +
+	"address_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\taddressId\x12N\n" +
+	"\bboundary\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x16\xbaH\x13\xc8\x01\x01\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01R\bboundary\x12=\n" +
+	"\x04keep\x18\x03 \x01(\x0e2\x1f.civil.public.addresses.v1.KeepB\b\xbaH\x05\x82\x01\x02\x10\x01R\x04keep\x12!\n" +
+	"\x04etag\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"]\n" +
+	"\x1dRemoveAddressBoundaryResponse\x12<\n" +
+	"\aaddress\x18\x01 \x01(\v2\".civil.public.addresses.v1.AddressR\aaddress*>\n" +
+	"\x04Keep\x12\x14\n" +
+	"\x10KEEP_UNSPECIFIED\x10\x00\x12\x10\n" +
+	"\fKEEP_EARLIER\x10\x01\x12\x0e\n" +
+	"\n" +
+	"KEEP_LATER\x10\x022\xf8\a\n" +
 	"\x10AddressesService\x12\x80\x01\n" +
 	"\x10GetAddressesById\x122.civil.public.addresses.v1.GetAddressesByIdRequest\x1a3.civil.public.addresses.v1.GetAddressesByIdResponse\"\x03\x90\x02\x01\x12t\n" +
 	"\rCreateAddress\x12/.civil.public.addresses.v1.CreateAddressRequest\x1a0.civil.public.addresses.v1.CreateAddressResponse\"\x00\x12w\n" +
 	"\x0eCorrectAddress\x120.civil.public.addresses.v1.CorrectAddressRequest\x1a1.civil.public.addresses.v1.CorrectAddressResponse\"\x00\x12t\n" +
 	"\rChangeAddress\x12/.civil.public.addresses.v1.ChangeAddressRequest\x1a0.civil.public.addresses.v1.ChangeAddressResponse\"\x00\x12t\n" +
 	"\rRetireAddress\x12/.civil.public.addresses.v1.RetireAddressRequest\x1a0.civil.public.addresses.v1.RetireAddressResponse\"\x00\x12n\n" +
-	"\vVoidAddress\x12-.civil.public.addresses.v1.VoidAddressRequest\x1a..civil.public.addresses.v1.VoidAddressResponse\"\x00B\x89\x02\n" +
+	"\vVoidAddress\x12-.civil.public.addresses.v1.VoidAddressRequest\x1a..civil.public.addresses.v1.VoidAddressResponse\"\x00\x12\x86\x01\n" +
+	"\x13MoveAddressBoundary\x125.civil.public.addresses.v1.MoveAddressBoundaryRequest\x1a6.civil.public.addresses.v1.MoveAddressBoundaryResponse\"\x00\x12\x8c\x01\n" +
+	"\x15RemoveAddressBoundary\x127.civil.public.addresses.v1.RemoveAddressBoundaryRequest\x1a8.civil.public.addresses.v1.RemoveAddressBoundaryResponse\"\x00B\x89\x02\n" +
 	"\x1dcom.civil.public.addresses.v1B\x0eAddressesProtoP\x01ZOgithub.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1;addressesv1\xa2\x02\x03CPA\xaa\x02\x19Civil.Public.Addresses.V1\xca\x02\x1aCivil\\Public_\\Addresses\\V1\xe2\x02&Civil\\Public_\\Addresses\\V1\\GPBMetadata\xea\x02\x1cCivil::Public::Addresses::V1b\x06proto3"
 
 var (
@@ -1242,69 +1555,85 @@ func file_civil_public_addresses_v1_addresses_proto_rawDescGZIP() []byte {
 	return file_civil_public_addresses_v1_addresses_proto_rawDescData
 }
 
-var file_civil_public_addresses_v1_addresses_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_civil_public_addresses_v1_addresses_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_civil_public_addresses_v1_addresses_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_civil_public_addresses_v1_addresses_proto_goTypes = []any{
-	(*Address)(nil),                  // 0: civil.public.addresses.v1.Address
-	(*Country)(nil),                  // 1: civil.public.addresses.v1.Country
-	(*AdministrativeArea)(nil),       // 2: civil.public.addresses.v1.AdministrativeArea
-	(*GetAddressesByIdRequest)(nil),  // 3: civil.public.addresses.v1.GetAddressesByIdRequest
-	(*GetAddressesByIdResponse)(nil), // 4: civil.public.addresses.v1.GetAddressesByIdResponse
-	(*AddressFields)(nil),            // 5: civil.public.addresses.v1.AddressFields
-	(*CreateAddressRequest)(nil),     // 6: civil.public.addresses.v1.CreateAddressRequest
-	(*CreateAddressResponse)(nil),    // 7: civil.public.addresses.v1.CreateAddressResponse
-	(*CorrectAddressRequest)(nil),    // 8: civil.public.addresses.v1.CorrectAddressRequest
-	(*CorrectAddressResponse)(nil),   // 9: civil.public.addresses.v1.CorrectAddressResponse
-	(*ChangeAddressRequest)(nil),     // 10: civil.public.addresses.v1.ChangeAddressRequest
-	(*ChangeAddressResponse)(nil),    // 11: civil.public.addresses.v1.ChangeAddressResponse
-	(*RetireAddressRequest)(nil),     // 12: civil.public.addresses.v1.RetireAddressRequest
-	(*RetireAddressResponse)(nil),    // 13: civil.public.addresses.v1.RetireAddressResponse
-	(*VoidAddressRequest)(nil),       // 14: civil.public.addresses.v1.VoidAddressRequest
-	(*VoidAddressResponse)(nil),      // 15: civil.public.addresses.v1.VoidAddressResponse
-	nil,                              // 16: civil.public.addresses.v1.GetAddressesByIdResponse.AddressesEntry
-	(*latlng.LatLng)(nil),            // 17: google.type.LatLng
-	(*timestamppb.Timestamp)(nil),    // 18: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),    // 19: google.protobuf.FieldMask
+	(Keep)(0),                             // 0: civil.public.addresses.v1.Keep
+	(*Address)(nil),                       // 1: civil.public.addresses.v1.Address
+	(*Country)(nil),                       // 2: civil.public.addresses.v1.Country
+	(*AdministrativeArea)(nil),            // 3: civil.public.addresses.v1.AdministrativeArea
+	(*GetAddressesByIdRequest)(nil),       // 4: civil.public.addresses.v1.GetAddressesByIdRequest
+	(*GetAddressesByIdResponse)(nil),      // 5: civil.public.addresses.v1.GetAddressesByIdResponse
+	(*AddressFields)(nil),                 // 6: civil.public.addresses.v1.AddressFields
+	(*CreateAddressRequest)(nil),          // 7: civil.public.addresses.v1.CreateAddressRequest
+	(*CreateAddressResponse)(nil),         // 8: civil.public.addresses.v1.CreateAddressResponse
+	(*CorrectAddressRequest)(nil),         // 9: civil.public.addresses.v1.CorrectAddressRequest
+	(*CorrectAddressResponse)(nil),        // 10: civil.public.addresses.v1.CorrectAddressResponse
+	(*ChangeAddressRequest)(nil),          // 11: civil.public.addresses.v1.ChangeAddressRequest
+	(*ChangeAddressResponse)(nil),         // 12: civil.public.addresses.v1.ChangeAddressResponse
+	(*RetireAddressRequest)(nil),          // 13: civil.public.addresses.v1.RetireAddressRequest
+	(*RetireAddressResponse)(nil),         // 14: civil.public.addresses.v1.RetireAddressResponse
+	(*VoidAddressRequest)(nil),            // 15: civil.public.addresses.v1.VoidAddressRequest
+	(*VoidAddressResponse)(nil),           // 16: civil.public.addresses.v1.VoidAddressResponse
+	(*MoveAddressBoundaryRequest)(nil),    // 17: civil.public.addresses.v1.MoveAddressBoundaryRequest
+	(*MoveAddressBoundaryResponse)(nil),   // 18: civil.public.addresses.v1.MoveAddressBoundaryResponse
+	(*RemoveAddressBoundaryRequest)(nil),  // 19: civil.public.addresses.v1.RemoveAddressBoundaryRequest
+	(*RemoveAddressBoundaryResponse)(nil), // 20: civil.public.addresses.v1.RemoveAddressBoundaryResponse
+	nil,                                   // 21: civil.public.addresses.v1.GetAddressesByIdResponse.AddressesEntry
+	(*latlng.LatLng)(nil),                 // 22: google.type.LatLng
+	(*timestamppb.Timestamp)(nil),         // 23: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),         // 24: google.protobuf.FieldMask
 }
 var file_civil_public_addresses_v1_addresses_proto_depIdxs = []int32{
-	2,  // 0: civil.public.addresses.v1.Address.administrative_area:type_name -> civil.public.addresses.v1.AdministrativeArea
-	1,  // 1: civil.public.addresses.v1.Address.country:type_name -> civil.public.addresses.v1.Country
-	17, // 2: civil.public.addresses.v1.Address.coordinates:type_name -> google.type.LatLng
-	18, // 3: civil.public.addresses.v1.Address.legal_valid_from:type_name -> google.protobuf.Timestamp
-	18, // 4: civil.public.addresses.v1.Address.legal_valid_to:type_name -> google.protobuf.Timestamp
-	18, // 5: civil.public.addresses.v1.GetAddressesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	16, // 6: civil.public.addresses.v1.GetAddressesByIdResponse.addresses:type_name -> civil.public.addresses.v1.GetAddressesByIdResponse.AddressesEntry
-	17, // 7: civil.public.addresses.v1.AddressFields.coordinates:type_name -> google.type.LatLng
-	5,  // 8: civil.public.addresses.v1.CreateAddressRequest.fields:type_name -> civil.public.addresses.v1.AddressFields
-	18, // 9: civil.public.addresses.v1.CreateAddressRequest.effective_from:type_name -> google.protobuf.Timestamp
-	0,  // 10: civil.public.addresses.v1.CreateAddressResponse.address:type_name -> civil.public.addresses.v1.Address
-	5,  // 11: civil.public.addresses.v1.CorrectAddressRequest.fields:type_name -> civil.public.addresses.v1.AddressFields
-	19, // 12: civil.public.addresses.v1.CorrectAddressRequest.update_mask:type_name -> google.protobuf.FieldMask
-	18, // 13: civil.public.addresses.v1.CorrectAddressRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	0,  // 14: civil.public.addresses.v1.CorrectAddressResponse.address:type_name -> civil.public.addresses.v1.Address
-	5,  // 15: civil.public.addresses.v1.ChangeAddressRequest.fields:type_name -> civil.public.addresses.v1.AddressFields
-	19, // 16: civil.public.addresses.v1.ChangeAddressRequest.update_mask:type_name -> google.protobuf.FieldMask
-	18, // 17: civil.public.addresses.v1.ChangeAddressRequest.effective_from:type_name -> google.protobuf.Timestamp
-	0,  // 18: civil.public.addresses.v1.ChangeAddressResponse.address:type_name -> civil.public.addresses.v1.Address
-	18, // 19: civil.public.addresses.v1.RetireAddressRequest.effective_to:type_name -> google.protobuf.Timestamp
-	0,  // 20: civil.public.addresses.v1.RetireAddressResponse.address:type_name -> civil.public.addresses.v1.Address
-	0,  // 21: civil.public.addresses.v1.GetAddressesByIdResponse.AddressesEntry.value:type_name -> civil.public.addresses.v1.Address
-	3,  // 22: civil.public.addresses.v1.AddressesService.GetAddressesById:input_type -> civil.public.addresses.v1.GetAddressesByIdRequest
-	6,  // 23: civil.public.addresses.v1.AddressesService.CreateAddress:input_type -> civil.public.addresses.v1.CreateAddressRequest
-	8,  // 24: civil.public.addresses.v1.AddressesService.CorrectAddress:input_type -> civil.public.addresses.v1.CorrectAddressRequest
-	10, // 25: civil.public.addresses.v1.AddressesService.ChangeAddress:input_type -> civil.public.addresses.v1.ChangeAddressRequest
-	12, // 26: civil.public.addresses.v1.AddressesService.RetireAddress:input_type -> civil.public.addresses.v1.RetireAddressRequest
-	14, // 27: civil.public.addresses.v1.AddressesService.VoidAddress:input_type -> civil.public.addresses.v1.VoidAddressRequest
-	4,  // 28: civil.public.addresses.v1.AddressesService.GetAddressesById:output_type -> civil.public.addresses.v1.GetAddressesByIdResponse
-	7,  // 29: civil.public.addresses.v1.AddressesService.CreateAddress:output_type -> civil.public.addresses.v1.CreateAddressResponse
-	9,  // 30: civil.public.addresses.v1.AddressesService.CorrectAddress:output_type -> civil.public.addresses.v1.CorrectAddressResponse
-	11, // 31: civil.public.addresses.v1.AddressesService.ChangeAddress:output_type -> civil.public.addresses.v1.ChangeAddressResponse
-	13, // 32: civil.public.addresses.v1.AddressesService.RetireAddress:output_type -> civil.public.addresses.v1.RetireAddressResponse
-	15, // 33: civil.public.addresses.v1.AddressesService.VoidAddress:output_type -> civil.public.addresses.v1.VoidAddressResponse
-	28, // [28:34] is the sub-list for method output_type
-	22, // [22:28] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	3,  // 0: civil.public.addresses.v1.Address.administrative_area:type_name -> civil.public.addresses.v1.AdministrativeArea
+	2,  // 1: civil.public.addresses.v1.Address.country:type_name -> civil.public.addresses.v1.Country
+	22, // 2: civil.public.addresses.v1.Address.coordinates:type_name -> google.type.LatLng
+	23, // 3: civil.public.addresses.v1.Address.legal_valid_from:type_name -> google.protobuf.Timestamp
+	23, // 4: civil.public.addresses.v1.Address.legal_valid_to:type_name -> google.protobuf.Timestamp
+	23, // 5: civil.public.addresses.v1.GetAddressesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	21, // 6: civil.public.addresses.v1.GetAddressesByIdResponse.addresses:type_name -> civil.public.addresses.v1.GetAddressesByIdResponse.AddressesEntry
+	22, // 7: civil.public.addresses.v1.AddressFields.coordinates:type_name -> google.type.LatLng
+	6,  // 8: civil.public.addresses.v1.CreateAddressRequest.fields:type_name -> civil.public.addresses.v1.AddressFields
+	23, // 9: civil.public.addresses.v1.CreateAddressRequest.effective_from:type_name -> google.protobuf.Timestamp
+	1,  // 10: civil.public.addresses.v1.CreateAddressResponse.address:type_name -> civil.public.addresses.v1.Address
+	6,  // 11: civil.public.addresses.v1.CorrectAddressRequest.fields:type_name -> civil.public.addresses.v1.AddressFields
+	24, // 12: civil.public.addresses.v1.CorrectAddressRequest.update_mask:type_name -> google.protobuf.FieldMask
+	23, // 13: civil.public.addresses.v1.CorrectAddressRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	1,  // 14: civil.public.addresses.v1.CorrectAddressResponse.address:type_name -> civil.public.addresses.v1.Address
+	6,  // 15: civil.public.addresses.v1.ChangeAddressRequest.fields:type_name -> civil.public.addresses.v1.AddressFields
+	24, // 16: civil.public.addresses.v1.ChangeAddressRequest.update_mask:type_name -> google.protobuf.FieldMask
+	23, // 17: civil.public.addresses.v1.ChangeAddressRequest.effective_from:type_name -> google.protobuf.Timestamp
+	1,  // 18: civil.public.addresses.v1.ChangeAddressResponse.address:type_name -> civil.public.addresses.v1.Address
+	23, // 19: civil.public.addresses.v1.RetireAddressRequest.effective_to:type_name -> google.protobuf.Timestamp
+	1,  // 20: civil.public.addresses.v1.RetireAddressResponse.address:type_name -> civil.public.addresses.v1.Address
+	23, // 21: civil.public.addresses.v1.MoveAddressBoundaryRequest.boundary:type_name -> google.protobuf.Timestamp
+	23, // 22: civil.public.addresses.v1.MoveAddressBoundaryRequest.move_to:type_name -> google.protobuf.Timestamp
+	1,  // 23: civil.public.addresses.v1.MoveAddressBoundaryResponse.addresses:type_name -> civil.public.addresses.v1.Address
+	23, // 24: civil.public.addresses.v1.RemoveAddressBoundaryRequest.boundary:type_name -> google.protobuf.Timestamp
+	0,  // 25: civil.public.addresses.v1.RemoveAddressBoundaryRequest.keep:type_name -> civil.public.addresses.v1.Keep
+	1,  // 26: civil.public.addresses.v1.RemoveAddressBoundaryResponse.address:type_name -> civil.public.addresses.v1.Address
+	1,  // 27: civil.public.addresses.v1.GetAddressesByIdResponse.AddressesEntry.value:type_name -> civil.public.addresses.v1.Address
+	4,  // 28: civil.public.addresses.v1.AddressesService.GetAddressesById:input_type -> civil.public.addresses.v1.GetAddressesByIdRequest
+	7,  // 29: civil.public.addresses.v1.AddressesService.CreateAddress:input_type -> civil.public.addresses.v1.CreateAddressRequest
+	9,  // 30: civil.public.addresses.v1.AddressesService.CorrectAddress:input_type -> civil.public.addresses.v1.CorrectAddressRequest
+	11, // 31: civil.public.addresses.v1.AddressesService.ChangeAddress:input_type -> civil.public.addresses.v1.ChangeAddressRequest
+	13, // 32: civil.public.addresses.v1.AddressesService.RetireAddress:input_type -> civil.public.addresses.v1.RetireAddressRequest
+	15, // 33: civil.public.addresses.v1.AddressesService.VoidAddress:input_type -> civil.public.addresses.v1.VoidAddressRequest
+	17, // 34: civil.public.addresses.v1.AddressesService.MoveAddressBoundary:input_type -> civil.public.addresses.v1.MoveAddressBoundaryRequest
+	19, // 35: civil.public.addresses.v1.AddressesService.RemoveAddressBoundary:input_type -> civil.public.addresses.v1.RemoveAddressBoundaryRequest
+	5,  // 36: civil.public.addresses.v1.AddressesService.GetAddressesById:output_type -> civil.public.addresses.v1.GetAddressesByIdResponse
+	8,  // 37: civil.public.addresses.v1.AddressesService.CreateAddress:output_type -> civil.public.addresses.v1.CreateAddressResponse
+	10, // 38: civil.public.addresses.v1.AddressesService.CorrectAddress:output_type -> civil.public.addresses.v1.CorrectAddressResponse
+	12, // 39: civil.public.addresses.v1.AddressesService.ChangeAddress:output_type -> civil.public.addresses.v1.ChangeAddressResponse
+	14, // 40: civil.public.addresses.v1.AddressesService.RetireAddress:output_type -> civil.public.addresses.v1.RetireAddressResponse
+	16, // 41: civil.public.addresses.v1.AddressesService.VoidAddress:output_type -> civil.public.addresses.v1.VoidAddressResponse
+	18, // 42: civil.public.addresses.v1.AddressesService.MoveAddressBoundary:output_type -> civil.public.addresses.v1.MoveAddressBoundaryResponse
+	20, // 43: civil.public.addresses.v1.AddressesService.RemoveAddressBoundary:output_type -> civil.public.addresses.v1.RemoveAddressBoundaryResponse
+	36, // [36:44] is the sub-list for method output_type
+	28, // [28:36] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_civil_public_addresses_v1_addresses_proto_init() }
@@ -1320,18 +1649,21 @@ func file_civil_public_addresses_v1_addresses_proto_init() {
 	file_civil_public_addresses_v1_addresses_proto_msgTypes[10].OneofWrappers = []any{}
 	file_civil_public_addresses_v1_addresses_proto_msgTypes[12].OneofWrappers = []any{}
 	file_civil_public_addresses_v1_addresses_proto_msgTypes[14].OneofWrappers = []any{}
+	file_civil_public_addresses_v1_addresses_proto_msgTypes[16].OneofWrappers = []any{}
+	file_civil_public_addresses_v1_addresses_proto_msgTypes[18].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_civil_public_addresses_v1_addresses_proto_rawDesc), len(file_civil_public_addresses_v1_addresses_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   17,
+			NumEnums:      1,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_civil_public_addresses_v1_addresses_proto_goTypes,
 		DependencyIndexes: file_civil_public_addresses_v1_addresses_proto_depIdxs,
+		EnumInfos:         file_civil_public_addresses_v1_addresses_proto_enumTypes,
 		MessageInfos:      file_civil_public_addresses_v1_addresses_proto_msgTypes,
 	}.Build()
 	File_civil_public_addresses_v1_addresses_proto = out.File

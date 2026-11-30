@@ -53,6 +53,12 @@ const (
 	// AddressesWriteServiceVoidAddressProcedure is the fully-qualified name of the
 	// AddressesWriteService's VoidAddress RPC.
 	AddressesWriteServiceVoidAddressProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/VoidAddress"
+	// AddressesWriteServiceMoveAddressBoundaryProcedure is the fully-qualified name of the
+	// AddressesWriteService's MoveAddressBoundary RPC.
+	AddressesWriteServiceMoveAddressBoundaryProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/MoveAddressBoundary"
+	// AddressesWriteServiceRemoveAddressBoundaryProcedure is the fully-qualified name of the
+	// AddressesWriteService's RemoveAddressBoundary RPC.
+	AddressesWriteServiceRemoveAddressBoundaryProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/RemoveAddressBoundary"
 )
 
 // AddressesReadServiceClient is a client for the civil.mesh.addresses.v1.AddressesReadService
@@ -136,6 +142,8 @@ type AddressesWriteServiceClient interface {
 	ChangeAddress(context.Context, *connect.Request[v1.ChangeAddressRequest]) (*connect.Response[v1.ChangeAddressResponse], error)
 	RetireAddress(context.Context, *connect.Request[v1.RetireAddressRequest]) (*connect.Response[v1.RetireAddressResponse], error)
 	VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error)
+	MoveAddressBoundary(context.Context, *connect.Request[v1.MoveAddressBoundaryRequest]) (*connect.Response[v1.MoveAddressBoundaryResponse], error)
+	RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error)
 }
 
 // NewAddressesWriteServiceClient constructs a client for the
@@ -180,16 +188,30 @@ func NewAddressesWriteServiceClient(httpClient connect.HTTPClient, baseURL strin
 			connect.WithSchema(addressesWriteServiceMethods.ByName("VoidAddress")),
 			connect.WithClientOptions(opts...),
 		),
+		moveAddressBoundary: connect.NewClient[v1.MoveAddressBoundaryRequest, v1.MoveAddressBoundaryResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceMoveAddressBoundaryProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("MoveAddressBoundary")),
+			connect.WithClientOptions(opts...),
+		),
+		removeAddressBoundary: connect.NewClient[v1.RemoveAddressBoundaryRequest, v1.RemoveAddressBoundaryResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceRemoveAddressBoundaryProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("RemoveAddressBoundary")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // addressesWriteServiceClient implements AddressesWriteServiceClient.
 type addressesWriteServiceClient struct {
-	createAddress  *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
-	correctAddress *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
-	changeAddress  *connect.Client[v1.ChangeAddressRequest, v1.ChangeAddressResponse]
-	retireAddress  *connect.Client[v1.RetireAddressRequest, v1.RetireAddressResponse]
-	voidAddress    *connect.Client[v1.VoidAddressRequest, v1.VoidAddressResponse]
+	createAddress         *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
+	correctAddress        *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
+	changeAddress         *connect.Client[v1.ChangeAddressRequest, v1.ChangeAddressResponse]
+	retireAddress         *connect.Client[v1.RetireAddressRequest, v1.RetireAddressResponse]
+	voidAddress           *connect.Client[v1.VoidAddressRequest, v1.VoidAddressResponse]
+	moveAddressBoundary   *connect.Client[v1.MoveAddressBoundaryRequest, v1.MoveAddressBoundaryResponse]
+	removeAddressBoundary *connect.Client[v1.RemoveAddressBoundaryRequest, v1.RemoveAddressBoundaryResponse]
 }
 
 // CreateAddress calls civil.mesh.addresses.v1.AddressesWriteService.CreateAddress.
@@ -217,6 +239,16 @@ func (c *addressesWriteServiceClient) VoidAddress(ctx context.Context, req *conn
 	return c.voidAddress.CallUnary(ctx, req)
 }
 
+// MoveAddressBoundary calls civil.mesh.addresses.v1.AddressesWriteService.MoveAddressBoundary.
+func (c *addressesWriteServiceClient) MoveAddressBoundary(ctx context.Context, req *connect.Request[v1.MoveAddressBoundaryRequest]) (*connect.Response[v1.MoveAddressBoundaryResponse], error) {
+	return c.moveAddressBoundary.CallUnary(ctx, req)
+}
+
+// RemoveAddressBoundary calls civil.mesh.addresses.v1.AddressesWriteService.RemoveAddressBoundary.
+func (c *addressesWriteServiceClient) RemoveAddressBoundary(ctx context.Context, req *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error) {
+	return c.removeAddressBoundary.CallUnary(ctx, req)
+}
+
 // AddressesWriteServiceHandler is an implementation of the
 // civil.mesh.addresses.v1.AddressesWriteService service.
 type AddressesWriteServiceHandler interface {
@@ -225,6 +257,8 @@ type AddressesWriteServiceHandler interface {
 	ChangeAddress(context.Context, *connect.Request[v1.ChangeAddressRequest]) (*connect.Response[v1.ChangeAddressResponse], error)
 	RetireAddress(context.Context, *connect.Request[v1.RetireAddressRequest]) (*connect.Response[v1.RetireAddressResponse], error)
 	VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error)
+	MoveAddressBoundary(context.Context, *connect.Request[v1.MoveAddressBoundaryRequest]) (*connect.Response[v1.MoveAddressBoundaryResponse], error)
+	RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error)
 }
 
 // NewAddressesWriteServiceHandler builds an HTTP handler from the service implementation. It
@@ -264,6 +298,18 @@ func NewAddressesWriteServiceHandler(svc AddressesWriteServiceHandler, opts ...c
 		connect.WithSchema(addressesWriteServiceMethods.ByName("VoidAddress")),
 		connect.WithHandlerOptions(opts...),
 	)
+	addressesWriteServiceMoveAddressBoundaryHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceMoveAddressBoundaryProcedure,
+		svc.MoveAddressBoundary,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("MoveAddressBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesWriteServiceRemoveAddressBoundaryHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceRemoveAddressBoundaryProcedure,
+		svc.RemoveAddressBoundary,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("RemoveAddressBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.mesh.addresses.v1.AddressesWriteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AddressesWriteServiceCreateAddressProcedure:
@@ -276,6 +322,10 @@ func NewAddressesWriteServiceHandler(svc AddressesWriteServiceHandler, opts ...c
 			addressesWriteServiceRetireAddressHandler.ServeHTTP(w, r)
 		case AddressesWriteServiceVoidAddressProcedure:
 			addressesWriteServiceVoidAddressHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceMoveAddressBoundaryProcedure:
+			addressesWriteServiceMoveAddressBoundaryHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceRemoveAddressBoundaryProcedure:
+			addressesWriteServiceRemoveAddressBoundaryHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -303,4 +353,12 @@ func (UnimplementedAddressesWriteServiceHandler) RetireAddress(context.Context, 
 
 func (UnimplementedAddressesWriteServiceHandler) VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.VoidAddress is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) MoveAddressBoundary(context.Context, *connect.Request[v1.MoveAddressBoundaryRequest]) (*connect.Response[v1.MoveAddressBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.MoveAddressBoundary is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.RemoveAddressBoundary is not implemented"))
 }

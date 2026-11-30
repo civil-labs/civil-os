@@ -18,6 +18,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/addressrow"
 	"github.com/civil-labs/civil-os/internal/etag"
 	addressesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1"
+	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1/addressesv1connect"
 )
 
 // AddressServer implements AddressesWriteService
@@ -25,6 +26,10 @@ import (
 // first locks the address's identity row, so writes to one address are
 // serialized, and sets trace_id on every row it writes.
 type AddressServer struct {
+	// Answers MoveAddressBoundary and RemoveAddressBoundary with
+	// Unimplemented until they land (docs/address-writes/plan.md, step 4.2).
+	addressesv1connect.UnimplementedAddressesWriteServiceHandler
+
 	db     *pgxpool.Pool
 	logger *slog.Logger
 }

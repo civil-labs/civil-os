@@ -58,6 +58,8 @@ service AddressesWriteService {
   rpc ChangeAddress(ChangeAddressRequest) returns (ChangeAddressResponse) {}
   rpc RetireAddress(RetireAddressRequest) returns (RetireAddressResponse) {}
   rpc VoidAddress(VoidAddressRequest) returns (VoidAddressResponse) {}
+  rpc MoveAddressBoundary(MoveAddressBoundaryRequest) returns (MoveAddressBoundaryResponse) {}
+  rpc RemoveAddressBoundary(RemoveAddressBoundaryRequest) returns (RemoveAddressBoundaryResponse) {}
 }
 
 message AddressFields {
@@ -123,3 +125,31 @@ message VoidAddressRequest {
 }
 
 message VoidAddressResponse {}
+
+message MoveAddressBoundaryRequest {
+  string address_id = 1;
+  google.protobuf.Timestamp boundary = 2;
+  google.protobuf.Timestamp move_to = 3;
+  optional string etag = 4;
+}
+
+message MoveAddressBoundaryResponse {
+  repeated Address addresses = 1;
+}
+
+message RemoveAddressBoundaryRequest {
+  string address_id = 1;
+  google.protobuf.Timestamp boundary = 2;
+  Keep keep = 3;
+  optional string etag = 4;
+}
+
+enum Keep {
+  KEEP_UNSPECIFIED = 0;
+  KEEP_EARLIER = 1;
+  KEEP_LATER = 2;
+}
+
+message RemoveAddressBoundaryResponse {
+  Address address = 1;
+}

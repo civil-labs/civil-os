@@ -220,7 +220,12 @@ func startGatewayWithLogger(t *testing.T, mutate func(*Config), logger *slog.Log
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(h)
+	// Serve HTTP/1 and h2c, as run does, so gRPC clients can call it.
+	srv := httptest.NewUnstartedServer(h)
+	srv.Config.Protocols = new(http.Protocols)
+	srv.Config.Protocols.SetHTTP1(true)
+	srv.Config.Protocols.SetUnencryptedHTTP2(true)
+	srv.Start()
 	t.Cleanup(srv.Close)
 	return &gateway{
 		url:    srv.URL,

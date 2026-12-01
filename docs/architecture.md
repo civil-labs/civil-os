@@ -160,6 +160,54 @@ and variables together.
 
 `compose.yaml` is a complete working example of this configuration.
 
+## Request log
+
+The gateway logs one JSON line per request on stdout, at `INFO`, with `msg` set to
+`request`, after the response finishes. Health checks (`/health` and
+`grpc.health.v1.Health`) aren't logged. The keys follow OpenTelemetry's semantic
+conventions where one exists:
+
+| Key | Value |
+|---|---|
+| `trace_id`, `span_id` | From a well-formed W3C `traceparent` header. Left out otherwise. |
+| `user.id`, `user.email` | The caller's `sub` and email, once authenticated. |
+| `http.request.method` | `GET`, `POST`, `OPTIONS`, … |
+| `url.path` | The path only, never the query string. |
+| `rpc.system`, `rpc.service`, `rpc.method` | `connect_rpc` and the RPC's service and method, for a request routed to an RPC. Left out for tiles and unknown paths. |
+| `http.response.status_code` | The HTTP status sent. For gRPC and streaming, the RPC's own status travels in a trailer and isn't logged. |
+| `duration_ms` | From receiving the request to finishing the response. |
+
+**Never logged:** the `Authorization` header or any token, other headers, request or
+response bodies, and query strings. Tests enforce the token rule.
+
+The lines are `slog` JSON, not the OpenTelemetry log data model, so a collector maps
+them. For example, with the OpenTelemetry Collector's `filelog` receiver on a
+Kubernetes node:
+
+```yaml
+receivers:
+  filelog:
+    include: [/var/log/pods/*/civil-os-gateway/*.log]
+    operators:
+      - type: container                  # strip the container runtime's framing
+      - type: json_parser                # slog's JSON into attributes
+        parse_to: attributes
+        timestamp:
+          parse_from: attributes.time
+          layout_type: gotime
+          layout: "2006-01-02T15:04:05.999999999Z07:00"
+        severity:
+          parse_from: attributes.level
+      - type: trace_parser
+        trace_id:
+          parse_from: attributes.trace_id
+        span_id:
+          parse_from: attributes.span_id
+      - type: move
+        from: attributes.msg
+        to: body
+```
+
 ## Load balancing
 
 The gateway calls the reader and writer with Go's default HTTP client, using

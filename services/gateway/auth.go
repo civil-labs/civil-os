@@ -70,9 +70,8 @@ func RequireAuth(authServer string, idpHost string, allowedClientIDs []string, l
 
 				return
 			}
+			// Never log rawIDToken: it's a live credential for this user.
 			rawIDToken := strings.TrimPrefix(authHeader, "Bearer ")
-
-			logger.Debug("Request contains token", slog.String("token", rawIDToken))
 
 			// Verify the cryptographic signature and expiration
 			idToken, err := verifier.Verify(r.Context(), rawIDToken)

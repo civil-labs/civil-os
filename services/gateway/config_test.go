@@ -23,7 +23,6 @@ func TestLoadConfigSharedEnv(t *testing.T) {
 		DBReaderHost:        "database-reader:50051",
 		DBWriterHost:        "database-writer:50052",
 		TileServerHost:      "tile-server:3000",
-		DexGrpcAddress:      "dex:5557",
 		AllowedClientsIds:   []string{"civil-os-dev", "cli"},
 		InstanceMetadataUrl: "file:///etc/civil-os/instance-metadata.json",
 	}
@@ -34,18 +33,17 @@ func TestLoadConfigSharedEnv(t *testing.T) {
 
 func TestLoadConfigOptionalAndDefaults(t *testing.T) {
 	env := testutil.WithEnv(testutil.SharedEnv(), map[string]string{
-		"CIVIL_OS_GATEWAY_PORT":             "-",
-		"CIVIL_OS_GATEWAY_LOG_LEVEL":        "-",
-		"CIVIL_OS_GATEWAY_WRITER_HOST":      "-",
-		"CIVIL_OS_GATEWAY_DEX_GRPC_ADDRESS": "-",
+		"CIVIL_OS_GATEWAY_PORT":        "-",
+		"CIVIL_OS_GATEWAY_LOG_LEVEL":   "-",
+		"CIVIL_OS_GATEWAY_WRITER_HOST": "-",
 	})
 	cfg, err := LoadConfig(envconfig.FromMap(env))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Port != 8080 || cfg.LogLevel != slog.LevelWarn || cfg.DBWriterHost != "" || cfg.DexGrpcAddress != "" {
-		t.Errorf("got port %d, level %v, writer %q, dex %q; want 8080, WARN (shared), empty, empty",
-			cfg.Port, cfg.LogLevel, cfg.DBWriterHost, cfg.DexGrpcAddress)
+	if cfg.Port != 8080 || cfg.LogLevel != slog.LevelWarn || cfg.DBWriterHost != "" {
+		t.Errorf("got port %d, level %v, writer %q; want 8080, WARN (shared), empty",
+			cfg.Port, cfg.LogLevel, cfg.DBWriterHost)
 	}
 }
 

@@ -34,8 +34,6 @@ import (
 
 	addressesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1/addressesv1connect"
-	dexv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/dex/v1"
-	"github.com/civil-labs/civil-os/api/gen/go/civil/public/dex/v1/dexv1connect"
 	improvementsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/improvements/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/improvements/v1/improvementsv1connect"
 	instancev1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/instance/v1"
@@ -660,19 +658,5 @@ func TestSmoke(t *testing.T) {
 		if res.Msg.GetMetadata().GetFields()["name"].GetStringValue() == "" {
 			t.Errorf("metadata = %v", res.Msg.GetMetadata())
 		}
-	})
-
-	t.Run("dex admin API", func(t *testing.T) {
-		dex := dexv1connect.NewDexServiceClient(httpClient, gatewayURL)
-		res, err := dex.ListClients(ctx, authed(token, &dexv1.ListClientsRequest{}))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, c := range res.Msg.GetClients() {
-			if c.GetId() == clientID {
-				return
-			}
-		}
-		t.Errorf("ListClients = %v, want %s", res.Msg.GetClients(), clientID)
 	})
 }

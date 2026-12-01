@@ -21,10 +21,6 @@ web:
   allowedOrigins:
     - http://localhost:3000
 
-# Dex admin API, used by the gateway's DexService (CIVIL_OS_GATEWAY_DEX_GRPC_ADDRESS).
-grpc:
-  addr: 0.0.0.0:5557
-
 oauth2:
   passwordConnector: local
   skipApprovalScreen: true

@@ -9,7 +9,6 @@ require (
 	connectrpc.com/grpchealth v1.4.0
 	connectrpc.com/validate v0.6.0
 	github.com/coreos/go-oidc/v3 v3.17.0
-	github.com/dexidp/dex/api/v2 v2.4.0
 	github.com/go-jose/go-jose/v4 v4.1.4
 	github.com/google/gnostic v0.7.1
 	github.com/google/uuid v1.6.0
@@ -17,7 +16,6 @@ require (
 	github.com/testcontainers/testcontainers-go v0.45.0
 	gocloud.dev v0.46.0
 	google.golang.org/genproto v0.0.0-20260618152121-87f3d3e198d3
-	google.golang.org/grpc v1.81.1
 	google.golang.org/protobuf v1.36.11
 )
 
@@ -137,4 +135,5 @@ require (
 	google.golang.org/api v0.274.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20260610212136-7ab31c22f7ad // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260610212136-7ab31c22f7ad // indirect
+	google.golang.org/grpc v1.81.1 // indirect
 )

@@ -202,6 +202,8 @@ Branched from `main` after PR 1 merges.
 
 | Date | Where | Departure | Why |
 |---|---|---|---|
+| 2026-12-01 | PR 1, 1.1 | The CORS middleware's "CORS middleware activated" line moves from INFO to DEBUG. | It was logged at INFO on every request. The request line replaces it, and keeping both would double the gateway's INFO volume. |
+| 2026-12-01 | PR 1, 1.1 | `rpc.service` and `rpc.method` come from the mux: a request routed to a Connect handler's pattern (`/<package>.<Service>/`) gets them from its path, before authentication, so a 401 on an RPC is logged with its service and method too. | The plan said "from the path". This keeps unknown paths (404) free of `rpc.*` keys, and needs no change to each `mux.Handle` call. |
 
 ## Verification summary
 

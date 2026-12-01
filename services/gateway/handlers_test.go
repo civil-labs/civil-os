@@ -181,6 +181,12 @@ type gateway struct {
 // tile server and a fake OIDC issuer. mutate may adjust the config.
 func startGateway(t *testing.T, mutate func(*Config)) *gateway {
 	t.Helper()
+	return startGatewayWithLogger(t, mutate, discardLogger())
+}
+
+// startGatewayWithLogger is startGateway, logging to logger.
+func startGatewayWithLogger(t *testing.T, mutate func(*Config), logger *slog.Logger) *gateway {
+	t.Helper()
 	mesh, meshHost := newFakeMesh(t)
 	issuer := testutil.NewIssuer(t)
 
@@ -210,7 +216,7 @@ func startGateway(t *testing.T, mutate func(*Config)) *gateway {
 	if mutate != nil {
 		mutate(cfg)
 	}
-	h, err := newHandler(cfg, discardLogger())
+	h, err := newHandler(cfg, logger)
 	if err != nil {
 		t.Fatal(err)
 	}

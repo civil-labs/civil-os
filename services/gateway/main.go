@@ -352,13 +352,14 @@ func newHandler(config *Config, logger *slog.Logger) (http.Handler, error) {
 	healthPath, healthHandler := grpchealth.NewHandler(checker)
 	mux.Handle(healthPath, healthHandler)
 
-	return mux, nil
+	// One log line per request, except health checks.
+	return RequestLog(mux, logger, "/health", healthPath), nil
 }
 
 func CORSMiddleware(next http.Handler, logger *slog.Logger) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 
-		logger.Info("CORS middleware activated")
+		logger.Debug("CORS middleware activated")
 
 		// 1. ALWAYS set headers (Success, Failure, or Preflight)
 		w.Header().Set("Access-Control-Allow-Origin", "*")

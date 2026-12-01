@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -57,6 +59,42 @@ func TestRequireAuth(t *testing.T) {
 				t.Errorf("got %d %q, want %d containing %q", rec.Code, rec.Body.String(), tt.status, tt.body)
 			}
 		})
+	}
+}
+
+// A bearer token is a live credential, so it must never reach the logs, even
+// at DEBUG and on every rejection path.
+func TestRequireAuthNeverLogsTokens(t *testing.T) {
+	iss := testutil.NewIssuer(t)
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	mw, err := RequireAuth(iss.URL, iss.Host, []string{"web"}, logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := mw(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+
+	tokens := map[string]string{
+		"valid":         iss.Token(t, testutil.TokenOptions{Audience: []string{"web"}}),
+		"wrong client":  iss.Token(t, testutil.TokenOptions{Audience: []string{"mobile"}}),
+		"expired":       iss.Token(t, testutil.TokenOptions{Audience: []string{"web"}, Expiry: time.Now().Add(-time.Minute)}),
+		"bad signature": iss.Token(t, testutil.TokenOptions{Audience: []string{"web"}, BadSignature: true}),
+	}
+	for _, token := range tokens {
+		req := httptest.NewRequest(http.MethodPost, "/x", nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		h.ServeHTTP(httptest.NewRecorder(), req)
+	}
+
+	if logs.Len() == 0 {
+		t.Fatal("expected DEBUG output, got none: is the logger wired in?")
+	}
+	for name, token := range tokens {
+		// A JWT's signature is its last segment, and identifies it on its own.
+		signature := token[strings.LastIndex(token, ".")+1:]
+		if strings.Contains(logs.String(), signature) {
+			t.Errorf("%s: the token appears in the logs", name)
+		}
 	}
 }
 

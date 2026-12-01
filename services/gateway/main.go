@@ -117,8 +117,6 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 	if err != nil {
 		return nil, err
 	}
-	_ = authorizer // used by the authorization interceptor and tile middleware
-
 	logger.Info("Starting proxy", slog.Any("address", config.TileServerHost))
 
 	// Create the Reverse Proxy for the Tile Server with a custom Director
@@ -214,6 +212,10 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 
 	mux := http.NewServeMux()
 
+	// Every authenticated RPC is authorized first, before validation, so a
+	// denied caller learns nothing from validation errors.
+	authed := connect.WithInterceptors(authorizer.Interceptor(), validate.NewInterceptor())
+
 	parcelsServer := &ParcelServer{
 		dbReaderClient: meshClient,
 		logger:         logger,
@@ -232,7 +234,7 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 
 	parcelsPath, parcelsHandler := parcelsv1connect.NewParcelsServiceHandler(
 		parcelsServer,
-		connect.WithInterceptors(validate.NewInterceptor()),
+		authed,
 	)
 
 	mux.Handle(parcelsPath, CORSMiddleware(auth(parcelsHandler), logger))
@@ -244,6 +246,7 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 
 	instancePath, instanceHandler := instancev1connect.NewInstanceServiceHandler(
 		instanceServer,
+		// Not authorized: it's public, and served without authentication.
 		connect.WithInterceptors(validate.NewInterceptor()),
 	)
 
@@ -256,7 +259,7 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 
 	improvementsPath, improvementsHandler := improvementsv1connect.NewImprovementsServiceHandler(
 		improvementsServer,
-		connect.WithInterceptors(validate.NewInterceptor()),
+		authed,
 	)
 
 	mux.Handle(improvementsPath, CORSMiddleware(auth(improvementsHandler), logger))
@@ -268,7 +271,7 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 
 	landUsesPath, landUsesHandler := landusesv1connect.NewLandUsesServiceHandler(
 		landUsesServer,
-		connect.WithInterceptors(validate.NewInterceptor()),
+		authed,
 	)
 
 	mux.Handle(landUsesPath, CORSMiddleware(auth(landUsesHandler), logger))
@@ -280,7 +283,7 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 
 	zoningPath, zoningHandler := zoningv1connect.NewZoningServiceHandler(
 		zoningServer,
-		connect.WithInterceptors(validate.NewInterceptor()),
+		authed,
 	)
 
 	mux.Handle(zoningPath, CORSMiddleware(auth(zoningHandler), logger))
@@ -292,7 +295,7 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 
 	valuationsPath, valuationsHandler := publicvaluationsv1connect.NewValuationsServiceHandler(
 		valuationsServer,
-		connect.WithInterceptors(validate.NewInterceptor()),
+		authed,
 	)
 
 	mux.Handle(valuationsPath, CORSMiddleware(auth(valuationsHandler), logger))
@@ -304,7 +307,7 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 
 	neighborhoodsPath, neighborhoodsHandler := publicneighborhoodsv1connect.NewNeighborhoodsServiceHandler(
 		neighborhoodsServer,
-		connect.WithInterceptors(validate.NewInterceptor()),
+		authed,
 	)
 
 	mux.Handle(neighborhoodsPath, CORSMiddleware(auth(neighborhoodsHandler), logger))
@@ -316,7 +319,7 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 
 	transfersPath, transfersHandler := publictransfersv1connect.NewRealPropertyTransfersServiceHandler(
 		transfersServer,
-		connect.WithInterceptors(validate.NewInterceptor()),
+		authed,
 	)
 
 	mux.Handle(transfersPath, CORSMiddleware(auth(transfersHandler), logger))
@@ -334,7 +337,7 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 	}
 	addressesPath, addressesHandler := publicaddressesv1connect.NewAddressesServiceHandler(
 		addressesServer,
-		connect.WithInterceptors(validate.NewInterceptor()),
+		authed,
 	)
 	mux.Handle(addressesPath, CORSMiddleware(auth(addressesHandler), logger))
 
@@ -344,11 +347,11 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 	}
 	partiesPath, partiesHandler := publicpartiesv1connect.NewPartiesServiceHandler(
 		partiesServer,
-		connect.WithInterceptors(validate.NewInterceptor()),
+		authed,
 	)
 	mux.Handle(partiesPath, CORSMiddleware(auth(partiesHandler), logger))
 
-	mux.Handle("/tiles/", CORSMiddleware(auth(proxy), logger))
+	mux.Handle("/tiles/", CORSMiddleware(auth(authorizer.Tiles(proxy)), logger))
 	mux.HandleFunc("/health", HealthCheckHandler())
 
 	// Pass the fully qualified name of the service so the health check

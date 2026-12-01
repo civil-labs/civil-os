@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.8.0](https://github.com/civil-labs/civil-os/compare/v0.7.2...v0.8.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* DexService (civil.public.dex.v1) is removed from the public API. Deployments can drop CIVIL_OS_GATEWAY_DEX_GRPC_ADDRESS; the gateway ignores it.
+
+### Features
+
+* authorize gateway requests with an OPA policy ([#128](https://github.com/civil-labs/civil-os/issues/128)) ([3fc26f3](https://github.com/civil-labs/civil-os/commit/3fc26f313635cecd5047e5d344551718c5d7d4fe))
+* log one line per gateway request ([#127](https://github.com/civil-labs/civil-os/issues/127)) ([3b587d4](https://github.com/civil-labs/civil-os/commit/3b587d419fa73f3c0eb09eb37297089f3eef29c8))
+* remove DexService from the public API ([#126](https://github.com/civil-labs/civil-os/issues/126)) ([251cf5a](https://github.com/civil-labs/civil-os/commit/251cf5af3f96cd37eef6488d894d037d49fde28b))
+
+
+### Bug Fixes
+
+* never log the caller's bearer token in the gateway ([#117](https://github.com/civil-labs/civil-os/issues/117)) ([14f51a8](https://github.com/civil-labs/civil-os/commit/14f51a82211276b2e9641d4c9a55ffe853119d7a))
+
 ## [0.7.2](https://github.com/civil-labs/civil-os/compare/v0.7.1...v0.7.2) (2026-11-30)
 
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.0](https://github.com/civil-labs/civil-os/compare/public-api-v0.6.2...public-api-v0.7.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* DexService (civil.public.dex.v1) is removed from the public API. Deployments can drop CIVIL_OS_GATEWAY_DEX_GRPC_ADDRESS; the gateway ignores it.
+
+### Features
+
+* remove DexService from the public API ([#126](https://github.com/civil-labs/civil-os/issues/126)) ([251cf5a](https://github.com/civil-labs/civil-os/commit/251cf5af3f96cd37eef6488d894d037d49fde28b))
+
 ## [0.6.2](https://github.com/civil-labs/civil-os/compare/public-api-v0.6.1...public-api-v0.6.2) (2026-11-30)
 
 

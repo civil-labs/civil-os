@@ -114,8 +114,13 @@ func RequireAuth(authServer string, idpHost string, allowedClientIDs []string, l
 				return
 			}
 
-			// 4. Inject the claims into the request context
+			// 4. Inject the claims into the request context, and tell the
+			// request log who the caller is.
 			ctx := context.WithValue(r.Context(), userContextKey, claims)
+			if rec := recordFrom(ctx); rec != nil {
+				rec.userID = claims.Subject
+				rec.userEmail = claims.Email
+			}
 
 			slog.Debug("authentication successful")
 

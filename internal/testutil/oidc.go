@@ -17,7 +17,7 @@ import (
 const issuerKeyID = "civil-os-test"
 
 // Issuer is a fake OIDC provider on a local httptest server. It serves
-// discovery, a JWKS at /keys (where the gateway looks for Dex's keys) and
+// discovery, a JWKS at /keys (where the gateway looks for the issuer's keys) and
 // mints RS256 tokens.
 type Issuer struct {
 	// URL is the issuer, e.g. http://127.0.0.1:41234; use it as

@@ -8,9 +8,9 @@ serves one jurisdiction.
                               │  HTTPS: Connect / gRPC / gRPC-Web, /tiles/
                               ▼
                      ┌─────────────────┐        ┌───────────────────┐
-                     │     gateway     │───────▶│ OIDC issuer (Dex  │
-                     │  auth, CORS,    │  JWKS  │ or the instance's │
-                     │  public API     │        │ own IdP)          │
+                     │     gateway     │───────▶│ OIDC issuer       │
+                     │  auth, CORS,    │  JWKS  │ (the instance's   │
+                     │  public API     │        │ IdP)              │
                      └─┬──────┬──────┬─┘        └───────────────────┘
           mesh API     │      │      │  HTTP proxy
      (Connect, HTTP/1) │      │      │
@@ -152,7 +152,6 @@ and variables together.
 | gateway | `CIVIL_OS_GATEWAY_READER_HOST` | `CIVIL_DB_READER_HOST` | yes | |
 | gateway | `CIVIL_OS_GATEWAY_WRITER_HOST` | (new) | no; unset disables writes | |
 | gateway | `CIVIL_OS_GATEWAY_TILE_SERVER_HOST` | `CIVIL_TILE_SERVER_HOST` | yes | |
-| gateway | `CIVIL_OS_GATEWAY_DEX_GRPC_ADDRESS`: unset disables `DexService` | `CIVIL_DEX_GRPC_ADDRESS` | no | |
 | reader | `CIVIL_OS_READER_PORT` | `CIVIL_PORT` | no | `50051` |
 | reader | `CIVIL_OS_READER_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | `CIVIL_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | yes (port defaults to `5432`) | |
 | writer | `CIVIL_OS_WRITER_PORT` | `CIVIL_PORT` | no | `50052` |

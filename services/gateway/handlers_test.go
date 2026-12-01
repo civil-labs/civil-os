@@ -630,6 +630,24 @@ func TestHealth(t *testing.T) {
 	}
 }
 
+// TestDexServiceRemoved: DexService is no longer served
+// (docs/remove-dex-service/spec.md). The path is a string because its
+// generated client is gone.
+func TestDexServiceRemoved(t *testing.T) {
+	g := startGateway(t, nil)
+	req, _ := http.NewRequest(http.MethodPost, g.url+"/civil.public.dex.v1.DexService/ListClients", strings.NewReader("{}"))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+g.token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusNotFound {
+		t.Errorf("status %d, want 404", res.StatusCode)
+	}
+}
+
 // TestComparablesRequireUUIDs: selected_parcel_ids must be UUIDs on both
 // comparables RPCs; a malformed ID is rejected before the mesh is called.
 func TestComparablesRequireUUIDs(t *testing.T) {

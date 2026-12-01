@@ -16,7 +16,7 @@ type contextKey string
 
 const userContextKey contextKey = "userClaims"
 
-// Claims defines the exact data you expect Dex/LLDAP to inject into the token
+// Claims defines the identity claims the gateway reads from the OIDC issuer's token
 type Claims struct {
 	Subject           string   `json:"sub"`
 	Email             string   `json:"email"`
@@ -43,12 +43,12 @@ func RequireAuth(authServer string, idpHost string, allowedClientIDs []string, l
 		TokenURL:    issuer + "/token",
 		UserInfoURL: issuer + "/userinfo",
 		JWKSURL:     "http://" + idpHost + "/keys",
-		Algorithms:  []string{"RS256"}, // Dex uses RS256 by default
+		Algorithms:  []string{"RS256"}, // the issuer must sign with RS256
 	}
 
 	DumpRawJWKS(providerConfig.JWKSURL, logger)
 
-	// Initialize the Provider to securely fetch the JWKS keys from Dex
+	// Initialize the Provider to securely fetch the issuer's JWKS keys
 	provider := providerConfig.NewProvider(context.Background())
 
 	// Configure the verifier to not run the clientID check
@@ -104,7 +104,7 @@ func RequireAuth(authServer string, idpHost string, allowedClientIDs []string, l
 				return
 			}
 
-			// 3. Parse the LLDAP claims
+			// 3. Parse the identity claims
 			var claims Claims
 			if err := idToken.Claims(&claims); err != nil {
 				http.Error(w, "Internal Error: Failed to parse identity claims", http.StatusInternalServerError)
@@ -147,7 +147,7 @@ func DumpRawJWKS(jwksURL string, logger *slog.Logger) {
 
 // issuerURL returns the OIDC issuer for the configured auth server. A value
 // with an explicit http:// or https:// scheme is used as given (for example a
-// local Dex at http://dex:5556); a bare host keeps the historical https://
+// local issuer at http://idp:5556); a bare host keeps the historical https://
 // default. A trailing slash is removed so the issuer matches token "iss" claims.
 func issuerURL(authServer string) string {
 	issuer := authServer

@@ -21,7 +21,6 @@ type Config struct {
 	DBReaderHost        string
 	DBWriterHost        string // Optional. Empty disables parcel writes (UpdateParcel returns Unavailable).
 	TileServerHost      string
-	DexGrpcAddress      string // Optional. Empty disables the Dex admin API.
 	AllowedClientsIds   []string
 	InstanceMetadataUrl string
 }
@@ -61,7 +60,6 @@ func LoadConfig(env envconfig.Env) (*Config, error) {
 		TileServerHost:      env.Get(key("TILE_SERVER_HOST")),
 		DBReaderHost:        env.Get(key("READER_HOST")),
 		DBWriterHost:        env.Get(key("WRITER_HOST")),
-		DexGrpcAddress:      env.Get(key("DEX_GRPC_ADDRESS")),
 		AllowedClientsIds:   clientIDs,
 		InstanceMetadataUrl: env.Get(key("INSTANCE_METADATA_URL")),
 	}, nil

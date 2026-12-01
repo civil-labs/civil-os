@@ -16,7 +16,6 @@ one port.
 | `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s; the area also carries its own country's `id`. Countries (`GetCountries`, `GetCountriesByName`) and one country's administrative areas (`GetAdministrativeAreas`), unpaginated. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary` (see [Writes](#writes)). |
 | `civil.public.parties.v1` | `PartiesService` | Parties (owners, grantors, grantees) by ID, and the parties with a mailing address (paginated) |
 | `civil.public.instance.v1` | `InstanceService` | Instance metadata and auth issuer (no token needed) |
-| `civil.public.dex.v1` | `DexService` | Dex OIDC client administration, when the instance runs Dex |
 
 Two packages only hold messages that other services share:
 `civil.public.pagination.v1` (`PageInfo`) and `civil.public.recordings.v1`

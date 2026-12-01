@@ -132,7 +132,6 @@ services:
       CIVIL_OS_GATEWAY_READER_HOST: database-reader:50051
       CIVIL_OS_GATEWAY_WRITER_HOST: database-writer:50052
       CIVIL_OS_GATEWAY_TILE_SERVER_HOST: tile-server:3000
-      CIVIL_OS_GATEWAY_DEX_GRPC_ADDRESS: dex:5557
       CIVIL_OS_GATEWAY_INSTANCE_METADATA_URL: file:///etc/civil-os/instance-metadata.json
     volumes:
       - ./dev/instance-metadata.json:/etc/civil-os/instance-metadata.json:ro,z

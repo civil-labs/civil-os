@@ -102,8 +102,8 @@ func TestRequireAuthConfig(t *testing.T) {
 	log := discardLogger()
 	for name, call := range map[string]func() error{
 		"no auth server": func() error { _, err := RequireAuth("", "idp:5556", []string{"web"}, log); return err },
-		"no IdP host":    func() error { _, err := RequireAuth("dex", "", []string{"web"}, log); return err },
-		"no client IDs":  func() error { _, err := RequireAuth("dex", "idp:5556", nil, log); return err },
+		"no IdP host":    func() error { _, err := RequireAuth("idp", "", []string{"web"}, log); return err },
+		"no client IDs":  func() error { _, err := RequireAuth("idp", "idp:5556", nil, log); return err },
 	} {
 		if call() == nil {
 			t.Errorf("%s: expected an error", name)
@@ -114,10 +114,10 @@ func TestRequireAuthConfig(t *testing.T) {
 func TestIssuerURL(t *testing.T) {
 	for in, want := range map[string]string{
 		"auth.example.com":         "https://auth.example.com",
-		"auth.example.com/dex":     "https://auth.example.com/dex",
+		"auth.example.com/oidc":    "https://auth.example.com/oidc",
 		"https://auth.example.com": "https://auth.example.com",
-		"http://dex:5556":          "http://dex:5556",
-		"http://dex:5556/":         "http://dex:5556",
+		"http://idp:5556":          "http://idp:5556",
+		"http://idp:5556/":         "http://idp:5556",
 	} {
 		if got := issuerURL(in); got != want {
 			t.Errorf("issuerURL(%q) = %q, want %q", in, got, want)

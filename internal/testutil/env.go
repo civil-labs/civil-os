@@ -9,12 +9,11 @@ func SharedEnv() map[string]string {
 
 		"CIVIL_OS_GATEWAY_PORT":                  "8081",
 		"CIVIL_OS_GATEWAY_LOG_LEVEL":             "DEBUG",
-		"CIVIL_OS_GATEWAY_AUTH_SERVER":           "http://dex:5556",
-		"CIVIL_OS_GATEWAY_IDP_HOST":              "dex:5556",
+		"CIVIL_OS_GATEWAY_AUTH_SERVER":           "http://idp:5556",
+		"CIVIL_OS_GATEWAY_IDP_HOST":              "idp:5556",
 		"CIVIL_OS_GATEWAY_READER_HOST":           "database-reader:50051",
 		"CIVIL_OS_GATEWAY_WRITER_HOST":           "database-writer:50052",
 		"CIVIL_OS_GATEWAY_TILE_SERVER_HOST":      "tile-server:3000",
-		"CIVIL_OS_GATEWAY_DEX_GRPC_ADDRESS":      "dex:5557",
 		"CIVIL_OS_GATEWAY_ALLOWED_CLIENT_IDS":    `["civil-os-dev","cli"]`,
 		"CIVIL_OS_GATEWAY_INSTANCE_METADATA_URL": "file:///etc/civil-os/instance-metadata.json",
 

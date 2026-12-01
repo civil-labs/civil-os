@@ -120,6 +120,7 @@ Deployments can drop CIVIL_OS_GATEWAY_DEX_GRPC_ADDRESS; the gateway ignores it.
 
 | Date | Where | Departure | Why |
 |---|---|---|---|
+| 2026-12-01 | Step 3 | `internal/testutil/env.go`'s example hosts change from `dex` to `idp` too. | `config_test.go` compares against the values it provides, so the two must change together. |
 
 ## Verification summary
 

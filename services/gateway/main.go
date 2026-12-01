@@ -15,7 +15,6 @@ import (
 	"time"
 
 	publicaddressesv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1/addressesv1connect"
-	"github.com/civil-labs/civil-os/api/gen/go/civil/public/dex/v1/dexv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/improvements/v1/improvementsv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/instance/v1/instancev1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/landuses/v1/landusesv1connect"
@@ -25,9 +24,6 @@ import (
 	publictransfersv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/transfers/v1/transfersv1connect"
 	publicvaluationsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/valuations/v1/valuationsv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/zoning/v1/zoningv1connect"
-	"github.com/dexidp/dex/api/v2"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 
 	meshaddressesv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1/addressesv1connect"
 	meshimprovementsv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/improvements/v1/improvementsv1connect"
@@ -113,7 +109,7 @@ func run(ctx context.Context, config *Config, logger *slog.Logger) error {
 }
 
 // newHandler builds the gateway's HTTP handler: public Connect services backed
-// by the mesh, the tile proxy, the optional Dex admin API, and health checks.
+// by the mesh, the tile proxy, and health checks.
 func newHandler(config *Config, logger *slog.Logger) (http.Handler, error) {
 	logger.Info("Starting proxy", slog.Any("address", config.TileServerHost))
 
@@ -343,35 +339,6 @@ func newHandler(config *Config, logger *slog.Logger) (http.Handler, error) {
 		connect.WithInterceptors(validate.NewInterceptor()),
 	)
 	mux.Handle(partiesPath, CORSMiddleware(auth(partiesHandler), logger))
-
-	// The Dex admin API is only served when a Dex gRPC endpoint is configured
-	// (jurisdictions without their own OIDC server run Dex as their IdP).
-	// Unset: the DexService path is not registered, so calls get Unimplemented/404.
-	if config.DexGrpcAddress != "" {
-
-		// Native gRPC expects just the hostname and port, not the protocol.
-		// grpc.NewClient does not dial; it only fails on an invalid target, which is
-		// a misconfiguration, so refuse to start rather than run without the API.
-		conn, err := grpc.NewClient(config.DexGrpcAddress, grpc.WithAuthority("idp"), grpc.WithTransportCredentials(insecure.NewCredentials()))
-		if err != nil {
-			return nil, fmt.Errorf("invalid Dex gRPC address %q: %w", config.DexGrpcAddress, err)
-		}
-
-		dexServer := &DexServer{
-			dexClient: api.NewDexClient(conn),
-			logger:    logger,
-		}
-
-		dexPath, dexHandler := dexv1connect.NewDexServiceHandler(
-			dexServer,
-			connect.WithInterceptors(validate.NewInterceptor()),
-		)
-
-		mux.Handle(dexPath, CORSMiddleware(auth(dexHandler), logger))
-		logger.Info("Dex admin API enabled", slog.String("address", config.DexGrpcAddress))
-	} else {
-		logger.Info("Dex admin API disabled: CIVIL_OS_GATEWAY_DEX_GRPC_ADDRESS is not set")
-	}
 
 	mux.Handle("/tiles/", CORSMiddleware(auth(proxy), logger))
 	mux.HandleFunc("/health", HealthCheckHandler())

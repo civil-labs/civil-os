@@ -70,7 +70,7 @@ func main() {
 // run serves the gateway until ctx is cancelled (SIGINT/SIGTERM), then shuts
 // down gracefully.
 func run(ctx context.Context, config *Config, logger *slog.Logger) error {
-	handler, err := newHandler(config, logger)
+	handler, err := newHandler(ctx, config, logger)
 	if err != nil {
 		return err
 	}
@@ -109,8 +109,16 @@ func run(ctx context.Context, config *Config, logger *slog.Logger) error {
 }
 
 // newHandler builds the gateway's HTTP handler: public Connect services backed
-// by the mesh, the tile proxy, and health checks.
-func newHandler(config *Config, logger *slog.Logger) (http.Handler, error) {
+// by the mesh, the tile proxy, and health checks. It loads the authorization
+// policy first, and fails if it can't; a policy directory is watched until ctx
+// ends.
+func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.Handler, error) {
+	authorizer, err := NewAuthorizer(ctx, config.PolicyDir, logger)
+	if err != nil {
+		return nil, err
+	}
+	_ = authorizer // used by the authorization interceptor and tile middleware
+
 	logger.Info("Starting proxy", slog.Any("address", config.TileServerHost))
 
 	// Create the Reverse Proxy for the Tile Server with a custom Director

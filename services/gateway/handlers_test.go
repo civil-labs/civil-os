@@ -216,7 +216,7 @@ func startGatewayWithLogger(t *testing.T, mutate func(*Config), logger *slog.Log
 	if mutate != nil {
 		mutate(cfg)
 	}
-	h, err := newHandler(cfg, logger)
+	h, err := newHandler(t.Context(), cfg, logger)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -204,6 +204,11 @@ Branched from `main` after PR 1 merges.
 |---|---|---|---|
 | 2026-12-01 | PR 1, 1.1 | The CORS middleware's "CORS middleware activated" line moves from INFO to DEBUG. | It was logged at INFO on every request. The request line replaces it, and keeping both would double the gateway's INFO volume. |
 | 2026-12-01 | PR 1, 1.1 | `rpc.service` and `rpc.method` come from the mux: a request routed to a Connect handler's pattern (`/<package>.<Service>/`) gets them from its path, before authentication, so a 401 on an RPC is logged with its service and method too. | The plan said "from the path". This keeps unknown paths (404) free of `rpc.*` keys, and needs no change to each `mux.Handle` call. |
+| 2026-12-01 | PR 2, 2.1 | `admin_services` is empty. The policy tests use a made-up admin service, and one test checks the default set is empty. | #126 removed `DexService` from the public API, so there's no admin service to list. |
+| 2026-12-01 | PR 2, 2.2 | `loadPolicy` also fails when no file declares `package civil_os.authz`. | Otherwise `allow` is undefined, every request is denied, and the policy still loads. Failing at load tells the operator at once, and a reload keeps the last good policy. |
+| 2026-12-01 | PR 2, 2.2 | The authorizer is built in `newHandler`, which now takes the server's context, rather than in `run`. | `run` calls `newHandler` before serving, so a load error still stops the gateway. The handler tests get the embedded policy, and the watcher stops with `t.Context()`. |
+| 2026-12-01 | PR 2, 2.2 | `go get` of OPA v1.23.0 upgrades about 35 existing modules (for example `google.golang.org/protobuf` v1.36.11 → v1.36.12, `google.golang.org/grpc`). | They're OPA's minimum versions. No code change was needed. |
+| 2026-12-01 | PR 2, 2.4 | No e2e change. | The "dex admin API" step that F5 would have changed was removed by #126. |
 
 ## Verification summary
 

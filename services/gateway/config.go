@@ -23,6 +23,7 @@ type Config struct {
 	TileServerHost      string
 	AllowedClientsIds   []string
 	InstanceMetadataUrl string
+	PolicyDir           string // Optional. Empty uses the embedded default policy.
 }
 
 // LoadConfig reads the gateway's configuration from env. It fails on any
@@ -62,6 +63,7 @@ func LoadConfig(env envconfig.Env) (*Config, error) {
 		DBWriterHost:        env.Get(key("WRITER_HOST")),
 		AllowedClientsIds:   clientIDs,
 		InstanceMetadataUrl: env.Get(key("INSTANCE_METADATA_URL")),
+		PolicyDir:           env.Get(key("POLICY_DIR")),
 	}, nil
 }
 

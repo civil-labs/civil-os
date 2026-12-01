@@ -137,11 +137,15 @@ func TestRequestLogRPC(t *testing.T) {
 		"rpc.service":               string(md.Parent().FullName()),
 		"rpc.method":                string(md.Name()),
 		"http.response.status_code": float64(http.StatusOK),
+		"authz.decision":            "allow",
+		"authz.rule":                "authenticated",
 	})
 	if d, ok := line["duration_ms"].(float64); !ok || d < 0 {
 		t.Errorf("duration_ms = %v", line["duration_ms"])
 	}
-	wantNoKeys(t, line, "authz.")
+	if rev, _ := line["authz.policy_revision"].(string); !strings.HasPrefix(rev, "embedded-") {
+		t.Errorf("authz.policy_revision = %q, want the embedded policy's", rev)
+	}
 }
 
 // A 401 is logged with the RPC it was for, and without a caller.

@@ -70,7 +70,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
-          install_args: go
+          install_args: go opa
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -82,6 +82,8 @@ jobs:
       - run: go vet ./... && go vet -tags integration ./... && go vet -tags e2e ./...
       - name: Unit and handler tests
         run: go test ./...
+      - name: Default authorization policy tests
+        run: opa test services/gateway/policy -v
       - name: Integration and migration tests (PostGIS testcontainer)
         run: go test -tags integration ./...
 

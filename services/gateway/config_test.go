@@ -41,9 +41,22 @@ func TestLoadConfigOptionalAndDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Port != 8080 || cfg.LogLevel != slog.LevelWarn || cfg.DBWriterHost != "" {
-		t.Errorf("got port %d, level %v, writer %q; want 8080, WARN (shared), empty",
-			cfg.Port, cfg.LogLevel, cfg.DBWriterHost)
+	if cfg.Port != 8080 || cfg.LogLevel != slog.LevelWarn || cfg.DBWriterHost != "" || cfg.PolicyDir != "" {
+		t.Errorf("got port %d, level %v, writer %q, policy dir %q; want 8080, WARN (shared), empty, empty",
+			cfg.Port, cfg.LogLevel, cfg.DBWriterHost, cfg.PolicyDir)
+	}
+}
+
+func TestLoadConfigPolicyDir(t *testing.T) {
+	env := testutil.WithEnv(testutil.SharedEnv(), map[string]string{
+		"CIVIL_OS_GATEWAY_POLICY_DIR": "/etc/civil-os/policy",
+	})
+	cfg, err := LoadConfig(envconfig.FromMap(env))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.PolicyDir != "/etc/civil-os/policy" {
+		t.Errorf("PolicyDir = %q, want /etc/civil-os/policy", cfg.PolicyDir)
 	}
 }
 

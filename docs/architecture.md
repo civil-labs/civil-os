@@ -152,6 +152,7 @@ and variables together.
 | gateway | `CIVIL_OS_GATEWAY_READER_HOST` | `CIVIL_DB_READER_HOST` | yes | |
 | gateway | `CIVIL_OS_GATEWAY_WRITER_HOST` | (new) | no; unset disables writes | |
 | gateway | `CIVIL_OS_GATEWAY_TILE_SERVER_HOST` | `CIVIL_TILE_SERVER_HOST` | yes | |
+| gateway | `CIVIL_OS_GATEWAY_POLICY_DIR`: a directory of Rego files that replaces the default authorization policy, reloaded when it changes (see Authorization) | (new) | no; unset uses the embedded default | |
 | reader | `CIVIL_OS_READER_PORT` | `CIVIL_PORT` | no | `50051` |
 | reader | `CIVIL_OS_READER_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | `CIVIL_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | yes (port defaults to `5432`) | |
 | writer | `CIVIL_OS_WRITER_PORT` | `CIVIL_PORT` | no | `50052` |
@@ -176,6 +177,9 @@ conventions where one exists:
 | `rpc.system`, `rpc.service`, `rpc.method` | `connect_rpc` and the RPC's service and method, for a request routed to an RPC. Left out for tiles and unknown paths. |
 | `http.response.status_code` | The HTTP status sent. For gRPC and streaming, the RPC's own status travels in a trailer and isn't logged. |
 | `duration_ms` | From receiving the request to finishing the response. |
+| `authz.decision` | `allow` or `deny`. Left out when no policy was evaluated: a 401, an unknown path, or a public endpoint. |
+| `authz.rule` | The policy's `rule`, if it set one. |
+| `authz.policy_revision` | The revision of the policy that decided. |
 
 **Never logged:** the `Authorization` header or any token, other headers, request or
 response bodies, and query strings. Tests enforce the token rule.
@@ -207,6 +211,88 @@ receivers:
         from: attributes.msg
         to: body
 ```
+
+## Authorization
+
+The gateway is the only place civil-os authorizes requests. After authentication,
+it evaluates an [OPA](https://www.openpolicyagent.org/) policy, embedded in the
+gateway through OPA's Go library, for every authenticated RPC and tile request:
+
+```
+request ─► request log ─► CORS ─► authentication ─► authorization ─► handler or tile proxy
+```
+
+- **RPCs** are authorized by a Connect interceptor that runs before request
+  validation, so a denied caller learns nothing from validation errors. A deny is
+  `permission_denied` in every protocol (Connect, gRPC, gRPC-Web), with the message
+  `not allowed`. A path that isn't a known RPC is a 404, and no policy is evaluated.
+- **Tiles and TileJSON** under `/tiles/` are authorized by middleware. A deny is HTTP
+  403 `not allowed`.
+- **Not authorized:** `InstanceService` (public, so clients can find the issuer before
+  signing in) and the health checks.
+
+### Input and output
+
+The gateway evaluates `data.civil_os.authz` with this input:
+
+```json
+{
+  "caller": {
+    "sub": "…",
+    "email": "…",
+    "email_verified": true,
+    "preferred_username": "…",
+    "groups": ["…"]
+  },
+  "request": {
+    "kind": "rpc",
+    "service": "civil.public.parcels.v1.ParcelsService",
+    "method": "GetParcel",
+    "http_method": "POST",
+    "path": "/civil.public.parcels.v1.ParcelsService/GetParcel"
+  }
+}
+```
+
+For a tile, `request` is `{"kind": "tiles", "source": "get_parcel_tiles",
+"http_method": "GET", "path": "/tiles/get_parcel_tiles/14/4512/6780"}`, where `source`
+is the first path segment after `/tiles/`. `caller` is always present today, but
+policies must not rely on that: a later version may leave it out for anonymous callers.
+`groups` is an empty array when the token has none.
+
+The gateway reads two fields:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `allow` | boolean, required | Only `true` allows. A missing or non-boolean `allow`, or an evaluation error, denies and is logged at `ERROR`. |
+| `rule` | string, optional | A short name for the rule that decided, logged as `authz.rule`. |
+
+### The default policy
+
+`services/gateway/policy/` is embedded in the gateway and used when
+`CIVIL_OS_GATEWAY_POLICY_DIR` is unset. It allows any authenticated caller to do
+anything, except call an admin service, which needs the `civil-os-admins` group
+(`admin.rego`). The set of admin services is empty today. `mise run test:policy` runs
+its `opa test` cases.
+
+### A deployment's policy
+
+Set `CIVIL_OS_GATEWAY_POLICY_DIR` to a directory of `.rego` files, for example a
+mounted ConfigMap. The directory **replaces** the default policy, so it must declare
+`package civil_os.authz` and define `allow` itself. `*_test.rego` files and hidden
+files are ignored, so a deployment can keep its tests beside its policy and run them
+with `opa test <dir>`, using the same OPA version as the gateway (`mise.toml`).
+
+- **Startup:** a missing or empty directory, a parse or compile error, or no file
+  declaring `package civil_os.authz` stops the gateway, with the file and the error.
+- **Revision:** each loaded policy is identified by the first 12 hex characters of a
+  SHA-256 over its sorted file names and contents (`embedded-<hash>` for the default),
+  logged at load and on every request.
+- **Reloading:** the gateway watches the directory and reloads it about a second after
+  the last change, including a ConfigMap's symlink swap. A policy that loads replaces
+  the old one atomically (`policy loaded`, `INFO`, with both revisions). One that
+  doesn't is rejected (`policy rejected`, `ERROR`), and the last good policy keeps
+  deciding.
 
 ## Load balancing
 

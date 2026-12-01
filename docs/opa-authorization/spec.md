@@ -103,8 +103,8 @@ For a tile request, `request` is:
   present, but policies must not rely on that: v2 may add anonymous callers by leaving
   it out. The default policy checks for it explicitly.
 - `service` and `method` come from the request path, which for Connect, gRPC and
-  gRPC-Web is `/<service>/<method>`. A path that doesn't have that shape is denied
-  without evaluating the policy.
+  gRPC-Web is `/<service>/<method>`. A path that isn't a known RPC never reaches
+  authorization: it gets the mux's 404, and no policy is evaluated (plan F1).
 - `source` is the first path segment after `/tiles/`: the Martin source, for both
   tiles and TileJSON.
 - Adding fields to the input later is not a breaking change. Removing or renaming one

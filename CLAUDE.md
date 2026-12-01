@@ -38,7 +38,7 @@ test reads, run `mise run check` yourself.
 | `database/schema`, `database/migrations` | Atlas HCL schema; generated plain-SQL migrations + `atlas.sum` |
 | `database/fixtures/synthetic.sql`, `internal/testutil` | Synthetic data and fixed IDs shared by tests and compose |
 | `compose.yaml`, `dev/` | Local stack with throwaway credentials |
-| `docs/<feature>/{intent,spec,plan}.md` | Design docs: an intent must be merged before its spec, and a spec before its plan |
+| `docs/<feature>/{intent,spec,plan}.md` | Design docs: a spec must be merged before its plan. A spec usually follows a merged intent, but can start without one when the owner wants work to begin immediately; its header then says so |
 
 ## Rules
 

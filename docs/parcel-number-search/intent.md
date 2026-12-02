@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-11-18 |
-| **Status** | Draft, spawned by [`../parcel-search/spec.md`](../parcel-search/spec.md) and written in its PR. Accepted when merged. |
+| **Status** | Draft, spawned by [`../archive/parcel-search/spec.md`](../archive/parcel-search/spec.md) and written in its PR. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem
@@ -12,7 +12,7 @@
 Jurisdictions and their staff identify parcels by their own parcel numbers,
 which civil-os stores as `parcels.legacy_id`. The public API never returns
 `legacy_id`, so a client can neither show a parcel's number nor find a parcel
-from one. Parcel search ([`../parcel-search/spec.md`](../parcel-search/spec.md))
+from one. Parcel search ([`../archive/parcel-search/spec.md`](../archive/parcel-search/spec.md))
 deliberately leaves it out, because that feature adds no new kind of public
 data.
 

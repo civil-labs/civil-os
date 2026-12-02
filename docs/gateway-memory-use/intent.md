@@ -72,7 +72,7 @@ and more garbage-collection CPU under tight limits, for every deployment.
 
 - **No change to the public API or its validation rules.** A request that's invalid
   today is still rejected, with the same code.
-- **No loss of authorization or request-log behaviour** (`docs/opa-authorization/spec.md`).
+- **No loss of authorization or request-log behaviour** (`docs/archive/opa-authorization/spec.md`).
 
 ## Open questions (for the spec)
 

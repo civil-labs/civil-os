@@ -38,7 +38,7 @@ test reads, run `mise run check` yourself.
 | `database/schema`, `database/migrations` | Atlas HCL schema; generated plain-SQL migrations + `atlas.sum` |
 | `database/fixtures/synthetic.sql`, `internal/testutil` | Synthetic data and fixed IDs shared by tests and compose |
 | `compose.yaml`, `dev/` | Local stack with throwaway credentials |
-| `docs/<feature>/{intent,spec,plan}.md` | Design docs: a spec must be merged before its plan. A spec usually follows a merged intent, but can start without one when the owner wants work to begin immediately; its header then says so |
+| `docs/<feature>/{intent,spec,plan}.md` | Design docs: a spec must be merged before its plan. A spec usually follows a merged intent, but can start without one when the owner wants work to begin immediately; its header then says so. When a feature's last planned PR merges, its folder moves to `docs/archive/<feature>/` |
 
 ## Rules
 
@@ -56,8 +56,8 @@ test reads, run `mise run check` yourself.
   (`ZoningService`). `TestMeshServiceNames` in the gateway enforces it.
 - **RPC placement:** an RPC lives on the service of the records it returns,
   whatever it looks them up by. A link record belongs to the side the request
-  doesn't name. See `docs/reverse-lookups-by-returned-type/spec.md`.
-- **Writes follow the pattern in `docs/address-writes/spec.md`:** no `Update`
+  doesn't name. See `docs/archive/reverse-lookups-by-returned-type/spec.md`.
+- **Writes follow the pattern in `docs/archive/address-writes/spec.md`:** no `Update`
   verbs, a field mask, legal bounds and an etag on the read message, and a
   response message per RPC that holds it.
 - **Config:** env vars are `CIVIL_OS_<SERVICE>_<SETTING>`. Services refuse to
@@ -90,7 +90,7 @@ test reads, run `mise run check` yourself.
   are both countries and US administrative areas, and addresses are stored as
   written: country `PR`, or country `US` with area `PR`. Anything that selects,
   groups or validates addresses in a territory must handle both
-  (`docs/countries-and-administrative-areas/spec.md`).
+  (`docs/archive/countries-and-administrative-areas/spec.md`).
 - Adding a bind mount to `compose.yaml` without `z`, or dropping it as
-  unexplained. SELinux hosts need it (`docs/compose-selinux-relabel/spec.md`).
+  unexplained. SELinux hosts need it (`docs/archive/compose-selinux-relabel/spec.md`).
   Never use it on a path outside the repo.

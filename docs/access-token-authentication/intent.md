@@ -41,7 +41,7 @@ Everything in this repo assumes ID tokens: the gateway, `dev/token.sh`
 2. The gateway no longer needs a list of trusted client applications to decide whether
    a token is meant for it.
 3. The gateway still gets the caller's identity (`sub`, email, groups), so the
-   authorization policy (`docs/opa-authorization/spec.md`) keeps its input.
+   authorization policy (`docs/archive/opa-authorization/spec.md`) keeps its input.
 4. civil-os works with any OpenID Connect provider that can issue access tokens with
    an audience for civil-os. It doesn't depend on one product.
 5. The local stack, `mise run token` and the e2e tests use access tokens.
@@ -87,5 +87,5 @@ Everything in this repo assumes ID tokens: the gateway, `dev/token.sh`
 - Which OpenID Connect provider a deployment uses, and its configuration.
 - Changes in client applications outside this repo. They follow once the gateway
   accepts access tokens.
-- Authorization rules (`docs/opa-authorization/spec.md` and its v2 intent).
+- Authorization rules (`docs/archive/opa-authorization/spec.md` and its v2 intent).
 - Service-to-service authentication between the gateway and its backends.

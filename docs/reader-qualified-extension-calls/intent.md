@@ -23,8 +23,8 @@ without one. Those calls only resolve if the session's `search_path` includes
 `extensions`.
 
 civil-os assumes a database-level `search_path = core, geo, extensions, public`
-"set by cluster infrastructure" (`docs/monorepo-migration/plan.md`,
-`docs/parcel-search/spec.md`). Nothing sets it. The only deployment config that
+"set by cluster infrastructure" (`docs/archive/monorepo-migration/plan.md`,
+`docs/archive/parcel-search/spec.md`). Nothing sets it. The only deployment config that
 did is commented out, and it names the old database. On that deployment's
 read replica, `pg_trgm` is installed in `extensions` and a plain
 `SELECT word_similarity(...)` fails.

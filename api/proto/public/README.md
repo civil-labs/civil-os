@@ -29,7 +29,7 @@ An RPC lives on the service of the records it returns, whatever it looks
 them up by. A link record, such as a parcel with a party's share, belongs to
 the side the request doesn't name. So the parcels at an address are
 `ParcelsService.GetParcelsByAddressId`, not an `AddressesService` RPC. See
-[`reverse-lookups-by-returned-type`](../../../docs/reverse-lookups-by-returned-type/spec.md).
+[`reverse-lookups-by-returned-type`](../../../docs/archive/reverse-lookups-by-returned-type/spec.md).
 
 Requests are validated with [protovalidate](https://protovalidate.com) rules
 declared in the protos. For example, every parcel ID must be a UUID.
@@ -46,7 +46,7 @@ declared in the protos. For example, every parcel ID must be a UUID.
 
 ## Writes
 
-Address writes follow [`docs/address-writes/spec.md`](../../../docs/address-writes/spec.md),
+Address writes follow [`docs/archive/address-writes/spec.md`](../../../docs/archive/address-writes/spec.md),
 the pattern later write APIs will use. They need a database writer: without
 one, they return `Unavailable`.
 

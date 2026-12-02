@@ -207,6 +207,10 @@ func startGatewayWithLogger(t *testing.T, mutate func(*Config), logger *slog.Log
 		w.Header().Set("Access-Control-Allow-Origin", "https://tile-server.invalid")
 		w.Header().Set("X-Tile-Path", r.URL.Path)
 		w.Header().Set("X-Seen-Forwarded-Host", r.Header.Get("X-Forwarded-Host"))
+		w.Header().Set("X-Seen-Forwarded-Proto", r.Header.Get("X-Forwarded-Proto"))
+		w.Header().Set("X-Seen-Real-IP", r.Header.Get("X-Real-IP"))
+		w.Header().Set("X-Seen-Authorization", r.Header.Get("Authorization"))
+		w.Header().Set("X-Seen-Cookie", r.Header.Get("Cookie"))
 		_, _ = w.Write([]byte("tile"))
 	}))
 	t.Cleanup(tiles.Close)
@@ -622,6 +626,7 @@ func TestTileProxy(t *testing.T) {
 	}
 
 	req.Header.Set("Authorization", "Bearer "+g.token)
+	req.Header.Set("Cookie", "session=browser-cookie")
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -630,6 +635,18 @@ func TestTileProxy(t *testing.T) {
 	body, _ := io.ReadAll(res.Body)
 	if res.StatusCode != http.StatusOK || string(body) != "tile" {
 		t.Fatalf("status %d body %q", res.StatusCode, body)
+	}
+	// The tile server doesn't use credentials, so it never gets them.
+	for _, h := range []string{"X-Seen-Authorization", "X-Seen-Cookie"} {
+		if res.Header.Get(h) != "" {
+			t.Errorf("tile server got a %s header, want none", strings.TrimPrefix(h, "X-Seen-"))
+		}
+	}
+	if got := res.Header.Get("X-Seen-Forwarded-Proto"); got != "https" {
+		t.Errorf("X-Forwarded-Proto = %q, want https", got)
+	}
+	if got := res.Header.Get("X-Seen-Real-IP"); got == "" {
+		t.Error("X-Real-IP not set")
 	}
 	if got := res.Header.Get("X-Tile-Path"); got != "/tiles/parcels/14/1820/10181" {
 		t.Errorf("tile server saw path %q", got)

@@ -136,6 +136,11 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 			// Update the Host header so the tile server accepts it
 			req.Host = config.TileServerHost
 
+			// The tile server doesn't use the caller's credentials, so they
+			// don't travel any further than the gateway.
+			req.Header.Del("Authorization")
+			req.Header.Del("Cookie")
+
 			// TELL THE BACKEND THE TRUTH
 			// "The real host"
 			req.Header.Set("X-Forwarded-Host", originalHost)

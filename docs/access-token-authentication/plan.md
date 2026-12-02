@@ -224,6 +224,9 @@ The Record Keeper step waits for Record Keeper's change (F7), and the PR says so
 
 | Date | Where | Departure | Why |
 |---|---|---|---|
+| 2026-12-02 | 1.1, `testutil` | `TokenOptions` also gained `NoSubject` and `Roles`/`Entitlements` as `any`. | The "no `sub`" row needs a token without one, because `Subject` defaults to `test-user`. The SCIM-object cases need non-string values. |
+| 2026-12-02 | 1.3, `auth.go` | A `scope` array with a non-string entry gives `scopes: []` and a `DEBUG` line, and isn't copied into `claims`. | The spec doesn't cover this case. The policy still sees a list, as it does for `roles`. |
+| 2026-12-02 | Checks, e2e | The owner didn't need to stop the default stack. | No compose project was running, and ports 8080 and 5556 were free. The run used the separate `civil-os-e2e` project as planned, and was torn down with `down -v`. |
 
 ## Verification summary
 

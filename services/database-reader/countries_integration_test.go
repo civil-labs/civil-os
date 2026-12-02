@@ -37,14 +37,11 @@ func TestGetAdministrativeAreas(t *testing.T) {
 	pool := tu.FixtureDatabase(t).Pool(t)
 	r := startReaderOn(t, pool)
 
-	// A country with no areas, and an area with no country.
+	// A country with no areas. Every area has a country
+	// (docs/archive/address-area-country-constraint/spec.md).
 	var emptyID string
 	if err := pool.QueryRow(ctx, `INSERT INTO core.countries (code, name, trace_id)
 		VALUES ('YY', 'Emptyland', 'test') RETURNING public_id::text`).Scan(&emptyID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := pool.Exec(ctx, `INSERT INTO core.administrative_areas (code, name, trace_id)
-		VALUES ('NC', 'No Country', 'test')`); err != nil {
 		t.Fatal(err)
 	}
 

@@ -23,7 +23,7 @@ deployment must do before it migrates. The order of the work goes in
   `(country_id, code)` with `NULLS NOT DISTINCT`.
 - The writer's `checkAreaCountry` rejects a write whose area belongs to
   another country, but lets through an area with no country
-  ([Writer check](../archive/countries-and-administrative-areas/spec.md#writer-check)).
+  ([Writer check](../countries-and-administrative-areas/spec.md#writer-check)).
   It runs only when a write sets `country_id` or `administrative_area_id`.
 - The writer maps a check violation to `InvalidArgument`. Every other
   database error, foreign-key violations included, is `Internal`.
@@ -72,7 +72,7 @@ In `database/schema/schema.pg.hcl`:
 
   ```hcl
   // An area belongs to a country, so an address with an area must have one
-  // (docs/address-area-country-constraint/spec.md).
+  // (docs/archive/address-area-country-constraint/spec.md).
   check "chk_address_attributes_area_needs_country" {
     expr = "administrative_area_id IS NULL OR country_id IS NOT NULL"
   }
@@ -84,7 +84,7 @@ In `database/schema/schema.pg.hcl`:
   ```hcl
   // An address's area belongs to its country. Deferrable, so a loader can
   // correct an area's country and its addresses in one transaction
-  // (docs/address-area-country-constraint/spec.md).
+  // (docs/archive/address-area-country-constraint/spec.md).
   foreign_key "fk_country_id_administrative_area_id" {
     columns     = [column.country_id, column.administrative_area_id]
     ref_columns = [table.administrative_areas.column.country_id, table.administrative_areas.column.administrative_area_id]
@@ -199,7 +199,7 @@ another country.
 In the implementation PR, not this one, because the exception holds until
 then:
 
-- The countries spec's [Writer check](../archive/countries-and-administrative-areas/spec.md#writer-check)
+- The countries spec's [Writer check](../countries-and-administrative-areas/spec.md#writer-check)
   section drops the "area whose `country_id` is null passes" case. It says
   such an area fails with `InvalidArgument`, and that the database enforces
   the rule too (this spec).

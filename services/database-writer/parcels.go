@@ -13,7 +13,6 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	parcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
@@ -25,9 +24,6 @@ const (
 	feetPerMeter             = 3.28084
 	squareFeetPerSquareMeter = 10.7639
 )
-
-// Postgres SQLSTATE for check_violation (e.g. the properties_size_limit constraint).
-const pgCheckViolation = "23514"
 
 // ParcelServer implements ParcelsWriteService.
 type ParcelServer struct {
@@ -71,10 +67,8 @@ func (s *ParcelServer) UpdateParcel(
 		if errors.As(err, &connectErr) {
 			return nil, connectErr
 		}
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == pgCheckViolation {
-			return nil, connect.NewError(connect.CodeInvalidArgument,
-				fmt.Errorf("value rejected by database constraint %q", pgErr.ConstraintName))
+		if cErr := constraintError(err); cErr != nil {
+			return nil, cErr
 		}
 		logger.Error("UpdateParcel failed", slog.Any("error", err))
 		return nil, connect.NewError(connect.CodeInternal, errors.New("failed to update parcel"))

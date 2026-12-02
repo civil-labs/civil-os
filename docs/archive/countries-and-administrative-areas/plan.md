@@ -353,5 +353,5 @@ spec's "What loaders do" already says.
 - Making `administrative_areas.country_id` `NOT NULL`.
 - Looking up areas by name, and writes to countries, areas or names.
 - The database constraint that an address's area belongs to its country
-  ([`../../address-area-country-constraint/intent.md`](../../address-area-country-constraint/intent.md),
+  ([`../address-area-country-constraint/intent.md`](../address-area-country-constraint/intent.md),
   #109).

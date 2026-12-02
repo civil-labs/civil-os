@@ -78,7 +78,7 @@ spec's [Schema](spec.md#schema) section says:
   areas with no country.
 - `address_attributes`: `check "chk_address_attributes_area_needs_country"`
   and `foreign_key "fk_country_id_administrative_area_id"`, with
-  `deferrable = true`, after the two existing foreign keys.
+  `deferrable = INITIALLY_IMMEDIATE`, after the two existing foreign keys.
 
 `mise run check` passes. Then **stop** and give the owner what the skill's
 step 2 lists. Call out, in particular:
@@ -184,7 +184,7 @@ Then it runs `scripts/check-migrations-size.sh database/migrations`.
       fails at `COMMIT`.
 
 **5. Docs.**
-- In [`../archive/countries-and-administrative-areas/spec.md`](../archive/countries-and-administrative-areas/spec.md#writer-check),
+- In [`../countries-and-administrative-areas/spec.md`](../countries-and-administrative-areas/spec.md#writer-check),
   the Writer check's first bullet becomes: "**No area:** passes. **An area
   with no country:** fails with `InvalidArgument`, such as
   `administrative_area_id … (NC) has no country`. Once
@@ -231,6 +231,15 @@ to migrate and is unchanged. The migration reads all of
 core.address_attributes while holding a lock, so address reads and writes
 wait for it: migrate at a quiet time.
 ```
+
+## Departures during implementation
+
+| Date | Where | Departure | Why |
+|---|---|---|---|
+| 2026-12-02 | Step 1 | `deferrable = INITIALLY_IMMEDIATE`, not `deferrable = true`. | Atlas rejects `true`: the attribute takes `INITIALLY_IMMEDIATE` or `INITIALLY_DEFERRED`. The generated SQL is `DEFERRABLE`, as the spec asks. |
+| 2026-12-02 | Step 2 | The migration drops `idx_administrative_areas_country_id` before `SET NOT NULL`, not after. | Atlas's order. It has no effect: the unique index still comes before the foreign key, and `db:validate` passed. |
+| 2026-12-02 | Step 3 | `checkAreaCountry` also matches an area with no country when the row has no country either. | Its `country_id IS DISTINCT FROM $2` is false for two nulls, so that case passed. The spec says any area with no country fails. |
+| 2026-12-02 | Step 4 | `TestAreaCountryMigrationBlocks` also checks the SQLSTATE each blocking row fails with, and `TestAddressAreaCountry` adds the case of an area with no country on a row with no country. | So each case fails for the reason it tests, and the step 3 fix is covered. |
 
 ## Final verification
 

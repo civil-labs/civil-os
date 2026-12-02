@@ -40,7 +40,7 @@ services:
     entrypoint: ["sh", "/dev-scripts/migrate.sh"]
     # `z`: on SELinux hosts (e.g. podman on Fedora), relabel the mounted repo
     # files so containers can read them. Ignored elsewhere. Only on paths
-    # inside the repo. See docs/compose-selinux-relabel/spec.md.
+    # inside the repo. See docs/archive/compose-selinux-relabel/spec.md.
     volumes:
       - ./database/migrations:/migrations:ro,z
       - ./dev/migrate.sh:/dev-scripts/migrate.sh:ro,z

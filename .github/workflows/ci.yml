@@ -21,7 +21,7 @@ env:
 
 jobs:
   # Decides whether the code jobs below can be skipped: only for a pull request
-  # whose every changed file is docs (docs/docs-only-ci/spec.md).
+  # whose every changed file is docs (docs/archive/docs-only-ci/spec.md).
   changes:
     name: Detect docs-only changes
     runs-on: ubuntu-latest

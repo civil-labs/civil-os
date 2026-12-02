@@ -19,7 +19,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for SearchParcelsAddresses (docs/parcel-search/spec.md, "Tests").
+// Tests for SearchParcelsAddresses (docs/archive/parcel-search/spec.md, "Tests").
 
 func searchReq(query string, first int32, after *string, legalAsOf *timestamppb.Timestamp) *parcelsv1.SearchParcelsAddressesRequest {
 	req := &parcelsv1.SearchParcelsAddressesRequest{Query: query, After: after, LegalAsOf: legalAsOf}
@@ -136,7 +136,7 @@ func TestSearchVisibility(t *testing.T) {
 
 	// Address 5's old line is history now. Its current line is still a weak
 	// (tier 3) match, but no hit carries the old text
-	// (docs/parcel-search/plan.md, step 2.5).
+	// (docs/archive/parcel-search/plan.md, step 2.5).
 	now := search(t, r, searchReq("5 Old Fixture", 100, nil, nil))
 	if len(now.Hits) != 1 || now.Hits[0].GetParcelId() != tu.ParcelID(tu.HistoricalAddress) ||
 		now.Hits[0].GetFormattedAddress() != "5 Fixture Way, Testville ZZ000" {

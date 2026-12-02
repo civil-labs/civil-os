@@ -103,7 +103,7 @@ func (s *APIServer) GetImprovementConditions(
 
 // GetImprovementQualities lists the qualities that aren't voided, with their
 // attributes at the current time, as GetImprovementConditions does
-// (docs/improvement-read-api/spec.md, "Quality lookup").
+// (docs/archive/improvement-read-api/spec.md, "Quality lookup").
 func (s *APIServer) GetImprovementQualities(
 	ctx context.Context,
 	req *connect.Request[improvementsv1.GetImprovementQualitiesRequest],
@@ -159,7 +159,7 @@ func improvementBathrooms(full, half *int32) *float64 {
 }
 
 // improvementOnVisibleParcelSQL is the link half of improvement visibility
-// rule 1 (docs/improvement-read-api/spec.md): improvement i has a
+// rule 1 (docs/archive/improvement-read-api/spec.md): improvement i has a
 // parcel_improvements link at $1 to a visible parcel. The caller checks that
 // i isn't voided and has attributes at $1.
 const improvementOnVisibleParcelSQL = `EXISTS (
@@ -310,7 +310,7 @@ func (s *APIServer) GetImprovementsById(
 
 // GetImprovementsByPartyId pages through the improvements a party holds at
 // legal_as_of (improvement_parties), ordered by improvement ID. A hidden or
-// unknown party gives an empty page (docs/improvement-read-api/spec.md,
+// unknown party gives an empty page (docs/archive/improvement-read-api/spec.md,
 // visibility rule 4).
 func (s *APIServer) GetImprovementsByPartyId(
 	ctx context.Context,

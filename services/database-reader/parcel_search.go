@@ -15,12 +15,12 @@ import (
 	parcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
 )
 
-// Address search (docs/parcel-search/spec.md).
+// Address search (docs/archive/parcel-search/spec.md).
 const (
 	// searchSimilarityThreshold is pg_trgm's word_similarity_threshold for
 	// the fuzzy tier. It changes results, so it's a reviewed constant, not
 	// configuration. 0.6 was checked against the fixtures
-	// (docs/parcel-search/plan.md, step 2.5).
+	// (docs/archive/parcel-search/plan.md, step 2.5).
 	searchSimilarityThreshold = "0.6"
 	// defaultSearchCap is the most hits a query returns across all pages.
 	defaultSearchCap = 1000

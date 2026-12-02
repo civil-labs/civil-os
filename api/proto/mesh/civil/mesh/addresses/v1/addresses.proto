@@ -7,11 +7,11 @@ import "google/protobuf/timestamp.proto";
 import "google/type/latlng.proto";
 
 // Reads addresses and the records that reference them. Served by the
-// database reader; see docs/address-party-read-api/spec.md for the contract.
+// database reader; see docs/archive/address-party-read-api/spec.md for the contract.
 service AddressesReadService {
   rpc GetAddressesById(GetAddressesByIdRequest) returns (GetAddressesByIdResponse) {}
 
-  // Reference reads (docs/countries-and-administrative-areas/spec.md). The
+  // Reference reads (docs/archive/countries-and-administrative-areas/spec.md). The
   // reader checks country_id itself, since the mesh has no protovalidate.
   rpc GetCountries(GetCountriesRequest) returns (GetCountriesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -64,7 +64,7 @@ message GetAddressesByIdResponse {
 }
 
 // Writes addresses. Served by the database writer; see
-// docs/address-writes/spec.md for the contract.
+// docs/archive/address-writes/spec.md for the contract.
 service AddressesWriteService {
   rpc CreateAddress(CreateAddressRequest) returns (CreateAddressResponse) {}
   rpc CorrectAddress(CorrectAddressRequest) returns (CorrectAddressResponse) {}

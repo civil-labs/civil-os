@@ -14,7 +14,7 @@ message PageInfo {
 }
 
 // The decoded form of a page-boundary cursor for lookups ordered by one public ID
-// (docs/address-party-read-api/spec.md). Internal to the reader: clients only
+// (docs/archive/address-party-read-api/spec.md). Internal to the reader: clients only
 // see its base64url encoding.
 message IdCursor {
   uint32 version = 1;
@@ -26,7 +26,7 @@ message IdCursor {
 }
 
 // The decoded form of a SearchParcelsAddresses cursor
-// (docs/parcel-search/spec.md, Pagination): a position in the ranked hits.
+// (docs/archive/parcel-search/spec.md, Pagination): a position in the ranked hits.
 // Internal to the reader: clients only see its base64url encoding.
 message SearchCursor {
   uint32 version = 1;

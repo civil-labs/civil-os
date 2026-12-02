@@ -22,7 +22,7 @@ check() {
   fi
 }
 
-# docs/breaking-check-baseline/spec.md, "Version bump cases".
+# docs/archive/breaking-check-baseline/spec.md, "Version bump cases".
 check true 0.2.0 0.3.0
 check false 0.2.0 0.2.1
 check true 0.2.0 1.0.0
@@ -31,7 +31,7 @@ check false 1.4.2 1.5.0
 check true 0.9.0 0.10.0
 check false 0.2.0 0.2.0
 check exit=2 0.2.0 garbage
-# docs/breaking-check-baseline/plan.md, step 1.
+# docs/archive/breaking-check-baseline/plan.md, step 1.
 check false 1.0.0 1.0.1
 check exit=2 0.2.0
 check exit=2 0.2.0 0.3.0-rc.1

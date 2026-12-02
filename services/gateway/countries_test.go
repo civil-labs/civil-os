@@ -25,7 +25,7 @@ func addressesClient(g *gateway) addressesv1connect.AddressesServiceClient {
 }
 
 // TestCountryReadValidation checks the protovalidate rules on the country
-// reads (docs/countries-and-administrative-areas/spec.md, "Errors"): each
+// reads (docs/archive/countries-and-administrative-areas/spec.md, "Errors"): each
 // invalid request is InvalidArgument and never reaches the mesh.
 func TestCountryReadValidation(t *testing.T) {
 	g := startGateway(t, nil)

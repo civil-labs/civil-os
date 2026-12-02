@@ -276,7 +276,7 @@ func (g *gateway) call(t *testing.T, md protoreflect.MethodDescriptor, req *dyna
 
 // TestMeshServiceNames: every mesh service is a public service's domain plus
 // ReadService or WriteService, such as ParcelsService -> ParcelsReadService
-// (docs/mesh-plural-service-names/spec.md).
+// (docs/archive/mesh-plural-service-names/spec.md).
 func TestMeshServiceNames(t *testing.T) {
 	public := map[string]bool{}
 	var mesh []string
@@ -497,7 +497,7 @@ func TestUpdateParcelWithoutWriter(t *testing.T) {
 }
 
 // addressWrites are the AddressesService RPCs served by the database writer.
-// Later PRs add rows (docs/address-writes/plan.md).
+// Later PRs add rows (docs/archive/address-writes/plan.md).
 var addressWrites = []string{
 	"CreateAddress", "CorrectAddress", "ChangeAddress", "RetireAddress", "VoidAddress",
 	"MoveAddressBoundary", "RemoveAddressBoundary",
@@ -673,7 +673,7 @@ func TestHealth(t *testing.T) {
 }
 
 // TestDexServiceRemoved: DexService is no longer served
-// (docs/remove-dex-service/spec.md). The path is a string because its
+// (docs/archive/remove-dex-service/spec.md). The path is a string because its
 // generated client is gone.
 func TestDexServiceRemoved(t *testing.T) {
 	g := startGateway(t, nil)

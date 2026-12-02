@@ -81,7 +81,7 @@ service ParcelsReadService {
   rpc GetPrimaryImprovementTypeIdByFeatureId(GetPrimaryImprovementTypeIdByFeatureIdRequest) returns (GetPrimaryImprovementTypeIdByFeatureIdResponse) {}
 
   // Searches visible parcels by their address, ranked best first
-  // (docs/parcel-search/spec.md).
+  // (docs/archive/parcel-search/spec.md).
   rpc SearchParcelsAddresses(SearchParcelsAddressesRequest) returns (SearchParcelsAddressesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }

@@ -14,7 +14,7 @@ import (
 
 // Parties are read at a legal time t ($1). A party is visible when it isn't
 // voided and has attributes at t; its mailing address is set only when that
-// address is visible too (docs/address-party-read-api/spec.md, rules 1-2).
+// address is visible too (docs/archive/address-party-read-api/spec.md, rules 1-2).
 const (
 	visiblePartyColumnsSQL = `pt.public_id::text, pa.name,
 		CASE WHEN maa.address_id IS NOT NULL THEN ma.public_id::text END, maa.formatted_address`

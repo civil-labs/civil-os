@@ -16,7 +16,7 @@ import (
 )
 
 // Addresses are read at a legal time t ($1). An address is visible when it
-// isn't voided and has attributes at t (docs/address-party-read-api/spec.md,
+// isn't voided and has attributes at t (docs/archive/address-party-read-api/spec.md,
 // rule 1). The reverse lookups return nothing for an address that isn't
 // visible, and their keyset is $3 (the last public ID) with limit $4.
 

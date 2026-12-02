@@ -3,7 +3,7 @@
 # anywhere:
 #   sh scripts/promote-image_test.sh
 # The release workflow runs it before trusting the script
-# (docs/image-promotion/plan.md, step 2).
+# (docs/archive/image-promotion/plan.md, step 2).
 set -eu
 
 dir=$(cd "$(dirname "$0")" && pwd)

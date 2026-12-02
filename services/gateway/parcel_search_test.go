@@ -14,7 +14,7 @@ import (
 	meshparcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
 )
 
-// Gateway tests for SearchParcelsAddresses (docs/parcel-search/spec.md,
+// Gateway tests for SearchParcelsAddresses (docs/archive/parcel-search/spec.md,
 // "Tests"). The reader's behaviour is tested in the database-reader.
 
 func parcelsClient(g *gateway) parcelsv1connect.ParcelsServiceClient {

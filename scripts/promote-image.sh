@@ -1,6 +1,6 @@
 #!/bin/sh
 # Promote one service's main image to a release tag, without rebuilding it
-# (docs/image-promotion/spec.md):
+# (docs/archive/image-promotion/spec.md):
 #
 #   sh scripts/promote-image.sh IMAGE COMMIT_SHA RELEASE_TAG
 #

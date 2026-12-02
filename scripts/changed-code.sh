@@ -2,7 +2,7 @@
 # Reads changed paths, one per line, on stdin. Prints "false" when every path
 # is documentation (under docs/ or ending in .md, case-sensitive) and "true"
 # otherwise. CI skips the code jobs only on "false"; see
-# docs/docs-only-ci/spec.md.
+# docs/archive/docs-only-ci/spec.md.
 #
 # Anything uncertain counts as code, because running the tests is the safe
 # side: an empty list, README.MD, notes.markdown.

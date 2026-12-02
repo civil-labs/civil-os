@@ -28,7 +28,7 @@ import (
 var defaultPolicy embed.FS
 
 // policyPackage is the package the gateway evaluates. Its allow (boolean) and
-// rule (string) decide each request (docs/opa-authorization/spec.md).
+// rule (string) decide each request (docs/archive/opa-authorization/spec.md).
 const policyPackage = "data.civil_os.authz"
 
 // policyReloadDebounce is how long the watcher waits after the last change in

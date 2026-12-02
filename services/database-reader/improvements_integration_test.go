@@ -20,7 +20,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for the improvement read API (docs/improvement-read-api/spec.md,
+// Tests for the improvement read API (docs/archive/improvement-read-api/spec.md,
 // "Tests"; plan.md, 1.5 and 2.3).
 
 // before is a legal time before every improvement fixture change.

@@ -18,7 +18,7 @@ import (
 )
 
 // TestMapAddressPartyResults: the paginated lookups' results are copied
-// through field by field (docs/pagination-without-edges/spec.md, "Gateway").
+// through field by field (docs/archive/pagination-without-edges/spec.md, "Gateway").
 func TestMapAddressPartyResults(t *testing.T) {
 	checkFullMapping(t, &meshparcelsv1.AddressParcel{}, mapAddressParcel)
 	checkFullMapping(t, &meshimprovementsv1.AddressImprovement{}, mapAddressImprovement)
@@ -29,7 +29,7 @@ func TestMapAddressPartyResults(t *testing.T) {
 // TestAddressPartyPageSizeDefault: a paginated reverse lookup (or parcel
 // search) sent without first reaches the mesh with the default of 25. The
 // lookups live on the service of what they return
-// (docs/reverse-lookups-by-returned-type/spec.md).
+// (docs/archive/reverse-lookups-by-returned-type/spec.md).
 func TestAddressPartyPageSizeDefault(t *testing.T) {
 	g := startGateway(t, nil)
 	var tested []string
@@ -76,10 +76,10 @@ func TestAddressPartyPageSizeDefault(t *testing.T) {
 
 // TestReverseLookupPlacement: AddressesService's reads are of addresses and
 // the countries and areas they reference
-// (docs/countries-and-administrative-areas/spec.md); its other RPCs are
+// (docs/archive/countries-and-administrative-areas/spec.md); its other RPCs are
 // address writes. Each reverse lookup is served by
 // the public and mesh services of the records it returns
-// (docs/reverse-lookups-by-returned-type/spec.md). The routing test in
+// (docs/archive/reverse-lookups-by-returned-type/spec.md). The routing test in
 // handlers_test.go only checks the method name, so it wouldn't notice a
 // lookup sent to the wrong mesh service.
 func TestReverseLookupPlacement(t *testing.T) {

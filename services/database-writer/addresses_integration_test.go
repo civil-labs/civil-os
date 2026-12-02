@@ -25,7 +25,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for the address writes (docs/address-writes/spec.md, acceptance
+// Tests for the address writes (docs/archive/address-writes/spec.md, acceptance
 // criteria 1, 2 and 6).
 
 var (
@@ -469,7 +469,7 @@ func TestCorrectAddressEtag(t *testing.T) {
 }
 
 // A row unbounded below can be corrected with its etag
-// (docs/address-writes/plan.md, finding 3).
+// (docs/archive/address-writes/plan.md, finding 3).
 func TestCorrectAddressUnboundedStart(t *testing.T) {
 	c, pool := startAddressWriter(t)
 	ctx := context.Background()

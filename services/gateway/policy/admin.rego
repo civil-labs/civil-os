@@ -7,5 +7,5 @@ admin_group := "civil-os-admins"
 
 # Fully qualified names of the public services that only admins may call.
 # None yet: DexService, the only one, was removed from the public API
-# (docs/remove-dex-service/spec.md).
+# (docs/archive/remove-dex-service/spec.md).
 admin_services := set()

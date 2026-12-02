@@ -14,7 +14,7 @@ import (
 )
 
 // Reference reads for countries and administrative areas
-// (docs/countries-and-administrative-areas/spec.md, "Read APIs"). Like
+// (docs/archive/countries-and-administrative-areas/spec.md, "Read APIs"). Like
 // GetLandUses they are unpaginated and keyed by ID.
 
 // GetCountries returns every country, keyed by public_id.

@@ -14,7 +14,7 @@ import (
 	paginationv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/pagination/v1"
 )
 
-// Cursors for SearchParcelsAddresses (docs/parcel-search/spec.md,
+// Cursors for SearchParcelsAddresses (docs/archive/parcel-search/spec.md,
 // Pagination). Unlike the other cursors, a search cursor carries values that
 // reach SQL as more than an ID, so decoding checks every field: the filter
 // hash is a plain hash of public inputs and a client can forge it.

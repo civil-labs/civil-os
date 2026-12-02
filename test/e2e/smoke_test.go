@@ -214,7 +214,7 @@ func TestSmoke(t *testing.T) {
 	})
 
 	t.Run("address writes", func(t *testing.T) {
-		// docs/address-writes/spec.md, acceptance criterion 11: create,
+		// docs/archive/address-writes/spec.md, acceptance criterion 11: create,
 		// correct, change, move a boundary, remove it, retire and void. The
 		// address has no legacy_id, so the stack can be reused: each run makes
 		// its own, and voids it at the end.
@@ -342,7 +342,7 @@ func TestSmoke(t *testing.T) {
 		// The half-bath parcel has 2 full and 1 half bath; parcel 17 has no
 		// improvements. Each public response must also satisfy its own
 		// protovalidate rules, which the gateway doesn't check on responses
-		// (docs/full-half-bathrooms/spec.md).
+		// (docs/archive/full-half-bathrooms/spec.md).
 		half, none := tu.HalfBathParcel, 17
 		ids := []string{tu.ParcelID(half), tu.ParcelID(none)}
 		features := []int64{tu.ParcelFeatureID(half), tu.ParcelFeatureID(none)}

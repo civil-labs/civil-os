@@ -49,7 +49,7 @@ const (
 
 // History and voided records for the address and party read API; see the
 // header of database/fixtures/synthetic.sql and
-// docs/address-party-read-api/spec.md.
+// docs/archive/address-party-read-api/spec.md.
 const (
 	RedrawnParcel                 = 9    // earlier geometry: west half of its square
 	RedrawnParcelEarlierFeature   = 1109 // feature ID of that earlier geometry
@@ -68,7 +68,7 @@ var (
 )
 
 // Improvements; see the header of database/fixtures/synthetic.sql and
-// docs/improvement-read-api/spec.md.
+// docs/archive/improvement-read-api/spec.md.
 const (
 	ImprovementCount               = 18
 	SecondaryImprovement           = 16 // non-primary on parcel 3; parties 5 and voided 11 at 0.5 each
@@ -102,7 +102,7 @@ const (
 )
 
 // Neighborhoods; see the header of database/fixtures/synthetic.sql and
-// docs/neighborhoods-api-fixes/spec.md.
+// docs/archive/neighborhoods-api-fixes/spec.md.
 const (
 	LegalNeighborhoodDefinition    = 1  // 'Fixture districts'
 	NonLegalNeighborhoodDefinition = 2  // 'Fixture market areas'

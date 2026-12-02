@@ -1,5 +1,5 @@
 // Package etag encodes the per-row etag of a bitemporal record
-// (docs/address-writes/spec.md, Concurrency). The reader puts it on reads and
+// (docs/archive/address-writes/spec.md, Concurrency). The reader puts it on reads and
 // the writer checks it on writes, so both use this one encoding.
 //
 // A token names one legal row of a record by its legal_valid_from, which the

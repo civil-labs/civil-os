@@ -11,7 +11,7 @@ import (
 )
 
 // Country and administrative area reads
-// (docs/countries-and-administrative-areas/spec.md, "Read APIs"). The public
+// (docs/archive/countries-and-administrative-areas/spec.md, "Read APIs"). The public
 // messages' protovalidate rules check the requests; the reader serves them.
 
 func (s *AddressServer) GetCountries(

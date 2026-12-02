@@ -15,7 +15,7 @@ import (
 )
 
 // Tests for MoveAddressBoundary and RemoveAddressBoundary
-// (docs/address-writes/spec.md, acceptance criterion 7).
+// (docs/archive/address-writes/spec.md, acceptance criterion 7).
 
 var y2022 = time.Date(2022, 1, 1, 0, 0, 0, 0, time.UTC)
 
@@ -179,7 +179,7 @@ func TestRemoveAddressBoundaryKeepEarlier(t *testing.T) {
 }
 
 // Removing a retirement makes the address open again (on a new address with
-// address 5's rows, per docs/address-writes/plan.md, finding 5).
+// address 5's rows, per docs/archive/address-writes/plan.md, finding 5).
 func TestRemoveRetirement(t *testing.T) {
 	l := startLifecycle(t)
 	id := l.shaped()

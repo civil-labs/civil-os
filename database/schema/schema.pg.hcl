@@ -35,7 +35,7 @@ extension "pgcrypto" {
   version = "1.4"
 }
 
-// Trigram matching for address search (docs/parcel-search/spec.md).
+// Trigram matching for address search (docs/archive/parcel-search/spec.md).
 extension "pg_trgm" {
   schema = schema.extensions
 
@@ -1538,7 +1538,7 @@ table "improvement_attributes" {
     null = true
   }
 
-  # Null where the source doesn't record half baths (docs/full-half-bathrooms/spec.md).
+  # Null where the source doesn't record half baths (docs/archive/full-half-bathrooms/spec.md).
   column "half_bathrooms" {
     type = int
     null = true
@@ -1721,7 +1721,7 @@ table "improvement_attributes_history" {
     null = true
   }
 
-  # Null where the source doesn't record half baths (docs/full-half-bathrooms/spec.md).
+  # Null where the source doesn't record half baths (docs/archive/full-half-bathrooms/spec.md).
   column "half_bathrooms" {
     type = int
     null = true
@@ -3412,9 +3412,9 @@ table "address_attributes" {
 
   // Address search: trigram index on the normalised address, used by both the
   // word-similarity (<%) and substring (LIKE) conditions
-  // (docs/parcel-search/spec.md). It needs core.search_normalize, which Atlas
+  // (docs/archive/parcel-search/spec.md). It needs core.search_normalize, which Atlas
   // can't see inside expr and would create after the index, so the function
-  // has its own earlier migration (docs/parcel-search/plan.md, step 1.2).
+  // has its own earlier migration (docs/archive/parcel-search/plan.md, step 1.2).
   index "idx_address_attributes_formatted_address_trgm" {
     type = GIN
     on {
@@ -5143,7 +5143,7 @@ table "countries" {
   // PR, GU, VI, AS and MP are both countries and US administrative areas.
   // Addresses are stored as written: country PR, or country US with area PR.
   // Code that selects, groups or validates addresses in a territory must
-  // handle both (docs/countries-and-administrative-areas/spec.md, "US
+  // handle both (docs/archive/countries-and-administrative-areas/spec.md, "US
   // territories have two forms").
 
   column "country_id" {
@@ -5207,7 +5207,7 @@ table "administrative_areas" {
   // PR, GU, VI, AS and MP are both countries and US administrative areas.
   // Addresses are stored as written: country PR, or country US with area PR.
   // Code that selects, groups or validates addresses in a territory must
-  // handle both (docs/countries-and-administrative-areas/spec.md, "US
+  // handle both (docs/archive/countries-and-administrative-areas/spec.md, "US
   // territories have two forms").
 
   column "administrative_area_id" {
@@ -5581,7 +5581,7 @@ table "improvement_types" {
 // Normalises text for address search: runs of anything but letters and digits
 // become one space, then trim and lowercase. The reader calls it on the query
 // and the trigram index calls it on formatted_address, so both see the same
-// string (docs/parcel-search/spec.md). Names are schema-qualified instead of
+// string (docs/archive/parcel-search/spec.md). Names are schema-qualified instead of
 // setting search_path, so the function can't be redirected.
 function "search_normalize" {
   schema = schema.core
@@ -6530,8 +6530,8 @@ trigger "history_immutable" {
 
 // Lookup tables have no history twin, so no history trigger moves their
 // system_updated_at on update. This does
-// (docs/countries-and-administrative-areas/spec.md and
-// docs/lookup-system-updated-at/spec.md).
+// (docs/archive/countries-and-administrative-areas/spec.md and
+// docs/archive/lookup-system-updated-at/spec.md).
 function "touch_system_updated_at" {
   schema = schema.core
   lang   = "plpgsql"

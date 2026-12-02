@@ -1,5 +1,5 @@
 // Package addressrow reads one address as of one legal row, with its legal
-// bounds and etag (docs/address-writes/spec.md). The database reader uses it
+// bounds and etag (docs/archive/address-writes/spec.md). The database reader uses it
 // for reads and the database writer to return the row it wrote, so a write
 // returns exactly what a read would.
 package addressrow
@@ -19,7 +19,7 @@ import (
 // row a (core.addresses), the attribute row aa (core.address_attributes), and
 // LEFT JOIN the administrative area ar, its own country arc, and the
 // address's country c, as Joins does. The area's country needn't be the
-// address's (docs/countries-and-administrative-areas/spec.md).
+// address's (docs/archive/countries-and-administrative-areas/spec.md).
 // Extension functions name their schema, so the query doesn't depend on the
 // session's search_path.
 const Columns = `a.public_id::text, aa.formatted_address,

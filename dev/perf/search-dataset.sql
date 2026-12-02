@@ -1,5 +1,5 @@
--- Performance dataset for address search (docs/parcel-search/spec.md,
--- "Performance check"; docs/parcel-search/plan.md, step 2.9).
+-- Performance dataset for address search (docs/archive/parcel-search/spec.md,
+-- "Performance check"; docs/archive/parcel-search/plan.md, step 2.9).
 --
 -- Adds 500,000 visible parcels, each with its own address, to a database that
 -- already has the synthetic fixtures (database/fixtures/synthetic.sql). Every

@@ -248,7 +248,7 @@ func TestAuthzInput(t *testing.T) {
 }
 
 // callerInput reads scope, roles, entitlements and the other claims as the
-// spec says (docs/access-token-authentication/spec.md, Policy input).
+// spec says (docs/archive/access-token-authentication/spec.md, Policy input).
 func TestCallerInput(t *testing.T) {
 	iss := testutil.NewIssuer(t)
 	mw, err := RequireAuth(AuthConfig{AuthServer: iss.URL, IDPHost: iss.Host, Audience: testAudience}, discardLogger())

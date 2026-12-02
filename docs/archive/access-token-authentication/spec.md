@@ -152,7 +152,7 @@ subject (`sub`). If the gateway ignored it, a policy would treat an agent's toke
 user's own, and the request log would show the user. Until a spec decides how delegation
 is shown to the policy and logged, the gateway refuses such tokens. Dex doesn't issue
 `act`. Supporting it is a separate intent
-([`docs/agentic-authentication/intent.md`](../agentic-authentication/intent.md)).
+([`docs/agentic-authentication/intent.md`](../../agentic-authentication/intent.md)).
 
 ### Limitation with Dex
 
@@ -283,7 +283,7 @@ Logging: the existing check that tokens are never logged covers every new failur
 - Opaque tokens and introspection.
 - Userinfo lookups.
 - Delegation and agent identities (`act`, token exchange):
-  [`docs/agentic-authentication/intent.md`](../agentic-authentication/intent.md).
+  [`docs/agentic-authentication/intent.md`](../../agentic-authentication/intent.md).
 - Changing the issuer, or a deployment's issuer configuration beyond the steps above.
 - Client applications outside this repo. They follow the upgrade steps.
 - Authorization rules, and the default policy.

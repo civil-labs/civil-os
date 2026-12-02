@@ -30,7 +30,7 @@ func authed(t *testing.T, iss *testutil.Issuer, cfg AuthConfig) http.Handler {
 	}))
 }
 
-// The spec's table (docs/access-token-authentication/spec.md, Testing).
+// The spec's table (docs/archive/access-token-authentication/spec.md, Testing).
 func TestRequireAuth(t *testing.T) {
 	iss := testutil.NewIssuer(t)
 	other := testutil.NewIssuer(t)

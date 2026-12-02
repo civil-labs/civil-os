@@ -117,7 +117,7 @@ deployments can drop `CIVIL_OS_GATEWAY_DEX_GRPC_ADDRESS`.
 ## Non-goals
 
 - Replacing `DexService` with another admin API.
-- Changing how the gateway authenticates (`docs/access-token-authentication/intent.md`).
+- Changing how the gateway authenticates (`docs/archive/access-token-authentication/intent.md`).
 - Replacing Dex in the local stack.
 - Editing merged design docs or changelogs that mention Dex.
 

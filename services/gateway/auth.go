@@ -21,7 +21,7 @@ type contextKey string
 const userContextKey contextKey = "userClaims"
 
 // Claims is the caller as the gateway sees it, read from the access token
-// (docs/access-token-authentication/spec.md). Missing values are empty: "",
+// (docs/archive/access-token-authentication/spec.md). Missing values are empty: "",
 // false, an empty slice or an empty map, never nil, so the policy input is the
 // same shape for every caller.
 type Claims struct {

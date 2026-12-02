@@ -6,7 +6,7 @@
 | **Date** | 2026-11-30 |
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **Follows** | [`../archive/countries-and-administrative-areas/spec.md`](../archive/countries-and-administrative-areas/spec.md) |
+| **Follows** | [`../countries-and-administrative-areas/spec.md`](../countries-and-administrative-areas/spec.md) |
 
 ## Problem
 
@@ -15,10 +15,10 @@
 country `CA` with the area `FL`. A row can also mix the two forms of a US
 territory: country `PR` with the US area `PR`. The countries and
 administrative areas spec forbids that
-([US territories have two forms](../archive/countries-and-administrative-areas/spec.md#us-territories-have-two-forms)).
+([US territories have two forms](../countries-and-administrative-areas/spec.md#us-territories-have-two-forms)).
 
 The countries and administrative areas spec adds a check to the writer
-([Writer check](../archive/countries-and-administrative-areas/spec.md#writer-check)).
+([Writer check](../countries-and-administrative-areas/spec.md#writer-check)).
 That check leaves three gaps:
 
 - **Loaders skip it.** Loaders write `address_attributes` directly, not
@@ -42,7 +42,7 @@ That check leaves three gaps:
    country or no area is still allowed.
 3. **The writer check no longer lets a null country through.** Today an
    area whose `country_id` is null passes the writer check
-   ([Writer check](../archive/countries-and-administrative-areas/spec.md#writer-check)).
+   ([Writer check](../countries-and-administrative-areas/spec.md#writer-check)).
    This change removes that exception, so the writer rejects such an area
    with `InvalidArgument`, as it does a mismatch. Once
    `administrative_areas.country_id` is `NOT NULL`, such an area can't

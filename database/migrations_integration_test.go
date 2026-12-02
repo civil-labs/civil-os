@@ -235,7 +235,7 @@ func deref(p *int32) any {
 // docs/lookup-system-updated-at/spec.md, criterion 1).
 func TestLookupRowsTouchSystemUpdatedAt(t *testing.T) {
 	ctx := context.Background()
-	conn, _ := migrated(t, false)
+	conn, _ := migrated(t, "")
 
 	mustExec(t, conn, `INSERT INTO core.countries (country_id, code, name, trace_id)
 		OVERRIDING SYSTEM VALUE VALUES (1, 'AA', 'Alphaland', 'test')`)
@@ -292,7 +292,7 @@ const systemUpdatedAtUnguarded = `
 // touch_<table>_system_updated_at trigger or a history twin.
 func TestSystemUpdatedAtTriggers(t *testing.T) {
 	ctx := context.Background()
-	conn, _ := migrated(t, false)
+	conn, _ := migrated(t, "")
 
 	var withColumn int
 	if err := conn.QueryRow(ctx, `SELECT count(*) FROM pg_attribute a

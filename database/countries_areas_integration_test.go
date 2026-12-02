@@ -16,13 +16,22 @@ import (
 )
 
 // Tests for the country and administrative area schema
-// (docs/countries-and-administrative-areas/spec.md, acceptance criteria 1-4
+// (docs/archive/countries-and-administrative-areas/spec.md, acceptance criteria 1-4
 // and 7). Criterion 10 is TestLookupRowsTouchSystemUpdatedAt.
 
+// Markers that find a migration by its SQL: the one that adds country names
+// (docs/archive/countries-and-administrative-areas/spec.md) and the one that
+// ties an address's area to its country
+// (docs/archive/address-area-country-constraint/spec.md).
+const (
+	countryNamesMigration = `CREATE TABLE "core"."country_names"`
+	areaCountryMigration  = `"fk_country_id_administrative_area_id"`
+)
+
 // migrated returns a connection to an empty database with the migrations
-// applied: all of them, or only those before the country and area change
-// when before is true. It also returns the files not yet applied.
-func migrated(t *testing.T, before bool) (*pgx.Conn, []string) {
+// applied: all of them when until is "", or only those before the first one
+// containing until. It also returns the files not yet applied.
+func migrated(t *testing.T, until string) (*pgx.Conn, []string) {
 	t.Helper()
 	ctx := context.Background()
 	conn, err := pgx.Connect(ctx, testutil.EmptyDatabase(t).URL())
@@ -36,26 +45,30 @@ func migrated(t *testing.T, before bool) (*pgx.Conn, []string) {
 		t.Fatal(err)
 	}
 	split := len(files)
-	if before {
-		split = -1
-		for i, f := range files {
-			sql, err := os.ReadFile(f)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if strings.Contains(string(sql), `CREATE TABLE "core"."country_names"`) {
-				split = i
-				break
-			}
-		}
-		if split < 0 {
-			t.Fatal("no migration creates core.country_names")
-		}
+	if until != "" {
+		split = migrationIndex(t, files, until)
 	}
 	if err := testutil.ExecFiles(ctx, conn, files[:split]...); err != nil {
 		t.Fatal(err)
 	}
 	return conn, files[split:]
+}
+
+// migrationIndex is the index in files of the first migration containing
+// marker. It fails the test if there is none.
+func migrationIndex(t *testing.T, files []string, marker string) int {
+	t.Helper()
+	for i, f := range files {
+		sql, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(sql), marker) {
+			return i
+		}
+	}
+	t.Fatalf("no migration contains %s", marker)
+	return -1
 }
 
 func mustExec(t *testing.T, conn *pgx.Conn, sql string, args ...any) {
@@ -75,7 +88,10 @@ func uniqueViolation(err error) bool {
 // unchanged, and the migration adds none.
 func TestCountryAreaMigrationKeepsRows(t *testing.T) {
 	ctx := context.Background()
-	conn, rest := migrated(t, true)
+	conn, rest := migrated(t, countryNamesMigration)
+	// Stop before the area-country constraint: these areas have no country,
+	// which it forbids.
+	rest = rest[:migrationIndex(t, rest, areaCountryMigration)]
 
 	mustExec(t, conn, `INSERT INTO core.countries (country_id, code, name, trace_id)
 		OVERRIDING SYSTEM VALUE VALUES (1, 'AA', 'Alphaland', 'test'), (185, 'BB', 'Betaland', 'test')`)
@@ -116,15 +132,15 @@ func TestCountryAreaMigrationKeepsRows(t *testing.T) {
 // Criterion 2: generated IDs start at 1000 and 10000.
 func TestCountryAreaIdentityStarts(t *testing.T) {
 	ctx := context.Background()
-	conn, _ := migrated(t, false)
+	conn, _ := migrated(t, "")
 
 	var country, area int64
 	if err := conn.QueryRow(ctx, `INSERT INTO core.countries (code, name, trace_id)
 		VALUES ('AA', 'Alphaland', 'test') RETURNING country_id`).Scan(&country); err != nil {
 		t.Fatal(err)
 	}
-	if err := conn.QueryRow(ctx, `INSERT INTO core.administrative_areas (code, name, trace_id)
-		VALUES ('A1', 'Area One', 'test') RETURNING administrative_area_id`).Scan(&area); err != nil {
+	if err := conn.QueryRow(ctx, `INSERT INTO core.administrative_areas (country_id, code, name, trace_id)
+		VALUES ($1, 'A1', 'Area One', 'test') RETURNING administrative_area_id`, country).Scan(&area); err != nil {
 		t.Fatal(err)
 	}
 	if country != 1000 || area != 10000 {
@@ -136,18 +152,17 @@ func TestCountryAreaIdentityStarts(t *testing.T) {
 // normalized name finds at most one country.
 func TestCountryAreaUniqueness(t *testing.T) {
 	ctx := context.Background()
-	conn, _ := migrated(t, false)
+	conn, _ := migrated(t, "")
 
 	mustExec(t, conn, `INSERT INTO core.countries (country_id, code, name, trace_id)
 		OVERRIDING SYSTEM VALUE VALUES (1, 'AA', 'Alphaland', 'test'), (2, 'BB', 'Betaland', 'test')`)
 	mustExec(t, conn, `INSERT INTO core.administrative_areas (country_id, code, name, trace_id)
-		VALUES (1, 'X1', 'Alpha X1', 'test'), (2, 'X1', 'Beta X1', 'test'), (NULL, 'N1', 'Nowhere', 'test')`)
+		VALUES (1, 'X1', 'Alpha X1', 'test'), (2, 'X1', 'Beta X1', 'test')`)
 	mustExec(t, conn, `INSERT INTO core.country_names (country_id, name, trace_id) VALUES (1, 'Alphaland', 'test')`)
 
 	for _, c := range []struct{ what, sql string }{
 		{"a second country with code AA", `INSERT INTO core.countries (code, name, trace_id) VALUES ('AA', 'Other', 'test')`},
 		{"a second X1 in country 1", `INSERT INTO core.administrative_areas (country_id, code, name, trace_id) VALUES (1, 'X1', 'Other', 'test')`},
-		{"a second N1 with no country", `INSERT INTO core.administrative_areas (country_id, code, name, trace_id) VALUES (NULL, 'N1', 'Other', 'test')`},
 		{"ALPHALAND! for another country", `INSERT INTO core.country_names (country_id, name, trace_id) VALUES (2, 'ALPHALAND!', 'test')`},
 		{"ALPHALAND! for the same country", `INSERT INTO core.country_names (country_id, name, trace_id) VALUES (1, 'ALPHALAND!', 'test')`},
 	} {

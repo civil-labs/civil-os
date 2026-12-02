@@ -3435,6 +3435,23 @@ table "address_attributes" {
     on_delete   = RESTRICT
   }
 
+  // An address's area belongs to its country. MATCH SIMPLE skips it for an
+  // address with no area, where fk_country_id still checks the country.
+  // Deferrable, so a loader can correct an area's country and its addresses
+  // in one transaction (docs/archive/address-area-country-constraint/spec.md).
+  foreign_key "fk_country_id_administrative_area_id" {
+    columns     = [column.country_id, column.administrative_area_id]
+    ref_columns = [table.administrative_areas.column.country_id, table.administrative_areas.column.administrative_area_id]
+    on_delete   = RESTRICT
+    deferrable  = INITIALLY_IMMEDIATE
+  }
+
+  // An area belongs to a country, so an address with an area must have one
+  // (docs/archive/address-area-country-constraint/spec.md).
+  check "chk_address_attributes_area_needs_country" {
+    expr = "administrative_area_id IS NULL OR country_id IS NOT NULL"
+  }
+
   exclude "no_overlapping_address_attributes" {
     type = GIST
     on {
@@ -5204,11 +5221,9 @@ table "administrative_areas" {
     }
   }
 
-  // Nullable until loaders set it everywhere
-  // (docs/address-area-country-constraint/intent.md).
   column "country_id" {
     type = bigint
-    null = true
+    null = false
   }
 
   column "public_id" {
@@ -5247,12 +5262,15 @@ table "administrative_areas" {
     columns = [column.public_id]
   }
 
-  index "idx_administrative_areas_country_id" {
-    columns = [column.country_id]
+  // The key address_attributes' fk_country_id_administrative_area_id
+  // references: an address's area must belong to its country. Leads with
+  // country_id, so it also serves lookups by country.
+  index "idx_administrative_areas_country_id_administrative_area_id" {
+    unique  = true
+    columns = [column.country_id, column.administrative_area_id]
   }
 
-  // A code is unique within its country. NULLS NOT DISTINCT: areas with no
-  // country can't share a code either.
+  // A code is unique within its country.
   index "idx_administrative_areas_country_id_code" {
     unique         = true
     columns        = [column.country_id, column.code]

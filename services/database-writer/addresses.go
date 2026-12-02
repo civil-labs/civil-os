@@ -71,8 +71,9 @@ type addressAttrs struct {
 }
 
 // write runs fn in a transaction and maps its error to a Connect code: a
-// *connect.Error passes through, a check violation is InvalidArgument, and
-// anything else is logged and Internal (as in UpdateParcel).
+// *connect.Error passes through, a check violation or a violation of
+// fkAddressAreaCountry is InvalidArgument (constraintError), and anything
+// else is logged and Internal (as in UpdateParcel).
 func (s *AddressServer) write(
 	ctx context.Context,
 	rpc string,
@@ -95,10 +96,8 @@ func (s *AddressServer) write(
 		if errors.As(err, &connectErr) {
 			return nil, connectErr
 		}
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == pgCheckViolation {
-			return nil, connect.NewError(connect.CodeInvalidArgument,
-				fmt.Errorf("value rejected by database constraint %q", pgErr.ConstraintName))
+		if cErr := constraintError(err); cErr != nil {
+			return nil, cErr
 		}
 		logger.Error("address write failed", slog.Any("error", err))
 		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("failed to %s", strings.ToLower(rpc)))
@@ -304,40 +303,46 @@ func applyFields(ctx context.Context, tx pgx.Tx, base addressAttrs, f *addresses
 	return a, nil
 }
 
-// checkAreaCountry fails a write whose administrative area belongs to a
-// country other than the row's (docs/countries-and-administrative-areas/spec.md,
-// "Writer check"). It runs only when paths name country_id or
-// administrative_area_id, so a row that already mismatches can still be
-// corrected in its other fields. An area with no country passes, until
-// loaders set every area's country
-// (docs/address-area-country-constraint/intent.md).
+// checkAreaCountry fails a write whose administrative area has no country,
+// or belongs to a country other than the row's
+// (docs/archive/countries-and-administrative-areas/spec.md, "Writer check").
+// It runs only when paths name country_id or administrative_area_id. The
+// database enforces the same rule
+// (docs/archive/address-area-country-constraint/spec.md), and once
+// administrative_areas.country_id is NOT NULL an area can't lack a country;
+// the check stays so the caller gets an error in its own words first.
 func checkAreaCountry(ctx context.Context, tx pgx.Tx, a addressAttrs, paths []string) error {
 	if a.areaID == nil || !slices.ContainsFunc(paths, func(p string) bool {
 		return p == "country_id" || p == "administrative_area_id"
 	}) {
 		return nil
 	}
-	var areaPublicID, areaCode, areaCountry string
-	var rowCountry *string
+	var areaPublicID, areaCode string
+	var areaCountry, rowCountry *string
 	err := tx.QueryRow(ctx, `
 		SELECT ar.public_id::text, ar.code, arc.code, c.code
 		FROM core.administrative_areas ar
-		JOIN core.countries arc ON arc.country_id = ar.country_id
+		LEFT JOIN core.countries arc ON arc.country_id = ar.country_id
 		LEFT JOIN core.countries c ON c.country_id = $2
-		WHERE ar.administrative_area_id = $1 AND ar.country_id IS DISTINCT FROM $2`,
+		WHERE ar.administrative_area_id = $1
+		  AND (ar.country_id IS NULL OR ar.country_id IS DISTINCT FROM $2)`,
 		*a.areaID, a.countryID).Scan(&areaPublicID, &areaCode, &areaCountry, &rowCountry)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil // no country on the area, or the same one
+		return nil // the area's country is the row's
 	}
 	if err != nil {
 		return err
+	}
+	if areaCountry == nil {
+		return connect.NewError(connect.CodeInvalidArgument,
+			fmt.Errorf("administrative_area_id %s (%s) has no country", areaPublicID, areaCode))
 	}
 	not := "no country"
 	if rowCountry != nil {
 		not = *rowCountry
 	}
 	return connect.NewError(connect.CodeInvalidArgument,
-		fmt.Errorf("administrative_area_id %s (%s) belongs to %s, not %s", areaPublicID, areaCode, areaCountry, not))
+		fmt.Errorf("administrative_area_id %s (%s) belongs to %s, not %s", areaPublicID, areaCode, *areaCountry, not))
 }
 
 // setFormatted sets a's formatted address: built from the parts when rebuild

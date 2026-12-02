@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-11-30 |
-| **Status** | Accepted in `e84835c` (#106). Amended on 2026-11-30: the writer checks that an address's administrative area belongs to its country, and criterion 2 no longer promises to skip past higher IDs. Amended again on 2026-11-30: `country_names` rows get a `bigint` ID, a `public_id` and a `system_updated_at`, like `countries` and `administrative_areas`, and a trigger keeps `system_updated_at` current on all three tables. |
+| **Status** | Accepted in `e84835c` (#106). Amended on 2026-11-30: the writer checks that an address's administrative area belongs to its country, and criterion 2 no longer promises to skip past higher IDs. Amended again on 2026-11-30: `country_names` rows get a `bigint` ID, a `public_id` and a `system_updated_at`, like `countries` and `administrative_areas`, and a trigger keeps `system_updated_at` current on all three tables. Amended on 2026-12-02: an area with no country fails the writer check, and the database enforces the check's rule ([`../address-area-country-constraint/spec.md`](../address-area-country-constraint/spec.md)). |
 | **Intent** | [`intent.md`](intent.md) (#83) |
 
 This spec covers:
@@ -374,10 +374,11 @@ or change whose `update_mask` names `country_id` or
 `administrative_area_id`. It looks at the row the write would produce,
 including the unmasked value carried over from the row it acts on:
 
-- **No area, or an area whose `country_id` is null:** passes. Areas loaded
-  before loaders set their country would otherwise block every write that
-  uses them. The later database constraint closes this gap
-  ([`../../address-area-country-constraint/intent.md`](../../address-area-country-constraint/intent.md)).
+- **No area:** passes.
+- **An area with no country:** fails with `InvalidArgument`, such as
+  `administrative_area_id … (NC) has no country`. Once
+  `administrative_areas.country_id` is `NOT NULL`, no such area can exist
+  ([`../address-area-country-constraint/spec.md`](../address-area-country-constraint/spec.md)).
 - **An area with a country:** the row's `country_id` must be that country.
   Otherwise the write fails with `InvalidArgument`, and the message names
   the area and both countries' codes, such as `administrative_area_id … (PR)
@@ -385,8 +386,9 @@ including the unmasked value carried over from the row it acts on:
 
 So the mixed territory form, country `PR` with the US area `PR`, is
 rejected (see [US territories have two forms](#us-territories-have-two-forms)).
-A write that names neither field isn't checked, so an existing row that
-already mismatches can still be corrected in its other fields.
+A write that names neither field isn't checked. The database rejects a
+mismatched row anyway, so none is stored
+([`../address-area-country-constraint/spec.md`](../address-area-country-constraint/spec.md)).
 
 The address-writes spec's errors table lists this case under
 `InvalidArgument` ([`../address-writes/spec.md`](../address-writes/spec.md#errors)).
@@ -409,7 +411,7 @@ The address-writes spec's errors table lists this case under
 - Looking up administrative areas by name, and alternative area names.
 - A database constraint that an address's area belongs to its country.
   That's a later change
-  ([`../../address-area-country-constraint/intent.md`](../../address-area-country-constraint/intent.md)).
+  ([`../address-area-country-constraint/intent.md`](../address-area-country-constraint/intent.md)).
 - Writes to countries, areas or names through the API.
 
 ## Acceptance criteria

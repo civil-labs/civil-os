@@ -15,6 +15,7 @@ func SharedEnv() map[string]string {
 		"CIVIL_OS_GATEWAY_WRITER_HOST":           "database-writer:50052",
 		"CIVIL_OS_GATEWAY_TILE_SERVER_HOST":      "tile-server:3000",
 		"CIVIL_OS_GATEWAY_ALLOWED_CLIENT_IDS":    `["civil-os-dev","cli"]`,
+		"CIVIL_OS_GATEWAY_AUDIENCE":              "civil-os",
 		"CIVIL_OS_GATEWAY_INSTANCE_METADATA_URL": "file:///etc/civil-os/instance-metadata.json",
 
 		"CIVIL_OS_READER_DB_HOST": "reader-db",

@@ -15,7 +15,7 @@ person who asked them to. Some run on their own, on a schedule or as part of a p
 civil-os has no way to tell these callers apart.
 
 The access-token spec
-([`docs/access-token-authentication/spec.md`](../access-token-authentication/spec.md))
+([`docs/archive/access-token-authentication/spec.md`](../archive/access-token-authentication/spec.md))
 moves the gateway to OAuth 2.0 access tokens with civil-os's audience. That gives a
 foundation, but it leaves agents with two poor options:
 

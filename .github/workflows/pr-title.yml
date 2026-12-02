@@ -2,8 +2,12 @@ name: PR title
 
 # Squash merges use the PR title as the commit message, and release-please
 # reads conventional commits, so the title must be one.
+#
+# pull_request, not pull_request_target: the action only reads the PR's title,
+# with a read-only token and no secrets. GitHub blocks pull_request_target on
+# public repositories by default from 2026-12-02.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:

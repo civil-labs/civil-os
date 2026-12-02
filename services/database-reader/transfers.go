@@ -20,7 +20,7 @@ import (
 )
 
 // Real property transfer reads. The contract and the visibility rules are in
-// docs/real-property-transfers-api/spec.md:
+// docs/archive/real-property-transfers-api/spec.md:
 //
 //  1. a parcel entry is hidden when the parcel is voided;
 //  2. an improvement entry is hidden when the improvement is voided, or when
@@ -89,7 +89,7 @@ const (
 
 // transfersByPartyFilter matches a transfer where a requested, non-voided
 // party is a grantor or grantee on a visible parcel or improvement entry
-// (docs/address-party-read-api/spec.md, rule 6).
+// (docs/archive/address-party-read-api/spec.md, rule 6).
 var transfersByPartyFilter = `EXISTS (
 		SELECT 1
 		FROM core.real_property_transfer_party_parcels f

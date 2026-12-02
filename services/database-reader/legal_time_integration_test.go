@@ -17,7 +17,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for the fixes F1-F4 in docs/address-party-read-api/spec.md: existing
+// Tests for the fixes F1-F4 in docs/archive/address-party-read-api/spec.md: existing
 // reads resolve addresses, owners and geometry at the legal time, and hide
 // voided parties and addresses.
 

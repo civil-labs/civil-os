@@ -16,7 +16,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for docs/neighborhoods-api-fixes/spec.md.
+// Tests for docs/archive/neighborhoods-api-fixes/spec.md.
 
 // beforeNeighborhoodChange is a legal time when parcel 10 is still South
 // under definition 1, and parcel 6 is still assigned under definition 2.

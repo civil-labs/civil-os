@@ -22,7 +22,7 @@ check() {
   fi
 }
 
-# Docs-only rule (docs/docs-only-ci/spec.md, "Classification cases").
+# Docs-only rule (docs/archive/docs-only-ci/spec.md, "Classification cases").
 check changed-code.sh false docs/x/intent.md
 check changed-code.sh false docs/diagram.svg
 check changed-code.sh false README.md api/proto/public/README.md CHANGELOG.md
@@ -37,7 +37,7 @@ check changed-code.sh true
 # A rename lists both names: code moved into docs/ is still code.
 check changed-code.sh true docs/x.go services/x.go
 
-# Public API rule (docs/docs-only-ci/plan.md, step 1).
+# Public API rule (docs/archive/docs-only-ci/plan.md, step 1).
 check touches-public-api.sh true api/proto/public/civil/public/parcels/v1/parcels.proto
 check touches-public-api.sh true api/buf.yaml
 check touches-public-api.sh true api/buf.lock

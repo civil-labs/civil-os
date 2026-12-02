@@ -2,7 +2,7 @@
 # Reads changed paths, one per line, on stdin. Prints "true" when any path can
 # change the public API (api/proto/public/..., api/buf.yaml, api/buf.lock), and
 # "false" otherwise. The breaking-change check skips buf breaking only on
-# "false"; see docs/docs-only-ci/spec.md.
+# "false"; see docs/archive/docs-only-ci/spec.md.
 #
 # An empty list prints "true": with nothing to go on, run the check.
 set -eu

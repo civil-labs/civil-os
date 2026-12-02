@@ -15,7 +15,7 @@ import "google/type/latlng.proto";
 // Every read takes an optional `legal_as_of`, defaulting to now. An address
 // is returned only when it isn't voided and has a record at that time.
 //
-// Writes follow docs/address-writes/spec.md. An address's facts are kept as
+// Writes follow docs/archive/address-writes/spec.md. An address's facts are kept as
 // legal rows, each valid over a range of legal time. A write that says "we
 // recorded it wrong" is a correction; one that says "the world changed on a
 // date" is a change. Each write's response holds the `Address` as of the row

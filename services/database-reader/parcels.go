@@ -2440,7 +2440,7 @@ func (s *APIServer) getPrimaryImprovementTypeIdByFeatureId(ctx context.Context, 
 
 // GetParcelExtentsWGS84ByParcelId returns the bounding box of each visible
 // parcel's geometry at the legal time: not voided, with geometry and
-// attributes then (docs/address-party-read-api/spec.md, rule 3).
+// attributes then (docs/archive/address-party-read-api/spec.md, rule 3).
 func (s *APIServer) GetParcelExtentsWGS84ByParcelId(
 	ctx context.Context,
 	req *connect.Request[parcelsv1.GetParcelExtentsWGS84ByParcelIdRequest],

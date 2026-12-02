@@ -2,7 +2,7 @@ name: Images
 
 # main builds and pushes :sha-<short>. An app release tag vX.Y.Z adds that tag
 # to the main image for the same commit, without rebuilding
-# (docs/image-promotion/spec.md).
+# (docs/archive/image-promotion/spec.md).
 on:
   push:
     branches: [main]

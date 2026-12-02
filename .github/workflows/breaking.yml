@@ -1,7 +1,7 @@
 name: Public API breaking changes
 
 # buf breaking on the public module against the PR's base: a PR fails only
-# for a break it introduces itself (docs/breaking-check-baseline/spec.md).
+# for a break it introduces itself (docs/archive/breaking-check-baseline/spec.md).
 # A separate workflow so it re-runs, cheaply, when the PR title is edited:
 # marking a PR as breaking (`feat!:`) is what allows the break.
 on:
@@ -35,7 +35,7 @@ jobs:
         with:
           fetch-depth: 0 # the release-time check needs the public-api-v* tags
       # Skips buf breaking, at the job level, when no public API file changed
-      # (docs/docs-only-ci/spec.md). The job still runs and reports, so the
+      # (docs/archive/docs-only-ci/spec.md). The job still runs and reports, so the
       # check is safe to make required. If this step fails, the job fails.
       - name: Does the PR touch the public API?
         id: scope

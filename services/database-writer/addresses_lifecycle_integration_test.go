@@ -20,7 +20,7 @@ import (
 )
 
 // Tests for ChangeAddress, RetireAddress and VoidAddress
-// (docs/address-writes/spec.md, acceptance criteria 3–6).
+// (docs/archive/address-writes/spec.md, acceptance criteria 3–6).
 
 var (
 	y2024 = time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -130,7 +130,7 @@ func (l lifecycle) void(id string, etag *string) error {
 }
 
 // shaped creates an address with address 5's rows, [2020, 2023) and
-// [2023, ∞), that nothing refers to (docs/address-writes/plan.md, finding 5).
+// [2023, ∞), that nothing refers to (docs/archive/address-writes/plan.md, finding 5).
 func (l lifecycle) shaped() string {
 	l.t.Helper()
 	res, err := l.c.CreateAddress(context.Background(), withTrace(&addressesv1.CreateAddressRequest{

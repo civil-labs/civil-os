@@ -74,7 +74,7 @@ const (
 // service.
 type AddressesReadServiceClient interface {
 	GetAddressesById(context.Context, *connect.Request[v1.GetAddressesByIdRequest]) (*connect.Response[v1.GetAddressesByIdResponse], error)
-	// Reference reads (docs/countries-and-administrative-areas/spec.md). The
+	// Reference reads (docs/archive/countries-and-administrative-areas/spec.md). The
 	// reader checks country_id itself, since the mesh has no protovalidate.
 	GetCountries(context.Context, *connect.Request[v1.GetCountriesRequest]) (*connect.Response[v1.GetCountriesResponse], error)
 	GetAdministrativeAreas(context.Context, *connect.Request[v1.GetAdministrativeAreasRequest]) (*connect.Response[v1.GetAdministrativeAreasResponse], error)
@@ -155,7 +155,7 @@ func (c *addressesReadServiceClient) GetCountriesByName(ctx context.Context, req
 // civil.mesh.addresses.v1.AddressesReadService service.
 type AddressesReadServiceHandler interface {
 	GetAddressesById(context.Context, *connect.Request[v1.GetAddressesByIdRequest]) (*connect.Response[v1.GetAddressesByIdResponse], error)
-	// Reference reads (docs/countries-and-administrative-areas/spec.md). The
+	// Reference reads (docs/archive/countries-and-administrative-areas/spec.md). The
 	// reader checks country_id itself, since the mesh has no protovalidate.
 	GetCountries(context.Context, *connect.Request[v1.GetCountriesRequest]) (*connect.Response[v1.GetCountriesResponse], error)
 	GetAdministrativeAreas(context.Context, *connect.Request[v1.GetAdministrativeAreasRequest]) (*connect.Response[v1.GetAdministrativeAreasResponse], error)

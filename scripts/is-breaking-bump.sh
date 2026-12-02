@@ -2,7 +2,7 @@
 # Usage: is-breaking-bump.sh OLD NEW
 # Prints "true" when NEW is a breaking version bump over OLD, "false" otherwise.
 # Before 1.0 a breaking change bumps the minor version; from 1.0, the major
-# (docs/breaking-check-baseline/spec.md, release-please's bump-minor-pre-major).
+# (docs/archive/breaking-check-baseline/spec.md, release-please's bump-minor-pre-major).
 #
 # Both versions must be plain X.Y.Z. Anything else exits 2: the release-time
 # check must fail, not guess.

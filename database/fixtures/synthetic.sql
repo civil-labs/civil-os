@@ -29,7 +29,7 @@
 --   * Parcels 1-15 each have one primary improvement (improvement n); parcel 3
 --     also has a secondary improvement (improvement 16). Voided parcel 20 has
 --     primary improvement 17, so improvement reads must hide it too.
---   * Improvements (docs/improvement-read-api/spec.md):
+--   * Improvements (docs/archive/improvement-read-api/spec.md):
 --       qualities  1 'Fixture Standard' (1.0), used by improvements 1-17;
 --                  2 'Fixture Premium' (1.2), used by none
 --       improvement 4   condition 3, 100 m2, 1 full bath, 2 bedrooms, effective
@@ -42,7 +42,7 @@
 --                       until 2023-09-01, party 6 from then; 17 -> party 10.
 --                       Every other improvement has none.
 --   * Zoning: parcels 1-12 are R-1, 13-20 are C-1.
---   * Neighborhoods (docs/neighborhoods-api-fixes/spec.md):
+--   * Neighborhoods (docs/archive/neighborhoods-api-fixes/spec.md):
 --       definition 1 'Fixture districts' (legal): parcels 1-10 North (1) and
 --         11-20 South (2) from 2020-01-01, except parcel 10: South until
 --         2023-01-01, North from then
@@ -52,7 +52,7 @@
 --       neighborhood 4 'Unused Fixture' has no assignments
 --   * Valuation 1 (2025 roll): parcel market value 100000 + 5000n, assessed 90%.
 --   * Address 21 is attached to no parcel, for update tests.
---   * History (docs/address-party-read-api/spec.md):
+--   * History (docs/archive/address-party-read-api/spec.md):
 --       party 8    'Fixture Owner 8 Formerly', mailing address 18, until 2023-01-01;
 --                  'Fixture Owner 8', address 8, from then
 --       address 5  '5 Old Fixture Way', no coordinates, until 2023-01-01
@@ -60,7 +60,7 @@
 --                  full square, feature 1009, from then
 --   * Party 11 is voided (mailing address 11), but still has a parcel_parties
 --     row on parcel 4 at 0.5, so reads must hide it.
---   * Real property transfers 1-7 (docs/real-property-transfers-api/spec.md):
+--   * Real property transfers 1-7 (docs/archive/real-property-transfers-api/spec.md):
 --       1  2021-03-01  parcel 5: party 9 -> 4; codes 1 and 3
 --       2  2022-06-15  parcel 2: party 1 -> 2 and 3 (0.5 each)
 --       3  2023-09-01  parcels 6 and 7, improvements 6 and 7: party 10 -> 6 (n = 6), 7 (n = 7); code 2
@@ -347,7 +347,7 @@ SELECT i.improvement_id, a.address_id, it.improvement_type_id, c.improvement_con
        CASE WHEN v.k = 16 THEN 30 ELSE 120 + 5 * v.k END,
        CASE WHEN v.k = 16 THEN 0 ELSE 2 END,
        -- Parcel 1's improvement has a half bath (2.5 baths in all); the others
-       -- leave half_bathrooms unrecorded (docs/full-half-bathrooms/spec.md).
+       -- leave half_bathrooms unrecorded (docs/archive/full-half-bathrooms/spec.md).
        CASE WHEN v.k = 1 THEN 1 END,
        CASE WHEN v.k = 16 THEN 0 ELSE 3 END,
        1980 + v.k, 1990 + v.k, 1,

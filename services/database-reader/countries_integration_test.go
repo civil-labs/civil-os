@@ -13,7 +13,7 @@ import (
 )
 
 // Country and administrative area reads
-// (docs/countries-and-administrative-areas/spec.md, criteria 5 and 6).
+// (docs/archive/countries-and-administrative-areas/spec.md, criteria 5 and 6).
 
 var (
 	zzID   = tu.FixtureID(tu.CountryPrefix, 1)

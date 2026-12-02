@@ -20,7 +20,7 @@ import (
 )
 
 // Tests for the address and party read API
-// (docs/address-party-read-api/spec.md, "Tests").
+// (docs/archive/address-party-read-api/spec.md, "Tests").
 
 func at(t time.Time) *timestamppb.Timestamp { return timestamppb.New(t) }
 
@@ -368,7 +368,7 @@ func walkPages(t *testing.T, name string, read func(first *int32, after *string)
 }
 
 // TestAddressLookupPagination walks every page of the three address lookups
-// (docs/pagination-without-edges/plan.md, step 1.2). Parcel 4 and party 4 are
+// (docs/archive/pagination-without-edges/plan.md, step 1.2). Parcel 4 and party 4 are
 // moved to address 3, so each lookup has two results.
 func TestAddressLookupPagination(t *testing.T) {
 	ctx := context.Background()

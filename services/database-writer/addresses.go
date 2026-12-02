@@ -21,7 +21,7 @@ import (
 )
 
 // AddressServer implements AddressesWriteService
-// (docs/address-writes/spec.md). Every write runs in one transaction that
+// (docs/archive/address-writes/spec.md). Every write runs in one transaction that
 // first locks the address's identity row, so writes to one address are
 // serialized, and sets trace_id on every row it writes.
 type AddressServer struct {
@@ -147,7 +147,7 @@ func rowAt(rows []attrRow, t time.Time) *attrRow {
 }
 
 // checkEtag checks an optional etag against the rows the write may act on
-// (docs/address-writes/spec.md, Concurrency). A malformed token is
+// (docs/archive/address-writes/spec.md, Concurrency). A malformed token is
 // InvalidArgument. When the row it names is gone or has changed, the write
 // is Aborted. When that row is current but isn't one of acceptable, or the
 // write acts on no row, it's FailedPrecondition.
@@ -589,7 +589,7 @@ func referrers(ctx context.Context, tx pgx.Tx, addressID int64, from, to *time.T
 
 // ChangeAddress records that the masked fields took new values at
 // effective_from. It splits the row containing it, or reopens the address
-// where no row does (docs/address-writes/spec.md, ChangeAddress).
+// where no row does (docs/archive/address-writes/spec.md, ChangeAddress).
 func (s *AddressServer) ChangeAddress(
 	ctx context.Context,
 	req *connect.Request[addressesv1.ChangeAddressRequest],
@@ -672,7 +672,7 @@ func (s *AddressServer) ChangeAddress(
 }
 
 // RetireAddress records that the address stopped existing at effective_to,
-// by ending the row containing it there (docs/address-writes/spec.md,
+// by ending the row containing it there (docs/archive/address-writes/spec.md,
 // RetireAddress).
 func (s *AddressServer) RetireAddress(
 	ctx context.Context,
@@ -727,7 +727,7 @@ func (s *AddressServer) RetireAddress(
 
 // VoidAddress marks the address voided: it never existed. The attribute rows
 // stay as they are. The etag isn't checked, since voiding acts on the whole
-// address (docs/address-writes/spec.md, VoidAddress).
+// address (docs/archive/address-writes/spec.md, VoidAddress).
 func (s *AddressServer) VoidAddress(
 	ctx context.Context,
 	req *connect.Request[addressesv1.VoidAddressRequest],
@@ -752,7 +752,7 @@ func (s *AddressServer) VoidAddress(
 	return connect.NewResponse(&addressesv1.VoidAddressResponse{}), nil
 }
 
-// boundaryAt is what meets at a boundary B (docs/address-writes/spec.md,
+// boundaryAt is what meets at a boundary B (docs/archive/address-writes/spec.md,
 // MoveAddressBoundary): e is the row ending at B and l the row starting
 // there, either of which may be nil. prev and next are the boundaries either
 // side of B (nil: unbounded). afterRow is true when prev is the end of a row
@@ -828,7 +828,7 @@ func classify(rows []attrRow, b time.Time) (boundaryAt, error) {
 }
 
 // MoveAddressBoundary corrects where a boundary was recorded: every row
-// meeting at it moves to move_to (docs/address-writes/spec.md,
+// meeting at it moves to move_to (docs/archive/address-writes/spec.md,
 // MoveAddressBoundary).
 func (s *AddressServer) MoveAddressBoundary(
 	ctx context.Context,
@@ -920,7 +920,7 @@ func (s *AddressServer) MoveAddressBoundary(
 
 // RemoveAddressBoundary corrects a boundary that was never real: the rows
 // meeting there merge, a retirement is undone, or a gap is closed
-// (docs/address-writes/spec.md, RemoveAddressBoundary).
+// (docs/archive/address-writes/spec.md, RemoveAddressBoundary).
 func (s *AddressServer) RemoveAddressBoundary(
 	ctx context.Context,
 	req *connect.Request[addressesv1.RemoveAddressBoundaryRequest],

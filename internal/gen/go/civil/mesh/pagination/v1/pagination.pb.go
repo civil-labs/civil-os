@@ -93,7 +93,7 @@ func (x *PageInfo) GetEndCursor() string {
 }
 
 // The decoded form of a page-boundary cursor for lookups ordered by one public ID
-// (docs/address-party-read-api/spec.md). Internal to the reader: clients only
+// (docs/archive/address-party-read-api/spec.md). Internal to the reader: clients only
 // see its base64url encoding.
 type IdCursor struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
@@ -159,7 +159,7 @@ func (x *IdCursor) GetFilterHash() []byte {
 }
 
 // The decoded form of a SearchParcelsAddresses cursor
-// (docs/parcel-search/spec.md, Pagination): a position in the ranked hits.
+// (docs/archive/parcel-search/spec.md, Pagination): a position in the ranked hits.
 // Internal to the reader: clients only see its base64url encoding.
 type SearchCursor struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`

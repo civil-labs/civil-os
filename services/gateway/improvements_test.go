@@ -17,7 +17,7 @@ import (
 )
 
 // Gateway tests for the improvement read API
-// (docs/improvement-read-api/spec.md, "Gateway handler tests").
+// (docs/archive/improvement-read-api/spec.md, "Gateway handler tests").
 
 func improvementsClient(g *gateway) improvementsv1connect.ImprovementsServiceClient {
 	return improvementsv1connect.NewImprovementsServiceClient(http.DefaultClient, g.url,

@@ -18,7 +18,7 @@ import (
 )
 
 // Tests for parcel extents and transfers by party
-// (docs/address-party-read-api/spec.md, "Tests").
+// (docs/archive/address-party-read-api/spec.md, "Tests").
 
 func extents(t *testing.T, r readerClients, when *timestamppb.Timestamp, ns ...int) map[string]*parcelsv1.ExtentWGS84 {
 	t.Helper()

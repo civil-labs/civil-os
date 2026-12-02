@@ -2,7 +2,7 @@ package main
 
 import "strings"
 
-// The formatted address rule (docs/address-writes/spec.md, Formatted
+// The formatted address rule (docs/archive/address-writes/spec.md, Formatted
 // address), after USPS Publication 28's single-line form:
 //
 //	{line 1} {line 2} {line 3}, {locality} {administrative area code} {postal code}

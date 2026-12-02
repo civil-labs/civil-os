@@ -16,7 +16,7 @@ import (
 )
 
 // Tests for the legal bounds, etag and reference IDs on address reads
-// (docs/address-writes/spec.md, acceptance criterion 8).
+// (docs/archive/address-writes/spec.md, acceptance criterion 8).
 
 var fixtureStart = time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
 
@@ -106,7 +106,7 @@ func TestAddressBoundsAndEtags(t *testing.T) {
 }
 
 // A row unbounded below has no legal_valid_from, and its etag says so
-// (docs/address-writes/plan.md, finding 3).
+// (docs/archive/address-writes/plan.md, finding 3).
 func TestAddressUnboundedStart(t *testing.T) {
 	pool := tu.FixtureDatabase(t).Pool(t)
 	n := 3

@@ -43,7 +43,7 @@ func TestMigrationsApplyToEmptyDatabase(t *testing.T) {
 		}
 	}
 
-	// Address search (docs/parcel-search/spec.md): pg_trgm lives in the
+	// Address search (docs/archive/parcel-search/spec.md): pg_trgm lives in the
 	// extensions schema, and the trigram index is GIN over the normalised
 	// address.
 	var trgmSchema string
@@ -163,7 +163,7 @@ func TestFixturesLoad(t *testing.T) {
 
 // TestBathroomsRenameKeepsValues applies the migrations up to the full and
 // half bathrooms change over a row with bathrooms set, then the rest, and
-// checks the count survives as full_bathrooms (docs/full-half-bathrooms/spec.md).
+// checks the count survives as full_bathrooms (docs/archive/full-half-bathrooms/spec.md).
 // A migration that dropped and re-added the column would lose it.
 func TestBathroomsRenameKeepsValues(t *testing.T) {
 	ctx := context.Background()
@@ -231,8 +231,8 @@ func deref(p *int32) any {
 
 // TestLookupRowsTouchSystemUpdatedAt: on the lookup tables, which have no
 // history trigger, an update moves system_updated_at even when it doesn't
-// set it (docs/countries-and-administrative-areas/spec.md, criterion 10, and
-// docs/lookup-system-updated-at/spec.md, criterion 1).
+// set it (docs/archive/countries-and-administrative-areas/spec.md, criterion 10, and
+// docs/archive/lookup-system-updated-at/spec.md, criterion 1).
 func TestLookupRowsTouchSystemUpdatedAt(t *testing.T) {
 	ctx := context.Background()
 	conn, _ := migrated(t, "")
@@ -287,7 +287,7 @@ const systemUpdatedAtUnguarded = `
 	ORDER BY 1`
 
 // TestSystemUpdatedAtTriggers: every table with a system_updated_at column
-// has a trigger that keeps it current (docs/lookup-system-updated-at/spec.md,
+// has a trigger that keeps it current (docs/archive/lookup-system-updated-at/spec.md,
 // "The guard test"). A new table with the column needs a
 // touch_<table>_system_updated_at trigger or a history twin.
 func TestSystemUpdatedAtTriggers(t *testing.T) {

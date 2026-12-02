@@ -15,7 +15,7 @@ import (
 )
 
 // Cursors for lookups ordered by one public ID, ascending: the address and
-// party reverse lookups (docs/address-party-read-api/spec.md, Pagination).
+// party reverse lookups (docs/archive/address-party-read-api/spec.md, Pagination).
 
 // idCursorVersion is the only ID cursor format this reader accepts.
 const idCursorVersion = 1

@@ -8,7 +8,7 @@ import "google/protobuf/timestamp.proto";
 import "google/type/interval.proto";
 
 // Reads real property transfers. Served by the database reader; see
-// docs/real-property-transfers-api/spec.md for the contract.
+// docs/archive/real-property-transfers-api/spec.md for the contract.
 service RealPropertyTransfersReadService {
   rpc GetTransfersById(GetTransfersByIdRequest) returns (GetTransfersByIdResponse) {}
 

@@ -27,7 +27,7 @@ import (
 )
 
 // TestSearchLatency is the address search performance check
-// (docs/parcel-search/spec.md, "Performance check"; plan step 2.9). It loads
+// (docs/archive/parcel-search/spec.md, "Performance check"; plan step 2.9). It loads
 // 500,000 extra parcels into a fixture database, times the trigram index
 // build, and runs a fixed query set against the in-process reader.
 //

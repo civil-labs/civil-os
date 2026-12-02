@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.0](https://github.com/civil-labs/civil-os/compare/v0.8.0...v0.9.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* the gateway needs CIVIL_OS_GATEWAY_AUDIENCE and accepts only tokens whose aud contains it. CIVIL_OS_GATEWAY_ALLOWED_CLIENT_IDS is now optional and checks azp (or client_id), not aud. Upgrade in this order: register civil-os's audience at the issuer (with Dex, a civil-os client whose trustedPeers lists each app); have each app request it (with Dex, scope audience:server:client_id:civil-os) and send the access token; then upgrade civil-os with CIVIL_OS_GATEWAY_AUDIENCE set.
+* The database now requires every administrative area to have a country, and an address's area to belong to the address's country. Before a database takes this release, its loaders must set country_id on every administrative area and fix any address row that breaks the rule. The queries in docs/archive/address-area-country-constraint/spec.md ("Before a deployment migrates") list every such row. A database with any left fails to migrate and is unchanged. The migration reads all of core.address_attributes while holding a lock, so address reads and writes wait for it: migrate at a quiet time.
+
+### Features
+
+* authenticate API calls with access tokens ([#138](https://github.com/civil-labs/civil-os/issues/138)) ([d0277d5](https://github.com/civil-labs/civil-os/commit/d0277d59640ab5b29e7a5bf9856192754dcdb014))
+* enforce in the database that an address's area belongs to its country ([352394e](https://github.com/civil-labs/civil-os/commit/352394e7c270c0667b24533e73a0b4ea94abd292))
+
 ## [0.8.0](https://github.com/civil-labs/civil-os/compare/v0.7.2...v0.8.0) (2026-12-01)
 
 

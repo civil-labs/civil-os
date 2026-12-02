@@ -29,7 +29,7 @@ serves one jurisdiction.
 
 | Service | Code | Default port | Role |
 |---|---|---|---|
-| gateway | `services/gateway` | 8080 | The only public entry point. Validates OIDC ID tokens, applies CORS, serves the public API, maps public requests to mesh calls, and proxies `/tiles/` to the tile server. |
+| gateway | `services/gateway` | 8080 | The only public entry point. Validates OAuth 2.0 access tokens for civil-os's audience, applies CORS, serves the public API, maps public requests to mesh calls, and proxies `/tiles/` to the tile server. |
 | database-reader | `services/database-reader` | 50051 | Serves every mesh `*ReadService` with read-only SQL: parcels, improvements, land uses, zoning, valuations, neighborhoods, real property transfers, addresses and parties. |
 | database-writer | `services/database-writer` | 50052 | Serves `ParcelsWriteService` (`UpdateParcel`) and `AddressesWriteService` (the address writes). Optional: without it, the gateway answers writes with `Unavailable`. |
 | tile-server | `services/tile-server` | 3000 | [Martin](https://maplibre.org/martin/), serving vector tiles from the database's `core.get_parcel_tiles` function. |
@@ -147,7 +147,9 @@ and variables together.
 | gateway | `CIVIL_OS_GATEWAY_PORT` | `CIVIL_PORT` | no | `8080` |
 | gateway | `CIVIL_OS_GATEWAY_AUTH_SERVER`: the OIDC issuer. A bare host means `https://`, or give a full `http://` or `https://` URL. | `CIVIL_AUTH_SERVER` | yes | |
 | gateway | `CIVIL_OS_GATEWAY_IDP_HOST`: where the gateway fetches the issuer's keys, if that differs from the issuer | `CIVIL_IDP_HOST` | yes | |
-| gateway | `CIVIL_OS_GATEWAY_ALLOWED_CLIENT_IDS`: a JSON array of accepted token audiences | `CIVIL_ALLOWED_CLIENT_IDS` | yes | |
+| gateway | `CIVIL_OS_GATEWAY_AUDIENCE`: civil-os's audience. A token's `aud` must contain it. With Dex, the ID of the client the apps name in `audience:server:client_id:<id>` | (new) | yes | |
+| gateway | `CIVIL_OS_GATEWAY_ALLOWED_CLIENT_IDS`: a JSON array of app (client) IDs. A token's `azp`, or `client_id` if it has no `azp`, must be one of them. Before v0.9.0 it listed accepted audiences. | `CIVIL_ALLOWED_CLIENT_IDS` | no; unset or `[]` accepts any app | |
+| gateway | `CIVIL_OS_GATEWAY_REQUIRE_JWT_ACCESS_TOKEN`: `true` requires the RFC 9068 header `typ: at+jwt`, refusing ID tokens. Leave it off with Dex, which doesn't set it | (new) | no | `false` |
 | gateway | `CIVIL_OS_GATEWAY_INSTANCE_METADATA_URL`: `file://`, `s3://`, `gs://` or `azblob://` | `CIVIL_INSTANCE_METADATA_URL` | yes | |
 | gateway | `CIVIL_OS_GATEWAY_READER_HOST` | `CIVIL_DB_READER_HOST` | yes | |
 | gateway | `CIVIL_OS_GATEWAY_WRITER_HOST` | (new) | no; unset disables writes | |
@@ -242,7 +244,12 @@ The gateway evaluates `data.civil_os.authz` with this input:
     "email": "…",
     "email_verified": true,
     "preferred_username": "…",
-    "groups": ["…"]
+    "groups": ["…"],
+    "roles": ["…"],
+    "entitlements": ["…"],
+    "client_id": "…",
+    "scopes": ["…"],
+    "claims": {"name": "…"}
   },
   "request": {
     "kind": "rpc",
@@ -259,6 +266,27 @@ For a tile, `request` is `{"kind": "tiles", "source": "get_parcel_tiles",
 is the first path segment after `/tiles/`. `caller` is always present today, but
 policies must not rely on that: a later version may leave it out for anonymous callers.
 `groups` is an empty array when the token has none.
+
+The caller comes from the access token:
+
+| Field | From the token | When missing |
+|---|---|---|
+| `sub`, `email`, `email_verified`, `preferred_username` | The claims of the same name | `""` or `false` (`sub` is always there: a token without one is refused) |
+| `groups` | `groups` | `[]` |
+| `roles`, `entitlements` | RFC 9068's claims: an array of strings, or one string as a one-item array | `[]` |
+| `client_id` | `azp`, or `client_id` if there's no `azp` | `""` |
+| `scopes` | `scope`, split on spaces (an array `scope` is taken as it is) | `[]` |
+| `claims` | Every other claim, as the token has it | `{}` |
+
+`claims` leaves out the claims above (including `scope`, `azp` and
+`client_id`) and the protocol claims, which are about the token rather than
+the caller: `iss`, `aud`, `exp`, `nbf`, `iat`, `jti`, `nonce`, `auth_time`,
+`at_hash`, `c_hash`, `acr`, `amr`, `sid`, `act`, `may_act` and `cnf`. Other
+standard profile claims, such as `name`, are in `claims`
+(`input.caller.claims.name`). Only the named fields have fixed types: a value
+in `claims` is whatever the issuer sent. If `roles` or `entitlements` has an
+entry that isn't a string (SCIM allows objects), the named field is `[]` and
+the claim is in `claims` as sent.
 
 The gateway reads two fields:
 

@@ -45,15 +45,18 @@ Postman.
 
 ### Try the API with curl
 
-Get an ID token for the local test user. These are throwaway credentials from
-`dev/dex.yaml`. With mise, `TOKEN=$(mise run token)` does the same:
+Get an access token for civil-os for the local test user. These are throwaway
+credentials from `dev/dex.yaml`. The last scope asks Dex for a token whose
+audience is civil-os, which the gateway requires (see [Tokens](#tokens)). With
+mise, `TOKEN=$(mise run token)` does the same:
 
 ```sh
 TOKEN=$(curl -s http://localhost:5556/dex/token \
-  -d grant_type=password -d scope='openid email profile' \
+  -d grant_type=password \
+  --data-urlencode 'scope=openid email profile groups audience:server:client_id:civil-os' \
   -d username=dev@example.com -d password=civil-os-dev-password \
   -d client_id=civil-os-dev -d client_secret=civil-os-dev-secret \
-  | sed -E 's/.*"id_token":"([^"]+)".*/\1/')
+  | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
 ```
 
 Read a parcel. The API speaks [Connect](https://connectrpc.com), so a JSON
@@ -92,6 +95,43 @@ curl -s http://localhost:8080/civil.public.instance.v1.InstanceService/GetInstan
   -H 'Content-Type: application/json' -d '{}'
 ```
 
+### Tokens
+
+The gateway authenticates every API call and tile request with an OAuth 2.0
+access token, sent as `Authorization: Bearer <token>`. It accepts a token only
+if:
+
+- its signature, issuer and expiry are valid (RS256, from
+  `CIVIL_OS_GATEWAY_AUTH_SERVER`);
+- its `aud` contains civil-os's audience, `CIVIL_OS_GATEWAY_AUDIENCE`;
+- when `CIVIL_OS_GATEWAY_ALLOWED_CLIENT_IDS` is set, its `azp` (or `client_id`)
+  is one of those apps;
+- when `CIVIL_OS_GATEWAY_REQUIRE_JWT_ACCESS_TOKEN=true`, its header has
+  `typ: at+jwt` (RFC 9068);
+- it has a `sub`, and no `act` claim (delegated tokens aren't supported yet).
+
+**With Dex**, civil-os's audience is a static client that trusts each app
+that calls civil-os, and each app asks for it with a scope:
+
+```yaml
+staticClients:
+  - id: civil-os            # CIVIL_OS_GATEWAY_AUDIENCE
+    name: civil-os API
+    secret: <any; nobody signs in to it>
+    trustedPeers: [my-app]  # every app that calls civil-os
+```
+
+The app requests `scope=openid email profile groups audience:server:client_id:civil-os`
+and sends the `access_token`. Dex then puts both `civil-os` and the app in
+`aud`, and the app in `azp`.
+
+Dex doesn't set `typ: at+jwt`, and its access tokens carry the same claims as
+its ID tokens, so leave `CIVIL_OS_GATEWAY_REQUIRE_JWT_ACCESS_TOKEN` off. An ID
+token requested with civil-os's audience is then accepted too. An issuer that
+issues RFC 9068 access tokens can turn the setting on, and ID tokens then get
+401. If an issuer sends neither `azp` nor `client_id`, leave
+`CIVIL_OS_GATEWAY_ALLOWED_CLIENT_IDS` unset.
+
 ## Development
 
 Tool versions (Go, buf, Node) are pinned in `mise.toml`. Install
@@ -104,7 +144,7 @@ mise run check             # build, vet, buf lint, unit and handler tests
 mise run test:integration  # reader, writer and migration tests (needs Docker)
 mise run up                # build and start the local stack, wait until healthy
 mise run test:e2e          # (re)start the stack, then run the smoke tests against it
-TOKEN=$(mise run token)    # ID token for the local test user
+TOKEN=$(mise run token)    # access token for the local test user
 mise run down              # stop the stack and delete its database
 ```
 

@@ -168,7 +168,13 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 		},
 	}
 
-	auth, err := RequireAuth(config.AuthServer, config.IDPHost, config.AllowedClientsIds, logger)
+	auth, err := RequireAuth(AuthConfig{
+		AuthServer:            config.AuthServer,
+		IDPHost:               config.IDPHost,
+		Audience:              config.Audience,
+		AllowedClientIDs:      config.AllowedClientsIds,
+		RequireJWTAccessToken: config.RequireJWTAccessToken,
+	}, logger)
 	if err != nil {
 		return nil, fmt.Errorf("failed to set up authentication: %w", err)
 	}

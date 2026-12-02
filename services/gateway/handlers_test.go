@@ -39,7 +39,20 @@ import (
 	"github.com/civil-labs/civil-os/internal/testutil"
 )
 
-const testClientID = "test-client"
+const (
+	testClientID = "test-client"
+	// testAudience is civil-os's audience in tests, as CIVIL_OS_GATEWAY_AUDIENCE.
+	testAudience = "civil-os"
+)
+
+// accessToken mints the token an issuer gives testClientID for civil-os, as
+// Dex does with the cross-client audience scope: aud holds both, azp the client.
+func accessToken(t testing.TB, iss *testutil.Issuer, opts testutil.TokenOptions) string {
+	t.Helper()
+	opts.Audience = []string{testAudience, testClientID}
+	opts.AuthorizedParty = testClientID
+	return iss.Token(t, opts)
+}
 
 // meshCall is one request the fake mesh received.
 type meshCall struct {
@@ -210,6 +223,7 @@ func startGatewayWithLogger(t *testing.T, mutate func(*Config), logger *slog.Log
 		DBReaderHost:        meshHost,
 		DBWriterHost:        meshHost,
 		TileServerHost:      strings.TrimPrefix(tiles.URL, "http://"),
+		Audience:            testAudience,
 		AllowedClientsIds:   []string{testClientID},
 		InstanceMetadataUrl: metadata,
 	}
@@ -231,7 +245,7 @@ func startGatewayWithLogger(t *testing.T, mutate func(*Config), logger *slog.Log
 		url:    srv.URL,
 		mesh:   mesh,
 		issuer: issuer,
-		token:  issuer.Token(t, testutil.TokenOptions{Audience: []string{testClientID}}),
+		token:  accessToken(t, issuer, testutil.TokenOptions{}),
 	}
 }
 

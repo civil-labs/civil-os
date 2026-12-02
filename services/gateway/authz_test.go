@@ -190,11 +190,10 @@ rule := json.marshal(input)
 // The policy gets exactly the input the spec describes.
 func TestAuthzInput(t *testing.T) {
 	g, sink := policyGateway(t, echoPolicy)
-	g.token = g.issuer.Token(t, testutil.TokenOptions{
-		Audience: []string{testClientID},
-		Subject:  "alice",
-		Email:    "alice@example.com",
-		Groups:   []string{"staff"},
+	g.token = accessToken(t, g.issuer, testutil.TokenOptions{
+		Subject: "alice",
+		Email:   "alice@example.com",
+		Groups:  []string{"staff"},
 	})
 	caller := map[string]any{
 		"sub":                "alice",

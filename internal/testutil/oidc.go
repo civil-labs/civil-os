@@ -1,6 +1,7 @@
 package testutil
 
 import (
+	"cmp"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/json"
@@ -62,18 +63,28 @@ func NewIssuer(t testing.TB) *Issuer {
 }
 
 // TokenOptions shapes a minted token. Zero values give a valid token for
-// subject "test-user" that expires in an hour.
+// subject "test-user" that expires in an hour. A claim whose option is zero is
+// left out, except email, email_verified and groups, which are always set.
 type TokenOptions struct {
-	Audience     []string
-	Subject      string
-	Email        string
-	Groups       []string
-	Expiry       time.Time // zero: one hour from now
-	Issuer       string    // empty: this issuer
-	BadSignature bool      // sign with an unrelated key that reuses this key ID
+	Audience        []string // one entry is serialized as a string, as issuers do
+	Subject         string
+	NoSubject       bool // leave sub out (Subject is ignored)
+	Email           string
+	Groups          []string
+	AuthorizedParty string         // azp
+	ClientID        string         // client_id (RFC 9068)
+	Scope           any            // scope: a space-separated string, or an array to test lenient parsing
+	Roles           any            // roles: a string, an array of strings, or anything else
+	Entitlements    any            // entitlements, like Roles
+	Actor           any            // act (RFC 8693), e.g. map[string]any{"sub": "agent"}
+	Extra           map[string]any // more claims, set last so they can replace any above
+	Type            string         // the JOSE header's typ; empty: "JWT"
+	Expiry          time.Time      // zero: one hour from now
+	Issuer          string         // empty: this issuer
+	BadSignature    bool           // sign with an unrelated key that reuses this key ID
 }
 
-// Token mints a signed ID token for the given audience.
+// Token mints a signed JWT, an ID token or an access token depending on opts.
 func (i *Issuer) Token(t testing.TB, opts TokenOptions) string {
 	t.Helper()
 	key := i.key
@@ -85,7 +96,7 @@ func (i *Issuer) Token(t testing.TB, opts TokenOptions) string {
 	}
 	signer, err := jose.NewSigner(
 		jose.SigningKey{Algorithm: jose.RS256, Key: jose.JSONWebKey{Key: key, KeyID: issuerKeyID}},
-		(&jose.SignerOptions{}).WithType("JWT"),
+		(&jose.SignerOptions{}).WithType(jose.ContentType(cmp.Or(opts.Type, "JWT"))),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -101,6 +112,9 @@ func (i *Issuer) Token(t testing.TB, opts TokenOptions) string {
 	if opts.Subject == "" {
 		opts.Subject = "test-user"
 	}
+	if opts.NoSubject {
+		opts.Subject = ""
+	}
 	std := jwt.Claims{
 		Issuer:   opts.Issuer,
 		Subject:  opts.Subject,
@@ -112,6 +126,22 @@ func (i *Issuer) Token(t testing.TB, opts TokenOptions) string {
 		"email":          opts.Email,
 		"email_verified": opts.Email != "",
 		"groups":         opts.Groups,
+	}
+	optional := map[string]any{
+		"azp":          opts.AuthorizedParty,
+		"client_id":    opts.ClientID,
+		"scope":        opts.Scope,
+		"roles":        opts.Roles,
+		"entitlements": opts.Entitlements,
+		"act":          opts.Actor,
+	}
+	for name, v := range optional {
+		if v != nil && v != "" {
+			extra[name] = v
+		}
+	}
+	for name, v := range opts.Extra {
+		extra[name] = v
 	}
 	raw, err := jwt.Signed(signer).Claims(std).Claims(extra).Serialize()
 	if err != nil {

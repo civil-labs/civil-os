@@ -114,7 +114,7 @@ func wantNoKeys(t *testing.T, line map[string]any, prefixes ...string) {
 
 func TestRequestLogRPC(t *testing.T) {
 	g, sink := loggedGateway(t)
-	g.token = g.issuer.Token(t, testutil.TokenOptions{Audience: []string{testClientID}, Subject: "alice", Email: "alice@example.com"})
+	g.token = accessToken(t, g.issuer, testutil.TokenOptions{Subject: "alice", Email: "alice@example.com"})
 
 	md := methods(t, publicServices[0])[0]
 	req := dynamicpb.NewMessage(md.Input())

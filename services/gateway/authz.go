@@ -29,17 +29,30 @@ func callerInput(ctx context.Context) map[string]any {
 	if !ok {
 		return nil
 	}
-	groups := claims.Groups
-	if groups == nil {
-		groups = []string{}
+	extra := claims.Extra
+	if extra == nil {
+		extra = map[string]any{}
 	}
 	return map[string]any{
 		"sub":                claims.Subject,
 		"email":              claims.Email,
 		"email_verified":     claims.EmailVerified,
 		"preferred_username": claims.PreferredUsername,
-		"groups":             groups,
+		"groups":             orEmpty(claims.Groups),
+		"roles":              orEmpty(claims.Roles),
+		"entitlements":       orEmpty(claims.Entitlements),
+		"client_id":          claims.ClientID,
+		"scopes":             orEmpty(claims.Scopes),
+		"claims":             extra,
 	}
+}
+
+// orEmpty gives the policy [] rather than null for a missing list.
+func orEmpty(list []string) []string {
+	if list == nil {
+		return []string{}
+	}
+	return list
 }
 
 // policyInput builds the whole input document (docs/architecture.md,

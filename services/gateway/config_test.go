@@ -23,6 +23,7 @@ func TestLoadConfigSharedEnv(t *testing.T) {
 		DBReaderHost:        "database-reader:50051",
 		DBWriterHost:        "database-writer:50052",
 		TileServerHost:      "tile-server:3000",
+		Audience:            "civil-os",
 		AllowedClientsIds:   []string{"civil-os-dev", "cli"},
 		InstanceMetadataUrl: "file:///etc/civil-os/instance-metadata.json",
 	}
@@ -44,6 +45,37 @@ func TestLoadConfigOptionalAndDefaults(t *testing.T) {
 	if cfg.Port != 8080 || cfg.LogLevel != slog.LevelWarn || cfg.DBWriterHost != "" || cfg.PolicyDir != "" {
 		t.Errorf("got port %d, level %v, writer %q, policy dir %q; want 8080, WARN (shared), empty, empty",
 			cfg.Port, cfg.LogLevel, cfg.DBWriterHost, cfg.PolicyDir)
+	}
+}
+
+// ALLOWED_CLIENT_IDS is optional: unset or [] accepts any client.
+func TestLoadConfigAnyClient(t *testing.T) {
+	for name, value := range map[string]string{"unset": "-", "empty array": "[]", "empty": ""} {
+		t.Run(name, func(t *testing.T) {
+			env := testutil.WithEnv(testutil.SharedEnv(), map[string]string{"CIVIL_OS_GATEWAY_ALLOWED_CLIENT_IDS": value})
+			cfg, err := LoadConfig(envconfig.FromMap(env))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.AllowedClientsIds != nil {
+				t.Errorf("AllowedClientsIds = %q, want nil (any client)", cfg.AllowedClientsIds)
+			}
+		})
+	}
+}
+
+func TestLoadConfigRequireJWTAccessToken(t *testing.T) {
+	for value, want := range map[string]bool{"-": false, "false": false, "true": true} {
+		t.Run(value, func(t *testing.T) {
+			env := testutil.WithEnv(testutil.SharedEnv(), map[string]string{"CIVIL_OS_GATEWAY_REQUIRE_JWT_ACCESS_TOKEN": value})
+			cfg, err := LoadConfig(envconfig.FromMap(env))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.RequireJWTAccessToken != want {
+				t.Errorf("RequireJWTAccessToken = %v, want %v", cfg.RequireJWTAccessToken, want)
+			}
+		})
 	}
 }
 
@@ -71,7 +103,9 @@ func TestLoadConfigErrors(t *testing.T) {
 		{"missing reader", map[string]string{"CIVIL_OS_GATEWAY_READER_HOST": ""}, "CIVIL_OS_GATEWAY_READER_HOST"},
 		{"missing metadata", map[string]string{"CIVIL_OS_GATEWAY_INSTANCE_METADATA_URL": "-"}, "CIVIL_OS_GATEWAY_INSTANCE_METADATA_URL"},
 		{"client IDs not JSON", map[string]string{"CIVIL_OS_GATEWAY_ALLOWED_CLIENT_IDS": "web,cli"}, "JSON array"},
-		{"client IDs empty", map[string]string{"CIVIL_OS_GATEWAY_ALLOWED_CLIENT_IDS": "[]"}, "empty"},
+		{"missing audience", map[string]string{"CIVIL_OS_GATEWAY_AUDIENCE": "-"}, "CIVIL_OS_GATEWAY_AUDIENCE"},
+		{"empty audience", map[string]string{"CIVIL_OS_GATEWAY_AUDIENCE": ""}, "CIVIL_OS_GATEWAY_AUDIENCE"},
+		{"require access token not a bool", map[string]string{"CIVIL_OS_GATEWAY_REQUIRE_JWT_ACCESS_TOKEN": "yes"}, "CIVIL_OS_GATEWAY_REQUIRE_JWT_ACCESS_TOKEN"},
 		{"bad port", map[string]string{"CIVIL_OS_GATEWAY_PORT": "0"}, "CIVIL_OS_GATEWAY_PORT"},
 		{"bad log level", map[string]string{"CIVIL_OS_GATEWAY_LOG_LEVEL": "trace"}, "CIVIL_OS_GATEWAY_LOG_LEVEL"},
 	}

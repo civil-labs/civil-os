@@ -89,8 +89,18 @@ func waitHealthy(t *testing.T) {
 	}
 }
 
-// login gets an ID token from Dex with the password grant.
+// audienceScope asks Dex for a token whose aud includes civil-os
+// (dev/dex.yaml's civil-os client trusts civil-os-dev).
+const audienceScope = "audience:server:client_id:civil-os"
+
+// login gets an access token for civil-os from Dex with the password grant.
 func login(t *testing.T) string {
+	t.Helper()
+	return loginWithScope(t, "openid email profile groups "+audienceScope)
+}
+
+// loginWithScope gets an access token for scope from Dex.
+func loginWithScope(t *testing.T, scope string) string {
 	t.Helper()
 	form := url.Values{
 		"grant_type":    {"password"},
@@ -98,7 +108,7 @@ func login(t *testing.T) string {
 		"password":      {password},
 		"client_id":     {clientID},
 		"client_secret": {clientSecret},
-		"scope":         {"openid email profile"},
+		"scope":         {scope},
 	}
 	res, err := httpClient.PostForm(issuerURL+"/token", form)
 	if err != nil {
@@ -110,12 +120,12 @@ func login(t *testing.T) string {
 		t.Fatalf("token request: %d %s", res.StatusCode, body)
 	}
 	var tok struct {
-		IDToken string `json:"id_token"`
+		AccessToken string `json:"access_token"`
 	}
-	if err := json.Unmarshal(body, &tok); err != nil || tok.IDToken == "" {
-		t.Fatalf("no id_token in %s (%v)", body, err)
+	if err := json.Unmarshal(body, &tok); err != nil || tok.AccessToken == "" {
+		t.Fatalf("no access_token in the token response (%v)", err)
 	}
-	return tok.IDToken
+	return tok.AccessToken
 }
 
 func authed[T any](token string, msg *T) *connect.Request[T] {
@@ -132,6 +142,16 @@ func TestSmoke(t *testing.T) {
 
 	t.Run("unauthenticated read is rejected", func(t *testing.T) {
 		_, err := parcels.GetFrontageFtByParcelId(ctx, connect.NewRequest(&parcelsv1.GetFrontageFtByParcelIdRequest{
+			ParcelIds: []string{tu.ParcelID(1)},
+		}))
+		if code := connect.CodeOf(err); code != connect.CodeUnauthenticated {
+			t.Errorf("got %v (%v), want Unauthenticated", code, err)
+		}
+	})
+
+	t.Run("a token without civil-os's audience is rejected", func(t *testing.T) {
+		appOnly := loginWithScope(t, "openid email profile")
+		_, err := parcels.GetFrontageFtByParcelId(ctx, authed(appOnly, &parcelsv1.GetFrontageFtByParcelIdRequest{
 			ParcelIds: []string{tu.ParcelID(1)},
 		}))
 		if code := connect.CodeOf(err); code != connect.CodeUnauthenticated {

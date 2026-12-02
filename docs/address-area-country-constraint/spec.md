@@ -234,6 +234,65 @@ then:
   `*pgconn.PgError`: code `23503` on `fk_country_id_administrative_area_id`
   is `InvalidArgument`, and on `fk_address_id` it stays `Internal`.
 
+## Alternatives considered
+
+The owner chose to keep `address_attributes.country_id` and constrain it.
+Two ways to avoid storing the country twice were considered and rejected.
+
+### Take the country from the area only
+
+Drop `address_attributes.country_id`. An address's country is always its
+area's.
+
+- **For:** a mismatch can't happen, so the composite foreign key, the check
+  constraint, the new unique index and the writer's `checkAreaCountry` all
+  go. Dropping a column is a catalog change, with no table-wide check or
+  long lock. Correcting an area's country is one update, with no deferred
+  constraint.
+- **Against:**
+  - An address with a country and no area loses its country. That isn't
+    rare: owners' mailing addresses abroad, where loaders pre-load only US
+    areas; countries with no areas; and sources that give a country but no
+    area this platform knows.
+  - The territory form, country `PR` with no area, can't be stored as
+    written without a placeholder "whole country" area for every country,
+    which is a fake row in a reference table.
+  - `AddressFields.country_id`, a writable field that update masks can
+    name, becomes read-only or goes. Either way it's a breaking public API
+    change.
+  - Changing an area's country silently changes the country of every
+    address that uses it, past rows included, and the history tables don't
+    record it, because no address row changes.
+  - Reads, search and filters by country always join through the area, and
+    an address's country can't be indexed directly.
+
+**Rejected** because it loses the country of every address with no area.
+
+### Store the country only when there is no area
+
+Keep `country_id` but require `administrative_area_id IS NULL OR country_id
+IS NULL`. Readers take `COALESCE(area.country_id, address.country_id)`.
+
+- **For:** a mismatch still can't happen, and addresses with no area keep
+  their country. The territory form, country `PR` with no area, still works.
+- **Against:**
+  - An address's country lives in one of two places. Every query, filter
+    and index by country needs the join and the `COALESCE`, and the country
+    can't be indexed directly.
+  - It's still a breaking API change: a write that sends both a country and
+    an area, which is the normal US address, must drop the country or be
+    rejected, and reads must fill the country in from the area.
+  - Existing rows that have both must have their `country_id` cleared,
+    which rewrites them and adds history rows.
+  - Changing an area's country still moves its addresses silently, as
+    above.
+
+**Rejected** because it spreads one fact over two places and breaks the API.
+Storing the country twice and having the database enforce that both agree,
+as this spec does, is just as safe. The cost is a one-time check of the
+table when it migrates, and a deferred constraint when a loader corrects an
+area's country.
+
 ## Out of scope
 
 - `NOT VALID` / `VALIDATE` or any hand-edited migration (owner decision).

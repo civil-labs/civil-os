@@ -18,7 +18,7 @@ Other numeric columns on the same tables are already constrained. For example,
 party tables. The amount is the exception.
 
 The real property transfers API
-([`../real-property-transfers-api/spec.md`](../real-property-transfers-api/spec.md))
+([`../archive/real-property-transfers-api/spec.md`](../archive/real-property-transfers-api/spec.md))
 returns a negative amount as stored and documents it as a data error, so that
 reconciliation can find it. That handles bad rows already in the database, but
 nothing stops new ones.

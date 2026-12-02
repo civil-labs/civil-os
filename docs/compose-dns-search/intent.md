@@ -94,7 +94,7 @@ example) give network-dependent results.
   - an `internal: true` network for service-to-service traffic, which also blocks
     egress, with only the gateway and Dex on a second network for published ports.
 - Does the fix need to cover Podman as well as Docker, given the SELinux work
-  (`docs/compose-selinux-relabel/`)?
+  (`docs/archive/compose-selinux-relabel/`)?
 - Should the gateway's tile proxy stop forwarding the `Authorization` header to the
   tile server, which doesn't need it? It's a separate fix, but this is where the risk
   showed up.

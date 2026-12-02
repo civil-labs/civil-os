@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-11-25 |
-| **Status** | Draft, spawned by [`../improvement-read-api/spec.md`](../improvement-read-api/spec.md) and written in its PR. Accepted when merged. |
+| **Status** | Draft, spawned by [`../archive/improvement-read-api/spec.md`](../archive/improvement-read-api/spec.md) and written in its PR. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem
@@ -33,7 +33,7 @@ A parcel whose improvements' rows have different ranges gets a total that
 mixes in-range and out-of-range values. The fixtures don't show this, because
 every valuation row starts on 2020-01-01 and is open-ended.
 
-The improvement read API ([`../improvement-read-api/spec.md`](../improvement-read-api/spec.md))
+The improvement read API ([`../archive/improvement-read-api/spec.md`](../archive/improvement-read-api/spec.md))
 adds per-improvement values, and its spec reads them the way `parcel_valuations`
 is read. Without a rule for the whole API, the summary and the new read would
 also disagree with each other.

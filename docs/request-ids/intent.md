@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-11-27 |
-| **Status** | Draft, spawned by [`../address-writes/spec.md`](../address-writes/spec.md) and written in its PR. Accepted when merged. |
+| **Status** | Draft, spawned by [`../archive/address-writes/spec.md`](../archive/address-writes/spec.md) and written in its PR. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem

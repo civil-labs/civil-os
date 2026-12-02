@@ -35,7 +35,7 @@ In **Settings → Rules → Rulesets**, add one ruleset for `main`:
     each PR against the PR's base, so it only fails for a break the PR makes
     itself, and release-please PRs are also checked against the last
     `public-api-v*` tag
-    ([`breaking-check-baseline/spec.md`](breaking-check-baseline/spec.md)).
+    ([`archive/breaking-check-baseline/spec.md`](archive/breaking-check-baseline/spec.md)).
     It isn't in the live ruleset yet: the owner adds it once it has run green
     on a few PRs.
 - [ ] Bypass list: repository admins only, if anyone. The release-please App
@@ -158,7 +158,7 @@ workflow passes it to npm when it's set.
 
 A `v*` tag doesn't build images: the Images run's `promote` jobs add the tag to
 the `:sha-<short>` images that the `main` run built for the same commit
-([`image-promotion/spec.md`](image-promotion/spec.md)). A `promote` job fails
+([`archive/image-promotion/spec.md`](archive/image-promotion/spec.md)). A `promote` job fails
 when that image never appears, usually because the `main` Images run failed,
 or when `:vX.Y.Z` already points at a different image (it never moves a
 published tag).

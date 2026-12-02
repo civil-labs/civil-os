@@ -149,7 +149,7 @@ migration:
 Both migrations go in the same PR.
 
 None of this applies when the function already exists in an earlier
-migration. `docs/parcel-search/plan.md` (step 1.2) has the two-pass example
+migration. `docs/archive/parcel-search/plan.md` (step 1.2) has the two-pass example
 from #64: `pg_trgm`, `core.search_normalize` and the trigram index on
 `address_attributes`. Once `depends_on` has worked here, replace "hasn't been
 tried in this repo yet" with the PR that showed it.

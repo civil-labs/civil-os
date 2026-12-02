@@ -9,7 +9,7 @@
 
 ## Problem
 
-v1 ([`docs/opa-authorization/spec.md`](../opa-authorization/spec.md)) lets a
+v1 ([`docs/archive/opa-authorization/spec.md`](../archive/opa-authorization/spec.md)) lets a
 deployment's policy allow or deny each request by who the caller is and which RPC or
 tile source they asked for. That leaves four needs:
 

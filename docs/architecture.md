@@ -57,7 +57,7 @@ the reader) or `WriteService` (served by the writer): `ParcelsService` has
 `ParcelsReadService` and `ParcelsWriteService`. New public services take a
 plural domain name unless the noun has none (`ZoningService`), so going from
 a public service to its mesh service only swaps the suffix
-(`docs/mesh-plural-service-names/spec.md`). The write services are
+(`docs/archive/mesh-plural-service-names/spec.md`). The write services are
 `ParcelsWriteService` and `AddressesWriteService`. The public API keeps one
 service for both reads and writes: the gateway sends `UpdateParcel` and the
 address writes to the writer, and every other RPC to the reader.
@@ -87,7 +87,7 @@ extensions, all in the `extensions` schema.
 - **Voiding.** A parcel recorded in error is marked `is_voided`. Every current
   read hides voided parcels, and `UpdateParcel` treats them as not found.
 - **Writes say which time they act in**
-  ([`address-writes/spec.md`](address-writes/spec.md), the pattern for every
+  ([`archive/address-writes/spec.md`](archive/address-writes/spec.md), the pattern for every
   write API). A *correction* ("we recorded it wrong") rewrites one legal row in
   place, and its bounds don't move: `CorrectAddress`, and `UpdateParcel`, which
   predates the pattern. A *change* ("the world changed on date T") splits the
@@ -335,7 +335,7 @@ How versions move:
   oci://ghcr.io/civil-labs/civil-os/<service>:vX.Y.Z --repo civil-labs/civil-os`).
   Its `org.opencontainers.image.version` label reads `sha-<short>`; the
   release version is the tag, and `org.opencontainers.image.revision` has the
-  full commit ([`image-promotion/spec.md`](image-promotion/spec.md)).
+  full commit ([`archive/image-promotion/spec.md`](archive/image-promotion/spec.md)).
 
 Cluster rollout (Helm values, applying migrations) happens outside this
 repository.

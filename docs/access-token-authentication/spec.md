@@ -45,8 +45,8 @@ claims. With Dex, the gateway can check the audience, but not the token's kind.
 | Client check | **`CIVIL_OS_GATEWAY_ALLOWED_CLIENT_IDS` keeps its name and becomes optional.** When set, the token's `azp`, or `client_id` if it has no `azp`, must be in the list. A token with neither is refused. When unset, any client is accepted. |
 | Telling access tokens from ID tokens | **New `CIVIL_OS_GATEWAY_REQUIRE_JWT_ACCESS_TOKEN`, default `false`.** When `true`, the token's JOSE header must have `typ` `at+jwt` or `application/at+jwt` (RFC 9068 §2.1). Dex doesn't set it, so with Dex this stays off. Then an ID token requested with civil-os's audience is still accepted. See [Limitation with Dex](#limitation-with-dex). |
 | Identity claims | **From the token only.** `sub` is required. `email`, `email_verified`, `preferred_username` and `groups` are empty when missing. There's no userinfo call. |
-| Registered claims for the policy | **`scope` and `client_id` become named caller fields**: `input.caller.scopes` and `input.caller.client_id`. |
-| Other claims for the policy | **`input.caller.claims`**: an object with every claim that isn't a named field or a protocol claim. See [Policy input](#policy-input). |
+| Registered claims for the policy | **`scope`, `client_id`, `roles` and `entitlements` become named caller fields**: `input.caller.scopes`, `input.caller.client_id`, `input.caller.roles` and `input.caller.entitlements`. `roles` and `entitlements` are registered next to `groups` (RFC 9068 §7.2.1.1), and policies are their natural reader. |
+| Other claims for the policy | **`input.caller.claims`**: an object with every claim that isn't a named field or a protocol claim. That includes the OpenID Connect profile claims without a named field (`name`, `given_name`, `locale` and so on). See [Policy input](#policy-input). |
 | Scopes | **Nothing is required.** Dex tokens carry no `scope` claim. Policies can use `input.caller.scopes` later. |
 | `act` (delegation) | **A token with an `act` claim is refused** (401), until delegation is specified. See [Actor claims](#actor-claims). |
 | Tile proxy | **The gateway stops forwarding `Authorization` to the tile server.** The tile server doesn't use it. |
@@ -91,7 +91,7 @@ token.
 
 ### Policy input
 
-`input.caller` gains three fields:
+`input.caller` gains five fields:
 
 ```json
 {
@@ -101,6 +101,8 @@ token.
     "email_verified": true,
     "preferred_username": "…",
     "groups": ["…"],
+    "roles": ["…"],
+    "entitlements": ["…"],
     "client_id": "record-keeper",
     "scopes": ["openid", "email"],
     "claims": { "name": "…", "department": "…" }
@@ -111,12 +113,22 @@ token.
 
 | Field | Source | When missing |
 |---|---|---|
+| `roles` | `roles` (RFC 9068 §7.2.1.1): an array of strings, or one string taken as a one-item array | `[]` |
+| `entitlements` | `entitlements`, read the same way as `roles` | `[]` |
 | `client_id` | `azp`, or `client_id` if there's no `azp` | `""` |
 | `scopes` | `scope`, split on spaces (RFC 8693 §4.2). An array `scope`, which some providers send, is taken as it is. | `[]` |
 | `claims` | Every claim that isn't a named field or a protocol claim, as the token has it (numbers, objects and arrays kept) | `{}` |
 
 **Named fields**, which aren't repeated in `claims`: `sub`, `email`, `email_verified`,
-`preferred_username`, `groups`, `scope`, `azp` and `client_id`.
+`preferred_username`, `groups`, `roles`, `entitlements`, `scope`, `azp` and `client_id`.
+These are the fields v0.8.0 already gave the policy, plus the registered claims about
+the caller's access (`scope`, `client_id`, `roles`, `entitlements`). The other standard
+profile claims stay in `claims`: they describe the person, and policies rarely need them.
+
+SCIM (RFC 7643) allows `roles` and `entitlements` entries to be objects (`value`,
+`display`, `type`, `primary`). If either claim has any entry that isn't a string, the
+named field is `[]`, the claim goes into `claims` as the token has it, and the gateway
+logs that at `DEBUG`. A policy that needs those objects reads them from `claims`.
 
 **Protocol claims**, which aren't passed to the policy at all. They are about the token,
 not the caller, and the gateway has already checked the ones that matter:
@@ -189,7 +201,7 @@ added to the log line in this spec.
   - The gateway's row says it validates OAuth 2.0 access tokens.
   - The configuration table gets the new variables and the new meaning of
     `ALLOWED_CLIENT_IDS`.
-  - The policy input section gets `client_id`, `scopes` and `claims`, and the two claim
+  - The policy input section gets `client_id`, `scopes`, `roles`, `entitlements` and `claims`, and the two claim
     lists.
 - **CHANGELOG:** release-please writes it from the `feat!:` commit. Its `BREAKING CHANGE:`
   footer carries the [upgrade steps](#upgrading) in short.
@@ -234,6 +246,9 @@ Policy input:
 
 - `scope: "openid email"` becomes `["openid", "email"]`, a `scope` array is kept, and no
   `scope` gives `[]`.
+- `roles` and `entitlements` as arrays are kept, as one string become a one-item array,
+  and when missing give `[]`. An array of SCIM objects gives `[]` and appears in
+  `claims` under its own name.
 - `claims` holds `name` and a custom claim (an object), and leaves out every protocol
   claim and named field.
 - No extra claims gives `claims: {}`.

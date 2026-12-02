@@ -56,7 +56,8 @@ OAuth2 client (dev/dex.yaml), e.g. for Bruno or Postman:
   redirect_url   http://localhost:3000/callback
   authorize_url  http://localhost:5556/dex/auth
   token_url      http://localhost:5556/dex/token
-  scope          openid email profile
+  scope          openid email profile groups audience:server:client_id:civil-os
+  send           the access_token (the gateway requires aud civil-os)
 
 Test user (password grant, or the Dex login page):
   username       dev@example.com

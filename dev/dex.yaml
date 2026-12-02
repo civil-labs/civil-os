@@ -4,6 +4,7 @@
 #   user:          dev@example.com / civil-os-dev-password
 #   client:        civil-os-dev / civil-os-dev-secret
 #   browser app:   record-keeper-dev (public, PKCE, no secret)
+#   API audience:  civil-os (apps ask for scope audience:server:client_id:civil-os)
 #   password grant: see README.md ("Quickstart")
 #
 # The issuer is the host-facing URL so tokens work from the host and a
@@ -42,6 +43,17 @@ staticClients:
     public: true
     redirectURIs:
       - http://localhost:3000/callback
+
+  # civil-os's audience. Nobody signs in to it: it exists so that the apps it
+  # trusts can ask for tokens with aud "civil-os" (Dex's cross-client trust),
+  # which the gateway requires (CIVIL_OS_GATEWAY_AUDIENCE). Every app that calls
+  # civil-os must be in trustedPeers.
+  - id: civil-os
+    name: civil-os API
+    secret: civil-os-audience-secret
+    trustedPeers:
+      - civil-os-dev
+      - record-keeper-dev
 
 staticPasswords:
   - email: dev@example.com

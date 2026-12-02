@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -194,6 +195,9 @@ func TestAuthzInput(t *testing.T) {
 		Subject: "alice",
 		Email:   "alice@example.com",
 		Groups:  []string{"staff"},
+		Scope:   "openid email",
+		Roles:   []string{"assessor"},
+		Extra:   map[string]any{"name": "Alice", "district": map[string]any{"id": 7}},
 	})
 	caller := map[string]any{
 		"sub":                "alice",
@@ -201,6 +205,11 @@ func TestAuthzInput(t *testing.T) {
 		"email_verified":     true,
 		"preferred_username": "",
 		"groups":             []any{"staff"},
+		"roles":              []any{"assessor"},
+		"entitlements":       []any{},
+		"client_id":          testClientID,
+		"scopes":             []any{"openid", "email"},
+		"claims":             map[string]any{"name": "Alice", "district": map[string]any{"id": float64(7)}},
 	}
 
 	md := methods(t, allowedService)[0]
@@ -236,6 +245,89 @@ func TestAuthzInput(t *testing.T) {
 			t.Errorf("request %d input:\n got %v\nwant %v", i, got, want)
 		}
 	}
+}
+
+// callerInput reads scope, roles, entitlements and the other claims as the
+// spec says (docs/access-token-authentication/spec.md, Policy input).
+func TestCallerInput(t *testing.T) {
+	iss := testutil.NewIssuer(t)
+	mw, err := RequireAuth(AuthConfig{AuthServer: iss.URL, IDPHost: iss.Host, Audience: testAudience}, discardLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := mw(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(callerInput(r.Context()))
+	}))
+	scim := []any{map[string]any{"value": "admin", "primary": true}}
+
+	tests := []struct {
+		name string
+		opts testutil.TokenOptions
+		want map[string]any // fields of the caller to compare
+	}{
+		{"nothing extra", testutil.TokenOptions{},
+			map[string]any{"scopes": []any{}, "roles": []any{}, "entitlements": []any{}, "client_id": "", "claims": map[string]any{}}},
+		{"scope string", testutil.TokenOptions{Scope: "openid  email civil-os"},
+			map[string]any{"scopes": []any{"openid", "email", "civil-os"}}},
+		{"scope array", testutil.TokenOptions{Scope: []string{"openid", "email"}},
+			map[string]any{"scopes": []any{"openid", "email"}}},
+		{"roles and entitlements arrays", testutil.TokenOptions{Roles: []string{"a", "b"}, Entitlements: []string{"e"}},
+			map[string]any{"roles": []any{"a", "b"}, "entitlements": []any{"e"}, "claims": map[string]any{}}},
+		{"roles one string", testutil.TokenOptions{Roles: "a"},
+			map[string]any{"roles": []any{"a"}}},
+		{"roles and entitlements as SCIM objects", testutil.TokenOptions{Roles: scim, Entitlements: scim},
+			map[string]any{"roles": []any{}, "entitlements": []any{}, "claims": map[string]any{"roles": scim, "entitlements": scim}}},
+		{"client_id without azp", testutil.TokenOptions{ClientID: "cli"},
+			map[string]any{"client_id": "cli", "claims": map[string]any{}}},
+		{"other claims, without protocol claims or named fields", testutil.TokenOptions{
+			AuthorizedParty: "app", ClientID: "cli", Scope: "openid",
+			Extra: map[string]any{
+				"name": "Alice", "department": map[string]any{"code": "A1", "floor": 2},
+				"nonce": "n", "at_hash": "h", "auth_time": 1, "acr": "1", "amr": []string{"pwd"},
+				"sid": "s", "jti": "j", "c_hash": "c", "may_act": map[string]any{"sub": "x"}, "cnf": map[string]any{"jkt": "k"},
+				"preferred_username": "alice",
+			},
+		}, map[string]any{
+			"client_id":          "app",
+			"preferred_username": "alice",
+			"claims":             map[string]any{"name": "Alice", "department": map[string]any{"code": "A1", "floor": float64(2)}},
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.opts.Audience = []string{testAudience}
+			req := httptest.NewRequest(http.MethodPost, "/x", nil)
+			req.Header.Set("Authorization", "Bearer "+iss.Token(t, tt.opts))
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status %d: %s", rec.Code, rec.Body)
+			}
+			var got map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			for field, want := range tt.want {
+				if want := normalize(t, want); !reflect.DeepEqual(got[field], want) {
+					t.Errorf("%s = %#v, want %#v", field, got[field], want)
+				}
+			}
+		})
+	}
+}
+
+// normalize round-trips v through JSON, so expectations compare like decoded output.
+func normalize(t *testing.T, v any) any {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out any
+	if err := json.Unmarshal(b, &out); err != nil {
+		t.Fatal(err)
+	}
+	return out
 }
 
 // InstanceService and health checks are public: no policy decides them, even

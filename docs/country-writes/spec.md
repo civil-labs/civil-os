@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-04 |
-| **Status** | Draft. Decisions made by the owner in the brainstorm of 2026-12-04, except those marked *(drafting)*, which the owner reviews here. Accepted when merged. |
+| **Status** | Draft. Decisions made by the owner in the brainstorm and review of 2026-12-04. Accepted when merged. |
 | **Intent** | None. This spec was written without one. |
 
 This spec adds APIs that create, correct and delete countries, and add and
@@ -45,7 +45,7 @@ remove the names that find them. The order of the work goes in `plan.md`.
 | Names | **One row at a time**, added and removed by its own RPC, plus a read, `GetCountryNames`. |
 | The country's own name | **The writer keeps it in `country_names`.** Creating a country lists its name; renaming lists the new one. `RemoveCountryName` refuses to remove it. |
 | The old name on a rename | **Kept, as an alternative name**, so addresses written with it still resolve. The caller can remove it afterwards. |
-| Concurrency | **An optional `etag` on `Country`** *(drafting)*, encoding `system_updated_at`, checked by `CorrectCountry` and `DeleteCountry`. Name rows have no etag: they're only added and removed, and a stale removal is `NotFound` anyway. |
+| Concurrency | **An optional `etag` on `Country`**, encoding `system_updated_at`, checked by `CorrectCountry` and `DeleteCountry`. Name rows have no etag: they're only added and removed, and a stale removal is `NotFound` anyway. |
 
 ## RPCs
 

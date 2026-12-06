@@ -13,7 +13,7 @@ one port.
 | `civil.public.neighborhoods.v1` | `NeighborhoodsService` | Neighborhood definitions (with `is_legal`), and neighborhoods with the definitions that use them, optionally filtered by definition. Both RPCs accept Connect GET. |
 | `civil.public.valuations.v1` | `ValuationsService` | Valuations |
 | `civil.public.transfers.v1` | `RealPropertyTransfersService` | Real property transfers by transfer, parcel, map feature or party, with grantors, grantees, shares, codes and recordings. Paginated. |
-| `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s; the area also carries its own country's `id`. Countries (`GetCountries`, `GetCountriesByName`), each with an `etag` of its own; one country's names (`GetCountryNames`), with `own` marking its own name; and one country's administrative areas (`GetAdministrativeAreas`), all unpaginated. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary` (see [Writes](#writes)). |
+| `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s; the area also carries its own country's `id`. Countries (`GetCountries`, `GetCountriesByName`), each with an `etag` of its own; one country's names (`GetCountryNames`), with `own` marking its own name; and one country's administrative areas (`GetAdministrativeAreas`), all unpaginated. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary`; and for countries, `CreateCountry`, `CorrectCountry`, `DeleteCountry`, `AddCountryName`, `RemoveCountryName` (see [Writes](#writes)). |
 | `civil.public.parties.v1` | `PartiesService` | Parties (owners, grantors, grantees) by ID, and the parties with a mailing address (paginated) |
 | `civil.public.instance.v1` | `InstanceService` | Instance metadata and auth issuer (no token needed) |
 
@@ -105,6 +105,14 @@ one, they return `Unavailable`.
   repeated change, retirement, void or boundary correction fails because
   the work is done. Treat
   that failure as success.
+- **Reference data has only system-time writes.** Countries and their names
+  have no legal time or history
+  ([`docs/country-writes/spec.md`](../../../docs/country-writes/spec.md)).
+  `CorrectCountry` overwrites, `DeleteCountry` removes the country while
+  nothing refers to it, and names are added and removed one at a time. A
+  rename keeps the old name as an alternative, and a country's own name
+  can't be removed. `Country.etag` works as above, without the row
+  matching: `Aborted` when the country has changed.
 
 ## Pagination
 

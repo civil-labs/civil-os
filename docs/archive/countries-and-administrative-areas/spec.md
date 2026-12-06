@@ -412,7 +412,8 @@ The address-writes spec's errors table lists this case under
 - A database constraint that an address's area belongs to its country.
   That's a later change
   ([`../address-area-country-constraint/intent.md`](../address-area-country-constraint/intent.md)).
-- Writes to countries, areas or names through the API.
+- Writes to countries, areas or names through the API. Countries and their
+  names: [`../../country-writes/spec.md`](../../country-writes/spec.md).
 
 ## Acceptance criteria
 

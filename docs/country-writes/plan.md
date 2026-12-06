@@ -268,6 +268,13 @@ responses; rows in `TestAddressWritesWithoutWriter` and
 **Checks:** as PR 1, plus `npm pack ./sdk/js` exports `CountryFields`,
 `CountryName` and the new request and response messages.
 
+*Amended in PR 2:* new RPCs don't build until the writer and gateway
+implement them, so the refactor (2.2) comes first, and the protos, writer
+and gateway (2.1, 2.3, 2.5) are one commit, `feat: add country write APIs`,
+with the gateway test rows. The gateway's test filler gives fields named
+`code` the value `ZZ`, to pass the code pattern. The writer tests also
+check that a removal waits for a rename's lock.
+
 ## Final verification (before reporting the feature done)
 
 Check against `main` after PR 2 merges, and list the evidence in PR 2's

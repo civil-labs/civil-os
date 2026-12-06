@@ -147,8 +147,8 @@ message RemoveCountryNameRequest {
 message RemoveCountryNameResponse {}
 ```
 
-`GetCountries`, `GetCountriesByName` and `GetCountryNames` return the etag
-too. The mesh messages mirror the public ones without validation rules.
+`GetCountries`, `GetCountriesByName` and an address's `country` return the
+etag too. `GetCountryNames` returns no `Country`, so it has none. The mesh messages mirror the public ones without validation rules.
 
 **Validation.** As well as the rules in the comments:
 - `CorrectCountry`'s mask may name only `code` and `name`. Both are
@@ -278,7 +278,9 @@ for `idx_addresses_legacy_id`.
 - **Reader:** `GetCountryNames`, and the etag on every `Country` it returns.
 - **Gateway:** the six handlers in `countries.go`; the writes need the
   writer client, as the address writes do.
-- **Schema:** no change. Every check uses existing columns and indexes.
+- **Schema:** no change. No index covers `country_id` on the address tables,
+  so a delete that succeeds scans them; the owner accepted that
+  ([`plan.md`](plan.md), decision 1).
 - **Deployments** must grant the writer's database role `INSERT`, `UPDATE`
   and `DELETE` on `countries` and `country_names`, and `SELECT` on
   `administrative_areas` and `address_attributes_history`. The reader needs

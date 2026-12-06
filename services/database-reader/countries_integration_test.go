@@ -153,7 +153,7 @@ func TestCountryEtags(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i, e := range before {
-		v, err := etag.DecodeVersion(e)
+		v, err := etag.DecodeVersion(etag.KindCountry, e)
 		if err != nil || !v.Equal(version.Truncate(time.Microsecond)) {
 			t.Errorf("etag %d = %q, decodes to %v, %v; want %v", i, e, v, err, version)
 		}

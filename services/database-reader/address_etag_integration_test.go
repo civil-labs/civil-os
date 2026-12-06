@@ -52,7 +52,7 @@ func checkRow(t *testing.T, label string, a *addressesv1.Address, from, to *time
 	case to != nil && (a.LegalValidTo == nil || !a.LegalValidTo.AsTime().Equal(*to)):
 		t.Errorf("%s: legal_valid_to = %v, want %v", label, a.LegalValidTo, *to)
 	}
-	gotFrom, gotVersion, err := etag.Decode(a.GetEtag())
+	gotFrom, gotVersion, err := etag.Decode(etag.KindAddress, a.GetEtag())
 	if err != nil {
 		t.Fatalf("%s: etag %q: %v", label, a.GetEtag(), err)
 	}

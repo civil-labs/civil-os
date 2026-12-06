@@ -171,7 +171,7 @@ func checkEtag(rows []attrRow, token *string, acceptable ...*attrRow) error {
 	if token == nil {
 		return nil
 	}
-	from, version, err := etag.Decode(*token)
+	from, version, err := etag.Decode(etag.KindAddress, *token)
 	if err != nil {
 		return connect.NewError(connect.CodeInvalidArgument, errors.New("etag is malformed"))
 	}

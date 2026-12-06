@@ -106,7 +106,7 @@ func (s *APIServer) GetCountriesByName(
 		if err := rows.Scan(&input, &c.Id, &c.Code, &c.Name, &version); err != nil {
 			return nil, s.internal("read country names", err)
 		}
-		c.Etag = etag.EncodeVersion(version)
+		c.Etag = etag.EncodeVersion(etag.KindCountry, version)
 		out[input] = c
 	}
 	if err := rows.Err(); err != nil {
@@ -175,7 +175,7 @@ func scanCountry(row pgx.CollectableRow) (*addressesv1.Country, error) {
 	if err := row.Scan(&c.Id, &c.Code, &c.Name, &version); err != nil {
 		return nil, err
 	}
-	c.Etag = etag.EncodeVersion(version)
+	c.Etag = etag.EncodeVersion(etag.KindCountry, version)
 	return c, nil
 }
 

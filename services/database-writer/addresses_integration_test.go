@@ -139,7 +139,7 @@ func checkBounds(t *testing.T, label string, a *addressesv1.Address, from, to *t
 	if !timeEq(a.LegalValidFrom, from) || !timeEq(a.LegalValidTo, to) {
 		t.Errorf("%s: bounds [%v, %v), want [%v, %v)", label, a.LegalValidFrom, a.LegalValidTo, from, to)
 	}
-	gotFrom, _, err := etag.Decode(a.GetEtag())
+	gotFrom, _, err := etag.Decode(etag.KindAddress, a.GetEtag())
 	if err != nil {
 		t.Fatalf("%s: etag %q: %v", label, a.GetEtag(), err)
 	}
@@ -160,7 +160,7 @@ func etagOf(t *testing.T, pool *pgxpool.Pool, id string, at time.Time) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return etag.Encode(from, version)
+	return etag.Encode(etag.KindAddress, from, version)
 }
 
 func TestCreateAddress(t *testing.T) {

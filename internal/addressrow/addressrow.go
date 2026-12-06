@@ -61,7 +61,7 @@ func Scan(row pgx.Row) (*addressesv1.Address, error) {
 	if countryCode != nil {
 		a.Country = &addressesv1.Country{Id: deref(countryID), Code: *countryCode, Name: deref(countryName)}
 		if countryVersion != nil {
-			a.Country.Etag = etag.EncodeVersion(*countryVersion)
+			a.Country.Etag = etag.EncodeVersion(etag.KindCountry, *countryVersion)
 		}
 	}
 	if lat != nil && lng != nil {
@@ -73,7 +73,7 @@ func Scan(row pgx.Row) (*addressesv1.Address, error) {
 	if legalTo != nil {
 		a.LegalValidTo = timestamppb.New(*legalTo)
 	}
-	a.Etag = etag.Encode(legalFrom, version)
+	a.Etag = etag.Encode(etag.KindAddress, legalFrom, version)
 	return a, nil
 }
 

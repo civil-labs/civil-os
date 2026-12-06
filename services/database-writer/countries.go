@@ -149,7 +149,7 @@ func checkCountryEtag(version time.Time, token *string) error {
 	if token == nil {
 		return nil
 	}
-	sent, err := etag.DecodeVersion(*token)
+	sent, err := etag.DecodeVersion(etag.KindCountry, *token)
 	if err != nil {
 		return invalid("etag is not a country etag")
 	}
@@ -206,7 +206,7 @@ func readCountry(ctx context.Context, tx pgx.Tx, id int64) (*addressesv1.Country
 		FROM core.countries WHERE country_id = $1`, id).Scan(&c.Id, &c.Code, &c.Name, &version); err != nil {
 		return nil, err
 	}
-	c.Etag = etag.EncodeVersion(version)
+	c.Etag = etag.EncodeVersion(etag.KindCountry, version)
 	return c, nil
 }
 

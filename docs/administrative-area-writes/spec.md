@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-06 |
-| **Status** | Draft. Decisions made by the owner in the brainstorm of 2026-12-06. Accepted when merged. |
+| **Status** | Accepted in #149. Amended in the plan's review of 2026-12-06: etags name their row type. |
 | **Intent** | None. This spec was written without one. |
 
 This spec adds APIs that create, correct and delete administrative areas. It
@@ -57,6 +57,7 @@ work goes in `plan.md`.
 | Code format | **`^[A-Z0-9]+(-[A-Z0-9]+)*$`, 1 to 10 characters.** It takes USPS codes (`FL`, `AE`), ISO 3166-2 subdivision codes (`ON`, `13`, `ENG`) and the fixtures' `ZZ-FX`. It isn't checked against any list. Rows already stored aren't revalidated unless a correction names `code`. |
 | Unknown country | **`InvalidArgument`**, as the address writes treat a referenced record that doesn't exist. |
 | Concurrency | **An optional `etag` on `AdministrativeArea`**, encoding `system_updated_at`, checked by `CorrectAdministrativeArea` and `DeleteAdministrativeArea`. |
+| Etag row type | **Every etag names the type of row it came from** (owner, in the plan's review). A token from another type of row is `InvalidArgument`, not compared. This covers address and country etags too; see [Etag](#etag). |
 | US territories | **Out of scope.** An area `PR` under `US` and the country `PR` stay separate rows; nothing here ties them. |
 
 ## RPCs
@@ -149,11 +150,25 @@ decision 1), and it holds here.
 
 ### Etag
 
-The token encodes the area's `system_updated_at`; the ID is in the request.
-It shares its encoding with the country and address etags. When sent, the
-writer locks the row (`SELECT … FOR UPDATE`) and compares. If it differs,
-the write fails with `Aborted` and changes nothing. Without one, the last
+The token encodes the area's `system_updated_at` and the type of row,
+administrative area; the ID is in the request. When sent, the writer
+locks the row (`SELECT … FOR UPDATE`) and compares. If it differs, the
+write fails with `Aborted` and changes nothing. Without one, the last
 write wins. Writes to the area's country don't make its etag stale.
+
+**Etags name their row type.** Before this spec, a country's etag encoded
+only a time, as an area's would. A country written in the same
+transaction as an area, as the fixtures' `ZZ` and `ZZ-FX` are, would have
+the same token, and either would pass the other's check. So the shared
+etag format gains a row type, for every kind of etag:
+- Tokens carry their type: address, country or administrative area.
+  Every RPC that checks an etag fails one of another type with
+  `InvalidArgument`, as it already does for an address etag sent to
+  `CorrectCountry`.
+- **The `v1.` format changes in place** (owner): civil-os is in alpha and
+  no production workflow relies on etags yet. A token issued before the
+  release is `InvalidArgument` afterwards; the caller reads the record
+  again. Tokens are opaque, so `buf breaking` doesn't see the change.
 
 ### CreateAdministrativeArea
 
@@ -194,7 +209,7 @@ Deletes the area.
 
 | Code | When |
 |---|---|
-| `InvalidArgument` | Validation fails; the mask is missing, empty, names a path other than `code`, `name` or `country_id`, or names one left unset; the country doesn't exist. |
+| `InvalidArgument` | Validation fails; the mask is missing, empty, names a path other than `code`, `name` or `country_id`, or names one left unset; the country doesn't exist; the etag isn't an administrative area's. |
 | `NotFound` | The area is unknown. |
 | `AlreadyExists` | A code in use in the area's country. |
 | `Aborted` | The `etag` doesn't match the area's current version. |
@@ -268,7 +283,9 @@ and a second country `ZY` "Otherland" that the test creates:
 8. An etag read before a correction is `Aborted` after it, on both
    `CorrectAdministrativeArea` and `DeleteAdministrativeArea`, and nothing
    changes. Correcting the area's country doesn't make it stale. No etag
-   succeeds.
+   succeeds. The etag of `ZZ`, written in the same transaction as
+   `ZZ-FX`, is `InvalidArgument` on `ZZ-FX`, and so is an address's; an
+   area's etag is `InvalidArgument` on `CorrectCountry`.
 9. `DeleteAdministrativeArea` of `ZZ-FX` is `FailedPrecondition`. Deleting
    the unused area succeeds, and a repeat is `NotFound`.
 10. Every row written carries the request's `trace_id`, and

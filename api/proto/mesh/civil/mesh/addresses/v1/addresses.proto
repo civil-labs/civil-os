@@ -87,6 +87,12 @@ service AddressesWriteService {
   rpc DeleteCountry(DeleteCountryRequest) returns (DeleteCountryResponse) {}
   rpc AddCountryName(AddCountryNameRequest) returns (AddCountryNameResponse) {}
   rpc RemoveCountryName(RemoveCountryNameRequest) returns (RemoveCountryNameResponse) {}
+
+  // Administrative area writes (docs/administrative-area-writes/spec.md).
+  // The writer validates the requests itself.
+  rpc CreateAdministrativeArea(CreateAdministrativeAreaRequest) returns (CreateAdministrativeAreaResponse) {}
+  rpc CorrectAdministrativeArea(CorrectAdministrativeAreaRequest) returns (CorrectAdministrativeAreaResponse) {}
+  rpc DeleteAdministrativeArea(DeleteAdministrativeAreaRequest) returns (DeleteAdministrativeAreaResponse) {}
 }
 
 message AddressFields {
@@ -263,3 +269,35 @@ message RemoveCountryNameRequest {
 }
 
 message RemoveCountryNameResponse {}
+
+message AdministrativeAreaFields {
+  optional string code = 1;
+  optional string name = 2;
+  optional string country_id = 3;
+}
+
+message CreateAdministrativeAreaRequest {
+  AdministrativeAreaFields fields = 1;
+}
+
+message CreateAdministrativeAreaResponse {
+  AdministrativeArea administrative_area = 1;
+}
+
+message CorrectAdministrativeAreaRequest {
+  string administrative_area_id = 1;
+  AdministrativeAreaFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  optional string etag = 4;
+}
+
+message CorrectAdministrativeAreaResponse {
+  AdministrativeArea administrative_area = 1;
+}
+
+message DeleteAdministrativeAreaRequest {
+  string administrative_area_id = 1;
+  optional string etag = 2;
+}
+
+message DeleteAdministrativeAreaResponse {}

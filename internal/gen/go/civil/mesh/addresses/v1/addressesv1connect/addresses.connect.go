@@ -86,6 +86,15 @@ const (
 	// AddressesWriteServiceRemoveCountryNameProcedure is the fully-qualified name of the
 	// AddressesWriteService's RemoveCountryName RPC.
 	AddressesWriteServiceRemoveCountryNameProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/RemoveCountryName"
+	// AddressesWriteServiceCreateAdministrativeAreaProcedure is the fully-qualified name of the
+	// AddressesWriteService's CreateAdministrativeArea RPC.
+	AddressesWriteServiceCreateAdministrativeAreaProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/CreateAdministrativeArea"
+	// AddressesWriteServiceCorrectAdministrativeAreaProcedure is the fully-qualified name of the
+	// AddressesWriteService's CorrectAdministrativeArea RPC.
+	AddressesWriteServiceCorrectAdministrativeAreaProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/CorrectAdministrativeArea"
+	// AddressesWriteServiceDeleteAdministrativeAreaProcedure is the fully-qualified name of the
+	// AddressesWriteService's DeleteAdministrativeArea RPC.
+	AddressesWriteServiceDeleteAdministrativeAreaProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/DeleteAdministrativeArea"
 )
 
 // AddressesReadServiceClient is a client for the civil.mesh.addresses.v1.AddressesReadService
@@ -296,6 +305,11 @@ type AddressesWriteServiceClient interface {
 	DeleteCountry(context.Context, *connect.Request[v1.DeleteCountryRequest]) (*connect.Response[v1.DeleteCountryResponse], error)
 	AddCountryName(context.Context, *connect.Request[v1.AddCountryNameRequest]) (*connect.Response[v1.AddCountryNameResponse], error)
 	RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error)
+	// Administrative area writes (docs/administrative-area-writes/spec.md).
+	// The writer validates the requests itself.
+	CreateAdministrativeArea(context.Context, *connect.Request[v1.CreateAdministrativeAreaRequest]) (*connect.Response[v1.CreateAdministrativeAreaResponse], error)
+	CorrectAdministrativeArea(context.Context, *connect.Request[v1.CorrectAdministrativeAreaRequest]) (*connect.Response[v1.CorrectAdministrativeAreaResponse], error)
+	DeleteAdministrativeArea(context.Context, *connect.Request[v1.DeleteAdministrativeAreaRequest]) (*connect.Response[v1.DeleteAdministrativeAreaResponse], error)
 }
 
 // NewAddressesWriteServiceClient constructs a client for the
@@ -382,23 +396,44 @@ func NewAddressesWriteServiceClient(httpClient connect.HTTPClient, baseURL strin
 			connect.WithSchema(addressesWriteServiceMethods.ByName("RemoveCountryName")),
 			connect.WithClientOptions(opts...),
 		),
+		createAdministrativeArea: connect.NewClient[v1.CreateAdministrativeAreaRequest, v1.CreateAdministrativeAreaResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceCreateAdministrativeAreaProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("CreateAdministrativeArea")),
+			connect.WithClientOptions(opts...),
+		),
+		correctAdministrativeArea: connect.NewClient[v1.CorrectAdministrativeAreaRequest, v1.CorrectAdministrativeAreaResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceCorrectAdministrativeAreaProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("CorrectAdministrativeArea")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteAdministrativeArea: connect.NewClient[v1.DeleteAdministrativeAreaRequest, v1.DeleteAdministrativeAreaResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceDeleteAdministrativeAreaProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("DeleteAdministrativeArea")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // addressesWriteServiceClient implements AddressesWriteServiceClient.
 type addressesWriteServiceClient struct {
-	createAddress         *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
-	correctAddress        *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
-	changeAddress         *connect.Client[v1.ChangeAddressRequest, v1.ChangeAddressResponse]
-	retireAddress         *connect.Client[v1.RetireAddressRequest, v1.RetireAddressResponse]
-	voidAddress           *connect.Client[v1.VoidAddressRequest, v1.VoidAddressResponse]
-	moveAddressBoundary   *connect.Client[v1.MoveAddressBoundaryRequest, v1.MoveAddressBoundaryResponse]
-	removeAddressBoundary *connect.Client[v1.RemoveAddressBoundaryRequest, v1.RemoveAddressBoundaryResponse]
-	createCountry         *connect.Client[v1.CreateCountryRequest, v1.CreateCountryResponse]
-	correctCountry        *connect.Client[v1.CorrectCountryRequest, v1.CorrectCountryResponse]
-	deleteCountry         *connect.Client[v1.DeleteCountryRequest, v1.DeleteCountryResponse]
-	addCountryName        *connect.Client[v1.AddCountryNameRequest, v1.AddCountryNameResponse]
-	removeCountryName     *connect.Client[v1.RemoveCountryNameRequest, v1.RemoveCountryNameResponse]
+	createAddress             *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
+	correctAddress            *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
+	changeAddress             *connect.Client[v1.ChangeAddressRequest, v1.ChangeAddressResponse]
+	retireAddress             *connect.Client[v1.RetireAddressRequest, v1.RetireAddressResponse]
+	voidAddress               *connect.Client[v1.VoidAddressRequest, v1.VoidAddressResponse]
+	moveAddressBoundary       *connect.Client[v1.MoveAddressBoundaryRequest, v1.MoveAddressBoundaryResponse]
+	removeAddressBoundary     *connect.Client[v1.RemoveAddressBoundaryRequest, v1.RemoveAddressBoundaryResponse]
+	createCountry             *connect.Client[v1.CreateCountryRequest, v1.CreateCountryResponse]
+	correctCountry            *connect.Client[v1.CorrectCountryRequest, v1.CorrectCountryResponse]
+	deleteCountry             *connect.Client[v1.DeleteCountryRequest, v1.DeleteCountryResponse]
+	addCountryName            *connect.Client[v1.AddCountryNameRequest, v1.AddCountryNameResponse]
+	removeCountryName         *connect.Client[v1.RemoveCountryNameRequest, v1.RemoveCountryNameResponse]
+	createAdministrativeArea  *connect.Client[v1.CreateAdministrativeAreaRequest, v1.CreateAdministrativeAreaResponse]
+	correctAdministrativeArea *connect.Client[v1.CorrectAdministrativeAreaRequest, v1.CorrectAdministrativeAreaResponse]
+	deleteAdministrativeArea  *connect.Client[v1.DeleteAdministrativeAreaRequest, v1.DeleteAdministrativeAreaResponse]
 }
 
 // CreateAddress calls civil.mesh.addresses.v1.AddressesWriteService.CreateAddress.
@@ -461,6 +496,24 @@ func (c *addressesWriteServiceClient) RemoveCountryName(ctx context.Context, req
 	return c.removeCountryName.CallUnary(ctx, req)
 }
 
+// CreateAdministrativeArea calls
+// civil.mesh.addresses.v1.AddressesWriteService.CreateAdministrativeArea.
+func (c *addressesWriteServiceClient) CreateAdministrativeArea(ctx context.Context, req *connect.Request[v1.CreateAdministrativeAreaRequest]) (*connect.Response[v1.CreateAdministrativeAreaResponse], error) {
+	return c.createAdministrativeArea.CallUnary(ctx, req)
+}
+
+// CorrectAdministrativeArea calls
+// civil.mesh.addresses.v1.AddressesWriteService.CorrectAdministrativeArea.
+func (c *addressesWriteServiceClient) CorrectAdministrativeArea(ctx context.Context, req *connect.Request[v1.CorrectAdministrativeAreaRequest]) (*connect.Response[v1.CorrectAdministrativeAreaResponse], error) {
+	return c.correctAdministrativeArea.CallUnary(ctx, req)
+}
+
+// DeleteAdministrativeArea calls
+// civil.mesh.addresses.v1.AddressesWriteService.DeleteAdministrativeArea.
+func (c *addressesWriteServiceClient) DeleteAdministrativeArea(ctx context.Context, req *connect.Request[v1.DeleteAdministrativeAreaRequest]) (*connect.Response[v1.DeleteAdministrativeAreaResponse], error) {
+	return c.deleteAdministrativeArea.CallUnary(ctx, req)
+}
+
 // AddressesWriteServiceHandler is an implementation of the
 // civil.mesh.addresses.v1.AddressesWriteService service.
 type AddressesWriteServiceHandler interface {
@@ -478,6 +531,11 @@ type AddressesWriteServiceHandler interface {
 	DeleteCountry(context.Context, *connect.Request[v1.DeleteCountryRequest]) (*connect.Response[v1.DeleteCountryResponse], error)
 	AddCountryName(context.Context, *connect.Request[v1.AddCountryNameRequest]) (*connect.Response[v1.AddCountryNameResponse], error)
 	RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error)
+	// Administrative area writes (docs/administrative-area-writes/spec.md).
+	// The writer validates the requests itself.
+	CreateAdministrativeArea(context.Context, *connect.Request[v1.CreateAdministrativeAreaRequest]) (*connect.Response[v1.CreateAdministrativeAreaResponse], error)
+	CorrectAdministrativeArea(context.Context, *connect.Request[v1.CorrectAdministrativeAreaRequest]) (*connect.Response[v1.CorrectAdministrativeAreaResponse], error)
+	DeleteAdministrativeArea(context.Context, *connect.Request[v1.DeleteAdministrativeAreaRequest]) (*connect.Response[v1.DeleteAdministrativeAreaResponse], error)
 }
 
 // NewAddressesWriteServiceHandler builds an HTTP handler from the service implementation. It
@@ -559,6 +617,24 @@ func NewAddressesWriteServiceHandler(svc AddressesWriteServiceHandler, opts ...c
 		connect.WithSchema(addressesWriteServiceMethods.ByName("RemoveCountryName")),
 		connect.WithHandlerOptions(opts...),
 	)
+	addressesWriteServiceCreateAdministrativeAreaHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceCreateAdministrativeAreaProcedure,
+		svc.CreateAdministrativeArea,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("CreateAdministrativeArea")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesWriteServiceCorrectAdministrativeAreaHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceCorrectAdministrativeAreaProcedure,
+		svc.CorrectAdministrativeArea,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("CorrectAdministrativeArea")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesWriteServiceDeleteAdministrativeAreaHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceDeleteAdministrativeAreaProcedure,
+		svc.DeleteAdministrativeArea,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("DeleteAdministrativeArea")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.mesh.addresses.v1.AddressesWriteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AddressesWriteServiceCreateAddressProcedure:
@@ -585,6 +661,12 @@ func NewAddressesWriteServiceHandler(svc AddressesWriteServiceHandler, opts ...c
 			addressesWriteServiceAddCountryNameHandler.ServeHTTP(w, r)
 		case AddressesWriteServiceRemoveCountryNameProcedure:
 			addressesWriteServiceRemoveCountryNameHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceCreateAdministrativeAreaProcedure:
+			addressesWriteServiceCreateAdministrativeAreaHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceCorrectAdministrativeAreaProcedure:
+			addressesWriteServiceCorrectAdministrativeAreaHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceDeleteAdministrativeAreaProcedure:
+			addressesWriteServiceDeleteAdministrativeAreaHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -640,4 +722,16 @@ func (UnimplementedAddressesWriteServiceHandler) AddCountryName(context.Context,
 
 func (UnimplementedAddressesWriteServiceHandler) RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.RemoveCountryName is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) CreateAdministrativeArea(context.Context, *connect.Request[v1.CreateAdministrativeAreaRequest]) (*connect.Response[v1.CreateAdministrativeAreaResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.CreateAdministrativeArea is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) CorrectAdministrativeArea(context.Context, *connect.Request[v1.CorrectAdministrativeAreaRequest]) (*connect.Response[v1.CorrectAdministrativeAreaResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.CorrectAdministrativeArea is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) DeleteAdministrativeArea(context.Context, *connect.Request[v1.DeleteAdministrativeAreaRequest]) (*connect.Response[v1.DeleteAdministrativeAreaResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.DeleteAdministrativeArea is not implemented"))
 }

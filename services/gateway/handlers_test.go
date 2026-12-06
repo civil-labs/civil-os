@@ -174,7 +174,7 @@ func validString(fd protoreflect.FieldDescriptor) string {
 	case strings.Contains(name, "value") || strings.Contains(name, "price"):
 		return "1234.5"
 	case name == "code":
-		return "ZZ" // a country code must be two capital letters
+		return "ZZ" // fits both the country and the administrative area code patterns
 	case strings.Contains(name, "wkt"):
 		return "POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))"
 	case name == "properties":
@@ -500,11 +500,13 @@ func TestUpdateParcelWithoutWriter(t *testing.T) {
 
 // addressWrites are the AddressesService RPCs served by the database writer.
 // Later PRs add rows (docs/archive/address-writes/plan.md). The country writes
-// go to the same writer service (docs/archive/country-writes/spec.md).
+// go to the same writer service (docs/archive/country-writes/spec.md), and so
+// do the administrative area writes (docs/administrative-area-writes/spec.md).
 var addressWrites = []string{
 	"CreateAddress", "CorrectAddress", "ChangeAddress", "RetireAddress", "VoidAddress",
 	"MoveAddressBoundary", "RemoveAddressBoundary",
 	"CreateCountry", "CorrectCountry", "DeleteCountry", "AddCountryName", "RemoveCountryName",
+	"CreateAdministrativeArea", "CorrectAdministrativeArea", "DeleteAdministrativeArea",
 }
 
 func addressMethod(t *testing.T, name string) protoreflect.MethodDescriptor {

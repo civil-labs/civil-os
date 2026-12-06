@@ -43,7 +43,7 @@ remove the names that find them. The order of the work goes in `plan.md`.
 | Code edits | **`code` is correctable**, like `name`. |
 | Code format | **`^[A-Z]{2}$`**, the ISO 3166-1 alpha-2 shape, user-assigned codes included. It isn't checked against the ISO list. Rows already stored aren't revalidated unless a correction names `code`. |
 | Names | **One row at a time**, added and removed by its own RPC, plus a read, `GetCountryNames`. |
-| The country's own name | **The writer keeps it in `country_names`.** Creating a country lists its name; renaming lists the new one. `RemoveCountryName` refuses to remove it. |
+| The country's own name | **The writer keeps it in `country_names`.** Creating a country lists its name; renaming lists the new one. `RemoveCountryName` refuses to remove it. **No column marks it:** `country_names` gets no new column, and `own` in the API is worked out when read (see [Own name](#own-name)). |
 | The old name on a rename | **Kept, as an alternative name**, so addresses written with it still resolve. The caller can remove it afterwards. |
 | Concurrency | **An optional `etag` on `Country`**, encoding `system_updated_at`, checked by `CorrectCountry` and `DeleteCountry`. Name rows have no etag: they're only added and removed, and a stale removal is `NotFound` anyway. |
 
@@ -84,7 +84,8 @@ message CountryName {
   string name = 2;
   // The `id` of the country it finds.
   string country_id = 3;
-  // True for the country's own `name`. The writer keeps that row in step
+  // True for the country's own `name`. Not stored: true when this name
+  // normalizes to the country's `name`. The writer keeps that row in step
   // with the country, and RemoveCountryName refuses it.
   bool own = 4;
 }
@@ -160,9 +161,10 @@ too. The mesh messages mirror the public ones without validation rules.
 
 ### Own name
 
-A `country_names` row is the country's **own** when its normalized name
-equals the normalized `countries.name`. No column marks it, so rows
-loaders inserted need no backfill.
+`own` is **not a column**. `country_names` keeps the columns it has today.
+A row is the country's **own** when its normalized name equals the
+normalized `countries.name`. The reader and writer compare the two each
+time, so rows loaders inserted need no backfill.
 
 When `CreateCountry` writes a name, or `CorrectCountry`'s mask names
 `name`, the writer, in the same transaction:
@@ -206,8 +208,11 @@ Rewrites the masked fields. Returns the country.
 - Unknown country: `NotFound`.
 - A code in use by another country: `AlreadyExists`.
 - Renaming applies [Own name](#own-name).
-- Correcting `code` changes nothing else. Addresses refer to the country by
-  ID, and the formatted address leaves the country out.
+- Correcting `code` updates only the `countries` row. Addresses store the
+  country's ID, and the built `formatted_address` doesn't include the
+  country, so nothing built from the code goes stale. The intent in #143
+  would add the country to the formatted address. If it does, this no
+  longer holds.
 
 ### DeleteCountry
 

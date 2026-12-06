@@ -98,6 +98,35 @@ service AddressesService {
   rpc GetCountryNames(GetCountryNamesRequest) returns (GetCountryNamesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Country writes (docs/country-writes/spec.md). Countries have no legal
+  // time and no history, so these are system-time writes: a correction
+  // overwrites, and a delete removes the row.
+
+  // Creates a country and lists its name as one of its names. A code in use,
+  // or a name that already finds another country, is `ALREADY_EXISTS`.
+  // Not safe to retry blindly, but a repeat fails with `ALREADY_EXISTS` on
+  // the code.
+  rpc CreateCountry(CreateCountryRequest) returns (CreateCountryResponse) {}
+
+  // Overwrites the masked fields. Renaming lists the new name unless one of
+  // the country's names already normalizes to it, and keeps the old one as
+  // an alternative. A code in use by another country, or a new name that
+  // finds another country, is `ALREADY_EXISTS`.
+  rpc CorrectCountry(CorrectCountryRequest) returns (CorrectCountryResponse) {}
+
+  // Deletes a country and its names. `FAILED_PRECONDITION` while an
+  // administrative area, or any version of any address, voided or not,
+  // refers to it.
+  rpc DeleteCountry(DeleteCountryRequest) returns (DeleteCountryResponse) {}
+
+  // Adds a name that finds the country. A name that already finds a
+  // country, this one or another, is `ALREADY_EXISTS`.
+  rpc AddCountryName(AddCountryNameRequest) returns (AddCountryNameResponse) {}
+
+  // Removes a name. The country's own name is `FAILED_PRECONDITION`: rename
+  // the country first.
+  rpc RemoveCountryName(RemoveCountryNameRequest) returns (RemoveCountryNameResponse) {}
 }
 
 // An address as of `legal_as_of`.
@@ -137,7 +166,8 @@ message Address {
 
 message Country {
   // Up to 2 characters: the ISO 3166-1 alpha-2 code, such as "US" or "HK",
-  // where the loader uses ISO codes. Unique.
+  // where the loader uses ISO codes. Unique. Writes require two capital
+  // letters, but rows a loader stored may not have them.
   string code = 1;
   // The country's name, such as "United States" or "Hong Kong".
   string name = 2;
@@ -467,3 +497,75 @@ message GetCountryNamesResponse {
   // country has a handful of names.
   map<string, CountryName> names = 1;
 }
+
+// The writable fields of a country. Both are required on a create, and on a
+// correction when its mask names them.
+message CountryFields {
+  // Two capital letters, in the shape of ISO 3166-1 alpha-2. Not checked
+  // against the ISO list, so user-assigned codes are allowed.
+  optional string code = 1 [(buf.validate.field).string.pattern = "^[A-Z]{2}$"];
+  // The country's own name. Stored as sent, not trimmed.
+  optional string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+message CreateCountryRequest {
+  // `code` and `name` are required.
+  CountryFields fields = 1 [(buf.validate.field).required = true];
+}
+
+message CreateCountryResponse {
+  Country country = 1;
+}
+
+message CorrectCountryRequest {
+  string country_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  CountryFields fields = 2;
+
+  // "code", "name" or both. Both columns are required, so a named field left
+  // unset is `INVALID_ARGUMENT`, not a clear. Required and non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // The country's `etag`, as read. The write fails with `ABORTED` if the
+  // country has changed since. Without it, the last write wins.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CorrectCountryResponse {
+  Country country = 1;
+}
+
+message DeleteCountryRequest {
+  string country_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The country's `etag`, as read. The delete fails with `ABORTED` if the
+  // country has changed since.
+  optional string etag = 2 [(buf.validate.field).string.max_len = 1000];
+}
+
+message DeleteCountryResponse {}
+
+message AddCountryNameRequest {
+  string country_id = 1 [(buf.validate.field).string.uuid = true];
+  // Stored as sent. Case, punctuation and spacing don't matter when
+  // matching, so a name made only of them is `INVALID_ARGUMENT`.
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+
+message AddCountryNameResponse {
+  CountryName name = 1;
+}
+
+message RemoveCountryNameRequest {
+  // The `CountryName.id` to remove.
+  string country_name_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RemoveCountryNameResponse {}

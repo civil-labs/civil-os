@@ -64,7 +64,7 @@ func mapAddress(m *meshaddressesv1.Address) *publicaddressesv1.Address {
 	return a
 }
 
-// forwardWrite sends an address write to the database writer, forwarding the
+// forwardWrite sends an address or country write to the database writer, forwarding the
 // caller's W3C trace context so the writer records it as trace_id. Without a
 // writer it's Unavailable. The writer's error code passes through unchanged.
 func forwardWrite[Req, Res any](

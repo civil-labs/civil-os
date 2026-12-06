@@ -479,6 +479,85 @@ func TestSmoke(t *testing.T) {
 		}
 	})
 
+	t.Run("country writes", func(t *testing.T) {
+		// docs/country-writes/spec.md, acceptance criterion 11: create a
+		// country, add and remove a name, rename it, find it by both names,
+		// and delete it. A run that failed part way may have left ZQ behind,
+		// so it's deleted first.
+		addresses := addressesv1connect.NewAddressesServiceClient(httpClient, gatewayURL)
+		const code = "ZQ"
+		countries := func() map[string]*addressesv1.Country {
+			t.Helper()
+			res, err := addresses.GetCountries(ctx, authed(token, &addressesv1.GetCountriesRequest{}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return res.Msg.GetCountries()
+		}
+		for id, c := range countries() {
+			if c.GetCode() == code {
+				if _, err := addresses.DeleteCountry(ctx, authed(token, &addressesv1.DeleteCountryRequest{CountryId: id})); err != nil {
+					t.Fatalf("delete a leftover %s: %v", code, err)
+				}
+			}
+		}
+
+		created, err := addresses.CreateCountry(ctx, authed(token, &addressesv1.CreateCountryRequest{
+			Fields: &addressesv1.CountryFields{Code: new(code), Name: new("Smokeland")},
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := created.Msg.GetCountry().GetId()
+
+		added, err := addresses.AddCountryName(ctx, authed(token, &addressesv1.AddCountryNameRequest{CountryId: id, Name: "Smokeland Republic"}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		listed, err := addresses.GetCountryNames(ctx, authed(token, &addressesv1.GetCountryNamesRequest{CountryId: id}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n := listed.Msg.GetNames(); len(n) != 2 || n[added.Msg.GetName().GetId()].GetOwn() {
+			t.Fatalf("names after adding one = %v; want Smokeland and Smokeland Republic, not own", n)
+		}
+		if _, err := addresses.RemoveCountryName(ctx, authed(token, &addressesv1.RemoveCountryNameRequest{
+			CountryNameId: added.Msg.GetName().GetId(),
+		})); err != nil {
+			t.Fatal(err)
+		}
+
+		renamed, err := addresses.CorrectCountry(ctx, authed(token, &addressesv1.CorrectCountryRequest{
+			CountryId:  id,
+			Fields:     &addressesv1.CountryFields{Name: new("New Smokeland")},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"name"}},
+			Etag:       new(created.Msg.GetCountry().GetEtag()),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		found, err := addresses.GetCountriesByName(ctx, authed(token, &addressesv1.GetCountriesByNameRequest{
+			Names: []string{"Smokeland", "new smokeland"},
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range []string{"Smokeland", "new smokeland"} {
+			if c := found.Msg.GetCountries()[name]; c.GetId() != id || c.GetName() != "New Smokeland" {
+				t.Errorf("%q finds %v; want the renamed %s", name, c, code)
+			}
+		}
+
+		if _, err := addresses.DeleteCountry(ctx, authed(token, &addressesv1.DeleteCountryRequest{
+			CountryId: id, Etag: new(renamed.Msg.GetCountry().GetEtag()),
+		})); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := countries()[id]; ok {
+			t.Errorf("%s is still listed after its delete", code)
+		}
+	})
+
 	t.Run("addresses and parties", func(t *testing.T) {
 		// Parcel 3 -> its owner, party 3 -> the owner's parcels and mailing address.
 		parties := partiesv1connect.NewPartiesServiceClient(httpClient, gatewayURL)

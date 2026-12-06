@@ -107,7 +107,7 @@ one, they return `Unavailable`.
   that failure as success.
 - **Reference data has only system-time writes.** Countries and their names
   have no legal time or history
-  ([`docs/country-writes/spec.md`](../../../docs/country-writes/spec.md)).
+  ([`docs/archive/country-writes/spec.md`](../../../docs/archive/country-writes/spec.md)).
   `CorrectCountry` overwrites, `DeleteCountry` removes the country while
   nothing refers to it, and names are added and removed one at a time. A
   rename keeps the old name as an alternative, and a country's own name

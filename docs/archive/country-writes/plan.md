@@ -257,8 +257,8 @@ responses; rows in `TestAddressWritesWithoutWriter` and
   reference data has only system-time verbs.
 - `docs/architecture.md`: the writer also writes countries.
 - `docs/archive/countries-and-administrative-areas/spec.md`: the "Out of
-  scope" line on API writes points to `docs/country-writes/spec.md`.
-- `docs/country-writes/spec.md`: the `GetCountryNames` etag sentence
+  scope" line on API writes points to `docs/archive/country-writes/spec.md`.
+- `docs/archive/country-writes/spec.md`: the `GetCountryNames` etag sentence
   (finding 3), and the schema line: no change, but a successful delete
   scans the address tables (decision 1).
 - The PR description gives the time of a successful delete against the
@@ -314,4 +314,4 @@ description:
 Writes to administrative areas; history, voiding and undeleting; batch
 writes; a default policy restricting these writes to admins; checking codes
 against ISO 3166-1; request IDs
-([`../request-ids/intent.md`](../request-ids/intent.md)).
+([`../../request-ids/intent.md`](../../request-ids/intent.md)).

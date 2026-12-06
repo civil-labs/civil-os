@@ -20,7 +20,7 @@ import (
 // LEFT JOIN the administrative area ar, its own country arc, and the
 // address's country c, as Joins does. The area's country needn't be the
 // address's (docs/archive/countries-and-administrative-areas/spec.md).
-// The country carries its own etag (docs/country-writes/spec.md, Etag).
+// The country carries its own etag (docs/archive/country-writes/spec.md, Etag).
 // Extension functions name their schema, so the query doesn't depend on the
 // session's search_path.
 const Columns = `a.public_id::text, aa.formatted_address,

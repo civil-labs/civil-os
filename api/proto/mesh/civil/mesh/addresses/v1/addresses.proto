@@ -22,7 +22,7 @@ service AddressesReadService {
   rpc GetCountriesByName(GetCountriesByNameRequest) returns (GetCountriesByNameResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // docs/country-writes/spec.md.
+  // docs/archive/country-writes/spec.md.
   rpc GetCountryNames(GetCountryNamesRequest) returns (GetCountryNamesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -79,7 +79,7 @@ service AddressesWriteService {
   rpc MoveAddressBoundary(MoveAddressBoundaryRequest) returns (MoveAddressBoundaryResponse) {}
   rpc RemoveAddressBoundary(RemoveAddressBoundaryRequest) returns (RemoveAddressBoundaryResponse) {}
 
-  // Country writes (docs/country-writes/spec.md). The writer validates the
+  // Country writes (docs/archive/country-writes/spec.md). The writer validates the
   // requests itself, since the mesh has no protovalidate.
   rpc CreateCountry(CreateCountryRequest) returns (CreateCountryResponse) {}
   rpc CorrectCountry(CorrectCountryRequest) returns (CorrectCountryResponse) {}

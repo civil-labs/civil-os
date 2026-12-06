@@ -2,7 +2,7 @@
 // (docs/archive/address-writes/spec.md, Concurrency). The reader puts it on reads and
 // the writer checks it on writes, so both use this one encoding.
 //
-// Rows without legal time, such as countries (docs/country-writes/spec.md,
+// Rows without legal time, such as countries (docs/archive/country-writes/spec.md,
 // Etag), use EncodeVersion and DecodeVersion: the same format with a flag of
 // its own, so neither kind of token is accepted as the other.
 //

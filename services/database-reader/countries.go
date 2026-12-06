@@ -116,7 +116,7 @@ func (s *APIServer) GetCountriesByName(
 }
 
 // GetCountryNames returns one country's names, keyed by public_id, with own
-// computed by comparing normalized names (docs/country-writes/spec.md, Own
+// computed by comparing normalized names (docs/archive/country-writes/spec.md, Own
 // name): no column marks it.
 func (s *APIServer) GetCountryNames(
 	ctx context.Context,

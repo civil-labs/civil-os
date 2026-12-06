@@ -19,7 +19,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for the country writes (docs/country-writes/spec.md, acceptance
+// Tests for the country writes (docs/archive/country-writes/spec.md, acceptance
 // criteria 1-8), on the fixtures' ZZ "Testland", listed as "Testland" and
 // "Republic of Testland".
 
@@ -490,7 +490,7 @@ func TestCountryWritesTrace(t *testing.T) {
 
 // A rename that makes a name the country's own, committed while a removal of
 // that name waits on the country's lock, makes the removal fail
-// (docs/country-writes/plan.md, finding 6).
+// (docs/archive/country-writes/plan.md, finding 6).
 func TestRemoveCountryNameWaitsForRename(t *testing.T) {
 	ctx := context.Background()
 	w, pool := startAddressWriter(t)

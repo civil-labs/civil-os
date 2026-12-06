@@ -116,7 +116,7 @@ func TestAddressAreaCountry(t *testing.T) {
 }
 
 // Every Country read carries the same etag, encoding system_updated_at, and an
-// update changes it (docs/country-writes/spec.md, criterion 9).
+// update changes it (docs/archive/country-writes/spec.md, criterion 9).
 func TestCountryEtags(t *testing.T) {
 	ctx := context.Background()
 	pool := tu.FixtureDatabase(t).Pool(t)
@@ -170,7 +170,7 @@ func TestCountryEtags(t *testing.T) {
 	}
 }
 
-// docs/country-writes/spec.md, GetCountryNames and criterion 9.
+// docs/archive/country-writes/spec.md, GetCountryNames and criterion 9.
 func TestGetCountryNames(t *testing.T) {
 	ctx := context.Background()
 	pool := tu.FixtureDatabase(t).Pool(t)

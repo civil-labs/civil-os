@@ -62,7 +62,7 @@ func (s *AddressServer) GetCountriesByName(
 	}), nil
 }
 
-// GetCountryNames lists one country's names (docs/country-writes/spec.md).
+// GetCountryNames lists one country's names (docs/archive/country-writes/spec.md).
 func (s *AddressServer) GetCountryNames(
 	ctx context.Context,
 	req *connect.Request[publicaddressesv1.GetCountryNamesRequest],
@@ -103,7 +103,7 @@ func mapAdministrativeArea(a *meshaddressesv1.AdministrativeArea) *publicaddress
 	}
 }
 
-// Country writes (docs/country-writes/spec.md), forwarded to the database
+// Country writes (docs/archive/country-writes/spec.md), forwarded to the database
 // writer like the address writes.
 
 func mapCountryFields(f *publicaddressesv1.CountryFields) *meshaddressesv1.CountryFields {

@@ -274,8 +274,10 @@ and a second country `ZY` "Otherland" that the test creates:
    `FailedPrecondition` naming fixture addresses, and nothing changes, a
    name in the same request included.
 5. Correcting the unused `NU`'s code to `NV` succeeds. Moving it to `ZY`,
-   which has its own `NU`, is `AlreadyExists`; after deleting `ZY`'s `NU`,
-   the move succeeds and the area reads back with `ZY`'s ID.
+   which has an `NV` of its own, is `AlreadyExists`; after deleting `ZY`'s
+   `NV`, the move succeeds and the area reads back with `ZY`'s ID.
+   (Corrected in the implementation, as the plan's finding 7 says: `ZY`'s
+   `NU` couldn't clash once the area was recoded.)
 6. An area that only an address history row refers to can't be recoded or
    deleted: `FailedPrecondition`.
 7. A mask with a path left unset, or with any path but `code`, `name` and

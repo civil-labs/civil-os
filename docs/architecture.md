@@ -31,7 +31,7 @@ serves one jurisdiction.
 |---|---|---|---|
 | gateway | `services/gateway` | 8080 | The only public entry point. Validates OAuth 2.0 access tokens for civil-os's audience, applies CORS, serves the public API, maps public requests to mesh calls, and proxies `/tiles/` to the tile server. |
 | database-reader | `services/database-reader` | 50051 | Serves every mesh `*ReadService` with read-only SQL: parcels, improvements, land uses, zoning, valuations, neighborhoods, real property transfers, addresses and parties. |
-| database-writer | `services/database-writer` | 50052 | Serves `ParcelsWriteService` (`UpdateParcel`) and `AddressesWriteService` (the address and country writes). Optional: without it, the gateway answers writes with `Unavailable`. |
+| database-writer | `services/database-writer` | 50052 | Serves `ParcelsWriteService` (`UpdateParcel`) and `AddressesWriteService` (the address, country and administrative area writes). Optional: without it, the gateway answers writes with `Unavailable`. |
 | tile-server | `services/tile-server` | 3000 | [Martin](https://maplibre.org/martin/), serving vector tiles from the database's `core.get_parcel_tiles` function. |
 
 ## Public and mesh APIs
@@ -60,7 +60,8 @@ a public service to its mesh service only swaps the suffix
 (`docs/archive/mesh-plural-service-names/spec.md`). The write services are
 `ParcelsWriteService` and `AddressesWriteService`. The public API keeps one
 service for both reads and writes: the gateway sends `UpdateParcel` and the
-address and country writes to the writer, and every other RPC to the reader.
+address, country and administrative area writes to the writer, and every
+other RPC to the reader.
 
 Each service gets its own database credentials
 (`CIVIL_OS_READER_DB_*` and `CIVIL_OS_WRITER_DB_*`). Deployments should give the

@@ -559,7 +559,7 @@ func TestSmoke(t *testing.T) {
 	})
 
 	t.Run("administrative area writes", func(t *testing.T) {
-		// docs/administrative-area-writes/spec.md, acceptance criterion 13:
+		// docs/archive/administrative-area-writes/spec.md, acceptance criterion 13:
 		// create an area in ZZ, rename and recode it, see it in
 		// GetAdministrativeAreas, and delete it. A run that failed part way may
 		// have left ZZ-SQ or ZZ-SR behind, so they're deleted first.

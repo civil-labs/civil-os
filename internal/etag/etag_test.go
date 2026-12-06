@@ -174,7 +174,7 @@ func TestDecodeVersionRejects(t *testing.T) {
 var allKinds = []Kind{KindAddress, KindCountry, KindAdministrativeArea}
 
 // Every kind round-trips in both forms, and its token is rejected as any
-// other kind's (docs/administrative-area-writes/spec.md, Etag).
+// other kind's (docs/archive/administrative-area-writes/spec.md, Etag).
 func TestKinds(t *testing.T) {
 	from := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
 	version := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)

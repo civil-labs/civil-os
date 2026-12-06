@@ -128,7 +128,7 @@ service AddressesService {
   // the country first.
   rpc RemoveCountryName(RemoveCountryNameRequest) returns (RemoveCountryNameResponse) {}
 
-  // Administrative area writes (docs/administrative-area-writes/spec.md),
+  // Administrative area writes (docs/archive/administrative-area-writes/spec.md),
   // system-time writes like the country writes. An area is "in use" while
   // any version of any address, voided or not, refers to it.
 

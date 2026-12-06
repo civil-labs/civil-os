@@ -22,7 +22,7 @@ import (
 // address's (docs/archive/countries-and-administrative-areas/spec.md).
 // The country and the area carry their own etags
 // (docs/archive/country-writes/spec.md and
-// docs/administrative-area-writes/spec.md, Etag).
+// docs/archive/administrative-area-writes/spec.md, Etag).
 // Extension functions name their schema, so the query doesn't depend on the
 // session's search_path.
 const Columns = `a.public_id::text, aa.formatted_address,

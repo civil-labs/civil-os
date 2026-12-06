@@ -305,7 +305,7 @@ func applyFields(ctx context.Context, tx pgx.Tx, base addressAttrs, f *addresses
 				// FOR KEY SHARE: a recode waits for this write, or this read
 				// waits for the recode and gets the new code, so the formatted
 				// address isn't built from a code the area no longer has
-				// (docs/administrative-area-writes/plan.md, finding 3).
+				// (docs/archive/administrative-area-writes/plan.md, finding 3).
 				err := tx.QueryRow(ctx,
 					`SELECT administrative_area_id, code FROM core.administrative_areas WHERE public_id = $1::uuid FOR KEY SHARE`,
 					*f.AdministrativeAreaId).Scan(&id, &code)

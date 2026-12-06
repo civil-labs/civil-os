@@ -170,7 +170,7 @@ func TestCountryEtags(t *testing.T) {
 	}
 }
 
-// docs/administrative-area-writes/spec.md, Etag and criterion 11: every
+// docs/archive/administrative-area-writes/spec.md, Etag and criterion 11: every
 // AdministrativeArea read carries one etag, of the area's kind.
 func TestAdministrativeAreaEtags(t *testing.T) {
 	ctx := context.Background()

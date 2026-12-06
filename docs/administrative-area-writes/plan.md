@@ -9,8 +9,10 @@
 
 ## Ground rules
 
-- **One PR**, branched from `main` after this plan merges. The agent never
-  pushes to `main`. The owner merges.
+- **Two PRs.** PR 1 is branched from `main` after this plan merges. PR 2,
+  which only archives the docs, is branched from `main` **after PR 1 has
+  merged**, never from PR 1's branch. The agent never pushes to `main`.
+  The owner merges each PR.
 - **Each step is one commit** with a conventional-commit message, and every
   commit builds (`go build ./...`).
 - **Plan and code stay in sync.** If implementation departs from this plan,
@@ -44,11 +46,14 @@ Before running them, check that nothing else holds port 8080.
 | PR | Branch | Title | Release effect |
 |---|---|---|---|
 | 1 | `feat/administrative-area-writes` | `feat: add administrative area write APIs` | public-api minor and Go module |
+| 2 | `docs/archive-administrative-area-writes` | `docs: archive the administrative area writes docs` | none |
 
-The country writes needed two PRs because their reads gained an RPC
-(`GetCountryNames`). Here the reads only gain a field, so one PR holds
-it. The etag change and the read side come first, so everything a write
-sends back exists and is tested before any write does.
+The country writes needed two PRs of code because their reads gained an
+RPC (`GetCountryNames`). Here the reads only gain a field, so one PR holds
+all the code. The etag change and the read side come first, so everything
+a write sends back exists and is tested before any write does. PR 2 moves
+the docs to the archive once the code has merged, as #148 did for the
+country writes.
 
 ## Findings from planning
 
@@ -263,15 +268,44 @@ finding 7, plus:
 - `npm pack ./sdk/js` exports `AdministrativeAreaFields` and the new
   request and response messages.
 
+## PR 2: archive the docs (`docs/archive-administrative-area-writes`)
+
+One commit, `docs: archive the administrative area writes docs`, as #148
+did for the country writes:
+
+- `git mv docs/administrative-area-writes docs/archive/administrative-area-writes`.
+- Relative links inside the moved spec and plan are fixed: each `../`
+  gains a level, and links into `archive/` lose it.
+- Every link and citation of `docs/administrative-area-writes/` elsewhere
+  points to the archive path, found with
+  `git grep -n 'docs/administrative-area-writes\|\.\./administrative-area-writes'`.
+  That includes the public README, the archived country writes spec's "Out
+  of scope" line, and comments PR 1 adds in protos, `internal/etag`,
+  `internal/addressrow`, the reader, the writer and the gateway.
+- `mise run generate`, so the regenerated code carries the proto comment
+  changes. There's no API change.
+
+**Checks:**
+- `mise run check`, and `buf format --diff --exit-code` in `api/`.
+- Generated-code freshness.
+- `buf breaking` passes.
+- `go vet -tags integration,e2e,perf ./...` passes, since comments moved in
+  tagged files too.
+- Every rewritten link target exists, and the `git grep` above finds
+  nothing outside the archive.
+
+This PR changes proto comments and generated code, so CI runs its full
+jobs, not just the docs-only path.
+
 ## Final verification (before reporting the feature done)
 
-Check against `main` after the PR merges, and list the evidence in its
+Check against `main` after PR 1 merges, and list the evidence in its
 description:
 - Acceptance criteria 1–13, each mapped to the test that covers it.
 - `openapi.yaml` has the three new paths.
 - `buf breaking` against the last release passes without `!`.
-- The feature folder moves to `docs/archive/administrative-area-writes/`
-  in a follow-up `docs:` PR.
+
+The feature is done when PR 2 merges.
 
 ## Risks
 

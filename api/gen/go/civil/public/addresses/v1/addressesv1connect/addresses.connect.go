@@ -66,6 +66,9 @@ const (
 	// AddressesServiceGetCountriesByNameProcedure is the fully-qualified name of the AddressesService's
 	// GetCountriesByName RPC.
 	AddressesServiceGetCountriesByNameProcedure = "/civil.public.addresses.v1.AddressesService/GetCountriesByName"
+	// AddressesServiceGetCountryNamesProcedure is the fully-qualified name of the AddressesService's
+	// GetCountryNames RPC.
+	AddressesServiceGetCountryNamesProcedure = "/civil.public.addresses.v1.AddressesService/GetCountryNames"
 )
 
 // AddressesServiceClient is a client for the civil.public.addresses.v1.AddressesService service.
@@ -122,6 +125,9 @@ type AddressesServiceClient interface {
 	// database: such as a country's own name, its ISO names, or a spelling
 	// without accents. Case, punctuation and spacing don't matter.
 	GetCountriesByName(context.Context, *connect.Request[v1.GetCountriesByNameRequest]) (*connect.Response[v1.GetCountriesByNameResponse], error)
+	// Lists a country's names: the names GetCountriesByName matches it by.
+	// An unknown country is `NOT_FOUND`.
+	GetCountryNames(context.Context, *connect.Request[v1.GetCountryNamesRequest]) (*connect.Response[v1.GetCountryNamesResponse], error)
 }
 
 // NewAddressesServiceClient constructs a client for the civil.public.addresses.v1.AddressesService
@@ -205,6 +211,13 @@ func NewAddressesServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getCountryNames: connect.NewClient[v1.GetCountryNamesRequest, v1.GetCountryNamesResponse](
+			httpClient,
+			baseURL+AddressesServiceGetCountryNamesProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("GetCountryNames")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -221,6 +234,7 @@ type addressesServiceClient struct {
 	getCountries           *connect.Client[v1.GetCountriesRequest, v1.GetCountriesResponse]
 	getAdministrativeAreas *connect.Client[v1.GetAdministrativeAreasRequest, v1.GetAdministrativeAreasResponse]
 	getCountriesByName     *connect.Client[v1.GetCountriesByNameRequest, v1.GetCountriesByNameResponse]
+	getCountryNames        *connect.Client[v1.GetCountryNamesRequest, v1.GetCountryNamesResponse]
 }
 
 // GetAddressesById calls civil.public.addresses.v1.AddressesService.GetAddressesById.
@@ -278,6 +292,11 @@ func (c *addressesServiceClient) GetCountriesByName(ctx context.Context, req *co
 	return c.getCountriesByName.CallUnary(ctx, req)
 }
 
+// GetCountryNames calls civil.public.addresses.v1.AddressesService.GetCountryNames.
+func (c *addressesServiceClient) GetCountryNames(ctx context.Context, req *connect.Request[v1.GetCountryNamesRequest]) (*connect.Response[v1.GetCountryNamesResponse], error) {
+	return c.getCountryNames.CallUnary(ctx, req)
+}
+
 // AddressesServiceHandler is an implementation of the civil.public.addresses.v1.AddressesService
 // service.
 type AddressesServiceHandler interface {
@@ -333,6 +352,9 @@ type AddressesServiceHandler interface {
 	// database: such as a country's own name, its ISO names, or a spelling
 	// without accents. Case, punctuation and spacing don't matter.
 	GetCountriesByName(context.Context, *connect.Request[v1.GetCountriesByNameRequest]) (*connect.Response[v1.GetCountriesByNameResponse], error)
+	// Lists a country's names: the names GetCountriesByName matches it by.
+	// An unknown country is `NOT_FOUND`.
+	GetCountryNames(context.Context, *connect.Request[v1.GetCountryNamesRequest]) (*connect.Response[v1.GetCountryNamesResponse], error)
 }
 
 // NewAddressesServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -412,6 +434,13 @@ func NewAddressesServiceHandler(svc AddressesServiceHandler, opts ...connect.Han
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	addressesServiceGetCountryNamesHandler := connect.NewUnaryHandler(
+		AddressesServiceGetCountryNamesProcedure,
+		svc.GetCountryNames,
+		connect.WithSchema(addressesServiceMethods.ByName("GetCountryNames")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.public.addresses.v1.AddressesService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AddressesServiceGetAddressesByIdProcedure:
@@ -436,6 +465,8 @@ func NewAddressesServiceHandler(svc AddressesServiceHandler, opts ...connect.Han
 			addressesServiceGetAdministrativeAreasHandler.ServeHTTP(w, r)
 		case AddressesServiceGetCountriesByNameProcedure:
 			addressesServiceGetCountriesByNameHandler.ServeHTTP(w, r)
+		case AddressesServiceGetCountryNamesProcedure:
+			addressesServiceGetCountryNamesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -487,4 +518,8 @@ func (UnimplementedAddressesServiceHandler) GetAdministrativeAreas(context.Conte
 
 func (UnimplementedAddressesServiceHandler) GetCountriesByName(context.Context, *connect.Request[v1.GetCountriesByNameRequest]) (*connect.Response[v1.GetCountriesByNameResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.GetCountriesByName is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) GetCountryNames(context.Context, *connect.Request[v1.GetCountryNamesRequest]) (*connect.Response[v1.GetCountryNamesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.GetCountryNames is not implemented"))
 }

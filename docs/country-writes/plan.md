@@ -170,8 +170,13 @@ lists `GetCountryNames` and mentions `Country.etag`.
 - `mise run check`, and `buf format --diff --exit-code` in `api/`.
 - Generated-code freshness.
 - `buf breaking` passes without `!`.
-- `mise run test:integration` passes with no existing test changed.
+- `mise run test:integration` passes with no existing test changed, except
+  as below.
 - e2e in its own compose project (see [Environment](#environment)) passes.
+
+*Amended in PR 1:* `TestReverseLookupPlacement`
+(`services/gateway/address_party_test.go`) lists `AddressesService`'s reads
+on purpose, so it gains `GetCountryNames`.
 
 ## PR 2: the writes (`feat/country-writes`)
 

@@ -22,6 +22,10 @@ service AddressesReadService {
   rpc GetCountriesByName(GetCountriesByNameRequest) returns (GetCountriesByNameResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // docs/country-writes/spec.md.
+  rpc GetCountryNames(GetCountryNamesRequest) returns (GetCountryNamesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message Address {
@@ -45,6 +49,7 @@ message Country {
   string code = 1;
   string name = 2;
   string id = 3;
+  string etag = 4; // etag.EncodeVersion of system_updated_at
 }
 
 message AdministrativeArea {
@@ -187,4 +192,19 @@ message GetCountriesByNameRequest {
 
 message GetCountriesByNameResponse {
   map<string, Country> countries = 1; // keyed by the name as sent
+}
+
+message CountryName {
+  string id = 1;
+  string name = 2;
+  string country_id = 3;
+  bool own = 4; // computed: normalizes to the country's name
+}
+
+message GetCountryNamesRequest {
+  string country_id = 1;
+}
+
+message GetCountryNamesResponse {
+  map<string, CountryName> names = 1; // keyed by CountryName.id
 }

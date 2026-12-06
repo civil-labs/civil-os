@@ -62,8 +62,31 @@ func (s *AddressServer) GetCountriesByName(
 	}), nil
 }
 
+// GetCountryNames lists one country's names (docs/country-writes/spec.md).
+func (s *AddressServer) GetCountryNames(
+	ctx context.Context,
+	req *connect.Request[publicaddressesv1.GetCountryNamesRequest],
+) (*connect.Response[publicaddressesv1.GetCountryNamesResponse], error) {
+	meshRes, err := s.dbReaderClient.GetCountryNames(ctx, connect.NewRequest(&meshaddressesv1.GetCountryNamesRequest{
+		CountryId: req.Msg.GetCountryId(),
+	}))
+	if err != nil {
+		s.logger.Error("upstream GetCountryNames request failed", slog.Any("error", err))
+		return nil, err
+	}
+	names := make(map[string]*publicaddressesv1.CountryName, len(meshRes.Msg.GetNames()))
+	for k, n := range meshRes.Msg.GetNames() {
+		names[k] = mapCountryName(n)
+	}
+	return connect.NewResponse(&publicaddressesv1.GetCountryNamesResponse{Names: names}), nil
+}
+
 func mapCountry(c *meshaddressesv1.Country) *publicaddressesv1.Country {
-	return &publicaddressesv1.Country{Id: c.GetId(), Code: c.GetCode(), Name: c.GetName()}
+	return &publicaddressesv1.Country{Id: c.GetId(), Code: c.GetCode(), Name: c.GetName(), Etag: c.GetEtag()}
+}
+
+func mapCountryName(n *meshaddressesv1.CountryName) *publicaddressesv1.CountryName {
+	return &publicaddressesv1.CountryName{Id: n.GetId(), Name: n.GetName(), CountryId: n.GetCountryId(), Own: n.GetOwn()}
 }
 
 func mapCountries(m map[string]*meshaddressesv1.Country) map[string]*publicaddressesv1.Country {

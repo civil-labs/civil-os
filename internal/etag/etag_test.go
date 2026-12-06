@@ -94,12 +94,78 @@ func TestDecodeRejects(t *testing.T) {
 		"padded base64":         "v1." + base64.URLEncoding.EncodeToString(payload),
 		"short":                 enc(payload[:len(payload)-1]),
 		"long":                  enc(append(append([]byte(nil), payload...), 0)),
-		"unknown flag":          enc(withFlag(2)),
+		"unknown flag":          enc(withFlag(3)),
 		"unbounded with a time": enc(unboundedWithTime),
+		"version-only token":    EncodeVersion(time.Now()),
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, _, err := Decode(token); err != ErrInvalid {
 				t.Errorf("Decode(%q) = %v, want ErrInvalid", token, err)
+			}
+		})
+	}
+}
+
+func TestVersionRoundTrip(t *testing.T) {
+	for _, version := range []time.Time{
+		time.Date(2026, 12, 6, 12, 34, 56, 123456000, time.UTC),
+		time.Date(1901, 6, 15, 8, 0, 0, 1000, time.UTC),
+		time.Date(2020, 1, 1, 0, 0, 0, 0, time.FixedZone("x", -5*3600)),
+	} {
+		token := EncodeVersion(version)
+		if !strings.HasPrefix(token, "v1.") {
+			t.Errorf("token %q lacks the v1. prefix", token)
+		}
+		v, err := DecodeVersion(token)
+		if err != nil {
+			t.Fatalf("DecodeVersion(%q): %v", token, err)
+		}
+		if !v.Equal(version) || v.Location() != time.UTC {
+			t.Errorf("version = %v, want %v in UTC", v, version)
+		}
+	}
+}
+
+func TestVersionTruncatesToMicroseconds(t *testing.T) {
+	v, err := DecodeVersion(EncodeVersion(time.Date(2026, 1, 1, 0, 0, 0, 1999, time.UTC)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := time.Date(2026, 1, 1, 0, 0, 0, 1000, time.UTC); !v.Equal(want) {
+		t.Errorf("version = %v, want %v", v, want)
+	}
+}
+
+func TestVersionDistinct(t *testing.T) {
+	a := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	if EncodeVersion(a) == EncodeVersion(a.Add(time.Microsecond)) {
+		t.Error("versions a microsecond apart share a token")
+	}
+	if EncodeVersion(a) == Encode(nil, a) {
+		t.Error("a version-only token equals an unbounded row's token")
+	}
+}
+
+func TestDecodeVersionRejects(t *testing.T) {
+	valid := EncodeVersion(time.Now())
+	payload, _ := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(valid, "v1."))
+	enc := func(b []byte) string { return "v1." + base64.RawURLEncoding.EncodeToString(b) }
+	withTime := append([]byte(nil), payload...)
+	withTime[1] = 1 // a legal start where there's none
+
+	for name, token := range map[string]string{
+		"empty":           "",
+		"no prefix":       strings.TrimPrefix(valid, "v1."),
+		"other version":   "v2." + strings.TrimPrefix(valid, "v1."),
+		"not base64":      "v1.!!!",
+		"short":           enc(payload[:len(payload)-1]),
+		"with a time":     enc(withTime),
+		"bounded token":   Encode(new(time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)), time.Now()),
+		"unbounded token": Encode(nil, time.Now()),
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := DecodeVersion(token); err != ErrInvalid {
+				t.Errorf("DecodeVersion(%q) = %v, want ErrInvalid", token, err)
 			}
 		})
 	}

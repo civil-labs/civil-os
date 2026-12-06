@@ -75,8 +75,9 @@ func TestAddressPartyPageSizeDefault(t *testing.T) {
 }
 
 // TestReverseLookupPlacement: AddressesService's reads are of addresses and
-// the countries and areas they reference
-// (docs/archive/countries-and-administrative-areas/spec.md); its other RPCs are
+// the countries, areas and country names they reference
+// (docs/archive/countries-and-administrative-areas/spec.md,
+// docs/country-writes/spec.md); its other RPCs are
 // address writes. Each reverse lookup is served by
 // the public and mesh services of the records it returns
 // (docs/archive/reverse-lookups-by-returned-type/spec.md). The routing test in
@@ -89,7 +90,7 @@ func TestReverseLookupPlacement(t *testing.T) {
 			reads = append(reads, string(md.Name()))
 		}
 	}
-	wantReads := []string{"GetAddressesById", "GetCountries", "GetAdministrativeAreas", "GetCountriesByName"}
+	wantReads := []string{"GetAddressesById", "GetCountries", "GetAdministrativeAreas", "GetCountriesByName", "GetCountryNames"}
 	if !slices.Equal(reads, wantReads) {
 		t.Errorf("AddressesService reads = %v, want %v", reads, wantReads)
 	}

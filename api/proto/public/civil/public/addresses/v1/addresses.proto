@@ -92,6 +92,12 @@ service AddressesService {
   rpc GetCountriesByName(GetCountriesByNameRequest) returns (GetCountriesByNameResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Lists a country's names: the names GetCountriesByName matches it by.
+  // An unknown country is `NOT_FOUND`.
+  rpc GetCountryNames(GetCountryNamesRequest) returns (GetCountryNamesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 // An address as of `legal_as_of`.
@@ -140,6 +146,10 @@ message Country {
   // as `GetAdministrativeAreasRequest.country_id`. Each database generates
   // its own, so match countries across databases by `code`, not `id`.
   string id = 3;
+
+  // Opaque. Send it back on CorrectCountry or DeleteCountry to fail if the
+  // country has changed since it was read.
+  string etag = 4;
 }
 
 // A state, province or similar subdivision of a country.
@@ -428,4 +438,32 @@ message GetCountriesByNameResponse {
   // the names sent but missing from the keys are the ones to report or fix.
   // Several names can find the same country.
   map<string, Country> countries = 1;
+}
+
+// A name that finds a country in GetCountriesByName.
+message CountryName {
+  // The name's UUID, to send to RemoveCountryName.
+  string id = 1;
+  // As stored. Case, punctuation and spacing don't matter when matching.
+  string name = 2;
+  // The `id` of the country it finds.
+  string country_id = 3;
+  // True for the country's own `name`. Not stored: true when this name
+  // normalizes to the country's `name`. The writer keeps that row in step
+  // with the country, and RemoveCountryName refuses it.
+  bool own = 4;
+}
+
+message GetCountryNamesRequest {
+  // The country whose names to return.
+  string country_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.uuid = true
+  ];
+}
+
+message GetCountryNamesResponse {
+  // Keyed by each name's own `id`. Map order means nothing. Unpaginated: a
+  // country has a handful of names.
+  map<string, CountryName> names = 1;
 }

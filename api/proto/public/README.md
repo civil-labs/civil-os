@@ -13,7 +13,7 @@ one port.
 | `civil.public.neighborhoods.v1` | `NeighborhoodsService` | Neighborhood definitions (with `is_legal`), and neighborhoods with the definitions that use them, optionally filtered by definition. Both RPCs accept Connect GET. |
 | `civil.public.valuations.v1` | `ValuationsService` | Valuations |
 | `civil.public.transfers.v1` | `RealPropertyTransfersService` | Real property transfers by transfer, parcel, map feature or party, with grantors, grantees, shares, codes and recordings. Paginated. |
-| `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s; the area also carries its own country's `id`. Countries (`GetCountries`, `GetCountriesByName`), each with an `etag` of its own; one country's names (`GetCountryNames`), with `own` marking its own name; and one country's administrative areas (`GetAdministrativeAreas`), all unpaginated. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary`; and for countries, `CreateCountry`, `CorrectCountry`, `DeleteCountry`, `AddCountryName`, `RemoveCountryName` (see [Writes](#writes)). |
+| `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s; the area also carries its own country's `id`. Countries (`GetCountries`, `GetCountriesByName`), each with an `etag` of its own; one country's names (`GetCountryNames`), with `own` marking its own name; and one country's administrative areas (`GetAdministrativeAreas`), each with an `etag`, all unpaginated. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary`; and for countries, `CreateCountry`, `CorrectCountry`, `DeleteCountry`, `AddCountryName`, `RemoveCountryName`; and for administrative areas, `CreateAdministrativeArea`, `CorrectAdministrativeArea`, `DeleteAdministrativeArea` (see [Writes](#writes)). |
 | `civil.public.parties.v1` | `PartiesService` | Parties (owners, grantors, grantees) by ID, and the parties with a mailing address (paginated) |
 | `civil.public.instance.v1` | `InstanceService` | Instance metadata and auth issuer (no token needed) |
 
@@ -113,6 +113,13 @@ one, they return `Unavailable`.
   rename keeps the old name as an alternative, and a country's own name
   can't be removed. `Country.etag` works as above, without the row
   matching: `Aborted` when the country has changed.
+- **Administrative areas follow the same pattern**
+  ([`docs/administrative-area-writes/spec.md`](../../../docs/administrative-area-writes/spec.md)).
+  `name` can always be corrected, but `code` and `country_id` only while no
+  version of any address uses the area, since stored formatted addresses
+  hold the code; `DeleteAdministrativeArea` has the same condition.
+- **Every etag names the type of row it came from.** Sending a country's
+  etag to an area write, or any other mix, is `InvalidArgument`.
 
 ## Pagination
 

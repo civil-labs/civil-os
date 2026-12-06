@@ -115,7 +115,7 @@ func TestCreateCountry(t *testing.T) {
 	if c.GetId() == "" || c.GetCode() != "ZY" || c.GetName() != "Otherland" {
 		t.Errorf("created %v; want ZY Otherland with an ID", c)
 	}
-	if _, err := etag.DecodeVersion(c.GetEtag()); err != nil {
+	if _, err := etag.DecodeVersion(etag.KindCountry, c.GetEtag()); err != nil {
 		t.Errorf("etag %q: %v", c.GetEtag(), err)
 	}
 	if got := names(t, pool, c.GetId()); !maps.Equal(got, map[string]bool{"Otherland": true}) {
@@ -301,7 +301,7 @@ func TestCountryEtag(t *testing.T) {
 	_, err = w.DeleteCountry(ctx, withTrace(&addressesv1.DeleteCountryRequest{CountryId: c.GetId(), Etag: &read}))
 	wantCode(t, "delete with a stale etag", err, connect.CodeAborted)
 
-	addressEtag := etag.Encode(nil, time.Now())
+	addressEtag := etag.Encode(etag.KindAddress, nil, time.Now())
 	_, err = w.CorrectCountry(ctx, withTrace(&addressesv1.CorrectCountryRequest{
 		CountryId: c.GetId(), Fields: fields(new("ZX"), nil), UpdateMask: mask("code"), Etag: &addressEtag,
 	}))
@@ -337,6 +337,11 @@ func TestDeleteCountry(t *testing.T) {
 		}
 		if n := strings.Count(msg, tu.AddressPrefix+"-"); n != 10 {
 			t.Errorf("refusal names %d addresses, want 10: %s", n, msg)
+		}
+		// The wording the shared referrer check keeps for countries.
+		const prefix = "failed_precondition: cannot delete country ZZ: it is referred to by administrative area ZZ-FX; address "
+		if !strings.HasPrefix(msg, prefix) {
+			t.Errorf("refusal %q doesn't start %q", msg, prefix)
 		}
 	}
 	if after := countryState(t, pool); after != before {

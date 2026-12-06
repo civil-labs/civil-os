@@ -127,6 +127,27 @@ service AddressesService {
   // Removes a name. The country's own name is `FAILED_PRECONDITION`: rename
   // the country first.
   rpc RemoveCountryName(RemoveCountryNameRequest) returns (RemoveCountryNameResponse) {}
+
+  // Administrative area writes (docs/administrative-area-writes/spec.md),
+  // system-time writes like the country writes. An area is "in use" while
+  // any version of any address, voided or not, refers to it.
+
+  // Creates an administrative area. A code in use in the country is
+  // `ALREADY_EXISTS`; an unknown country is `INVALID_ARGUMENT`. Not safe to
+  // retry blindly, but a repeat fails with `ALREADY_EXISTS` on the code.
+  rpc CreateAdministrativeArea(CreateAdministrativeAreaRequest) returns (CreateAdministrativeAreaResponse) {}
+
+  // Overwrites the masked fields. `name` can always be corrected. Changing
+  // `code` or `country_id` while the area is in use is
+  // `FAILED_PRECONDITION`, since stored formatted addresses hold the code
+  // and addresses must stay in the area's country; a masked value equal to
+  // the stored one isn't a change. A code in use in the resulting country
+  // is `ALREADY_EXISTS`.
+  rpc CorrectAdministrativeArea(CorrectAdministrativeAreaRequest) returns (CorrectAdministrativeAreaResponse) {}
+
+  // Deletes an administrative area. `FAILED_PRECONDITION` while it is in
+  // use.
+  rpc DeleteAdministrativeArea(DeleteAdministrativeAreaRequest) returns (DeleteAdministrativeAreaResponse) {}
 }
 
 // An address as of `legal_as_of`.
@@ -186,7 +207,8 @@ message Country {
 message AdministrativeArea {
   // Up to 10 characters, such as the USPS state abbreviation "FL", "DC",
   // "PR" or "AE" for the US. Unique within its country, not across
-  // countries.
+  // countries. Writes require capital letters and digits, in hyphenated
+  // parts, but rows a loader stored may not have them.
   string code = 1;
   // Such as "Florida", "District of Columbia" or "Armed Forces Europe".
   string name = 2;
@@ -195,9 +217,13 @@ message AdministrativeArea {
   // `administrative_area_id` on a write.
   string id = 3;
 
-  // The UUID of the country it belongs to: the `id` of a `Country`. Empty
-  // when no country has been set for the area.
+  // The UUID of the country it belongs to: the `id` of a `Country`.
   string country_id = 4;
+
+  // Opaque. Send it back on CorrectAdministrativeArea or
+  // DeleteAdministrativeArea to fail if the area has changed since it was
+  // read.
+  string etag = 5;
 }
 
 message GetAddressesByIdRequest {
@@ -569,3 +595,59 @@ message RemoveCountryNameRequest {
 }
 
 message RemoveCountryNameResponse {}
+
+// The writable fields of an administrative area.
+message AdministrativeAreaFields {
+  // 1 to 10 capital letters and digits, in parts joined by single hyphens,
+  // such as "FL", "13" or "ZZ-FX". Not checked against any list.
+  optional string code = 1 [
+    (buf.validate.field).string.pattern = "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+    (buf.validate.field).string.max_len = 10
+  ];
+  // Stored as sent, not trimmed.
+  optional string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // The `id` of the country the area belongs to.
+  optional string country_id = 3 [(buf.validate.field).string.uuid = true];
+}
+
+message CreateAdministrativeAreaRequest {
+  // `code`, `name` and `country_id` are required.
+  AdministrativeAreaFields fields = 1 [(buf.validate.field).required = true];
+}
+
+message CreateAdministrativeAreaResponse {
+  AdministrativeArea administrative_area = 1;
+}
+
+message CorrectAdministrativeAreaRequest {
+  string administrative_area_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  AdministrativeAreaFields fields = 2;
+
+  // Any of "code", "name" and "country_id". The columns are required, so a
+  // named field left unset is `INVALID_ARGUMENT`, not a clear. Required and
+  // non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // The area's `etag`, as read. The write fails with `ABORTED` if the area
+  // has changed since. Without it, the last write wins.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CorrectAdministrativeAreaResponse {
+  AdministrativeArea administrative_area = 1;
+}
+
+message DeleteAdministrativeAreaRequest {
+  string administrative_area_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The area's `etag`, as read. The delete fails with `ABORTED` if the area
+  // has changed since.
+  optional string etag = 2 [(buf.validate.field).string.max_len = 1000];
+}
+
+message DeleteAdministrativeAreaResponse {}

@@ -58,14 +58,19 @@ func (s *APIServer) GetAdministrativeAreas(
 		return nil, err
 	}
 
-	rows, err := s.db.Query(ctx, `SELECT public_id::text, code, name
+	rows, err := s.db.Query(ctx, `SELECT public_id::text, code, name, system_updated_at
 		FROM core.administrative_areas WHERE country_id = $1`, id)
 	if err != nil {
 		return nil, s.internal("query administrative areas", err)
 	}
 	areas, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (*addressesv1.AdministrativeArea, error) {
 		a := &addressesv1.AdministrativeArea{CountryId: countryID}
-		return a, row.Scan(&a.Id, &a.Code, &a.Name)
+		var version time.Time
+		if err := row.Scan(&a.Id, &a.Code, &a.Name, &version); err != nil {
+			return nil, err
+		}
+		a.Etag = etag.EncodeVersion(etag.KindAdministrativeArea, version)
+		return a, nil
 	})
 	if err != nil {
 		return nil, s.internal("read administrative areas", err)
@@ -106,7 +111,7 @@ func (s *APIServer) GetCountriesByName(
 		if err := rows.Scan(&input, &c.Id, &c.Code, &c.Name, &version); err != nil {
 			return nil, s.internal("read country names", err)
 		}
-		c.Etag = etag.EncodeVersion(version)
+		c.Etag = etag.EncodeVersion(etag.KindCountry, version)
 		out[input] = c
 	}
 	if err := rows.Err(); err != nil {
@@ -175,7 +180,7 @@ func scanCountry(row pgx.CollectableRow) (*addressesv1.Country, error) {
 	if err := row.Scan(&c.Id, &c.Code, &c.Name, &version); err != nil {
 		return nil, err
 	}
-	c.Etag = etag.EncodeVersion(version)
+	c.Etag = etag.EncodeVersion(etag.KindCountry, version)
 	return c, nil
 }
 

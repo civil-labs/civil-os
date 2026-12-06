@@ -84,6 +84,15 @@ const (
 	// AddressesServiceRemoveCountryNameProcedure is the fully-qualified name of the AddressesService's
 	// RemoveCountryName RPC.
 	AddressesServiceRemoveCountryNameProcedure = "/civil.public.addresses.v1.AddressesService/RemoveCountryName"
+	// AddressesServiceCreateAdministrativeAreaProcedure is the fully-qualified name of the
+	// AddressesService's CreateAdministrativeArea RPC.
+	AddressesServiceCreateAdministrativeAreaProcedure = "/civil.public.addresses.v1.AddressesService/CreateAdministrativeArea"
+	// AddressesServiceCorrectAdministrativeAreaProcedure is the fully-qualified name of the
+	// AddressesService's CorrectAdministrativeArea RPC.
+	AddressesServiceCorrectAdministrativeAreaProcedure = "/civil.public.addresses.v1.AddressesService/CorrectAdministrativeArea"
+	// AddressesServiceDeleteAdministrativeAreaProcedure is the fully-qualified name of the
+	// AddressesService's DeleteAdministrativeArea RPC.
+	AddressesServiceDeleteAdministrativeAreaProcedure = "/civil.public.addresses.v1.AddressesService/DeleteAdministrativeArea"
 )
 
 // AddressesServiceClient is a client for the civil.public.addresses.v1.AddressesService service.
@@ -163,6 +172,20 @@ type AddressesServiceClient interface {
 	// Removes a name. The country's own name is `FAILED_PRECONDITION`: rename
 	// the country first.
 	RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error)
+	// Creates an administrative area. A code in use in the country is
+	// `ALREADY_EXISTS`; an unknown country is `INVALID_ARGUMENT`. Not safe to
+	// retry blindly, but a repeat fails with `ALREADY_EXISTS` on the code.
+	CreateAdministrativeArea(context.Context, *connect.Request[v1.CreateAdministrativeAreaRequest]) (*connect.Response[v1.CreateAdministrativeAreaResponse], error)
+	// Overwrites the masked fields. `name` can always be corrected. Changing
+	// `code` or `country_id` while the area is in use is
+	// `FAILED_PRECONDITION`, since stored formatted addresses hold the code
+	// and addresses must stay in the area's country; a masked value equal to
+	// the stored one isn't a change. A code in use in the resulting country
+	// is `ALREADY_EXISTS`.
+	CorrectAdministrativeArea(context.Context, *connect.Request[v1.CorrectAdministrativeAreaRequest]) (*connect.Response[v1.CorrectAdministrativeAreaResponse], error)
+	// Deletes an administrative area. `FAILED_PRECONDITION` while it is in
+	// use.
+	DeleteAdministrativeArea(context.Context, *connect.Request[v1.DeleteAdministrativeAreaRequest]) (*connect.Response[v1.DeleteAdministrativeAreaResponse], error)
 }
 
 // NewAddressesServiceClient constructs a client for the civil.public.addresses.v1.AddressesService
@@ -283,28 +306,49 @@ func NewAddressesServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(addressesServiceMethods.ByName("RemoveCountryName")),
 			connect.WithClientOptions(opts...),
 		),
+		createAdministrativeArea: connect.NewClient[v1.CreateAdministrativeAreaRequest, v1.CreateAdministrativeAreaResponse](
+			httpClient,
+			baseURL+AddressesServiceCreateAdministrativeAreaProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("CreateAdministrativeArea")),
+			connect.WithClientOptions(opts...),
+		),
+		correctAdministrativeArea: connect.NewClient[v1.CorrectAdministrativeAreaRequest, v1.CorrectAdministrativeAreaResponse](
+			httpClient,
+			baseURL+AddressesServiceCorrectAdministrativeAreaProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("CorrectAdministrativeArea")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteAdministrativeArea: connect.NewClient[v1.DeleteAdministrativeAreaRequest, v1.DeleteAdministrativeAreaResponse](
+			httpClient,
+			baseURL+AddressesServiceDeleteAdministrativeAreaProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("DeleteAdministrativeArea")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // addressesServiceClient implements AddressesServiceClient.
 type addressesServiceClient struct {
-	getAddressesById       *connect.Client[v1.GetAddressesByIdRequest, v1.GetAddressesByIdResponse]
-	createAddress          *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
-	correctAddress         *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
-	changeAddress          *connect.Client[v1.ChangeAddressRequest, v1.ChangeAddressResponse]
-	retireAddress          *connect.Client[v1.RetireAddressRequest, v1.RetireAddressResponse]
-	voidAddress            *connect.Client[v1.VoidAddressRequest, v1.VoidAddressResponse]
-	moveAddressBoundary    *connect.Client[v1.MoveAddressBoundaryRequest, v1.MoveAddressBoundaryResponse]
-	removeAddressBoundary  *connect.Client[v1.RemoveAddressBoundaryRequest, v1.RemoveAddressBoundaryResponse]
-	getCountries           *connect.Client[v1.GetCountriesRequest, v1.GetCountriesResponse]
-	getAdministrativeAreas *connect.Client[v1.GetAdministrativeAreasRequest, v1.GetAdministrativeAreasResponse]
-	getCountriesByName     *connect.Client[v1.GetCountriesByNameRequest, v1.GetCountriesByNameResponse]
-	getCountryNames        *connect.Client[v1.GetCountryNamesRequest, v1.GetCountryNamesResponse]
-	createCountry          *connect.Client[v1.CreateCountryRequest, v1.CreateCountryResponse]
-	correctCountry         *connect.Client[v1.CorrectCountryRequest, v1.CorrectCountryResponse]
-	deleteCountry          *connect.Client[v1.DeleteCountryRequest, v1.DeleteCountryResponse]
-	addCountryName         *connect.Client[v1.AddCountryNameRequest, v1.AddCountryNameResponse]
-	removeCountryName      *connect.Client[v1.RemoveCountryNameRequest, v1.RemoveCountryNameResponse]
+	getAddressesById          *connect.Client[v1.GetAddressesByIdRequest, v1.GetAddressesByIdResponse]
+	createAddress             *connect.Client[v1.CreateAddressRequest, v1.CreateAddressResponse]
+	correctAddress            *connect.Client[v1.CorrectAddressRequest, v1.CorrectAddressResponse]
+	changeAddress             *connect.Client[v1.ChangeAddressRequest, v1.ChangeAddressResponse]
+	retireAddress             *connect.Client[v1.RetireAddressRequest, v1.RetireAddressResponse]
+	voidAddress               *connect.Client[v1.VoidAddressRequest, v1.VoidAddressResponse]
+	moveAddressBoundary       *connect.Client[v1.MoveAddressBoundaryRequest, v1.MoveAddressBoundaryResponse]
+	removeAddressBoundary     *connect.Client[v1.RemoveAddressBoundaryRequest, v1.RemoveAddressBoundaryResponse]
+	getCountries              *connect.Client[v1.GetCountriesRequest, v1.GetCountriesResponse]
+	getAdministrativeAreas    *connect.Client[v1.GetAdministrativeAreasRequest, v1.GetAdministrativeAreasResponse]
+	getCountriesByName        *connect.Client[v1.GetCountriesByNameRequest, v1.GetCountriesByNameResponse]
+	getCountryNames           *connect.Client[v1.GetCountryNamesRequest, v1.GetCountryNamesResponse]
+	createCountry             *connect.Client[v1.CreateCountryRequest, v1.CreateCountryResponse]
+	correctCountry            *connect.Client[v1.CorrectCountryRequest, v1.CorrectCountryResponse]
+	deleteCountry             *connect.Client[v1.DeleteCountryRequest, v1.DeleteCountryResponse]
+	addCountryName            *connect.Client[v1.AddCountryNameRequest, v1.AddCountryNameResponse]
+	removeCountryName         *connect.Client[v1.RemoveCountryNameRequest, v1.RemoveCountryNameResponse]
+	createAdministrativeArea  *connect.Client[v1.CreateAdministrativeAreaRequest, v1.CreateAdministrativeAreaResponse]
+	correctAdministrativeArea *connect.Client[v1.CorrectAdministrativeAreaRequest, v1.CorrectAdministrativeAreaResponse]
+	deleteAdministrativeArea  *connect.Client[v1.DeleteAdministrativeAreaRequest, v1.DeleteAdministrativeAreaResponse]
 }
 
 // GetAddressesById calls civil.public.addresses.v1.AddressesService.GetAddressesById.
@@ -392,6 +436,24 @@ func (c *addressesServiceClient) RemoveCountryName(ctx context.Context, req *con
 	return c.removeCountryName.CallUnary(ctx, req)
 }
 
+// CreateAdministrativeArea calls
+// civil.public.addresses.v1.AddressesService.CreateAdministrativeArea.
+func (c *addressesServiceClient) CreateAdministrativeArea(ctx context.Context, req *connect.Request[v1.CreateAdministrativeAreaRequest]) (*connect.Response[v1.CreateAdministrativeAreaResponse], error) {
+	return c.createAdministrativeArea.CallUnary(ctx, req)
+}
+
+// CorrectAdministrativeArea calls
+// civil.public.addresses.v1.AddressesService.CorrectAdministrativeArea.
+func (c *addressesServiceClient) CorrectAdministrativeArea(ctx context.Context, req *connect.Request[v1.CorrectAdministrativeAreaRequest]) (*connect.Response[v1.CorrectAdministrativeAreaResponse], error) {
+	return c.correctAdministrativeArea.CallUnary(ctx, req)
+}
+
+// DeleteAdministrativeArea calls
+// civil.public.addresses.v1.AddressesService.DeleteAdministrativeArea.
+func (c *addressesServiceClient) DeleteAdministrativeArea(ctx context.Context, req *connect.Request[v1.DeleteAdministrativeAreaRequest]) (*connect.Response[v1.DeleteAdministrativeAreaResponse], error) {
+	return c.deleteAdministrativeArea.CallUnary(ctx, req)
+}
+
 // AddressesServiceHandler is an implementation of the civil.public.addresses.v1.AddressesService
 // service.
 type AddressesServiceHandler interface {
@@ -470,6 +532,20 @@ type AddressesServiceHandler interface {
 	// Removes a name. The country's own name is `FAILED_PRECONDITION`: rename
 	// the country first.
 	RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error)
+	// Creates an administrative area. A code in use in the country is
+	// `ALREADY_EXISTS`; an unknown country is `INVALID_ARGUMENT`. Not safe to
+	// retry blindly, but a repeat fails with `ALREADY_EXISTS` on the code.
+	CreateAdministrativeArea(context.Context, *connect.Request[v1.CreateAdministrativeAreaRequest]) (*connect.Response[v1.CreateAdministrativeAreaResponse], error)
+	// Overwrites the masked fields. `name` can always be corrected. Changing
+	// `code` or `country_id` while the area is in use is
+	// `FAILED_PRECONDITION`, since stored formatted addresses hold the code
+	// and addresses must stay in the area's country; a masked value equal to
+	// the stored one isn't a change. A code in use in the resulting country
+	// is `ALREADY_EXISTS`.
+	CorrectAdministrativeArea(context.Context, *connect.Request[v1.CorrectAdministrativeAreaRequest]) (*connect.Response[v1.CorrectAdministrativeAreaResponse], error)
+	// Deletes an administrative area. `FAILED_PRECONDITION` while it is in
+	// use.
+	DeleteAdministrativeArea(context.Context, *connect.Request[v1.DeleteAdministrativeAreaRequest]) (*connect.Response[v1.DeleteAdministrativeAreaResponse], error)
 }
 
 // NewAddressesServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -586,6 +662,24 @@ func NewAddressesServiceHandler(svc AddressesServiceHandler, opts ...connect.Han
 		connect.WithSchema(addressesServiceMethods.ByName("RemoveCountryName")),
 		connect.WithHandlerOptions(opts...),
 	)
+	addressesServiceCreateAdministrativeAreaHandler := connect.NewUnaryHandler(
+		AddressesServiceCreateAdministrativeAreaProcedure,
+		svc.CreateAdministrativeArea,
+		connect.WithSchema(addressesServiceMethods.ByName("CreateAdministrativeArea")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesServiceCorrectAdministrativeAreaHandler := connect.NewUnaryHandler(
+		AddressesServiceCorrectAdministrativeAreaProcedure,
+		svc.CorrectAdministrativeArea,
+		connect.WithSchema(addressesServiceMethods.ByName("CorrectAdministrativeArea")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesServiceDeleteAdministrativeAreaHandler := connect.NewUnaryHandler(
+		AddressesServiceDeleteAdministrativeAreaProcedure,
+		svc.DeleteAdministrativeArea,
+		connect.WithSchema(addressesServiceMethods.ByName("DeleteAdministrativeArea")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.public.addresses.v1.AddressesService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AddressesServiceGetAddressesByIdProcedure:
@@ -622,6 +716,12 @@ func NewAddressesServiceHandler(svc AddressesServiceHandler, opts ...connect.Han
 			addressesServiceAddCountryNameHandler.ServeHTTP(w, r)
 		case AddressesServiceRemoveCountryNameProcedure:
 			addressesServiceRemoveCountryNameHandler.ServeHTTP(w, r)
+		case AddressesServiceCreateAdministrativeAreaProcedure:
+			addressesServiceCreateAdministrativeAreaHandler.ServeHTTP(w, r)
+		case AddressesServiceCorrectAdministrativeAreaProcedure:
+			addressesServiceCorrectAdministrativeAreaHandler.ServeHTTP(w, r)
+		case AddressesServiceDeleteAdministrativeAreaProcedure:
+			addressesServiceDeleteAdministrativeAreaHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -697,4 +797,16 @@ func (UnimplementedAddressesServiceHandler) AddCountryName(context.Context, *con
 
 func (UnimplementedAddressesServiceHandler) RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.RemoveCountryName is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) CreateAdministrativeArea(context.Context, *connect.Request[v1.CreateAdministrativeAreaRequest]) (*connect.Response[v1.CreateAdministrativeAreaResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.CreateAdministrativeArea is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) CorrectAdministrativeArea(context.Context, *connect.Request[v1.CorrectAdministrativeAreaRequest]) (*connect.Response[v1.CorrectAdministrativeAreaResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.CorrectAdministrativeArea is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) DeleteAdministrativeArea(context.Context, *connect.Request[v1.DeleteAdministrativeAreaRequest]) (*connect.Response[v1.DeleteAdministrativeAreaResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.DeleteAdministrativeArea is not implemented"))
 }

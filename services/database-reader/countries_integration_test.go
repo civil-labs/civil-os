@@ -153,13 +153,66 @@ func TestCountryEtags(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i, e := range before {
-		v, err := etag.DecodeVersion(e)
+		v, err := etag.DecodeVersion(etag.KindCountry, e)
 		if err != nil || !v.Equal(version.Truncate(time.Microsecond)) {
 			t.Errorf("etag %d = %q, decodes to %v, %v; want %v", i, e, v, err, version)
 		}
 	}
 
 	if _, err := pool.Exec(ctx, `UPDATE core.countries SET name = name WHERE public_id = $1`, zzID); err != nil {
+		t.Fatal(err)
+	}
+	after := etags()
+	for i := range after {
+		if after[i] == before[i] || after[i] != after[0] {
+			t.Errorf("after an update, etag %d = %q; want a new one shared by every read (before: %q)", i, after[i], before[i])
+		}
+	}
+}
+
+// docs/administrative-area-writes/spec.md, Etag and criterion 11: every
+// AdministrativeArea read carries one etag, of the area's kind.
+func TestAdministrativeAreaEtags(t *testing.T) {
+	ctx := context.Background()
+	pool := tu.FixtureDatabase(t).Pool(t)
+	r := startReaderOn(t, pool)
+
+	etags := func() []string {
+		t.Helper()
+		areas, err := r.addresses.GetAdministrativeAreas(ctx, connect.NewRequest(&addressesv1.GetAdministrativeAreasRequest{CountryId: zzID}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := tu.AddressID(1)
+		addr, err := r.addresses.GetAddressesById(ctx, connect.NewRequest(&addressesv1.GetAddressesByIdRequest{AddressIds: []string{id}}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a := addr.Msg.GetAddresses()[id].GetAdministrativeArea(); a.GetId() != zzFXID {
+			t.Fatalf("address 1's area = %v; want ZZ-FX", a)
+		}
+		return []string{
+			areas.Msg.GetAdministrativeAreas()[zzFXID].GetEtag(),
+			addr.Msg.GetAddresses()[id].GetAdministrativeArea().GetEtag(),
+		}
+	}
+
+	before := etags()
+	var version time.Time
+	if err := pool.QueryRow(ctx, `SELECT system_updated_at FROM core.administrative_areas WHERE public_id = $1`, zzFXID).Scan(&version); err != nil {
+		t.Fatal(err)
+	}
+	for i, e := range before {
+		v, err := etag.DecodeVersion(etag.KindAdministrativeArea, e)
+		if err != nil || !v.Equal(version.Truncate(time.Microsecond)) {
+			t.Errorf("etag %d = %q, decodes to %v, %v; want %v", i, e, v, err, version)
+		}
+		if _, err := etag.DecodeVersion(etag.KindCountry, e); err == nil {
+			t.Errorf("etag %d = %q decodes as a country's", i, e)
+		}
+	}
+
+	if _, err := pool.Exec(ctx, `UPDATE core.administrative_areas SET name = name WHERE public_id = $1`, zzFXID); err != nil {
 		t.Fatal(err)
 	}
 	after := etags()

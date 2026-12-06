@@ -558,6 +558,62 @@ func TestSmoke(t *testing.T) {
 		}
 	})
 
+	t.Run("administrative area writes", func(t *testing.T) {
+		// docs/administrative-area-writes/spec.md, acceptance criterion 13:
+		// create an area in ZZ, rename and recode it, see it in
+		// GetAdministrativeAreas, and delete it. A run that failed part way may
+		// have left ZZ-SQ or ZZ-SR behind, so they're deleted first.
+		addresses := addressesv1connect.NewAddressesServiceClient(httpClient, gatewayURL)
+		zz := tu.FixtureID(tu.CountryPrefix, 1)
+		const code, recode = "ZZ-SQ", "ZZ-SR"
+		areas := func() map[string]*addressesv1.AdministrativeArea {
+			t.Helper()
+			res, err := addresses.GetAdministrativeAreas(ctx, authed(token, &addressesv1.GetAdministrativeAreasRequest{CountryId: zz}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return res.Msg.GetAdministrativeAreas()
+		}
+		for id, a := range areas() {
+			if a.GetCode() == code || a.GetCode() == recode {
+				if _, err := addresses.DeleteAdministrativeArea(ctx, authed(token, &addressesv1.DeleteAdministrativeAreaRequest{AdministrativeAreaId: id})); err != nil {
+					t.Fatalf("delete a leftover %s: %v", a.GetCode(), err)
+				}
+			}
+		}
+
+		created, err := addresses.CreateAdministrativeArea(ctx, authed(token, &addressesv1.CreateAdministrativeAreaRequest{
+			Fields: &addressesv1.AdministrativeAreaFields{Code: new(code), Name: new("Smoke Province"), CountryId: new(zz)},
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := created.Msg.GetAdministrativeArea().GetId()
+
+		corrected, err := addresses.CorrectAdministrativeArea(ctx, authed(token, &addressesv1.CorrectAdministrativeAreaRequest{
+			AdministrativeAreaId: id,
+			Fields:               &addressesv1.AdministrativeAreaFields{Code: new(recode), Name: new("Smoke Region")},
+			UpdateMask:           &fieldmaskpb.FieldMask{Paths: []string{"code", "name"}},
+			Etag:                 new(created.Msg.GetAdministrativeArea().GetEtag()),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		listed := areas()[id]
+		if listed.GetCode() != recode || listed.GetName() != "Smoke Region" || listed.GetEtag() != corrected.Msg.GetAdministrativeArea().GetEtag() {
+			t.Errorf("listed %v; want %s Smoke Region with the correction's etag", listed, recode)
+		}
+
+		if _, err := addresses.DeleteAdministrativeArea(ctx, authed(token, &addressesv1.DeleteAdministrativeAreaRequest{
+			AdministrativeAreaId: id, Etag: new(corrected.Msg.GetAdministrativeArea().GetEtag()),
+		})); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := areas()[id]; ok {
+			t.Errorf("%s is still listed after its delete", recode)
+		}
+	})
+
 	t.Run("addresses and parties", func(t *testing.T) {
 		// Parcel 3 -> its owner, party 3 -> the owner's parcels and mailing address.
 		parties := partiesv1connect.NewPartiesServiceClient(httpClient, gatewayURL)

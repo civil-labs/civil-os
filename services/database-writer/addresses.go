@@ -171,7 +171,7 @@ func checkEtag(rows []attrRow, token *string, acceptable ...*attrRow) error {
 	if token == nil {
 		return nil
 	}
-	from, version, err := etag.Decode(*token)
+	from, version, err := etag.Decode(etag.KindAddress, *token)
 	if err != nil {
 		return connect.NewError(connect.CodeInvalidArgument, errors.New("etag is malformed"))
 	}
@@ -302,8 +302,12 @@ func applyFields(ctx context.Context, tx pgx.Tx, base addressAttrs, f *addresses
 			if f.AdministrativeAreaId != nil {
 				var id int64
 				var code string
+				// FOR KEY SHARE: a recode waits for this write, or this read
+				// waits for the recode and gets the new code, so the formatted
+				// address isn't built from a code the area no longer has
+				// (docs/administrative-area-writes/plan.md, finding 3).
 				err := tx.QueryRow(ctx,
-					`SELECT administrative_area_id, code FROM core.administrative_areas WHERE public_id = $1::uuid`,
+					`SELECT administrative_area_id, code FROM core.administrative_areas WHERE public_id = $1::uuid FOR KEY SHARE`,
 					*f.AdministrativeAreaId).Scan(&id, &code)
 				if errors.Is(err, pgx.ErrNoRows) {
 					return a, connect.NewError(connect.CodeInvalidArgument,

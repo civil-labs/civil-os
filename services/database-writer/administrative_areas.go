@@ -16,12 +16,12 @@ import (
 	addressesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1"
 )
 
-// Administrative area writes (docs/administrative-area-writes/spec.md).
+// Administrative area writes (docs/archive/administrative-area-writes/spec.md).
 // Like countries, areas have no legal time and no history, so these are
 // system-time writes. Every write locks the area's row FOR UPDATE first,
 // with or without an etag: that waits for an address write holding the
 // row FOR KEY SHARE, and holds off later ones, so the unused check can't
-// race an address write (docs/administrative-area-writes/plan.md, finding
+// race an address write (docs/archive/administrative-area-writes/plan.md, finding
 // 3). The mesh has no protovalidate, so the writer checks the requests
 // itself.
 
@@ -41,7 +41,7 @@ const (
 )
 
 // areaGroups are the records that make an area in use: any version of any
-// address (docs/administrative-area-writes/spec.md, Unused).
+// address (docs/archive/administrative-area-writes/spec.md, Unused).
 var areaGroups = addressReferrers("administrative_area_id")
 
 // areaWrite runs fn through inTx, logging under the area's ID or code.
@@ -202,7 +202,7 @@ func readArea(ctx context.Context, tx pgx.Tx, id int64) (*addressesv1.Administra
 }
 
 // CreateAdministrativeArea inserts an area
-// (docs/administrative-area-writes/spec.md, CreateAdministrativeArea).
+// (docs/archive/administrative-area-writes/spec.md, CreateAdministrativeArea).
 func (s *AddressServer) CreateAdministrativeArea(
 	ctx context.Context,
 	req *connect.Request[addressesv1.CreateAdministrativeAreaRequest],
@@ -238,7 +238,7 @@ func (s *AddressServer) CreateAdministrativeArea(
 // CorrectAdministrativeArea overwrites the masked fields. Changing the code
 // or the country of an area in use is refused: stored formatted addresses
 // hold the code, and addresses must stay in the area's country
-// (docs/administrative-area-writes/spec.md, CorrectAdministrativeArea).
+// (docs/archive/administrative-area-writes/spec.md, CorrectAdministrativeArea).
 func (s *AddressServer) CorrectAdministrativeArea(
 	ctx context.Context,
 	req *connect.Request[addressesv1.CorrectAdministrativeAreaRequest],
@@ -319,7 +319,7 @@ func (s *AddressServer) CorrectAdministrativeArea(
 }
 
 // DeleteAdministrativeArea deletes an area while no address uses it
-// (docs/administrative-area-writes/spec.md, DeleteAdministrativeArea).
+// (docs/archive/administrative-area-writes/spec.md, DeleteAdministrativeArea).
 func (s *AddressServer) DeleteAdministrativeArea(
 	ctx context.Context,
 	req *connect.Request[addressesv1.DeleteAdministrativeAreaRequest],

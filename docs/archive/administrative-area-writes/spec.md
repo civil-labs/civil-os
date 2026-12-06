@@ -9,7 +9,7 @@
 
 This spec adds APIs that create, correct and delete administrative areas. It
 follows the country writes
-([`../archive/country-writes/spec.md`](../archive/country-writes/spec.md)),
+([`../country-writes/spec.md`](../country-writes/spec.md)),
 which deferred areas to a later spec on the same pattern. The order of the
 work goes in `plan.md`.
 
@@ -27,14 +27,14 @@ work goes in `plan.md`.
   and `fk_country_id_administrative_area_id` on `(country_id,
   administrative_area_id)`, which makes an address's area belong to its
   country
-  ([`../archive/address-area-country-constraint/spec.md`](../archive/address-area-country-constraint/spec.md)).
+  ([`../address-area-country-constraint/spec.md`](../address-area-country-constraint/spec.md)).
   Both are `ON DELETE RESTRICT`. `address_attributes_history` holds an
   `administrative_area_id` with no foreign key. No index covers
   `administrative_area_id` on either address table.
 - **The area's code is in the built formatted address.** When a write
   leaves `formatted_address` unset, the writer builds `{lines}, {locality}
   {administrative area code} {postal code}`
-  ([`../archive/address-writes/spec.md`](../archive/address-writes/spec.md#formatted-address)).
+  ([`../address-writes/spec.md`](../address-writes/spec.md#formatted-address)).
   The result is stored, and the writer can't tell a built string from one a
   caller sent. The country isn't in it, which is why the country writes
   could let `code` be corrected freely.
@@ -145,7 +145,7 @@ An area is **unused** when no row refers to it in:
 `country_id`, run the same check. Each query stops at 10 rows, so a refusal
 is quick. A check that passes scans both tables, as the country delete
 does; the owner accepted that for countries
-([`../archive/country-writes/plan.md`](../archive/country-writes/plan.md),
+([`../country-writes/plan.md`](../country-writes/plan.md),
 decision 1), and it holds here.
 
 ### Etag
@@ -308,7 +308,7 @@ And:
 - Recoding or moving an area that addresses use, and rebuilding the
   formatted addresses that would need. A loader does it in SQL. The intent
   on the country in the formatted address
-  ([`../formatted-address-country/intent.md`](../formatted-address-country/intent.md))
+  ([`../../formatted-address-country/intent.md`](../../formatted-address-country/intent.md))
   faces the same stale-string question for countries; if it settles on a
   rebuild, this rule can be revisited.
 - Alternative names for areas, and finding an area by name.
@@ -317,4 +317,4 @@ And:
 - Batch writes, and moving loaders onto the API.
 - A default policy that restricts these writes to admins.
 - Checking codes against ISO 3166-2 or USPS lists.
-- Request IDs for safe retries ([`../request-ids/intent.md`](../request-ids/intent.md)).
+- Request IDs for safe retries ([`../../request-ids/intent.md`](../../request-ids/intent.md)).

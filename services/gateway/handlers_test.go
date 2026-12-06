@@ -501,7 +501,7 @@ func TestUpdateParcelWithoutWriter(t *testing.T) {
 // addressWrites are the AddressesService RPCs served by the database writer.
 // Later PRs add rows (docs/archive/address-writes/plan.md). The country writes
 // go to the same writer service (docs/archive/country-writes/spec.md), and so
-// do the administrative area writes (docs/administrative-area-writes/spec.md).
+// do the administrative area writes (docs/archive/administrative-area-writes/spec.md).
 var addressWrites = []string{
 	"CreateAddress", "CorrectAddress", "ChangeAddress", "RetireAddress", "VoidAddress",
 	"MoveAddressBoundary", "RemoveAddressBoundary",

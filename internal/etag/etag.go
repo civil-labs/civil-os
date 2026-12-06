@@ -7,7 +7,7 @@
 // its own, so neither kind of token is accepted as the other.
 //
 // Every token names the type of row it came from, its Kind, and a decoder
-// rejects a token of another kind (docs/administrative-area-writes/spec.md,
+// rejects a token of another kind (docs/archive/administrative-area-writes/spec.md,
 // Etag). Rows of two types written in one transaction share a
 // system_updated_at, so without the kind their tokens could match.
 //

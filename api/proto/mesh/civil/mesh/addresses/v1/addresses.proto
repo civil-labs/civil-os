@@ -88,7 +88,7 @@ service AddressesWriteService {
   rpc AddCountryName(AddCountryNameRequest) returns (AddCountryNameResponse) {}
   rpc RemoveCountryName(RemoveCountryNameRequest) returns (RemoveCountryNameResponse) {}
 
-  // Administrative area writes (docs/administrative-area-writes/spec.md).
+  // Administrative area writes (docs/archive/administrative-area-writes/spec.md).
   // The writer validates the requests itself.
   rpc CreateAdministrativeArea(CreateAdministrativeAreaRequest) returns (CreateAdministrativeAreaResponse) {}
   rpc CorrectAdministrativeArea(CorrectAdministrativeAreaRequest) returns (CorrectAdministrativeAreaResponse) {}

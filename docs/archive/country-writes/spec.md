@@ -347,7 +347,7 @@ And:
 ## Out of scope
 
 - Writes to administrative areas. A later spec, on this pattern:
-  [`../../administrative-area-writes/spec.md`](../../administrative-area-writes/spec.md).
+  [`../administrative-area-writes/spec.md`](../administrative-area-writes/spec.md).
 - History for these tables, voiding, and undeleting.
 - Batch writes, and moving loaders onto the API.
 - A default policy that restricts these writes to admins.

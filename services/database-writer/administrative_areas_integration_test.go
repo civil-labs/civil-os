@@ -22,7 +22,7 @@ import (
 )
 
 // Tests for the administrative area writes
-// (docs/administrative-area-writes/spec.md, acceptance criteria 1-10), on
+// (docs/archive/administrative-area-writes/spec.md, acceptance criteria 1-10), on
 // the fixtures' ZZ "Testland", whose area ZZ-FX "Fixture Province" every
 // fixture address uses, and a country ZY "Otherland" each test creates.
 
@@ -423,7 +423,7 @@ func TestAreaWritesTraceAndVersion(t *testing.T) {
 
 // A recode holding the area's lock makes an address write that sets the
 // area wait, and the address is built with the new code
-// (docs/administrative-area-writes/plan.md, finding 3).
+// (docs/archive/administrative-area-writes/plan.md, finding 3).
 func TestAddressWriteWaitsForRecode(t *testing.T) {
 	ctx := context.Background()
 	w, pool := startAddressWriter(t)
@@ -471,7 +471,7 @@ func TestAddressWriteWaitsForRecode(t *testing.T) {
 }
 
 // An address write that has locked the area makes a recode wait, and then
-// find the area in use (docs/administrative-area-writes/plan.md, finding 3).
+// find the area in use (docs/archive/administrative-area-writes/plan.md, finding 3).
 func TestRecodeWaitsForAddressWrite(t *testing.T) {
 	ctx := context.Background()
 	w, pool := startAddressWriter(t)

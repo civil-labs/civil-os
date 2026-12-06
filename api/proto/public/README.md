@@ -114,7 +114,7 @@ one, they return `Unavailable`.
   can't be removed. `Country.etag` works as above, without the row
   matching: `Aborted` when the country has changed.
 - **Administrative areas follow the same pattern**
-  ([`docs/administrative-area-writes/spec.md`](../../../docs/administrative-area-writes/spec.md)).
+  ([`docs/archive/administrative-area-writes/spec.md`](../../../docs/archive/administrative-area-writes/spec.md)).
   `name` can always be corrected, but `code` and `country_id` only while no
   version of any address uses the area, since stored formatted addresses
   hold the code; `DeleteAdministrativeArea` has the same condition.

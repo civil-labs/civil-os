@@ -326,4 +326,4 @@ Recoding or moving an area that addresses use; alternative names for
 areas; tying the US territories' two forms together; history, voiding and
 undeleting; batch writes; a default policy restricting these writes to
 admins; checking codes against ISO 3166-2 or USPS; request IDs
-([`../request-ids/intent.md`](../request-ids/intent.md)).
+([`../../request-ids/intent.md`](../../request-ids/intent.md)).

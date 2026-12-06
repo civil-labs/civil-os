@@ -9,7 +9,7 @@ import (
 	meshaddressesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1"
 )
 
-// Administrative area writes (docs/administrative-area-writes/spec.md),
+// Administrative area writes (docs/archive/administrative-area-writes/spec.md),
 // forwarded to the database writer like the country writes.
 
 func mapAdministrativeAreaFields(f *publicaddressesv1.AdministrativeAreaFields) *meshaddressesv1.AdministrativeAreaFields {

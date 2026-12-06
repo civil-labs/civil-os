@@ -305,7 +305,7 @@ type AddressesWriteServiceClient interface {
 	DeleteCountry(context.Context, *connect.Request[v1.DeleteCountryRequest]) (*connect.Response[v1.DeleteCountryResponse], error)
 	AddCountryName(context.Context, *connect.Request[v1.AddCountryNameRequest]) (*connect.Response[v1.AddCountryNameResponse], error)
 	RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error)
-	// Administrative area writes (docs/administrative-area-writes/spec.md).
+	// Administrative area writes (docs/archive/administrative-area-writes/spec.md).
 	// The writer validates the requests itself.
 	CreateAdministrativeArea(context.Context, *connect.Request[v1.CreateAdministrativeAreaRequest]) (*connect.Response[v1.CreateAdministrativeAreaResponse], error)
 	CorrectAdministrativeArea(context.Context, *connect.Request[v1.CorrectAdministrativeAreaRequest]) (*connect.Response[v1.CorrectAdministrativeAreaResponse], error)
@@ -531,7 +531,7 @@ type AddressesWriteServiceHandler interface {
 	DeleteCountry(context.Context, *connect.Request[v1.DeleteCountryRequest]) (*connect.Response[v1.DeleteCountryResponse], error)
 	AddCountryName(context.Context, *connect.Request[v1.AddCountryNameRequest]) (*connect.Response[v1.AddCountryNameResponse], error)
 	RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error)
-	// Administrative area writes (docs/administrative-area-writes/spec.md).
+	// Administrative area writes (docs/archive/administrative-area-writes/spec.md).
 	// The writer validates the requests itself.
 	CreateAdministrativeArea(context.Context, *connect.Request[v1.CreateAdministrativeAreaRequest]) (*connect.Response[v1.CreateAdministrativeAreaResponse], error)
 	CorrectAdministrativeArea(context.Context, *connect.Request[v1.CorrectAdministrativeAreaRequest]) (*connect.Response[v1.CorrectAdministrativeAreaResponse], error)

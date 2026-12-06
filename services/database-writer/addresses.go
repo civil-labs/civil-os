@@ -70,10 +70,7 @@ type addressAttrs struct {
 	lat, lng                                           *float64
 }
 
-// write runs fn in a transaction and maps its error to a Connect code: a
-// *connect.Error passes through, a check violation or a violation of
-// fkAddressAreaCountry is InvalidArgument (constraintError), and anything
-// else is logged and Internal (as in UpdateParcel).
+// write runs fn in a transaction for one address write, through inTx.
 func (s *AddressServer) write(
 	ctx context.Context,
 	rpc string,
@@ -81,28 +78,47 @@ func (s *AddressServer) write(
 	addressID string,
 	fn func(tx pgx.Tx, traceID string) (*addressesv1.Address, error),
 ) (*addressesv1.Address, error) {
-	traceID := traceIDFromTraceparent(header.Get("traceparent"))
-	logger := s.logger.With(slog.String("rpc", rpc), slog.String("address_id", addressID), slog.String("trace_id", traceID))
-	logger.Debug("received address write")
+	return inTx(ctx, s.db, s.logger, "address", rpc, header, "address_id", addressID, fn)
+}
 
-	var out *addressesv1.Address
-	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+// inTx runs fn in a transaction, with the trace ID from the request's
+// traceparent, and maps its error to a Connect code: a *connect.Error passes
+// through, a check violation or a violation of fkAddressAreaCountry is
+// InvalidArgument (constraintError), and anything else is logged and
+// Internal (as in UpdateParcel). what names the record in the log lines, and
+// idKey and id identify it.
+func inTx[T any](
+	ctx context.Context,
+	db *pgxpool.Pool,
+	logger *slog.Logger,
+	what, rpc string,
+	header interface{ Get(string) string },
+	idKey, id string,
+	fn func(tx pgx.Tx, traceID string) (T, error),
+) (T, error) {
+	traceID := traceIDFromTraceparent(header.Get("traceparent"))
+	logger = logger.With(slog.String("rpc", rpc), slog.String(idKey, id), slog.String("trace_id", traceID))
+	logger.Debug("received " + what + " write")
+
+	var out T
+	err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		var err error
 		out, err = fn(tx, traceID)
 		return err
 	})
 	if err != nil {
+		var zero T
 		var connectErr *connect.Error
 		if errors.As(err, &connectErr) {
-			return nil, connectErr
+			return zero, connectErr
 		}
 		if cErr := constraintError(err); cErr != nil {
-			return nil, cErr
+			return zero, cErr
 		}
-		logger.Error("address write failed", slog.Any("error", err))
-		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("failed to %s", strings.ToLower(rpc)))
+		logger.Error(what+" write failed", slog.Any("error", err))
+		return zero, connect.NewError(connect.CodeInternal, fmt.Errorf("failed to %s", strings.ToLower(rpc)))
 	}
-	logger.Info("address written")
+	logger.Info(what + " written")
 	return out, nil
 }
 

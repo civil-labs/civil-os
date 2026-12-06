@@ -71,6 +71,21 @@ const (
 	// AddressesWriteServiceRemoveAddressBoundaryProcedure is the fully-qualified name of the
 	// AddressesWriteService's RemoveAddressBoundary RPC.
 	AddressesWriteServiceRemoveAddressBoundaryProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/RemoveAddressBoundary"
+	// AddressesWriteServiceCreateCountryProcedure is the fully-qualified name of the
+	// AddressesWriteService's CreateCountry RPC.
+	AddressesWriteServiceCreateCountryProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/CreateCountry"
+	// AddressesWriteServiceCorrectCountryProcedure is the fully-qualified name of the
+	// AddressesWriteService's CorrectCountry RPC.
+	AddressesWriteServiceCorrectCountryProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/CorrectCountry"
+	// AddressesWriteServiceDeleteCountryProcedure is the fully-qualified name of the
+	// AddressesWriteService's DeleteCountry RPC.
+	AddressesWriteServiceDeleteCountryProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/DeleteCountry"
+	// AddressesWriteServiceAddCountryNameProcedure is the fully-qualified name of the
+	// AddressesWriteService's AddCountryName RPC.
+	AddressesWriteServiceAddCountryNameProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/AddCountryName"
+	// AddressesWriteServiceRemoveCountryNameProcedure is the fully-qualified name of the
+	// AddressesWriteService's RemoveCountryName RPC.
+	AddressesWriteServiceRemoveCountryNameProcedure = "/civil.mesh.addresses.v1.AddressesWriteService/RemoveCountryName"
 )
 
 // AddressesReadServiceClient is a client for the civil.mesh.addresses.v1.AddressesReadService
@@ -274,6 +289,13 @@ type AddressesWriteServiceClient interface {
 	VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error)
 	MoveAddressBoundary(context.Context, *connect.Request[v1.MoveAddressBoundaryRequest]) (*connect.Response[v1.MoveAddressBoundaryResponse], error)
 	RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error)
+	// Country writes (docs/country-writes/spec.md). The writer validates the
+	// requests itself, since the mesh has no protovalidate.
+	CreateCountry(context.Context, *connect.Request[v1.CreateCountryRequest]) (*connect.Response[v1.CreateCountryResponse], error)
+	CorrectCountry(context.Context, *connect.Request[v1.CorrectCountryRequest]) (*connect.Response[v1.CorrectCountryResponse], error)
+	DeleteCountry(context.Context, *connect.Request[v1.DeleteCountryRequest]) (*connect.Response[v1.DeleteCountryResponse], error)
+	AddCountryName(context.Context, *connect.Request[v1.AddCountryNameRequest]) (*connect.Response[v1.AddCountryNameResponse], error)
+	RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error)
 }
 
 // NewAddressesWriteServiceClient constructs a client for the
@@ -330,6 +352,36 @@ func NewAddressesWriteServiceClient(httpClient connect.HTTPClient, baseURL strin
 			connect.WithSchema(addressesWriteServiceMethods.ByName("RemoveAddressBoundary")),
 			connect.WithClientOptions(opts...),
 		),
+		createCountry: connect.NewClient[v1.CreateCountryRequest, v1.CreateCountryResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceCreateCountryProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("CreateCountry")),
+			connect.WithClientOptions(opts...),
+		),
+		correctCountry: connect.NewClient[v1.CorrectCountryRequest, v1.CorrectCountryResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceCorrectCountryProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("CorrectCountry")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteCountry: connect.NewClient[v1.DeleteCountryRequest, v1.DeleteCountryResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceDeleteCountryProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("DeleteCountry")),
+			connect.WithClientOptions(opts...),
+		),
+		addCountryName: connect.NewClient[v1.AddCountryNameRequest, v1.AddCountryNameResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceAddCountryNameProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("AddCountryName")),
+			connect.WithClientOptions(opts...),
+		),
+		removeCountryName: connect.NewClient[v1.RemoveCountryNameRequest, v1.RemoveCountryNameResponse](
+			httpClient,
+			baseURL+AddressesWriteServiceRemoveCountryNameProcedure,
+			connect.WithSchema(addressesWriteServiceMethods.ByName("RemoveCountryName")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -342,6 +394,11 @@ type addressesWriteServiceClient struct {
 	voidAddress           *connect.Client[v1.VoidAddressRequest, v1.VoidAddressResponse]
 	moveAddressBoundary   *connect.Client[v1.MoveAddressBoundaryRequest, v1.MoveAddressBoundaryResponse]
 	removeAddressBoundary *connect.Client[v1.RemoveAddressBoundaryRequest, v1.RemoveAddressBoundaryResponse]
+	createCountry         *connect.Client[v1.CreateCountryRequest, v1.CreateCountryResponse]
+	correctCountry        *connect.Client[v1.CorrectCountryRequest, v1.CorrectCountryResponse]
+	deleteCountry         *connect.Client[v1.DeleteCountryRequest, v1.DeleteCountryResponse]
+	addCountryName        *connect.Client[v1.AddCountryNameRequest, v1.AddCountryNameResponse]
+	removeCountryName     *connect.Client[v1.RemoveCountryNameRequest, v1.RemoveCountryNameResponse]
 }
 
 // CreateAddress calls civil.mesh.addresses.v1.AddressesWriteService.CreateAddress.
@@ -379,6 +436,31 @@ func (c *addressesWriteServiceClient) RemoveAddressBoundary(ctx context.Context,
 	return c.removeAddressBoundary.CallUnary(ctx, req)
 }
 
+// CreateCountry calls civil.mesh.addresses.v1.AddressesWriteService.CreateCountry.
+func (c *addressesWriteServiceClient) CreateCountry(ctx context.Context, req *connect.Request[v1.CreateCountryRequest]) (*connect.Response[v1.CreateCountryResponse], error) {
+	return c.createCountry.CallUnary(ctx, req)
+}
+
+// CorrectCountry calls civil.mesh.addresses.v1.AddressesWriteService.CorrectCountry.
+func (c *addressesWriteServiceClient) CorrectCountry(ctx context.Context, req *connect.Request[v1.CorrectCountryRequest]) (*connect.Response[v1.CorrectCountryResponse], error) {
+	return c.correctCountry.CallUnary(ctx, req)
+}
+
+// DeleteCountry calls civil.mesh.addresses.v1.AddressesWriteService.DeleteCountry.
+func (c *addressesWriteServiceClient) DeleteCountry(ctx context.Context, req *connect.Request[v1.DeleteCountryRequest]) (*connect.Response[v1.DeleteCountryResponse], error) {
+	return c.deleteCountry.CallUnary(ctx, req)
+}
+
+// AddCountryName calls civil.mesh.addresses.v1.AddressesWriteService.AddCountryName.
+func (c *addressesWriteServiceClient) AddCountryName(ctx context.Context, req *connect.Request[v1.AddCountryNameRequest]) (*connect.Response[v1.AddCountryNameResponse], error) {
+	return c.addCountryName.CallUnary(ctx, req)
+}
+
+// RemoveCountryName calls civil.mesh.addresses.v1.AddressesWriteService.RemoveCountryName.
+func (c *addressesWriteServiceClient) RemoveCountryName(ctx context.Context, req *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error) {
+	return c.removeCountryName.CallUnary(ctx, req)
+}
+
 // AddressesWriteServiceHandler is an implementation of the
 // civil.mesh.addresses.v1.AddressesWriteService service.
 type AddressesWriteServiceHandler interface {
@@ -389,6 +471,13 @@ type AddressesWriteServiceHandler interface {
 	VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error)
 	MoveAddressBoundary(context.Context, *connect.Request[v1.MoveAddressBoundaryRequest]) (*connect.Response[v1.MoveAddressBoundaryResponse], error)
 	RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error)
+	// Country writes (docs/country-writes/spec.md). The writer validates the
+	// requests itself, since the mesh has no protovalidate.
+	CreateCountry(context.Context, *connect.Request[v1.CreateCountryRequest]) (*connect.Response[v1.CreateCountryResponse], error)
+	CorrectCountry(context.Context, *connect.Request[v1.CorrectCountryRequest]) (*connect.Response[v1.CorrectCountryResponse], error)
+	DeleteCountry(context.Context, *connect.Request[v1.DeleteCountryRequest]) (*connect.Response[v1.DeleteCountryResponse], error)
+	AddCountryName(context.Context, *connect.Request[v1.AddCountryNameRequest]) (*connect.Response[v1.AddCountryNameResponse], error)
+	RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error)
 }
 
 // NewAddressesWriteServiceHandler builds an HTTP handler from the service implementation. It
@@ -440,6 +529,36 @@ func NewAddressesWriteServiceHandler(svc AddressesWriteServiceHandler, opts ...c
 		connect.WithSchema(addressesWriteServiceMethods.ByName("RemoveAddressBoundary")),
 		connect.WithHandlerOptions(opts...),
 	)
+	addressesWriteServiceCreateCountryHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceCreateCountryProcedure,
+		svc.CreateCountry,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("CreateCountry")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesWriteServiceCorrectCountryHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceCorrectCountryProcedure,
+		svc.CorrectCountry,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("CorrectCountry")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesWriteServiceDeleteCountryHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceDeleteCountryProcedure,
+		svc.DeleteCountry,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("DeleteCountry")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesWriteServiceAddCountryNameHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceAddCountryNameProcedure,
+		svc.AddCountryName,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("AddCountryName")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesWriteServiceRemoveCountryNameHandler := connect.NewUnaryHandler(
+		AddressesWriteServiceRemoveCountryNameProcedure,
+		svc.RemoveCountryName,
+		connect.WithSchema(addressesWriteServiceMethods.ByName("RemoveCountryName")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.mesh.addresses.v1.AddressesWriteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AddressesWriteServiceCreateAddressProcedure:
@@ -456,6 +575,16 @@ func NewAddressesWriteServiceHandler(svc AddressesWriteServiceHandler, opts ...c
 			addressesWriteServiceMoveAddressBoundaryHandler.ServeHTTP(w, r)
 		case AddressesWriteServiceRemoveAddressBoundaryProcedure:
 			addressesWriteServiceRemoveAddressBoundaryHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceCreateCountryProcedure:
+			addressesWriteServiceCreateCountryHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceCorrectCountryProcedure:
+			addressesWriteServiceCorrectCountryHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceDeleteCountryProcedure:
+			addressesWriteServiceDeleteCountryHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceAddCountryNameProcedure:
+			addressesWriteServiceAddCountryNameHandler.ServeHTTP(w, r)
+		case AddressesWriteServiceRemoveCountryNameProcedure:
+			addressesWriteServiceRemoveCountryNameHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -491,4 +620,24 @@ func (UnimplementedAddressesWriteServiceHandler) MoveAddressBoundary(context.Con
 
 func (UnimplementedAddressesWriteServiceHandler) RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.RemoveAddressBoundary is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) CreateCountry(context.Context, *connect.Request[v1.CreateCountryRequest]) (*connect.Response[v1.CreateCountryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.CreateCountry is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) CorrectCountry(context.Context, *connect.Request[v1.CorrectCountryRequest]) (*connect.Response[v1.CorrectCountryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.CorrectCountry is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) DeleteCountry(context.Context, *connect.Request[v1.DeleteCountryRequest]) (*connect.Response[v1.DeleteCountryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.DeleteCountry is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) AddCountryName(context.Context, *connect.Request[v1.AddCountryNameRequest]) (*connect.Response[v1.AddCountryNameResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.AddCountryName is not implemented"))
+}
+
+func (UnimplementedAddressesWriteServiceHandler) RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.addresses.v1.AddressesWriteService.RemoveCountryName is not implemented"))
 }

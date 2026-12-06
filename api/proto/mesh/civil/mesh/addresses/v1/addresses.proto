@@ -78,6 +78,14 @@ service AddressesWriteService {
   rpc VoidAddress(VoidAddressRequest) returns (VoidAddressResponse) {}
   rpc MoveAddressBoundary(MoveAddressBoundaryRequest) returns (MoveAddressBoundaryResponse) {}
   rpc RemoveAddressBoundary(RemoveAddressBoundaryRequest) returns (RemoveAddressBoundaryResponse) {}
+
+  // Country writes (docs/country-writes/spec.md). The writer validates the
+  // requests itself, since the mesh has no protovalidate.
+  rpc CreateCountry(CreateCountryRequest) returns (CreateCountryResponse) {}
+  rpc CorrectCountry(CorrectCountryRequest) returns (CorrectCountryResponse) {}
+  rpc DeleteCountry(DeleteCountryRequest) returns (DeleteCountryResponse) {}
+  rpc AddCountryName(AddCountryNameRequest) returns (AddCountryNameResponse) {}
+  rpc RemoveCountryName(RemoveCountryNameRequest) returns (RemoveCountryNameResponse) {}
 }
 
 message AddressFields {
@@ -208,3 +216,49 @@ message GetCountryNamesRequest {
 message GetCountryNamesResponse {
   map<string, CountryName> names = 1; // keyed by CountryName.id
 }
+
+message CountryFields {
+  optional string code = 1;
+  optional string name = 2;
+}
+
+message CreateCountryRequest {
+  CountryFields fields = 1;
+}
+
+message CreateCountryResponse {
+  Country country = 1;
+}
+
+message CorrectCountryRequest {
+  string country_id = 1;
+  CountryFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  optional string etag = 4;
+}
+
+message CorrectCountryResponse {
+  Country country = 1;
+}
+
+message DeleteCountryRequest {
+  string country_id = 1;
+  optional string etag = 2;
+}
+
+message DeleteCountryResponse {}
+
+message AddCountryNameRequest {
+  string country_id = 1;
+  string name = 2;
+}
+
+message AddCountryNameResponse {
+  CountryName name = 1;
+}
+
+message RemoveCountryNameRequest {
+  string country_name_id = 1;
+}
+
+message RemoveCountryNameResponse {}

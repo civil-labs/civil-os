@@ -69,6 +69,21 @@ const (
 	// AddressesServiceGetCountryNamesProcedure is the fully-qualified name of the AddressesService's
 	// GetCountryNames RPC.
 	AddressesServiceGetCountryNamesProcedure = "/civil.public.addresses.v1.AddressesService/GetCountryNames"
+	// AddressesServiceCreateCountryProcedure is the fully-qualified name of the AddressesService's
+	// CreateCountry RPC.
+	AddressesServiceCreateCountryProcedure = "/civil.public.addresses.v1.AddressesService/CreateCountry"
+	// AddressesServiceCorrectCountryProcedure is the fully-qualified name of the AddressesService's
+	// CorrectCountry RPC.
+	AddressesServiceCorrectCountryProcedure = "/civil.public.addresses.v1.AddressesService/CorrectCountry"
+	// AddressesServiceDeleteCountryProcedure is the fully-qualified name of the AddressesService's
+	// DeleteCountry RPC.
+	AddressesServiceDeleteCountryProcedure = "/civil.public.addresses.v1.AddressesService/DeleteCountry"
+	// AddressesServiceAddCountryNameProcedure is the fully-qualified name of the AddressesService's
+	// AddCountryName RPC.
+	AddressesServiceAddCountryNameProcedure = "/civil.public.addresses.v1.AddressesService/AddCountryName"
+	// AddressesServiceRemoveCountryNameProcedure is the fully-qualified name of the AddressesService's
+	// RemoveCountryName RPC.
+	AddressesServiceRemoveCountryNameProcedure = "/civil.public.addresses.v1.AddressesService/RemoveCountryName"
 )
 
 // AddressesServiceClient is a client for the civil.public.addresses.v1.AddressesService service.
@@ -128,6 +143,26 @@ type AddressesServiceClient interface {
 	// Lists a country's names: the names GetCountriesByName matches it by.
 	// An unknown country is `NOT_FOUND`.
 	GetCountryNames(context.Context, *connect.Request[v1.GetCountryNamesRequest]) (*connect.Response[v1.GetCountryNamesResponse], error)
+	// Creates a country and lists its name as one of its names. A code in use,
+	// or a name that already finds another country, is `ALREADY_EXISTS`.
+	// Not safe to retry blindly, but a repeat fails with `ALREADY_EXISTS` on
+	// the code.
+	CreateCountry(context.Context, *connect.Request[v1.CreateCountryRequest]) (*connect.Response[v1.CreateCountryResponse], error)
+	// Overwrites the masked fields. Renaming lists the new name unless one of
+	// the country's names already normalizes to it, and keeps the old one as
+	// an alternative. A code in use by another country, or a new name that
+	// finds another country, is `ALREADY_EXISTS`.
+	CorrectCountry(context.Context, *connect.Request[v1.CorrectCountryRequest]) (*connect.Response[v1.CorrectCountryResponse], error)
+	// Deletes a country and its names. `FAILED_PRECONDITION` while an
+	// administrative area, or any version of any address, voided or not,
+	// refers to it.
+	DeleteCountry(context.Context, *connect.Request[v1.DeleteCountryRequest]) (*connect.Response[v1.DeleteCountryResponse], error)
+	// Adds a name that finds the country. A name that already finds a
+	// country, this one or another, is `ALREADY_EXISTS`.
+	AddCountryName(context.Context, *connect.Request[v1.AddCountryNameRequest]) (*connect.Response[v1.AddCountryNameResponse], error)
+	// Removes a name. The country's own name is `FAILED_PRECONDITION`: rename
+	// the country first.
+	RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error)
 }
 
 // NewAddressesServiceClient constructs a client for the civil.public.addresses.v1.AddressesService
@@ -218,6 +253,36 @@ func NewAddressesServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		createCountry: connect.NewClient[v1.CreateCountryRequest, v1.CreateCountryResponse](
+			httpClient,
+			baseURL+AddressesServiceCreateCountryProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("CreateCountry")),
+			connect.WithClientOptions(opts...),
+		),
+		correctCountry: connect.NewClient[v1.CorrectCountryRequest, v1.CorrectCountryResponse](
+			httpClient,
+			baseURL+AddressesServiceCorrectCountryProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("CorrectCountry")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteCountry: connect.NewClient[v1.DeleteCountryRequest, v1.DeleteCountryResponse](
+			httpClient,
+			baseURL+AddressesServiceDeleteCountryProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("DeleteCountry")),
+			connect.WithClientOptions(opts...),
+		),
+		addCountryName: connect.NewClient[v1.AddCountryNameRequest, v1.AddCountryNameResponse](
+			httpClient,
+			baseURL+AddressesServiceAddCountryNameProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("AddCountryName")),
+			connect.WithClientOptions(opts...),
+		),
+		removeCountryName: connect.NewClient[v1.RemoveCountryNameRequest, v1.RemoveCountryNameResponse](
+			httpClient,
+			baseURL+AddressesServiceRemoveCountryNameProcedure,
+			connect.WithSchema(addressesServiceMethods.ByName("RemoveCountryName")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -235,6 +300,11 @@ type addressesServiceClient struct {
 	getAdministrativeAreas *connect.Client[v1.GetAdministrativeAreasRequest, v1.GetAdministrativeAreasResponse]
 	getCountriesByName     *connect.Client[v1.GetCountriesByNameRequest, v1.GetCountriesByNameResponse]
 	getCountryNames        *connect.Client[v1.GetCountryNamesRequest, v1.GetCountryNamesResponse]
+	createCountry          *connect.Client[v1.CreateCountryRequest, v1.CreateCountryResponse]
+	correctCountry         *connect.Client[v1.CorrectCountryRequest, v1.CorrectCountryResponse]
+	deleteCountry          *connect.Client[v1.DeleteCountryRequest, v1.DeleteCountryResponse]
+	addCountryName         *connect.Client[v1.AddCountryNameRequest, v1.AddCountryNameResponse]
+	removeCountryName      *connect.Client[v1.RemoveCountryNameRequest, v1.RemoveCountryNameResponse]
 }
 
 // GetAddressesById calls civil.public.addresses.v1.AddressesService.GetAddressesById.
@@ -297,6 +367,31 @@ func (c *addressesServiceClient) GetCountryNames(ctx context.Context, req *conne
 	return c.getCountryNames.CallUnary(ctx, req)
 }
 
+// CreateCountry calls civil.public.addresses.v1.AddressesService.CreateCountry.
+func (c *addressesServiceClient) CreateCountry(ctx context.Context, req *connect.Request[v1.CreateCountryRequest]) (*connect.Response[v1.CreateCountryResponse], error) {
+	return c.createCountry.CallUnary(ctx, req)
+}
+
+// CorrectCountry calls civil.public.addresses.v1.AddressesService.CorrectCountry.
+func (c *addressesServiceClient) CorrectCountry(ctx context.Context, req *connect.Request[v1.CorrectCountryRequest]) (*connect.Response[v1.CorrectCountryResponse], error) {
+	return c.correctCountry.CallUnary(ctx, req)
+}
+
+// DeleteCountry calls civil.public.addresses.v1.AddressesService.DeleteCountry.
+func (c *addressesServiceClient) DeleteCountry(ctx context.Context, req *connect.Request[v1.DeleteCountryRequest]) (*connect.Response[v1.DeleteCountryResponse], error) {
+	return c.deleteCountry.CallUnary(ctx, req)
+}
+
+// AddCountryName calls civil.public.addresses.v1.AddressesService.AddCountryName.
+func (c *addressesServiceClient) AddCountryName(ctx context.Context, req *connect.Request[v1.AddCountryNameRequest]) (*connect.Response[v1.AddCountryNameResponse], error) {
+	return c.addCountryName.CallUnary(ctx, req)
+}
+
+// RemoveCountryName calls civil.public.addresses.v1.AddressesService.RemoveCountryName.
+func (c *addressesServiceClient) RemoveCountryName(ctx context.Context, req *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error) {
+	return c.removeCountryName.CallUnary(ctx, req)
+}
+
 // AddressesServiceHandler is an implementation of the civil.public.addresses.v1.AddressesService
 // service.
 type AddressesServiceHandler interface {
@@ -355,6 +450,26 @@ type AddressesServiceHandler interface {
 	// Lists a country's names: the names GetCountriesByName matches it by.
 	// An unknown country is `NOT_FOUND`.
 	GetCountryNames(context.Context, *connect.Request[v1.GetCountryNamesRequest]) (*connect.Response[v1.GetCountryNamesResponse], error)
+	// Creates a country and lists its name as one of its names. A code in use,
+	// or a name that already finds another country, is `ALREADY_EXISTS`.
+	// Not safe to retry blindly, but a repeat fails with `ALREADY_EXISTS` on
+	// the code.
+	CreateCountry(context.Context, *connect.Request[v1.CreateCountryRequest]) (*connect.Response[v1.CreateCountryResponse], error)
+	// Overwrites the masked fields. Renaming lists the new name unless one of
+	// the country's names already normalizes to it, and keeps the old one as
+	// an alternative. A code in use by another country, or a new name that
+	// finds another country, is `ALREADY_EXISTS`.
+	CorrectCountry(context.Context, *connect.Request[v1.CorrectCountryRequest]) (*connect.Response[v1.CorrectCountryResponse], error)
+	// Deletes a country and its names. `FAILED_PRECONDITION` while an
+	// administrative area, or any version of any address, voided or not,
+	// refers to it.
+	DeleteCountry(context.Context, *connect.Request[v1.DeleteCountryRequest]) (*connect.Response[v1.DeleteCountryResponse], error)
+	// Adds a name that finds the country. A name that already finds a
+	// country, this one or another, is `ALREADY_EXISTS`.
+	AddCountryName(context.Context, *connect.Request[v1.AddCountryNameRequest]) (*connect.Response[v1.AddCountryNameResponse], error)
+	// Removes a name. The country's own name is `FAILED_PRECONDITION`: rename
+	// the country first.
+	RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error)
 }
 
 // NewAddressesServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -441,6 +556,36 @@ func NewAddressesServiceHandler(svc AddressesServiceHandler, opts ...connect.Han
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	addressesServiceCreateCountryHandler := connect.NewUnaryHandler(
+		AddressesServiceCreateCountryProcedure,
+		svc.CreateCountry,
+		connect.WithSchema(addressesServiceMethods.ByName("CreateCountry")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesServiceCorrectCountryHandler := connect.NewUnaryHandler(
+		AddressesServiceCorrectCountryProcedure,
+		svc.CorrectCountry,
+		connect.WithSchema(addressesServiceMethods.ByName("CorrectCountry")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesServiceDeleteCountryHandler := connect.NewUnaryHandler(
+		AddressesServiceDeleteCountryProcedure,
+		svc.DeleteCountry,
+		connect.WithSchema(addressesServiceMethods.ByName("DeleteCountry")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesServiceAddCountryNameHandler := connect.NewUnaryHandler(
+		AddressesServiceAddCountryNameProcedure,
+		svc.AddCountryName,
+		connect.WithSchema(addressesServiceMethods.ByName("AddCountryName")),
+		connect.WithHandlerOptions(opts...),
+	)
+	addressesServiceRemoveCountryNameHandler := connect.NewUnaryHandler(
+		AddressesServiceRemoveCountryNameProcedure,
+		svc.RemoveCountryName,
+		connect.WithSchema(addressesServiceMethods.ByName("RemoveCountryName")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.public.addresses.v1.AddressesService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AddressesServiceGetAddressesByIdProcedure:
@@ -467,6 +612,16 @@ func NewAddressesServiceHandler(svc AddressesServiceHandler, opts ...connect.Han
 			addressesServiceGetCountriesByNameHandler.ServeHTTP(w, r)
 		case AddressesServiceGetCountryNamesProcedure:
 			addressesServiceGetCountryNamesHandler.ServeHTTP(w, r)
+		case AddressesServiceCreateCountryProcedure:
+			addressesServiceCreateCountryHandler.ServeHTTP(w, r)
+		case AddressesServiceCorrectCountryProcedure:
+			addressesServiceCorrectCountryHandler.ServeHTTP(w, r)
+		case AddressesServiceDeleteCountryProcedure:
+			addressesServiceDeleteCountryHandler.ServeHTTP(w, r)
+		case AddressesServiceAddCountryNameProcedure:
+			addressesServiceAddCountryNameHandler.ServeHTTP(w, r)
+		case AddressesServiceRemoveCountryNameProcedure:
+			addressesServiceRemoveCountryNameHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -522,4 +677,24 @@ func (UnimplementedAddressesServiceHandler) GetCountriesByName(context.Context, 
 
 func (UnimplementedAddressesServiceHandler) GetCountryNames(context.Context, *connect.Request[v1.GetCountryNamesRequest]) (*connect.Response[v1.GetCountryNamesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.GetCountryNames is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) CreateCountry(context.Context, *connect.Request[v1.CreateCountryRequest]) (*connect.Response[v1.CreateCountryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.CreateCountry is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) CorrectCountry(context.Context, *connect.Request[v1.CorrectCountryRequest]) (*connect.Response[v1.CorrectCountryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.CorrectCountry is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) DeleteCountry(context.Context, *connect.Request[v1.DeleteCountryRequest]) (*connect.Response[v1.DeleteCountryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.DeleteCountry is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) AddCountryName(context.Context, *connect.Request[v1.AddCountryNameRequest]) (*connect.Response[v1.AddCountryNameResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.AddCountryName is not implemented"))
+}
+
+func (UnimplementedAddressesServiceHandler) RemoveCountryName(context.Context, *connect.Request[v1.RemoveCountryNameRequest]) (*connect.Response[v1.RemoveCountryNameResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.addresses.v1.AddressesService.RemoveCountryName is not implemented"))
 }

@@ -102,3 +102,92 @@ func mapAdministrativeArea(a *meshaddressesv1.AdministrativeArea) *publicaddress
 		Id: a.GetId(), Code: a.GetCode(), Name: a.GetName(), CountryId: a.GetCountryId(),
 	}
 }
+
+// Country writes (docs/country-writes/spec.md), forwarded to the database
+// writer like the address writes.
+
+func mapCountryFields(f *publicaddressesv1.CountryFields) *meshaddressesv1.CountryFields {
+	if f == nil {
+		return nil
+	}
+	return &meshaddressesv1.CountryFields{Code: f.Code, Name: f.Name}
+}
+
+func (s *AddressServer) CreateCountry(
+	ctx context.Context,
+	req *connect.Request[publicaddressesv1.CreateCountryRequest],
+) (*connect.Response[publicaddressesv1.CreateCountryResponse], error) {
+	res, err := forwardWrite(ctx, s, "CreateCountry", req, &meshaddressesv1.CreateCountryRequest{
+		Fields: mapCountryFields(req.Msg.Fields),
+	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.CreateCountryRequest]) (*connect.Response[meshaddressesv1.CreateCountryResponse], error) {
+		return s.dbWriterClient.CreateCountry(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicaddressesv1.CreateCountryResponse{Country: mapCountry(res.GetCountry())}), nil
+}
+
+func (s *AddressServer) CorrectCountry(
+	ctx context.Context,
+	req *connect.Request[publicaddressesv1.CorrectCountryRequest],
+) (*connect.Response[publicaddressesv1.CorrectCountryResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s, "CorrectCountry", req, &meshaddressesv1.CorrectCountryRequest{
+		CountryId:  m.CountryId,
+		Fields:     mapCountryFields(m.Fields),
+		UpdateMask: m.UpdateMask,
+		Etag:       m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.CorrectCountryRequest]) (*connect.Response[meshaddressesv1.CorrectCountryResponse], error) {
+		return s.dbWriterClient.CorrectCountry(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicaddressesv1.CorrectCountryResponse{Country: mapCountry(res.GetCountry())}), nil
+}
+
+func (s *AddressServer) DeleteCountry(
+	ctx context.Context,
+	req *connect.Request[publicaddressesv1.DeleteCountryRequest],
+) (*connect.Response[publicaddressesv1.DeleteCountryResponse], error) {
+	if _, err := forwardWrite(ctx, s, "DeleteCountry", req, &meshaddressesv1.DeleteCountryRequest{
+		CountryId: req.Msg.CountryId,
+		Etag:      req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.DeleteCountryRequest]) (*connect.Response[meshaddressesv1.DeleteCountryResponse], error) {
+		return s.dbWriterClient.DeleteCountry(ctx, r)
+	}); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicaddressesv1.DeleteCountryResponse{}), nil
+}
+
+func (s *AddressServer) AddCountryName(
+	ctx context.Context,
+	req *connect.Request[publicaddressesv1.AddCountryNameRequest],
+) (*connect.Response[publicaddressesv1.AddCountryNameResponse], error) {
+	res, err := forwardWrite(ctx, s, "AddCountryName", req, &meshaddressesv1.AddCountryNameRequest{
+		CountryId: req.Msg.CountryId,
+		Name:      req.Msg.Name,
+	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.AddCountryNameRequest]) (*connect.Response[meshaddressesv1.AddCountryNameResponse], error) {
+		return s.dbWriterClient.AddCountryName(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicaddressesv1.AddCountryNameResponse{Name: mapCountryName(res.GetName())}), nil
+}
+
+func (s *AddressServer) RemoveCountryName(
+	ctx context.Context,
+	req *connect.Request[publicaddressesv1.RemoveCountryNameRequest],
+) (*connect.Response[publicaddressesv1.RemoveCountryNameResponse], error) {
+	if _, err := forwardWrite(ctx, s, "RemoveCountryName", req, &meshaddressesv1.RemoveCountryNameRequest{
+		CountryNameId: req.Msg.CountryNameId,
+	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.RemoveCountryNameRequest]) (*connect.Response[meshaddressesv1.RemoveCountryNameResponse], error) {
+		return s.dbWriterClient.RemoveCountryName(ctx, r)
+	}); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicaddressesv1.RemoveCountryNameResponse{}), nil
+}

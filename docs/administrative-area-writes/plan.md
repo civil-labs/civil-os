@@ -46,26 +46,37 @@ Before running them, check that nothing else holds port 8080.
 | 1 | `feat/administrative-area-writes` | `feat: add administrative area write APIs` | public-api minor and Go module |
 
 The country writes needed two PRs because their reads gained an RPC
-(`GetCountryNames`) and the etag package gained a form. Here the reads
-only gain a field and the etag package already has the form, so one PR
-holds it. Its read-side commit comes first, so everything a write sends
-back exists and is tested before any write does.
+(`GetCountryNames`). Here the reads only gain a field, so one PR holds
+it. The etag change and the read side come first, so everything a write
+sends back exists and is tested before any write does.
 
 ## Findings from planning
 
-These were checked against the code on `main` at `cdf2a40`. (1) to (6)
-fill in details the spec leaves open. (7) corrects a slip in the spec's
-acceptance criteria.
+These were checked against the code on `main` at `cdf2a40`. (1) led the
+owner to amend the spec. (2) to (6) fill in details the spec leaves open.
+(7) corrects a slip in the spec's acceptance criteria.
 
-1. **The etag form already exists.** `internal/etag` has `EncodeVersion`
-   and `DecodeVersion` from the country writes. Areas use them. An address
-   etag sent to `CorrectAdministrativeArea` is `InvalidArgument`, as for
-   countries. A country's etag isn't told apart from an area's: both
-   encode only a time. Sent to the wrong RPC, it's `Aborted`, unless the
-   two rows were written in one transaction, as the fixtures' `ZZ` and
-   `ZZ-FX` were, and then it passes. The etag guards against a concurrent
-   change to the row the request names, not against a token from another
-   row, so the plan accepts this and the spec needs no change.
+1. **A country's etag couldn't be told from an area's.**
+   `EncodeVersion` encodes only a time, so the two rows' tokens matched
+   when one transaction wrote both, as the fixtures' `ZZ` and `ZZ-FX`
+   were. The owner decided that every etag names its row type, and the
+   spec's [Etag](spec.md#etag) section now says so. In `internal/etag`:
+   - The format becomes `v2.`: base64url of a kind byte (1 address,
+     2 country, 3 administrative area), the flag byte, and the two
+     microsecond times, 18 bytes. `Kind` is a named type with those three
+     constants.
+   - `Encode(kind, legalFrom, version)`, `Decode(kind, token)`,
+     `EncodeVersion(kind, version)` and `DecodeVersion(kind, token)`. A
+     token of another kind, or of the other form, is `ErrInvalid`, which
+     the writers already map to `InvalidArgument`.
+   - Encoders write only `v2.`. The decoders still read `v1.`: a bounded
+     or unbounded `v1.` token as an address's, a no-legal-time one as a
+     country's, which are the only rows v1 ever came from. So a client
+     holding a token across the release sees no new failure. A later
+     change may drop `v1.`.
+   - Every caller passes its kind: the address row and writer
+     (`KindAddress`), the country reader and writer (`KindCountry`), and
+     the new area code (`KindAdministrativeArea`).
 2. **Three places build an `AdministrativeArea`** and each needs the etag:
    - the reader's `GetAdministrativeAreas`
      (`services/database-reader/countries.go`), which selects
@@ -133,7 +144,20 @@ acceptance criteria.
 
 ## PR 1: the writes (`feat/administrative-area-writes`)
 
-**1.1 Reads** (`feat: administrative area etags`):
+**1.1 Etag kinds** (`feat: etags name their row type`), as in finding 1:
+
+- `internal/etag`: the `v2.` format, `Kind`, the new signatures, and
+  reading `v1.`. The package comment points to the spec's Etag section.
+- The callers in `internal/addressrow`, the reader and the writer pass
+  their kind.
+- Unit tests: a round trip for each kind and form; a token of each kind
+  rejected by the others; each form rejected by the other's function;
+  `v1.` address and country tokens decoding as before, and a `v1.`
+  no-legal-time token rejected as an area's; malformed tokens as today.
+- Integration tests that decode a token pass its kind; nothing else in
+  them changes.
+
+**1.2 Reads** (`feat: administrative area etags`):
 
 - Public and mesh `AdministrativeArea` gain `string etag = 5`, with the
   spec's comment. The stale "Empty when no country has been set" sentence
@@ -142,14 +166,15 @@ acceptance criteria.
 - `mise run generate`.
 - Reader integration tests (acceptance criterion 11):
   `GetAdministrativeAreas` for `ZZ` and an address's area carry the same
-  etag for `ZZ-FX`, which decodes with `DecodeVersion` to its
+  etag for `ZZ-FX`, which decodes with
+  `DecodeVersion(etag.KindAdministrativeArea, …)` to its
   `system_updated_at`. An `UPDATE` of `ZZ-FX` in the test changes it.
 
-**1.2 Writer refactor** (`refactor: share the writer's referrer check`):
+**1.3 Writer refactor** (`refactor: share the writer's referrer check`):
 `referrers` as in finding 4. The country integration tests pass
 unchanged: the message for countries stays word for word.
 
-**1.3 Protos, writer and gateway** (`feat: add administrative area write APIs`),
+**1.4 Protos, writer and gateway** (`feat: add administrative area write APIs`),
 one commit, because new RPCs don't build until the writer and gateway
 implement them:
 
@@ -165,7 +190,9 @@ implement them:
   - **Shared:** `checkAreaFields` and `checkAreaMask` (finding 5);
     `lockArea(tx, publicID)` locks the row `FOR UPDATE` and returns its
     ID, code, `country_id` and `system_updated_at` (`NotFound` when absent);
-    the etag check reuses the country writes' with the area's version;
+    `checkAreaEtag(version, token)` decodes with
+    `KindAdministrativeArea` (`InvalidArgument` if it doesn't, `Aborted`
+    if it differs);
     `countryByPublicID(tx, id)` returns the country's ID, or
     `InvalidArgument` when there's none; `areaReferrers(tx, id, subject)`
     runs the address and history queries through `referrers`;
@@ -192,7 +219,7 @@ implement them:
   the responses; rows in `TestAddressWritesWithoutWriter` and
   `TestAddressWritesForwardTraceparent`. Acceptance criterion 12.
 
-**1.4 Writer integration tests** (`test: administrative area writes`), in
+**1.5 Writer integration tests** (`test: administrative area writes`), in
 `services/database-writer/administrative_areas_integration_test.go`.
 Acceptance criteria 1–10 as the spec words them, with criterion 5 as in
 finding 7, plus:
@@ -203,8 +230,12 @@ finding 7, plus:
   then corrects the address to `ZZ-FX`, so only a history row refers to
   the new area. An area with more than 10 referring addresses names 10 and
   "and more".
-- An address etag sent to `CorrectAdministrativeArea` is
-  `InvalidArgument` (finding 1).
+- Criterion 8's etag types (finding 1): `ZZ`'s etag and an address's
+  are `InvalidArgument` on `CorrectAdministrativeArea` and
+  `DeleteAdministrativeArea`, and `ZZ-FX`'s is `InvalidArgument` on
+  `CorrectCountry`, though `ZZ` and `ZZ-FX` share a `system_updated_at`.
+  A `v1.` country token for `ZZ` built in the test still works on
+  `CorrectCountry`.
 - The locks (finding 3), each order in two transactions:
   - A correction locks the unused area and recodes it before committing.
     An address write setting that area, started meanwhile, waits, then
@@ -213,7 +244,7 @@ finding 7, plus:
     committed. A correction of the code waits, then is
     `FailedPrecondition`.
 
-**1.5 e2e and docs** (`docs: administrative area writes`):
+**1.6 e2e and docs** (`docs: administrative area writes`):
 
 - `test/e2e/smoke_test.go`, criterion 13: create an area in `ZZ` with a
   code not in the fixtures, rename and recode it, see it in
@@ -230,7 +261,8 @@ finding 7, plus:
 - `mise run check`, and `buf format --diff --exit-code` in `api/`.
 - Generated-code freshness.
 - `buf breaking` passes without `!`.
-- `mise run test:integration` passes, with no existing test changed.
+- `mise run test:integration` passes, with no existing test changed
+  beyond passing a kind to the etag package (1.1).
 - e2e in its own compose project (see [Environment](#environment)) passes.
 - `npm pack ./sdk/js` exports `AdministrativeAreaFields` and the new
   request and response messages.
@@ -254,7 +286,8 @@ description:
 | Two writes give one country the same code twice. | The unique index; the writer maps the violation to `AlreadyExists`. |
 | A deployment's writer role lacks the new grants, and writes fail with `Internal`. | The PR lists the grants. The writer logs the permission error with its SQLSTATE. |
 | A slow passing unused check on a large deployment. | Accepted in the spec, as for countries. An index on `address_attributes(administrative_area_id)` is the fallback, as its own spec change. |
-| A country's etag is accepted for an area written in the same transaction (finding 1). | Accepted: it needs a caller to send a token from another row. |
+| A client holds an address or country etag issued before the release. | The decoders still read `v1.` (finding 1), with a test. |
+| A token of one row type passes another's check. | Tokens name their type, and the decoders check it (finding 1), with tests across all three types. |
 | The refactor changes the country delete's message. | The country tests check the message unchanged. |
 
 ## Out of scope for this plan (per spec)

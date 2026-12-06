@@ -97,7 +97,7 @@ type AddressesReadServiceClient interface {
 	GetCountries(context.Context, *connect.Request[v1.GetCountriesRequest]) (*connect.Response[v1.GetCountriesResponse], error)
 	GetAdministrativeAreas(context.Context, *connect.Request[v1.GetAdministrativeAreasRequest]) (*connect.Response[v1.GetAdministrativeAreasResponse], error)
 	GetCountriesByName(context.Context, *connect.Request[v1.GetCountriesByNameRequest]) (*connect.Response[v1.GetCountriesByNameResponse], error)
-	// docs/country-writes/spec.md.
+	// docs/archive/country-writes/spec.md.
 	GetCountryNames(context.Context, *connect.Request[v1.GetCountryNamesRequest]) (*connect.Response[v1.GetCountryNamesResponse], error)
 }
 
@@ -193,7 +193,7 @@ type AddressesReadServiceHandler interface {
 	GetCountries(context.Context, *connect.Request[v1.GetCountriesRequest]) (*connect.Response[v1.GetCountriesResponse], error)
 	GetAdministrativeAreas(context.Context, *connect.Request[v1.GetAdministrativeAreasRequest]) (*connect.Response[v1.GetAdministrativeAreasResponse], error)
 	GetCountriesByName(context.Context, *connect.Request[v1.GetCountriesByNameRequest]) (*connect.Response[v1.GetCountriesByNameResponse], error)
-	// docs/country-writes/spec.md.
+	// docs/archive/country-writes/spec.md.
 	GetCountryNames(context.Context, *connect.Request[v1.GetCountryNamesRequest]) (*connect.Response[v1.GetCountryNamesResponse], error)
 }
 
@@ -289,7 +289,7 @@ type AddressesWriteServiceClient interface {
 	VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error)
 	MoveAddressBoundary(context.Context, *connect.Request[v1.MoveAddressBoundaryRequest]) (*connect.Response[v1.MoveAddressBoundaryResponse], error)
 	RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error)
-	// Country writes (docs/country-writes/spec.md). The writer validates the
+	// Country writes (docs/archive/country-writes/spec.md). The writer validates the
 	// requests itself, since the mesh has no protovalidate.
 	CreateCountry(context.Context, *connect.Request[v1.CreateCountryRequest]) (*connect.Response[v1.CreateCountryResponse], error)
 	CorrectCountry(context.Context, *connect.Request[v1.CorrectCountryRequest]) (*connect.Response[v1.CorrectCountryResponse], error)
@@ -471,7 +471,7 @@ type AddressesWriteServiceHandler interface {
 	VoidAddress(context.Context, *connect.Request[v1.VoidAddressRequest]) (*connect.Response[v1.VoidAddressResponse], error)
 	MoveAddressBoundary(context.Context, *connect.Request[v1.MoveAddressBoundaryRequest]) (*connect.Response[v1.MoveAddressBoundaryResponse], error)
 	RemoveAddressBoundary(context.Context, *connect.Request[v1.RemoveAddressBoundaryRequest]) (*connect.Response[v1.RemoveAddressBoundaryResponse], error)
-	// Country writes (docs/country-writes/spec.md). The writer validates the
+	// Country writes (docs/archive/country-writes/spec.md). The writer validates the
 	// requests itself, since the mesh has no protovalidate.
 	CreateCountry(context.Context, *connect.Request[v1.CreateCountryRequest]) (*connect.Response[v1.CreateCountryResponse], error)
 	CorrectCountry(context.Context, *connect.Request[v1.CorrectCountryRequest]) (*connect.Response[v1.CorrectCountryResponse], error)

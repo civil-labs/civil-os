@@ -17,7 +17,7 @@ remove the names that find them. The order of the work goes in `plan.md`.
   `trace_id`. `core.country_names` holds the names that
   `GetCountriesByName` matches, one row per name, unique on
   `core.search_normalize(name)`, `ON DELETE CASCADE` from `countries`
-  ([`../archive/countries-and-administrative-areas/spec.md`](../archive/countries-and-administrative-areas/spec.md#schema)).
+  ([`../countries-and-administrative-areas/spec.md`](../countries-and-administrative-areas/spec.md#schema)).
 - Neither table has legal time, voiding or a history twin. A `BEFORE UPDATE`
   trigger, `core.touch_system_updated_at()`, moves `system_updated_at` on
   every update.
@@ -351,4 +351,4 @@ And:
 - Batch writes, and moving loaders onto the API.
 - A default policy that restricts these writes to admins.
 - Checking codes against the ISO 3166-1 list.
-- Request IDs for safe retries ([`../request-ids/intent.md`](../request-ids/intent.md)).
+- Request IDs for safe retries ([`../../request-ids/intent.md`](../../request-ids/intent.md)).

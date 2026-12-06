@@ -99,7 +99,7 @@ service AddressesService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // Country writes (docs/country-writes/spec.md). Countries have no legal
+  // Country writes (docs/archive/country-writes/spec.md). Countries have no legal
   // time and no history, so these are system-time writes: a correction
   // overwrites, and a delete removes the row.
 

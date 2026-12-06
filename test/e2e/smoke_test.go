@@ -480,7 +480,7 @@ func TestSmoke(t *testing.T) {
 	})
 
 	t.Run("country writes", func(t *testing.T) {
-		// docs/country-writes/spec.md, acceptance criterion 11: create a
+		// docs/archive/country-writes/spec.md, acceptance criterion 11: create a
 		// country, add and remove a name, rename it, find it by both names,
 		// and delete it. A run that failed part way may have left ZQ behind,
 		// so it's deleted first.

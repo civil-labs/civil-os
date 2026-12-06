@@ -18,10 +18,10 @@ import (
 	addressesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1"
 )
 
-// Country writes (docs/country-writes/spec.md). Countries have no legal time
+// Country writes (docs/archive/country-writes/spec.md). Countries have no legal time
 // and no history, so these are system-time writes. Every write locks the
 // country's row first, with or without an etag, so a rename and a name
-// removal can't race (docs/country-writes/plan.md, finding 6). The mesh has
+// removal can't race (docs/archive/country-writes/plan.md, finding 6). The mesh has
 // no protovalidate, so the writer checks the requests itself.
 
 // Limits from the spec, in characters, as varchar counts them.
@@ -222,7 +222,7 @@ func readCountryName(ctx context.Context, tx pgx.Tx, id int64) (*addressesv1.Cou
 }
 
 // CreateCountry inserts a country and lists its own name
-// (docs/country-writes/spec.md, CreateCountry).
+// (docs/archive/country-writes/spec.md, CreateCountry).
 func (s *AddressServer) CreateCountry(
 	ctx context.Context,
 	req *connect.Request[addressesv1.CreateCountryRequest],
@@ -264,7 +264,7 @@ func (s *AddressServer) CreateCountry(
 
 // CorrectCountry overwrites the masked fields. A rename lists the new name
 // unless one of the country's names already normalizes to it ("adopts" it),
-// and keeps the old one (docs/country-writes/spec.md, Own name).
+// and keeps the old one (docs/archive/country-writes/spec.md, Own name).
 func (s *AddressServer) CorrectCountry(
 	ctx context.Context,
 	req *connect.Request[addressesv1.CorrectCountryRequest],
@@ -335,9 +335,9 @@ func (s *AddressServer) CorrectCountry(
 }
 
 // DeleteCountry deletes a country, and its names by cascade, while nothing
-// refers to it (docs/country-writes/spec.md, DeleteCountry). No index covers
+// refers to it (docs/archive/country-writes/spec.md, DeleteCountry). No index covers
 // country_id on the address tables, so a delete that succeeds scans them; the
-// owner accepted that (docs/country-writes/plan.md, decision 1).
+// owner accepted that (docs/archive/country-writes/plan.md, decision 1).
 func (s *AddressServer) DeleteCountry(
 	ctx context.Context,
 	req *connect.Request[addressesv1.DeleteCountryRequest],
@@ -420,7 +420,7 @@ func countryReferrers(ctx context.Context, tx pgx.Tx, countryID int64, code stri
 }
 
 // AddCountryName lists another name that finds the country
-// (docs/country-writes/spec.md, AddCountryName).
+// (docs/archive/country-writes/spec.md, AddCountryName).
 func (s *AddressServer) AddCountryName(
 	ctx context.Context,
 	req *connect.Request[addressesv1.AddCountryNameRequest],
@@ -459,7 +459,7 @@ func (s *AddressServer) AddCountryName(
 }
 
 // RemoveCountryName deletes a name, unless it's the country's own
-// (docs/country-writes/spec.md, RemoveCountryName).
+// (docs/archive/country-writes/spec.md, RemoveCountryName).
 func (s *AddressServer) RemoveCountryName(
 	ctx context.Context,
 	req *connect.Request[addressesv1.RemoveCountryNameRequest],

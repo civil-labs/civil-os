@@ -24,7 +24,7 @@
   and SDK output are committed with the `.proto` change.
 - **Synthetic data only.** Tests use the fixtures' `ZZ` "Testland" and
   countries they create (`ZY` "Otherland" and similar).
-- **No Atlas, no migration**, unless the owner chooses otherwise in
+- **No Atlas, no migration.** The owner accepted the unindexed scans of
   decision 1.
 - **Every write runs in one transaction** that sets `trace_id` on every row
   it inserts or updates.
@@ -56,7 +56,7 @@ additive, so a release cut between them is harmless.
 
 These were checked against the code. (1) and (2) fill in details the spec
 leaves open. (3) corrects a slip in the spec. (4) contradicts the spec's
-"every check uses existing indexes" and needs the owner's decision (see
+"every check uses existing indexes", and the owner decided it (see
 [Owner decisions](#owner-decisions)).
 
 1. **The etag package has no form for a row without legal time.**
@@ -254,7 +254,10 @@ responses; rows in `TestAddressWritesWithoutWriter` and
 - `docs/archive/countries-and-administrative-areas/spec.md`: the "Out of
   scope" line on API writes points to `docs/country-writes/spec.md`.
 - `docs/country-writes/spec.md`: the `GetCountryNames` etag sentence
-  (finding 3), and the schema line, as decision 1 settles it.
+  (finding 3), and the schema line: no change, but a successful delete
+  scans the address tables (decision 1).
+- The PR description gives the time of a successful delete against the
+  largest database available locally (decision 1).
 - The PR description lists the writer grants from the spec.
 
 **Checks:** as PR 1, plus `npm pack ./sdk/js` exports `CountryFields`,
@@ -272,19 +275,16 @@ description:
 
 ## Owner decisions
 
-1. **Deleting a country scans the address tables** (finding 4). Options:
-   - **(a) Accept the scans** (recommended). `DeleteCountry` is a rare
-     admin fix, a refusal stays quick, and the full scan only happens for
-     a country with no addresses, where the database's own `RESTRICT`
-     check scans anyway. PR 2 runs a successful delete against the
-     largest database available locally and puts the time in its
-     description. If it's too slow for the admin frontend, (b) follows as
-     its own spec change.
-   - **(b) Add indexes** on `address_attributes(country_id)` and
-     `address_attributes_history(country_id)`. This changes the spec's
-     "Schema: no change", needs an HCL change and a migration the owner
-     generates, and adds write cost on two large, often-loaded tables for
-     a rare operation.
+1. **Deleting a country scans the address tables** (finding 4).
+   **Decided** on 2026-12-06: accept the scans, with no indexes and no
+   migration. `DeleteCountry` is a rare admin fix, a refusal stays quick,
+   and the full scan only happens for a country with no addresses, where
+   the database's own `RESTRICT` check scans anyway. PR 2 times a
+   successful delete against the largest database available locally and
+   puts the time in its description. If it's too slow for the admin
+   frontend, indexes on `address_attributes(country_id)` and
+   `address_attributes_history(country_id)` follow as their own spec
+   change.
 
 ## Risks
 
@@ -294,7 +294,7 @@ description:
 | A concurrent rename makes a name own between `RemoveCountryName`'s check and its delete. | Every write locks the country row first (finding 6), with a test. |
 | A deleted country leaves history rows pointing nowhere. | The history check, tested by criterion 6. |
 | A deployment's writer role lacks the new grants, and writes fail with `Internal`. | PR 2 lists the grants. The writer logs the permission error with its SQLSTATE. |
-| A slow successful delete on a large deployment. | Decision 1, and the measured time in PR 2. |
+| A slow successful delete on a large deployment. | Accepted (decision 1). PR 2 measures it, and indexes are the fallback. |
 | #143 adds the country to the formatted address, and code or name corrections leave stored formatted addresses stale. | Out of scope here; the spec notes it, and whichever spec merges second handles it. |
 
 ## Out of scope for this plan (per spec)

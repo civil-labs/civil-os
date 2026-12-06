@@ -247,7 +247,10 @@ type Country struct {
 	// The country's UUID, to send as an address's `country_id` on a write, or
 	// as `GetAdministrativeAreasRequest.country_id`. Each database generates
 	// its own, so match countries across databases by `code`, not `id`.
-	Id            string `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
+	Id string `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
+	// Opaque. Send it back on CorrectCountry or DeleteCountry to fail if the
+	// country has changed since it was read.
+	Etag          string `protobuf:"bytes,4,opt,name=etag,proto3" json:"etag,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -299,6 +302,13 @@ func (x *Country) GetName() string {
 func (x *Country) GetId() string {
 	if x != nil {
 		return x.Id
+	}
+	return ""
+}
+
+func (x *Country) GetEtag() string {
+	if x != nil {
+		return x.Etag
 	}
 	return ""
 }
@@ -1669,6 +1679,172 @@ func (x *GetCountriesByNameResponse) GetCountries() map[string]*Country {
 	return nil
 }
 
+// A name that finds a country in GetCountriesByName.
+type CountryName struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The name's UUID, to send to RemoveCountryName.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// As stored. Case, punctuation and spacing don't matter when matching.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The `id` of the country it finds.
+	CountryId string `protobuf:"bytes,3,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
+	// True for the country's own `name`. Not stored: true when this name
+	// normalizes to the country's `name`. The writer keeps that row in step
+	// with the country, and RemoveCountryName refuses it.
+	Own           bool `protobuf:"varint,4,opt,name=own,proto3" json:"own,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountryName) Reset() {
+	*x = CountryName{}
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountryName) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountryName) ProtoMessage() {}
+
+func (x *CountryName) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountryName.ProtoReflect.Descriptor instead.
+func (*CountryName) Descriptor() ([]byte, []int) {
+	return file_civil_public_addresses_v1_addresses_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *CountryName) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CountryName) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CountryName) GetCountryId() string {
+	if x != nil {
+		return x.CountryId
+	}
+	return ""
+}
+
+func (x *CountryName) GetOwn() bool {
+	if x != nil {
+		return x.Own
+	}
+	return false
+}
+
+type GetCountryNamesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The country whose names to return.
+	CountryId     string `protobuf:"bytes,1,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCountryNamesRequest) Reset() {
+	*x = GetCountryNamesRequest{}
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCountryNamesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCountryNamesRequest) ProtoMessage() {}
+
+func (x *GetCountryNamesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCountryNamesRequest.ProtoReflect.Descriptor instead.
+func (*GetCountryNamesRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_addresses_v1_addresses_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *GetCountryNamesRequest) GetCountryId() string {
+	if x != nil {
+		return x.CountryId
+	}
+	return ""
+}
+
+type GetCountryNamesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Keyed by each name's own `id`. Map order means nothing. Unpaginated: a
+	// country has a handful of names.
+	Names         map[string]*CountryName `protobuf:"bytes,1,rep,name=names,proto3" json:"names,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCountryNamesResponse) Reset() {
+	*x = GetCountryNamesResponse{}
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCountryNamesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCountryNamesResponse) ProtoMessage() {}
+
+func (x *GetCountryNamesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_addresses_v1_addresses_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCountryNamesResponse.ProtoReflect.Descriptor instead.
+func (*GetCountryNamesResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_addresses_v1_addresses_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *GetCountryNamesResponse) GetNames() map[string]*CountryName {
+	if x != nil {
+		return x.Names
+	}
+	return nil
+}
+
 var File_civil_public_addresses_v1_addresses_proto protoreflect.FileDescriptor
 
 const file_civil_public_addresses_v1_addresses_proto_rawDesc = "" +
@@ -1704,11 +1880,12 @@ const file_civil_public_addresses_v1_addresses_proto_rawDesc = "" +
 	"\b_countryB\x0e\n" +
 	"\f_coordinatesB\x13\n" +
 	"\x11_legal_valid_fromB\x11\n" +
-	"\x0f_legal_valid_to\"A\n" +
+	"\x0f_legal_valid_to\"U\n" +
 	"\aCountry\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x0e\n" +
-	"\x02id\x18\x03 \x01(\tR\x02id\"k\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\x12\x12\n" +
+	"\x04etag\x18\x04 \x01(\tR\x04etag\"k\n" +
 	"\x12AdministrativeArea\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x0e\n" +
@@ -1833,12 +2010,27 @@ const file_civil_public_addresses_v1_addresses_proto_rawDesc = "" +
 	"\tcountries\x18\x01 \x03(\v2D.civil.public.addresses.v1.GetCountriesByNameResponse.CountriesEntryR\tcountries\x1a`\n" +
 	"\x0eCountriesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x128\n" +
-	"\x05value\x18\x02 \x01(\v2\".civil.public.addresses.v1.CountryR\x05value:\x028\x01*>\n" +
+	"\x05value\x18\x02 \x01(\v2\".civil.public.addresses.v1.CountryR\x05value:\x028\x01\"b\n" +
+	"\vCountryName\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
+	"\n" +
+	"country_id\x18\x03 \x01(\tR\tcountryId\x12\x10\n" +
+	"\x03own\x18\x04 \x01(\bR\x03own\"D\n" +
+	"\x16GetCountryNamesRequest\x12*\n" +
+	"\n" +
+	"country_id\x18\x01 \x01(\tB\v\xbaH\b\xc8\x01\x01r\x03\xb0\x01\x01R\tcountryId\"\xd0\x01\n" +
+	"\x17GetCountryNamesResponse\x12S\n" +
+	"\x05names\x18\x01 \x03(\v2=.civil.public.addresses.v1.GetCountryNamesResponse.NamesEntryR\x05names\x1a`\n" +
+	"\n" +
+	"NamesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12<\n" +
+	"\x05value\x18\x02 \x01(\v2&.civil.public.addresses.v1.CountryNameR\x05value:\x028\x01*>\n" +
 	"\x04Keep\x12\x14\n" +
 	"\x10KEEP_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fKEEP_EARLIER\x10\x01\x12\x0e\n" +
 	"\n" +
-	"KEEP_LATER\x10\x022\x8c\v\n" +
+	"KEEP_LATER\x10\x022\x8b\f\n" +
 	"\x10AddressesService\x12\x80\x01\n" +
 	"\x10GetAddressesById\x122.civil.public.addresses.v1.GetAddressesByIdRequest\x1a3.civil.public.addresses.v1.GetAddressesByIdResponse\"\x03\x90\x02\x01\x12t\n" +
 	"\rCreateAddress\x12/.civil.public.addresses.v1.CreateAddressRequest\x1a0.civil.public.addresses.v1.CreateAddressResponse\"\x00\x12w\n" +
@@ -1850,7 +2042,8 @@ const file_civil_public_addresses_v1_addresses_proto_rawDesc = "" +
 	"\x15RemoveAddressBoundary\x127.civil.public.addresses.v1.RemoveAddressBoundaryRequest\x1a8.civil.public.addresses.v1.RemoveAddressBoundaryResponse\"\x00\x12t\n" +
 	"\fGetCountries\x12..civil.public.addresses.v1.GetCountriesRequest\x1a/.civil.public.addresses.v1.GetCountriesResponse\"\x03\x90\x02\x01\x12\x92\x01\n" +
 	"\x16GetAdministrativeAreas\x128.civil.public.addresses.v1.GetAdministrativeAreasRequest\x1a9.civil.public.addresses.v1.GetAdministrativeAreasResponse\"\x03\x90\x02\x01\x12\x86\x01\n" +
-	"\x12GetCountriesByName\x124.civil.public.addresses.v1.GetCountriesByNameRequest\x1a5.civil.public.addresses.v1.GetCountriesByNameResponse\"\x03\x90\x02\x01B\x89\x02\n" +
+	"\x12GetCountriesByName\x124.civil.public.addresses.v1.GetCountriesByNameRequest\x1a5.civil.public.addresses.v1.GetCountriesByNameResponse\"\x03\x90\x02\x01\x12}\n" +
+	"\x0fGetCountryNames\x121.civil.public.addresses.v1.GetCountryNamesRequest\x1a2.civil.public.addresses.v1.GetCountryNamesResponse\"\x03\x90\x02\x01B\x89\x02\n" +
 	"\x1dcom.civil.public.addresses.v1B\x0eAddressesProtoP\x01ZOgithub.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1;addressesv1\xa2\x02\x03CPA\xaa\x02\x19Civil.Public.Addresses.V1\xca\x02\x1aCivil\\Public_\\Addresses\\V1\xe2\x02&Civil\\Public_\\Addresses\\V1\\GPBMetadata\xea\x02\x1cCivil::Public::Addresses::V1b\x06proto3"
 
 var (
@@ -1866,7 +2059,7 @@ func file_civil_public_addresses_v1_addresses_proto_rawDescGZIP() []byte {
 }
 
 var file_civil_public_addresses_v1_addresses_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_civil_public_addresses_v1_addresses_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_civil_public_addresses_v1_addresses_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_civil_public_addresses_v1_addresses_proto_goTypes = []any{
 	(Keep)(0),                              // 0: civil.public.addresses.v1.Keep
 	(*Address)(nil),                        // 1: civil.public.addresses.v1.Address
@@ -1895,76 +2088,84 @@ var file_civil_public_addresses_v1_addresses_proto_goTypes = []any{
 	(*GetAdministrativeAreasResponse)(nil), // 24: civil.public.addresses.v1.GetAdministrativeAreasResponse
 	(*GetCountriesByNameRequest)(nil),      // 25: civil.public.addresses.v1.GetCountriesByNameRequest
 	(*GetCountriesByNameResponse)(nil),     // 26: civil.public.addresses.v1.GetCountriesByNameResponse
-	nil,                                    // 27: civil.public.addresses.v1.GetAddressesByIdResponse.AddressesEntry
-	nil,                                    // 28: civil.public.addresses.v1.GetCountriesResponse.CountriesEntry
-	nil,                                    // 29: civil.public.addresses.v1.GetAdministrativeAreasResponse.AdministrativeAreasEntry
-	nil,                                    // 30: civil.public.addresses.v1.GetCountriesByNameResponse.CountriesEntry
-	(*latlng.LatLng)(nil),                  // 31: google.type.LatLng
-	(*timestamppb.Timestamp)(nil),          // 32: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),          // 33: google.protobuf.FieldMask
+	(*CountryName)(nil),                    // 27: civil.public.addresses.v1.CountryName
+	(*GetCountryNamesRequest)(nil),         // 28: civil.public.addresses.v1.GetCountryNamesRequest
+	(*GetCountryNamesResponse)(nil),        // 29: civil.public.addresses.v1.GetCountryNamesResponse
+	nil,                                    // 30: civil.public.addresses.v1.GetAddressesByIdResponse.AddressesEntry
+	nil,                                    // 31: civil.public.addresses.v1.GetCountriesResponse.CountriesEntry
+	nil,                                    // 32: civil.public.addresses.v1.GetAdministrativeAreasResponse.AdministrativeAreasEntry
+	nil,                                    // 33: civil.public.addresses.v1.GetCountriesByNameResponse.CountriesEntry
+	nil,                                    // 34: civil.public.addresses.v1.GetCountryNamesResponse.NamesEntry
+	(*latlng.LatLng)(nil),                  // 35: google.type.LatLng
+	(*timestamppb.Timestamp)(nil),          // 36: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),          // 37: google.protobuf.FieldMask
 }
 var file_civil_public_addresses_v1_addresses_proto_depIdxs = []int32{
 	3,  // 0: civil.public.addresses.v1.Address.administrative_area:type_name -> civil.public.addresses.v1.AdministrativeArea
 	2,  // 1: civil.public.addresses.v1.Address.country:type_name -> civil.public.addresses.v1.Country
-	31, // 2: civil.public.addresses.v1.Address.coordinates:type_name -> google.type.LatLng
-	32, // 3: civil.public.addresses.v1.Address.legal_valid_from:type_name -> google.protobuf.Timestamp
-	32, // 4: civil.public.addresses.v1.Address.legal_valid_to:type_name -> google.protobuf.Timestamp
-	32, // 5: civil.public.addresses.v1.GetAddressesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	27, // 6: civil.public.addresses.v1.GetAddressesByIdResponse.addresses:type_name -> civil.public.addresses.v1.GetAddressesByIdResponse.AddressesEntry
-	31, // 7: civil.public.addresses.v1.AddressFields.coordinates:type_name -> google.type.LatLng
+	35, // 2: civil.public.addresses.v1.Address.coordinates:type_name -> google.type.LatLng
+	36, // 3: civil.public.addresses.v1.Address.legal_valid_from:type_name -> google.protobuf.Timestamp
+	36, // 4: civil.public.addresses.v1.Address.legal_valid_to:type_name -> google.protobuf.Timestamp
+	36, // 5: civil.public.addresses.v1.GetAddressesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	30, // 6: civil.public.addresses.v1.GetAddressesByIdResponse.addresses:type_name -> civil.public.addresses.v1.GetAddressesByIdResponse.AddressesEntry
+	35, // 7: civil.public.addresses.v1.AddressFields.coordinates:type_name -> google.type.LatLng
 	6,  // 8: civil.public.addresses.v1.CreateAddressRequest.fields:type_name -> civil.public.addresses.v1.AddressFields
-	32, // 9: civil.public.addresses.v1.CreateAddressRequest.effective_from:type_name -> google.protobuf.Timestamp
+	36, // 9: civil.public.addresses.v1.CreateAddressRequest.effective_from:type_name -> google.protobuf.Timestamp
 	1,  // 10: civil.public.addresses.v1.CreateAddressResponse.address:type_name -> civil.public.addresses.v1.Address
 	6,  // 11: civil.public.addresses.v1.CorrectAddressRequest.fields:type_name -> civil.public.addresses.v1.AddressFields
-	33, // 12: civil.public.addresses.v1.CorrectAddressRequest.update_mask:type_name -> google.protobuf.FieldMask
-	32, // 13: civil.public.addresses.v1.CorrectAddressRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	37, // 12: civil.public.addresses.v1.CorrectAddressRequest.update_mask:type_name -> google.protobuf.FieldMask
+	36, // 13: civil.public.addresses.v1.CorrectAddressRequest.legal_as_of:type_name -> google.protobuf.Timestamp
 	1,  // 14: civil.public.addresses.v1.CorrectAddressResponse.address:type_name -> civil.public.addresses.v1.Address
 	6,  // 15: civil.public.addresses.v1.ChangeAddressRequest.fields:type_name -> civil.public.addresses.v1.AddressFields
-	33, // 16: civil.public.addresses.v1.ChangeAddressRequest.update_mask:type_name -> google.protobuf.FieldMask
-	32, // 17: civil.public.addresses.v1.ChangeAddressRequest.effective_from:type_name -> google.protobuf.Timestamp
+	37, // 16: civil.public.addresses.v1.ChangeAddressRequest.update_mask:type_name -> google.protobuf.FieldMask
+	36, // 17: civil.public.addresses.v1.ChangeAddressRequest.effective_from:type_name -> google.protobuf.Timestamp
 	1,  // 18: civil.public.addresses.v1.ChangeAddressResponse.address:type_name -> civil.public.addresses.v1.Address
-	32, // 19: civil.public.addresses.v1.RetireAddressRequest.effective_to:type_name -> google.protobuf.Timestamp
+	36, // 19: civil.public.addresses.v1.RetireAddressRequest.effective_to:type_name -> google.protobuf.Timestamp
 	1,  // 20: civil.public.addresses.v1.RetireAddressResponse.address:type_name -> civil.public.addresses.v1.Address
-	32, // 21: civil.public.addresses.v1.MoveAddressBoundaryRequest.boundary:type_name -> google.protobuf.Timestamp
-	32, // 22: civil.public.addresses.v1.MoveAddressBoundaryRequest.move_to:type_name -> google.protobuf.Timestamp
+	36, // 21: civil.public.addresses.v1.MoveAddressBoundaryRequest.boundary:type_name -> google.protobuf.Timestamp
+	36, // 22: civil.public.addresses.v1.MoveAddressBoundaryRequest.move_to:type_name -> google.protobuf.Timestamp
 	1,  // 23: civil.public.addresses.v1.MoveAddressBoundaryResponse.addresses:type_name -> civil.public.addresses.v1.Address
-	32, // 24: civil.public.addresses.v1.RemoveAddressBoundaryRequest.boundary:type_name -> google.protobuf.Timestamp
+	36, // 24: civil.public.addresses.v1.RemoveAddressBoundaryRequest.boundary:type_name -> google.protobuf.Timestamp
 	0,  // 25: civil.public.addresses.v1.RemoveAddressBoundaryRequest.keep:type_name -> civil.public.addresses.v1.Keep
 	1,  // 26: civil.public.addresses.v1.RemoveAddressBoundaryResponse.address:type_name -> civil.public.addresses.v1.Address
-	28, // 27: civil.public.addresses.v1.GetCountriesResponse.countries:type_name -> civil.public.addresses.v1.GetCountriesResponse.CountriesEntry
-	29, // 28: civil.public.addresses.v1.GetAdministrativeAreasResponse.administrative_areas:type_name -> civil.public.addresses.v1.GetAdministrativeAreasResponse.AdministrativeAreasEntry
-	30, // 29: civil.public.addresses.v1.GetCountriesByNameResponse.countries:type_name -> civil.public.addresses.v1.GetCountriesByNameResponse.CountriesEntry
-	1,  // 30: civil.public.addresses.v1.GetAddressesByIdResponse.AddressesEntry.value:type_name -> civil.public.addresses.v1.Address
-	2,  // 31: civil.public.addresses.v1.GetCountriesResponse.CountriesEntry.value:type_name -> civil.public.addresses.v1.Country
-	3,  // 32: civil.public.addresses.v1.GetAdministrativeAreasResponse.AdministrativeAreasEntry.value:type_name -> civil.public.addresses.v1.AdministrativeArea
-	2,  // 33: civil.public.addresses.v1.GetCountriesByNameResponse.CountriesEntry.value:type_name -> civil.public.addresses.v1.Country
-	4,  // 34: civil.public.addresses.v1.AddressesService.GetAddressesById:input_type -> civil.public.addresses.v1.GetAddressesByIdRequest
-	7,  // 35: civil.public.addresses.v1.AddressesService.CreateAddress:input_type -> civil.public.addresses.v1.CreateAddressRequest
-	9,  // 36: civil.public.addresses.v1.AddressesService.CorrectAddress:input_type -> civil.public.addresses.v1.CorrectAddressRequest
-	11, // 37: civil.public.addresses.v1.AddressesService.ChangeAddress:input_type -> civil.public.addresses.v1.ChangeAddressRequest
-	13, // 38: civil.public.addresses.v1.AddressesService.RetireAddress:input_type -> civil.public.addresses.v1.RetireAddressRequest
-	15, // 39: civil.public.addresses.v1.AddressesService.VoidAddress:input_type -> civil.public.addresses.v1.VoidAddressRequest
-	17, // 40: civil.public.addresses.v1.AddressesService.MoveAddressBoundary:input_type -> civil.public.addresses.v1.MoveAddressBoundaryRequest
-	19, // 41: civil.public.addresses.v1.AddressesService.RemoveAddressBoundary:input_type -> civil.public.addresses.v1.RemoveAddressBoundaryRequest
-	21, // 42: civil.public.addresses.v1.AddressesService.GetCountries:input_type -> civil.public.addresses.v1.GetCountriesRequest
-	23, // 43: civil.public.addresses.v1.AddressesService.GetAdministrativeAreas:input_type -> civil.public.addresses.v1.GetAdministrativeAreasRequest
-	25, // 44: civil.public.addresses.v1.AddressesService.GetCountriesByName:input_type -> civil.public.addresses.v1.GetCountriesByNameRequest
-	5,  // 45: civil.public.addresses.v1.AddressesService.GetAddressesById:output_type -> civil.public.addresses.v1.GetAddressesByIdResponse
-	8,  // 46: civil.public.addresses.v1.AddressesService.CreateAddress:output_type -> civil.public.addresses.v1.CreateAddressResponse
-	10, // 47: civil.public.addresses.v1.AddressesService.CorrectAddress:output_type -> civil.public.addresses.v1.CorrectAddressResponse
-	12, // 48: civil.public.addresses.v1.AddressesService.ChangeAddress:output_type -> civil.public.addresses.v1.ChangeAddressResponse
-	14, // 49: civil.public.addresses.v1.AddressesService.RetireAddress:output_type -> civil.public.addresses.v1.RetireAddressResponse
-	16, // 50: civil.public.addresses.v1.AddressesService.VoidAddress:output_type -> civil.public.addresses.v1.VoidAddressResponse
-	18, // 51: civil.public.addresses.v1.AddressesService.MoveAddressBoundary:output_type -> civil.public.addresses.v1.MoveAddressBoundaryResponse
-	20, // 52: civil.public.addresses.v1.AddressesService.RemoveAddressBoundary:output_type -> civil.public.addresses.v1.RemoveAddressBoundaryResponse
-	22, // 53: civil.public.addresses.v1.AddressesService.GetCountries:output_type -> civil.public.addresses.v1.GetCountriesResponse
-	24, // 54: civil.public.addresses.v1.AddressesService.GetAdministrativeAreas:output_type -> civil.public.addresses.v1.GetAdministrativeAreasResponse
-	26, // 55: civil.public.addresses.v1.AddressesService.GetCountriesByName:output_type -> civil.public.addresses.v1.GetCountriesByNameResponse
-	45, // [45:56] is the sub-list for method output_type
-	34, // [34:45] is the sub-list for method input_type
-	34, // [34:34] is the sub-list for extension type_name
-	34, // [34:34] is the sub-list for extension extendee
-	0,  // [0:34] is the sub-list for field type_name
+	31, // 27: civil.public.addresses.v1.GetCountriesResponse.countries:type_name -> civil.public.addresses.v1.GetCountriesResponse.CountriesEntry
+	32, // 28: civil.public.addresses.v1.GetAdministrativeAreasResponse.administrative_areas:type_name -> civil.public.addresses.v1.GetAdministrativeAreasResponse.AdministrativeAreasEntry
+	33, // 29: civil.public.addresses.v1.GetCountriesByNameResponse.countries:type_name -> civil.public.addresses.v1.GetCountriesByNameResponse.CountriesEntry
+	34, // 30: civil.public.addresses.v1.GetCountryNamesResponse.names:type_name -> civil.public.addresses.v1.GetCountryNamesResponse.NamesEntry
+	1,  // 31: civil.public.addresses.v1.GetAddressesByIdResponse.AddressesEntry.value:type_name -> civil.public.addresses.v1.Address
+	2,  // 32: civil.public.addresses.v1.GetCountriesResponse.CountriesEntry.value:type_name -> civil.public.addresses.v1.Country
+	3,  // 33: civil.public.addresses.v1.GetAdministrativeAreasResponse.AdministrativeAreasEntry.value:type_name -> civil.public.addresses.v1.AdministrativeArea
+	2,  // 34: civil.public.addresses.v1.GetCountriesByNameResponse.CountriesEntry.value:type_name -> civil.public.addresses.v1.Country
+	27, // 35: civil.public.addresses.v1.GetCountryNamesResponse.NamesEntry.value:type_name -> civil.public.addresses.v1.CountryName
+	4,  // 36: civil.public.addresses.v1.AddressesService.GetAddressesById:input_type -> civil.public.addresses.v1.GetAddressesByIdRequest
+	7,  // 37: civil.public.addresses.v1.AddressesService.CreateAddress:input_type -> civil.public.addresses.v1.CreateAddressRequest
+	9,  // 38: civil.public.addresses.v1.AddressesService.CorrectAddress:input_type -> civil.public.addresses.v1.CorrectAddressRequest
+	11, // 39: civil.public.addresses.v1.AddressesService.ChangeAddress:input_type -> civil.public.addresses.v1.ChangeAddressRequest
+	13, // 40: civil.public.addresses.v1.AddressesService.RetireAddress:input_type -> civil.public.addresses.v1.RetireAddressRequest
+	15, // 41: civil.public.addresses.v1.AddressesService.VoidAddress:input_type -> civil.public.addresses.v1.VoidAddressRequest
+	17, // 42: civil.public.addresses.v1.AddressesService.MoveAddressBoundary:input_type -> civil.public.addresses.v1.MoveAddressBoundaryRequest
+	19, // 43: civil.public.addresses.v1.AddressesService.RemoveAddressBoundary:input_type -> civil.public.addresses.v1.RemoveAddressBoundaryRequest
+	21, // 44: civil.public.addresses.v1.AddressesService.GetCountries:input_type -> civil.public.addresses.v1.GetCountriesRequest
+	23, // 45: civil.public.addresses.v1.AddressesService.GetAdministrativeAreas:input_type -> civil.public.addresses.v1.GetAdministrativeAreasRequest
+	25, // 46: civil.public.addresses.v1.AddressesService.GetCountriesByName:input_type -> civil.public.addresses.v1.GetCountriesByNameRequest
+	28, // 47: civil.public.addresses.v1.AddressesService.GetCountryNames:input_type -> civil.public.addresses.v1.GetCountryNamesRequest
+	5,  // 48: civil.public.addresses.v1.AddressesService.GetAddressesById:output_type -> civil.public.addresses.v1.GetAddressesByIdResponse
+	8,  // 49: civil.public.addresses.v1.AddressesService.CreateAddress:output_type -> civil.public.addresses.v1.CreateAddressResponse
+	10, // 50: civil.public.addresses.v1.AddressesService.CorrectAddress:output_type -> civil.public.addresses.v1.CorrectAddressResponse
+	12, // 51: civil.public.addresses.v1.AddressesService.ChangeAddress:output_type -> civil.public.addresses.v1.ChangeAddressResponse
+	14, // 52: civil.public.addresses.v1.AddressesService.RetireAddress:output_type -> civil.public.addresses.v1.RetireAddressResponse
+	16, // 53: civil.public.addresses.v1.AddressesService.VoidAddress:output_type -> civil.public.addresses.v1.VoidAddressResponse
+	18, // 54: civil.public.addresses.v1.AddressesService.MoveAddressBoundary:output_type -> civil.public.addresses.v1.MoveAddressBoundaryResponse
+	20, // 55: civil.public.addresses.v1.AddressesService.RemoveAddressBoundary:output_type -> civil.public.addresses.v1.RemoveAddressBoundaryResponse
+	22, // 56: civil.public.addresses.v1.AddressesService.GetCountries:output_type -> civil.public.addresses.v1.GetCountriesResponse
+	24, // 57: civil.public.addresses.v1.AddressesService.GetAdministrativeAreas:output_type -> civil.public.addresses.v1.GetAdministrativeAreasResponse
+	26, // 58: civil.public.addresses.v1.AddressesService.GetCountriesByName:output_type -> civil.public.addresses.v1.GetCountriesByNameResponse
+	29, // 59: civil.public.addresses.v1.AddressesService.GetCountryNames:output_type -> civil.public.addresses.v1.GetCountryNamesResponse
+	48, // [48:60] is the sub-list for method output_type
+	36, // [36:48] is the sub-list for method input_type
+	36, // [36:36] is the sub-list for extension type_name
+	36, // [36:36] is the sub-list for extension extendee
+	0,  // [0:36] is the sub-list for field type_name
 }
 
 func init() { file_civil_public_addresses_v1_addresses_proto_init() }
@@ -1988,7 +2189,7 @@ func file_civil_public_addresses_v1_addresses_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_civil_public_addresses_v1_addresses_proto_rawDesc), len(file_civil_public_addresses_v1_addresses_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   30,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

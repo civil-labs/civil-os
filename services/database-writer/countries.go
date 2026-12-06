@@ -372,30 +372,19 @@ func (s *AddressServer) DeleteCountry(
 	return connect.NewResponse(&addressesv1.DeleteCountryResponse{}), nil
 }
 
-// countryReferrers returns FailedPrecondition naming up to maxReferrers of
-// each kind of record that refers to the country, or nil when none does.
-// The address queries probe each address by its address_id index and stop at
-// the limit, so a refusal stays quick even without an index on country_id.
-func countryReferrers(ctx context.Context, tx pgx.Tx, countryID int64, code string) error {
-	groups := []struct {
-		kind, query string
-	}{
-		{"administrative area", `
-			SELECT code FROM core.administrative_areas WHERE country_id = $1 LIMIT $2`},
-		{"address", `
-			SELECT a.public_id::text FROM core.addresses a
-			WHERE EXISTS (SELECT 1 FROM core.address_attributes aa
-			              WHERE aa.address_id = a.address_id AND aa.country_id = $1)
-			LIMIT $2`},
-		{"old version of address", `
-			SELECT a.public_id::text FROM core.addresses a
-			WHERE EXISTS (SELECT 1 FROM core.address_attributes_history h
-			              WHERE h.address_id = a.address_id AND h.country_id = $1)
-			LIMIT $2`},
-	}
+// referrerGroup is one kind of record that can refer to a row, and the
+// query that lists up to $2 of them by the row's ID, $1.
+type referrerGroup struct {
+	kind, query string
+}
+
+// rowReferrers returns FailedPrecondition, "cannot <subject>: it is referred to
+// by …", naming up to maxReferrers of each group's records, or nil when none
+// refers to id. Shared by the country and administrative area writes.
+func rowReferrers(ctx context.Context, tx pgx.Tx, subject string, groups []referrerGroup, id int64) error {
 	var found []string
 	for _, g := range groups {
-		rows, err := tx.Query(ctx, g.query, countryID, maxReferrers+1)
+		rows, err := tx.Query(ctx, g.query, id, maxReferrers+1)
 		if err != nil {
 			return err
 		}
@@ -416,7 +405,38 @@ func countryReferrers(ctx context.Context, tx pgx.Tx, countryID int64, code stri
 		return nil
 	}
 	return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
-		"cannot delete country %s: it is referred to by %s", code, strings.Join(found, "; ")))
+		"cannot %s: it is referred to by %s", subject, strings.Join(found, "; ")))
+}
+
+// addressReferrers lists the addresses whose attribute rows, current or
+// historical, have column = $1. They probe each address by its address_id
+// index and stop at the limit, so a refusal stays quick even without an
+// index on column.
+func addressReferrers(column string) []referrerGroup {
+	return []referrerGroup{
+		{"address", `
+			SELECT a.public_id::text FROM core.addresses a
+			WHERE EXISTS (SELECT 1 FROM core.address_attributes aa
+			              WHERE aa.address_id = a.address_id AND aa.` + column + ` = $1)
+			LIMIT $2`},
+		{"old version of address", `
+			SELECT a.public_id::text FROM core.addresses a
+			WHERE EXISTS (SELECT 1 FROM core.address_attributes_history h
+			              WHERE h.address_id = a.address_id AND h.` + column + ` = $1)
+			LIMIT $2`},
+	}
+}
+
+// countryGroups are the records that can refer to a country.
+var countryGroups = append([]referrerGroup{
+	{"administrative area", `
+		SELECT code FROM core.administrative_areas WHERE country_id = $1 LIMIT $2`},
+}, addressReferrers("country_id")...)
+
+// countryReferrers returns FailedPrecondition naming up to maxReferrers of
+// each kind of record that refers to the country, or nil when none does.
+func countryReferrers(ctx context.Context, tx pgx.Tx, countryID int64, code string) error {
+	return rowReferrers(ctx, tx, "delete country "+code, countryGroups, countryID)
 }
 
 // AddCountryName lists another name that finds the country

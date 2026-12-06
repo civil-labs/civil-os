@@ -338,6 +338,11 @@ func TestDeleteCountry(t *testing.T) {
 		if n := strings.Count(msg, tu.AddressPrefix+"-"); n != 10 {
 			t.Errorf("refusal names %d addresses, want 10: %s", n, msg)
 		}
+		// The wording the shared referrer check keeps for countries.
+		const prefix = "failed_precondition: cannot delete country ZZ: it is referred to by administrative area ZZ-FX; address "
+		if !strings.HasPrefix(msg, prefix) {
+			t.Errorf("refusal %q doesn't start %q", msg, prefix)
+		}
 	}
 	if after := countryState(t, pool); after != before {
 		t.Error("a refused delete changed the countries")

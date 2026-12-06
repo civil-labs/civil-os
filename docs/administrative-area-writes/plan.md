@@ -61,19 +61,17 @@ owner to amend the spec. (2) to (6) fill in details the spec leaves open.
    when one transaction wrote both, as the fixtures' `ZZ` and `ZZ-FX`
    were. The owner decided that every etag names its row type, and the
    spec's [Etag](spec.md#etag) section now says so. In `internal/etag`:
-   - The format becomes `v2.`: base64url of a kind byte (1 address,
-     2 country, 3 administrative area), the flag byte, and the two
-     microsecond times, 18 bytes. `Kind` is a named type with those three
-     constants.
+   - The `v1.` format changes in place: base64url of a kind byte
+     (1 address, 2 country, 3 administrative area), the flag byte, and
+     the two microsecond times, 18 bytes. `Kind` is a named type with
+     those three constants.
    - `Encode(kind, legalFrom, version)`, `Decode(kind, token)`,
      `EncodeVersion(kind, version)` and `DecodeVersion(kind, token)`. A
      token of another kind, or of the other form, is `ErrInvalid`, which
      the writers already map to `InvalidArgument`.
-   - Encoders write only `v2.`. The decoders still read `v1.`: a bounded
-     or unbounded `v1.` token as an address's, a no-legal-time one as a
-     country's, which are the only rows v1 ever came from. So a client
-     holding a token across the release sees no new failure. A later
-     change may drop `v1.`.
+   - Old 17-byte tokens aren't read: their length is wrong, so they're
+     `ErrInvalid`. The owner accepted that, since civil-os is in alpha
+     and no production workflow relies on etags.
    - Every caller passes its kind: the address row and writer
      (`KindAddress`), the country reader and writer (`KindCountry`), and
      the new area code (`KindAdministrativeArea`).
@@ -146,14 +144,14 @@ owner to amend the spec. (2) to (6) fill in details the spec leaves open.
 
 **1.1 Etag kinds** (`feat: etags name their row type`), as in finding 1:
 
-- `internal/etag`: the `v2.` format, `Kind`, the new signatures, and
-  reading `v1.`. The package comment points to the spec's Etag section.
+- `internal/etag`: the kind byte, `Kind` and the new signatures. The
+  package comment points to the spec's Etag section.
 - The callers in `internal/addressrow`, the reader and the writer pass
   their kind.
 - Unit tests: a round trip for each kind and form; a token of each kind
   rejected by the others; each form rejected by the other's function;
-  `v1.` address and country tokens decoding as before, and a `v1.`
-  no-legal-time token rejected as an area's; malformed tokens as today.
+  a kind byte of 0 or 4 rejected; an old 17-byte token rejected;
+  malformed tokens as today.
 - Integration tests that decode a token pass its kind; nothing else in
   them changes.
 
@@ -234,8 +232,6 @@ finding 7, plus:
   are `InvalidArgument` on `CorrectAdministrativeArea` and
   `DeleteAdministrativeArea`, and `ZZ-FX`'s is `InvalidArgument` on
   `CorrectCountry`, though `ZZ` and `ZZ-FX` share a `system_updated_at`.
-  A `v1.` country token for `ZZ` built in the test still works on
-  `CorrectCountry`.
 - The locks (finding 3), each order in two transactions:
   - A correction locks the unused area and recodes it before committing.
     An address write setting that area, started meanwhile, waits, then
@@ -286,7 +282,7 @@ description:
 | Two writes give one country the same code twice. | The unique index; the writer maps the violation to `AlreadyExists`. |
 | A deployment's writer role lacks the new grants, and writes fail with `Internal`. | The PR lists the grants. The writer logs the permission error with its SQLSTATE. |
 | A slow passing unused check on a large deployment. | Accepted in the spec, as for countries. An index on `address_attributes(administrative_area_id)` is the fallback, as its own spec change. |
-| A client holds an address or country etag issued before the release. | The decoders still read `v1.` (finding 1), with a test. |
+| A client holds an address or country etag issued before the release. | Accepted (owner): its write is `InvalidArgument`, and it reads the record again. The PR description says so. |
 | A token of one row type passes another's check. | Tokens name their type, and the decoders check it (finding 1), with tests across all three types. |
 | The refactor changes the country delete's message. | The country tests check the message unchanged. |
 

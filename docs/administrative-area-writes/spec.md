@@ -161,15 +161,14 @@ only a time, as an area's would. A country written in the same
 transaction as an area, as the fixtures' `ZZ` and `ZZ-FX` are, would have
 the same token, and either would pass the other's check. So the shared
 etag format gains a row type, for every kind of etag:
-- New tokens carry their type: address, country or administrative area.
+- Tokens carry their type: address, country or administrative area.
   Every RPC that checks an etag fails one of another type with
   `InvalidArgument`, as it already does for an address etag sent to
   `CorrectCountry`.
-- Tokens issued before this change still work where they did. They only
-  ever came from addresses and countries, and each form belonged to one of
-  them, so an old token's type is known. None is accepted for an area.
-- Tokens stay opaque, so the new form isn't a breaking change, though
-  address and country etags read after the release look different.
+- **The `v1.` format changes in place** (owner): civil-os is in alpha and
+  no production workflow relies on etags yet. A token issued before the
+  release is `InvalidArgument` afterwards; the caller reads the record
+  again. Tokens are opaque, so `buf breaking` doesn't see the change.
 
 ### CreateAdministrativeArea
 

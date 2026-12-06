@@ -294,7 +294,8 @@ type AdministrativeArea struct {
 	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Id            string                 `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
-	CountryId     string                 `protobuf:"bytes,4,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"` // empty when the area has no country
+	CountryId     string                 `protobuf:"bytes,4,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
+	Etag          string                 `protobuf:"bytes,5,opt,name=etag,proto3" json:"etag,omitempty"` // etag.EncodeVersion of system_updated_at
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -353,6 +354,13 @@ func (x *AdministrativeArea) GetId() string {
 func (x *AdministrativeArea) GetCountryId() string {
 	if x != nil {
 		return x.CountryId
+	}
+	return ""
+}
+
+func (x *AdministrativeArea) GetEtag() string {
+	if x != nil {
+		return x.Etag
 	}
 	return ""
 }
@@ -2297,13 +2305,14 @@ const file_civil_mesh_addresses_v1_addresses_proto_rawDesc = "" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x0e\n" +
 	"\x02id\x18\x03 \x01(\tR\x02id\x12\x12\n" +
-	"\x04etag\x18\x04 \x01(\tR\x04etag\"k\n" +
+	"\x04etag\x18\x04 \x01(\tR\x04etag\"\x7f\n" +
 	"\x12AdministrativeArea\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x0e\n" +
 	"\x02id\x18\x03 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
-	"country_id\x18\x04 \x01(\tR\tcountryId\"\x8b\x01\n" +
+	"country_id\x18\x04 \x01(\tR\tcountryId\x12\x12\n" +
+	"\x04etag\x18\x05 \x01(\tR\x04etag\"\x8b\x01\n" +
 	"\x17GetAddressesByIdRequest\x12\x1f\n" +
 	"\vaddress_ids\x18\x01 \x03(\tR\n" +
 	"addressIds\x12?\n" +

@@ -56,7 +56,8 @@ message AdministrativeArea {
   string code = 1;
   string name = 2;
   string id = 3;
-  string country_id = 4; // empty when the area has no country
+  string country_id = 4;
+  string etag = 5; // etag.EncodeVersion of system_updated_at
 }
 
 message GetAddressesByIdRequest {

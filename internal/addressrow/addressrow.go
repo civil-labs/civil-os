@@ -20,13 +20,15 @@ import (
 // LEFT JOIN the administrative area ar, its own country arc, and the
 // address's country c, as Joins does. The area's country needn't be the
 // address's (docs/archive/countries-and-administrative-areas/spec.md).
-// The country carries its own etag (docs/archive/country-writes/spec.md, Etag).
+// The country and the area carry their own etags
+// (docs/archive/country-writes/spec.md and
+// docs/administrative-area-writes/spec.md, Etag).
 // Extension functions name their schema, so the query doesn't depend on the
 // session's search_path.
 const Columns = `a.public_id::text, aa.formatted_address,
 		       aa.address_line_1, aa.address_line_2, aa.address_line_3,
 		       aa.locality, aa.sublocality, aa.postal_code,
-		       ar.public_id::text, ar.code, ar.name, arc.public_id::text,
+		       ar.public_id::text, ar.code, ar.name, arc.public_id::text, ar.system_updated_at,
 		       c.public_id::text, c.code, c.name, c.system_updated_at,
 		       extensions.ST_Y(aa.coordinates), extensions.ST_X(aa.coordinates),
 		       lower(aa.legal_valid_range), upper(aa.legal_valid_range), aa.system_updated_at`
@@ -45,17 +47,20 @@ func Scan(row pgx.Row) (*addressesv1.Address, error) {
 	var lat, lng *float64
 	var legalFrom, legalTo *time.Time
 	var version time.Time
-	var countryVersion *time.Time
+	var areaVersion, countryVersion *time.Time
 	if err := row.Scan(&a.AddressId, &a.FormattedAddress,
 		&a.AddressLine_1, &a.AddressLine_2, &a.AddressLine_3,
 		&a.Locality, &a.Sublocality, &a.PostalCode,
-		&areaID, &areaCode, &areaName, &areaCountryID, &countryID, &countryCode, &countryName, &countryVersion,
+		&areaID, &areaCode, &areaName, &areaCountryID, &areaVersion, &countryID, &countryCode, &countryName, &countryVersion,
 		&lat, &lng, &legalFrom, &legalTo, &version); err != nil {
 		return nil, err
 	}
 	if areaCode != nil {
 		a.AdministrativeArea = &addressesv1.AdministrativeArea{
 			Id: deref(areaID), Code: *areaCode, Name: deref(areaName), CountryId: deref(areaCountryID),
+		}
+		if areaVersion != nil {
+			a.AdministrativeArea.Etag = etag.EncodeVersion(etag.KindAdministrativeArea, *areaVersion)
 		}
 	}
 	if countryCode != nil {

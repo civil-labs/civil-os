@@ -195,9 +195,13 @@ message AdministrativeArea {
   // `administrative_area_id` on a write.
   string id = 3;
 
-  // The UUID of the country it belongs to: the `id` of a `Country`. Empty
-  // when no country has been set for the area.
+  // The UUID of the country it belongs to: the `id` of a `Country`.
   string country_id = 4;
+
+  // Opaque. Send it back on CorrectAdministrativeArea or
+  // DeleteAdministrativeArea to fail if the area has changed since it was
+  // read.
+  string etag = 5;
 }
 
 message GetAddressesByIdRequest {

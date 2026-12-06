@@ -58,14 +58,19 @@ func (s *APIServer) GetAdministrativeAreas(
 		return nil, err
 	}
 
-	rows, err := s.db.Query(ctx, `SELECT public_id::text, code, name
+	rows, err := s.db.Query(ctx, `SELECT public_id::text, code, name, system_updated_at
 		FROM core.administrative_areas WHERE country_id = $1`, id)
 	if err != nil {
 		return nil, s.internal("query administrative areas", err)
 	}
 	areas, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (*addressesv1.AdministrativeArea, error) {
 		a := &addressesv1.AdministrativeArea{CountryId: countryID}
-		return a, row.Scan(&a.Id, &a.Code, &a.Name)
+		var version time.Time
+		if err := row.Scan(&a.Id, &a.Code, &a.Name, &version); err != nil {
+			return nil, err
+		}
+		a.Etag = etag.EncodeVersion(etag.KindAdministrativeArea, version)
+		return a, nil
 	})
 	if err != nil {
 		return nil, s.internal("read administrative areas", err)

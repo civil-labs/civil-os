@@ -99,7 +99,7 @@ func mapCountries(m map[string]*meshaddressesv1.Country) map[string]*publicaddre
 
 func mapAdministrativeArea(a *meshaddressesv1.AdministrativeArea) *publicaddressesv1.AdministrativeArea {
 	return &publicaddressesv1.AdministrativeArea{
-		Id: a.GetId(), Code: a.GetCode(), Name: a.GetName(), CountryId: a.GetCountryId(),
+		Id: a.GetId(), Code: a.GetCode(), Name: a.GetName(), CountryId: a.GetCountryId(), Etag: a.GetEtag(),
 	}
 }
 

@@ -144,9 +144,12 @@ func TestAddressReverseLookups(t *testing.T) {
 	if len(p) != 1 || p[0].GetParcelId() != tu.ParcelID(3) || p[0].GetFeatureId() != tu.ParcelFeatureID(3) {
 		t.Errorf("parcels at address 3 = %v", p)
 	}
-	// Parcel 21 also uses address 2, but has no geometry (rule 3).
-	if p := parcelsAtAddress(t, r, 2, nil); len(p) != 1 || p[0].GetParcelId() != tu.ParcelID(2) {
-		t.Errorf("parcels at address 2 = %v, want parcel 2 only", p)
+	// Parcel 21 also uses address 2. It has no geometry, so it is returned
+	// without a feature ID (docs/parcel-writes/spec.md, Reads).
+	if p := parcelsAtAddress(t, r, 2, nil); len(p) != 2 ||
+		p[0].GetParcelId() != tu.ParcelID(2) || p[0].GetFeatureId() != tu.ParcelFeatureID(2) ||
+		p[1].GetParcelId() != tu.ParcelID(tu.NoGeometryParcel) || p[1].FeatureId != nil {
+		t.Errorf("parcels at address 2 = %v, want parcel 2, then parcel 21 with no feature ID", p)
 	}
 
 	imps := improvementsAtAddress(t, r, 3)
@@ -240,7 +243,10 @@ func TestGetParcelsByPartyId(t *testing.T) {
 					n = i
 				}
 			}
-			if pp.GetFeatureId() != tu.ParcelFeatureID(n) {
+			switch {
+			case n == tu.NoGeometryParcel && pp.FeatureId != nil:
+				t.Errorf("party %d parcel %d feature = %d, want none", party, n, pp.GetFeatureId())
+			case n != tu.NoGeometryParcel && pp.GetFeatureId() != tu.ParcelFeatureID(n):
 				t.Errorf("party %d parcel %d feature = %d", party, n, pp.GetFeatureId())
 			}
 			g = append(g, holding{n, pp.GetOwnershipShare()})
@@ -250,7 +256,7 @@ func TestGetParcelsByPartyId(t *testing.T) {
 		}
 	}
 	check(3, []holding{{2, "0.5000"}, {3, "1.0000"}, {13, "1.0000"}})
-	check(2, []holding{{2, "0.5000"}, {12, "1.0000"}}) // not parcel 21 (no geometry)
+	check(2, []holding{{2, "0.5000"}, {12, "1.0000"}, {21, "1.0000"}}) // parcel 21 has no geometry, but is visible
 	check(10, []holding{{10, "1.0000"}})               // not voided parcel 20
 	check(tu.VoidedParty, nil)
 }

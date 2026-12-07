@@ -89,8 +89,9 @@ func TestSearchMatching(t *testing.T) {
 	r := startReader(t)
 
 	two := search(t, r, searchReq("2 fixture", 100, nil, nil))
-	if got := hitIDs(two.Hits); len(got) < 2 || got[0] != tu.ParcelID(2) || got[1] != tu.ParcelID(12) {
-		t.Fatalf("2 fixture = %v, want parcel 2 then 12 first", got)
+	// Parcel 21 shares address 2, so it follows parcel 2.
+	if got := hitIDs(two.Hits); len(got) < 3 || got[0] != tu.ParcelID(2) || got[1] != tu.ParcelID(tu.NoGeometryParcel) || got[2] != tu.ParcelID(12) {
+		t.Fatalf("2 fixture = %v, want parcels 2, 21 and 12 first", got)
 	}
 	h := two.Hits[0]
 	if h.GetAddressId() != tu.AddressID(2) || h.GetFormattedAddress() != "2 Fixture Way, Testville ZZ000" || h.GetFeatureId() != tu.ParcelFeatureID(2) {
@@ -117,9 +118,12 @@ func TestSearchMatching(t *testing.T) {
 	var want []string
 	for n := 1; n <= 19; n++ {
 		want = append(want, tu.ParcelID(n))
+		if n == 2 {
+			want = append(want, tu.ParcelID(tu.NoGeometryParcel)) // at address 2
+		}
 	}
 	if got := hitIDs(search(t, r, searchReq("fixture way", 100, nil, nil)).Hits); !slices.Equal(got, want) {
-		t.Errorf("fixture way = %v, want parcels 1..19 in order", got)
+		t.Errorf("fixture way = %v, want parcels 1, 2, 21, 3..19 in order", got)
 	}
 }
 
@@ -128,10 +132,25 @@ func TestSearchVisibility(t *testing.T) {
 
 	for _, q := range []string{"fixture way", "20 fixture way", "21 fixture", "2 fixture way", "testville"} {
 		for _, id := range hitIDs(search(t, r, searchReq(q, 100, nil, nil)).Hits) {
-			if id == tu.ParcelID(tu.VoidedParcel) || id == tu.ParcelID(tu.NoGeometryParcel) {
-				t.Errorf("%q returned invisible parcel %s", q, id)
+			if id == tu.ParcelID(tu.VoidedParcel) {
+				t.Errorf("%q returned voided parcel %s", q, id)
 			}
 		}
+	}
+
+	// A parcel without geometry is found, with no feature ID
+	// (docs/parcel-writes/spec.md, Reads).
+	var found bool
+	for _, h := range search(t, r, searchReq("2 fixture way", 100, nil, nil)).Hits {
+		if h.GetParcelId() == tu.ParcelID(tu.NoGeometryParcel) {
+			found = true
+			if h.FeatureId != nil {
+				t.Errorf("parcel 21's hit has feature ID %d, want none", h.GetFeatureId())
+			}
+		}
+	}
+	if !found {
+		t.Error("2 fixture way didn't return parcel 21")
 	}
 
 	// Address 5's old line is history now. Its current line is still a weak
@@ -155,27 +174,16 @@ func TestSearchVisibility(t *testing.T) {
 	pool := tu.FixtureDatabase(t).Pool(t)
 	voidAddress(t, pool, 3)
 	rv := startReaderOn(t, pool)
-	if got := hitIDs(search(t, rv, searchReq("fixture way", 100, nil, nil)).Hits); slices.Contains(got, tu.ParcelID(3)) || len(got) != 18 {
-		t.Errorf("after voiding address 3, fixture way = %v, want parcels 1..19 without 3", got)
+	if got := hitIDs(search(t, rv, searchReq("fixture way", 100, nil, nil)).Hits); slices.Contains(got, tu.ParcelID(3)) || len(got) != 19 {
+		t.Errorf("after voiding address 3, fixture way = %v, want parcels 1..19 and 21 without 3", got)
 	}
 }
 
 // Parcels that share an address are ordered by parcel_id within the rank,
 // and pagination doesn't skip or repeat one across that tie. Parcel 21 shares
-// address 2 with parcel 2. It has no geometry in the fixtures, so it gets one
-// here.
+// address 2 with parcel 2.
 func TestSearchSharedAddress(t *testing.T) {
-	pool := tu.FixtureDatabase(t).Pool(t)
-	_, err := pool.Exec(context.Background(), `
-		INSERT INTO geo.parcel_geometry (parcel_id, feature_id, geom_web, legal_valid_range, trace_id)
-		SELECT p.parcel_id, 1021,
-		       extensions.ST_Multi(extensions.ST_MakeEnvelope(-139.99, -39.99, -139.9896, -39.9896, 4326)),
-		       tstzrange('2020-01-01 00:00:00+00', NULL), 'test'
-		FROM core.parcels p WHERE p.public_id = $1`, tu.ParcelID(tu.NoGeometryParcel))
-	if err != nil {
-		t.Fatal(err)
-	}
-	r := startReaderOn(t, pool)
+	r := startReader(t)
 
 	single := search(t, r, searchReq("2 fixture way", 100, nil, nil))
 	want := []string{tu.ParcelID(2), tu.ParcelID(tu.NoGeometryParcel)}
@@ -243,7 +251,7 @@ func TestSearchPagination(t *testing.T) {
 	}
 
 	// The reader clamps first, as the gateway would reject it.
-	if got := search(t, r, searchReq("fixture way", 500, nil, nil)); len(got.Hits) != 19 || got.PageInfo.GetHasNextPage() {
+	if got := search(t, r, searchReq("fixture way", 500, nil, nil)); len(got.Hits) != 20 || got.PageInfo.GetHasNextPage() {
 		t.Errorf("first=500 returned %d hits, has_next_page %v", len(got.Hits), got.PageInfo.GetHasNextPage())
 	}
 	if got := search(t, r, searchReq("fixture way", -3, nil, nil)); len(got.Hits) != 1 {
@@ -252,8 +260,8 @@ func TestSearchPagination(t *testing.T) {
 
 	// With legal_as_of set, every cursor carries it and the walk still works.
 	when := at(tu.HistoryChange.Add(-24 * time.Hour))
-	if got, _ := walk(t, r, "fixture way", 4, when); len(got) != 19 {
-		t.Errorf("walk at %s returned %d hits, want 19", tu.HistoryChange, len(got))
+	if got, _ := walk(t, r, "fixture way", 4, when); len(got) != 20 {
+		t.Errorf("walk at %s returned %d hits, want 20", tu.HistoryChange, len(got))
 	}
 }
 

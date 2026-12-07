@@ -38,7 +38,7 @@ const (
 	ParcelCount        = 21 // parcels 1..21
 	ActiveParcelCount  = 20 // parcels 1..19 and 21
 	VoidedParcel       = 20
-	NoGeometryParcel   = 21 // not voided, but no geometry, so parcel reads never return it
+	NoGeometryParcel   = 21 // not voided, but no geometry: reads return it with no feature_id, and it has no extent
 	HistoricalParcel   = 1  // has an attributes row valid 2020-01-01..2024-01-01
 	MultiOwnerParcel   = 2  // owned 50/50 by parties 2 and 3
 	SecondaryImpParcel = 3  // also has secondary improvement 16

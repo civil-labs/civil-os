@@ -6,7 +6,7 @@ one port.
 
 | Package | Service | What it serves |
 |---|---|---|
-| `civil.public.parcels.v1` | `ParcelsService` | Parcel details, attribute lookups by parcel or map feature, parcel extents (bounding boxes), stats, comparables, address search (`SearchParcelsAddresses`, paginated), the parcels at an address or held by a party (paginated), `UpdateParcel` |
+| `civil.public.parcels.v1` | `ParcelsService` | Parcel details, each with the legal bounds and `etag` of the attribute row it was read from; parcel geometry rows (`GetParcelGeometriesByParcelId`), each with its shapes, bounds and `etag`; attribute lookups by parcel or map feature, parcel extents (bounding boxes), stats, comparables, address search (`SearchParcelsAddresses`, paginated), the parcels at an address or held by a party (paginated), `UpdateParcel`. See [Parcels without geometry](#parcels-without-geometry). |
 | `civil.public.improvements.v1` | `ImprovementsService` | Improvements by ID, with their parcels, owners and values; improvement types, conditions and qualities; and the improvements at an address or held by a party (paginated) |
 | `civil.public.landuses.v1` | `LandUsesService` | Land uses and land-use types |
 | `civil.public.zoning.v1` | `ZoningService` | Zoning designations |
@@ -167,6 +167,13 @@ hit has the `parcel_id`, its `feature_id`, the `address_id` that matched and
 its `formatted_address`. Load details with
 `GetParcelsWithImprovementSummaryByParcelId`. Owner names, parcel numbers,
 abbreviations (`St` and `Street`) and accents aren't matched yet.
+
+## Parcels without geometry
+
+A parcel's shape is a legal timeline of its own, and a parcel may have no
+shape at a legal time: a condominium unit, or one not yet drawn. Parcel reads
+still return such a parcel, with no `feature_id`. It has no extent, no tile,
+and isn't found by the `...ByFeatureId` lookups.
 
 ## Neighborhoods
 

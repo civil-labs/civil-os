@@ -144,9 +144,15 @@ const (
 	// ParcelsServiceSearchParcelsAddressesProcedure is the fully-qualified name of the ParcelsService's
 	// SearchParcelsAddresses RPC.
 	ParcelsServiceSearchParcelsAddressesProcedure = "/civil.public.parcels.v1.ParcelsService/SearchParcelsAddresses"
-	// ParcelsServiceUpdateParcelProcedure is the fully-qualified name of the ParcelsService's
-	// UpdateParcel RPC.
-	ParcelsServiceUpdateParcelProcedure = "/civil.public.parcels.v1.ParcelsService/UpdateParcel"
+	// ParcelsServiceCreateParcelProcedure is the fully-qualified name of the ParcelsService's
+	// CreateParcel RPC.
+	ParcelsServiceCreateParcelProcedure = "/civil.public.parcels.v1.ParcelsService/CreateParcel"
+	// ParcelsServiceCorrectParcelProcedure is the fully-qualified name of the ParcelsService's
+	// CorrectParcel RPC.
+	ParcelsServiceCorrectParcelProcedure = "/civil.public.parcels.v1.ParcelsService/CorrectParcel"
+	// ParcelsServiceCorrectParcelGeometryProcedure is the fully-qualified name of the ParcelsService's
+	// CorrectParcelGeometry RPC.
+	ParcelsServiceCorrectParcelGeometryProcedure = "/civil.public.parcels.v1.ParcelsService/CorrectParcelGeometry"
 	// ParcelsServiceGetParcelsByAddressIdProcedure is the fully-qualified name of the ParcelsService's
 	// GetParcelsByAddressId RPC.
 	ParcelsServiceGetParcelsByAddressIdProcedure = "/civil.public.parcels.v1.ParcelsService/GetParcelsByAddressId"
@@ -210,7 +216,20 @@ type ParcelsServiceClient interface {
 	// When legal_as_of is unset, the first page fixes "now", and every later
 	// page read with its cursors resolves at that same time.
 	SearchParcelsAddresses(context.Context, *connect.Request[v1.SearchParcelsAddressesRequest]) (*connect.Response[v1.SearchParcelsAddressesResponse], error)
-	UpdateParcel(context.Context, *connect.Request[v1.UpdateParcelRequest]) (*connect.Response[v1.UpdateParcelResponse], error)
+	// Creates a parcel with one attribute row from `effective_from`,
+	// open-ended, and, when `geometry` is set, one geometry row over the same
+	// range with a new `feature_id`. A `legacy_id` already in use, by a voided
+	// parcel or not, is `ALREADY_EXISTS`. Not safe to retry: a retry creates a
+	// second parcel.
+	CreateParcel(context.Context, *connect.Request[v1.CreateParcelRequest]) (*connect.Response[v1.CreateParcelResponse], error)
+	// Corrects, in place, the masked fields of the attribute row containing
+	// `legal_as_of`: "we recorded it wrong". The row's legal bounds don't
+	// change. No row at `legal_as_of` is `FAILED_PRECONDITION`.
+	CorrectParcel(context.Context, *connect.Request[v1.CorrectParcelRequest]) (*connect.Response[v1.CorrectParcelResponse], error)
+	// Corrects, in place, the masked fields of the geometry row containing
+	// `legal_as_of`. The row's legal bounds and `feature_id` don't change, and
+	// the parcel's attributes, including its land area, aren't touched.
+	CorrectParcelGeometry(context.Context, *connect.Request[v1.CorrectParcelGeometryRequest]) (*connect.Response[v1.CorrectParcelGeometryResponse], error)
 	// Returns the parcels whose address, at `legal_as_of`, is this one,
 	// ordered by `parcel_id`. Voided parcels are left out, and a parcel with
 	// no geometry then has no `feature_id`. An unknown or voided address has
@@ -460,10 +479,22 @@ func NewParcelsServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
-		updateParcel: connect.NewClient[v1.UpdateParcelRequest, v1.UpdateParcelResponse](
+		createParcel: connect.NewClient[v1.CreateParcelRequest, v1.CreateParcelResponse](
 			httpClient,
-			baseURL+ParcelsServiceUpdateParcelProcedure,
-			connect.WithSchema(parcelsServiceMethods.ByName("UpdateParcel")),
+			baseURL+ParcelsServiceCreateParcelProcedure,
+			connect.WithSchema(parcelsServiceMethods.ByName("CreateParcel")),
+			connect.WithClientOptions(opts...),
+		),
+		correctParcel: connect.NewClient[v1.CorrectParcelRequest, v1.CorrectParcelResponse](
+			httpClient,
+			baseURL+ParcelsServiceCorrectParcelProcedure,
+			connect.WithSchema(parcelsServiceMethods.ByName("CorrectParcel")),
+			connect.WithClientOptions(opts...),
+		),
+		correctParcelGeometry: connect.NewClient[v1.CorrectParcelGeometryRequest, v1.CorrectParcelGeometryResponse](
+			httpClient,
+			baseURL+ParcelsServiceCorrectParcelGeometryProcedure,
+			connect.WithSchema(parcelsServiceMethods.ByName("CorrectParcelGeometry")),
 			connect.WithClientOptions(opts...),
 		),
 		getParcelsByAddressId: connect.NewClient[v1.GetParcelsByAddressIdRequest, v1.GetParcelsByAddressIdResponse](
@@ -522,7 +553,9 @@ type parcelsServiceClient struct {
 	getPrimaryImprovementConditionIdByFeatureId        *connect.Client[v1.GetPrimaryImprovementConditionIdByFeatureIdRequest, v1.GetPrimaryImprovementConditionIdByFeatureIdResponse]
 	getPrimaryImprovementTypeIdByFeatureId             *connect.Client[v1.GetPrimaryImprovementTypeIdByFeatureIdRequest, v1.GetPrimaryImprovementTypeIdByFeatureIdResponse]
 	searchParcelsAddresses                             *connect.Client[v1.SearchParcelsAddressesRequest, v1.SearchParcelsAddressesResponse]
-	updateParcel                                       *connect.Client[v1.UpdateParcelRequest, v1.UpdateParcelResponse]
+	createParcel                                       *connect.Client[v1.CreateParcelRequest, v1.CreateParcelResponse]
+	correctParcel                                      *connect.Client[v1.CorrectParcelRequest, v1.CorrectParcelResponse]
+	correctParcelGeometry                              *connect.Client[v1.CorrectParcelGeometryRequest, v1.CorrectParcelGeometryResponse]
 	getParcelsByAddressId                              *connect.Client[v1.GetParcelsByAddressIdRequest, v1.GetParcelsByAddressIdResponse]
 	getParcelsByPartyId                                *connect.Client[v1.GetParcelsByPartyIdRequest, v1.GetParcelsByPartyIdResponse]
 }
@@ -730,9 +763,19 @@ func (c *parcelsServiceClient) SearchParcelsAddresses(ctx context.Context, req *
 	return c.searchParcelsAddresses.CallUnary(ctx, req)
 }
 
-// UpdateParcel calls civil.public.parcels.v1.ParcelsService.UpdateParcel.
-func (c *parcelsServiceClient) UpdateParcel(ctx context.Context, req *connect.Request[v1.UpdateParcelRequest]) (*connect.Response[v1.UpdateParcelResponse], error) {
-	return c.updateParcel.CallUnary(ctx, req)
+// CreateParcel calls civil.public.parcels.v1.ParcelsService.CreateParcel.
+func (c *parcelsServiceClient) CreateParcel(ctx context.Context, req *connect.Request[v1.CreateParcelRequest]) (*connect.Response[v1.CreateParcelResponse], error) {
+	return c.createParcel.CallUnary(ctx, req)
+}
+
+// CorrectParcel calls civil.public.parcels.v1.ParcelsService.CorrectParcel.
+func (c *parcelsServiceClient) CorrectParcel(ctx context.Context, req *connect.Request[v1.CorrectParcelRequest]) (*connect.Response[v1.CorrectParcelResponse], error) {
+	return c.correctParcel.CallUnary(ctx, req)
+}
+
+// CorrectParcelGeometry calls civil.public.parcels.v1.ParcelsService.CorrectParcelGeometry.
+func (c *parcelsServiceClient) CorrectParcelGeometry(ctx context.Context, req *connect.Request[v1.CorrectParcelGeometryRequest]) (*connect.Response[v1.CorrectParcelGeometryResponse], error) {
+	return c.correctParcelGeometry.CallUnary(ctx, req)
 }
 
 // GetParcelsByAddressId calls civil.public.parcels.v1.ParcelsService.GetParcelsByAddressId.
@@ -800,7 +843,20 @@ type ParcelsServiceHandler interface {
 	// When legal_as_of is unset, the first page fixes "now", and every later
 	// page read with its cursors resolves at that same time.
 	SearchParcelsAddresses(context.Context, *connect.Request[v1.SearchParcelsAddressesRequest]) (*connect.Response[v1.SearchParcelsAddressesResponse], error)
-	UpdateParcel(context.Context, *connect.Request[v1.UpdateParcelRequest]) (*connect.Response[v1.UpdateParcelResponse], error)
+	// Creates a parcel with one attribute row from `effective_from`,
+	// open-ended, and, when `geometry` is set, one geometry row over the same
+	// range with a new `feature_id`. A `legacy_id` already in use, by a voided
+	// parcel or not, is `ALREADY_EXISTS`. Not safe to retry: a retry creates a
+	// second parcel.
+	CreateParcel(context.Context, *connect.Request[v1.CreateParcelRequest]) (*connect.Response[v1.CreateParcelResponse], error)
+	// Corrects, in place, the masked fields of the attribute row containing
+	// `legal_as_of`: "we recorded it wrong". The row's legal bounds don't
+	// change. No row at `legal_as_of` is `FAILED_PRECONDITION`.
+	CorrectParcel(context.Context, *connect.Request[v1.CorrectParcelRequest]) (*connect.Response[v1.CorrectParcelResponse], error)
+	// Corrects, in place, the masked fields of the geometry row containing
+	// `legal_as_of`. The row's legal bounds and `feature_id` don't change, and
+	// the parcel's attributes, including its land area, aren't touched.
+	CorrectParcelGeometry(context.Context, *connect.Request[v1.CorrectParcelGeometryRequest]) (*connect.Response[v1.CorrectParcelGeometryResponse], error)
 	// Returns the parcels whose address, at `legal_as_of`, is this one,
 	// ordered by `parcel_id`. Voided parcels are left out, and a parcel with
 	// no geometry then has no `feature_id`. An unknown or voided address has
@@ -1046,10 +1102,22 @@ func NewParcelsServiceHandler(svc ParcelsServiceHandler, opts ...connect.Handler
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
-	parcelsServiceUpdateParcelHandler := connect.NewUnaryHandler(
-		ParcelsServiceUpdateParcelProcedure,
-		svc.UpdateParcel,
-		connect.WithSchema(parcelsServiceMethods.ByName("UpdateParcel")),
+	parcelsServiceCreateParcelHandler := connect.NewUnaryHandler(
+		ParcelsServiceCreateParcelProcedure,
+		svc.CreateParcel,
+		connect.WithSchema(parcelsServiceMethods.ByName("CreateParcel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	parcelsServiceCorrectParcelHandler := connect.NewUnaryHandler(
+		ParcelsServiceCorrectParcelProcedure,
+		svc.CorrectParcel,
+		connect.WithSchema(parcelsServiceMethods.ByName("CorrectParcel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	parcelsServiceCorrectParcelGeometryHandler := connect.NewUnaryHandler(
+		ParcelsServiceCorrectParcelGeometryProcedure,
+		svc.CorrectParcelGeometry,
+		connect.WithSchema(parcelsServiceMethods.ByName("CorrectParcelGeometry")),
 		connect.WithHandlerOptions(opts...),
 	)
 	parcelsServiceGetParcelsByAddressIdHandler := connect.NewUnaryHandler(
@@ -1142,8 +1210,12 @@ func NewParcelsServiceHandler(svc ParcelsServiceHandler, opts ...connect.Handler
 			parcelsServiceGetPrimaryImprovementTypeIdByFeatureIdHandler.ServeHTTP(w, r)
 		case ParcelsServiceSearchParcelsAddressesProcedure:
 			parcelsServiceSearchParcelsAddressesHandler.ServeHTTP(w, r)
-		case ParcelsServiceUpdateParcelProcedure:
-			parcelsServiceUpdateParcelHandler.ServeHTTP(w, r)
+		case ParcelsServiceCreateParcelProcedure:
+			parcelsServiceCreateParcelHandler.ServeHTTP(w, r)
+		case ParcelsServiceCorrectParcelProcedure:
+			parcelsServiceCorrectParcelHandler.ServeHTTP(w, r)
+		case ParcelsServiceCorrectParcelGeometryProcedure:
+			parcelsServiceCorrectParcelGeometryHandler.ServeHTTP(w, r)
 		case ParcelsServiceGetParcelsByAddressIdProcedure:
 			parcelsServiceGetParcelsByAddressIdHandler.ServeHTTP(w, r)
 		case ParcelsServiceGetParcelsByPartyIdProcedure:
@@ -1305,8 +1377,16 @@ func (UnimplementedParcelsServiceHandler) SearchParcelsAddresses(context.Context
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parcels.v1.ParcelsService.SearchParcelsAddresses is not implemented"))
 }
 
-func (UnimplementedParcelsServiceHandler) UpdateParcel(context.Context, *connect.Request[v1.UpdateParcelRequest]) (*connect.Response[v1.UpdateParcelResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parcels.v1.ParcelsService.UpdateParcel is not implemented"))
+func (UnimplementedParcelsServiceHandler) CreateParcel(context.Context, *connect.Request[v1.CreateParcelRequest]) (*connect.Response[v1.CreateParcelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parcels.v1.ParcelsService.CreateParcel is not implemented"))
+}
+
+func (UnimplementedParcelsServiceHandler) CorrectParcel(context.Context, *connect.Request[v1.CorrectParcelRequest]) (*connect.Response[v1.CorrectParcelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parcels.v1.ParcelsService.CorrectParcel is not implemented"))
+}
+
+func (UnimplementedParcelsServiceHandler) CorrectParcelGeometry(context.Context, *connect.Request[v1.CorrectParcelGeometryRequest]) (*connect.Response[v1.CorrectParcelGeometryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parcels.v1.ParcelsService.CorrectParcelGeometry is not implemented"))
 }
 
 func (UnimplementedParcelsServiceHandler) GetParcelsByAddressId(context.Context, *connect.Request[v1.GetParcelsByAddressIdRequest]) (*connect.Response[v1.GetParcelsByAddressIdResponse], error) {

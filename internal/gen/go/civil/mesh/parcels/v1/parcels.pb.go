@@ -11,6 +11,7 @@ import (
 	interval "google.golang.org/genproto/googleapis/type/interval"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -994,33 +995,32 @@ func (x *ParcelSearchHit) GetFormattedAddress() string {
 	return ""
 }
 
-type UpdateParcelRequest struct {
+type ParcelFields struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ParcelId      string                 `protobuf:"bytes,1,opt,name=parcel_id,json=parcelId,proto3" json:"parcel_id,omitempty"`
-	AddressId     *string                `protobuf:"bytes,2,opt,name=address_id,json=addressId,proto3,oneof" json:"address_id,omitempty"`
-	LandUseId     *string                `protobuf:"bytes,3,opt,name=land_use_id,json=landUseId,proto3,oneof" json:"land_use_id,omitempty"`
-	LandAreaSqFt  *float64               `protobuf:"fixed64,4,opt,name=land_area_sq_ft,json=landAreaSqFt,proto3,oneof" json:"land_area_sq_ft,omitempty"`
-	FrontageFt    *float64               `protobuf:"fixed64,5,opt,name=frontage_ft,json=frontageFt,proto3,oneof" json:"frontage_ft,omitempty"`
-	DepthFt       *float64               `protobuf:"fixed64,6,opt,name=depth_ft,json=depthFt,proto3,oneof" json:"depth_ft,omitempty"`
-	Properties    *string                `protobuf:"bytes,7,opt,name=properties,proto3,oneof" json:"properties,omitempty"`
+	AddressId     *string                `protobuf:"bytes,1,opt,name=address_id,json=addressId,proto3,oneof" json:"address_id,omitempty"`
+	LandUseId     *string                `protobuf:"bytes,2,opt,name=land_use_id,json=landUseId,proto3,oneof" json:"land_use_id,omitempty"`
+	LandAreaSqFt  *float64               `protobuf:"fixed64,3,opt,name=land_area_sq_ft,json=landAreaSqFt,proto3,oneof" json:"land_area_sq_ft,omitempty"`
+	FrontageFt    *float64               `protobuf:"fixed64,4,opt,name=frontage_ft,json=frontageFt,proto3,oneof" json:"frontage_ft,omitempty"`
+	DepthFt       *float64               `protobuf:"fixed64,5,opt,name=depth_ft,json=depthFt,proto3,oneof" json:"depth_ft,omitempty"`
+	Properties    *string                `protobuf:"bytes,6,opt,name=properties,proto3,oneof" json:"properties,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *UpdateParcelRequest) Reset() {
-	*x = UpdateParcelRequest{}
+func (x *ParcelFields) Reset() {
+	*x = ParcelFields{}
 	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UpdateParcelRequest) String() string {
+func (x *ParcelFields) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UpdateParcelRequest) ProtoMessage() {}
+func (*ParcelFields) ProtoMessage() {}
 
-func (x *UpdateParcelRequest) ProtoReflect() protoreflect.Message {
+func (x *ParcelFields) ProtoReflect() protoreflect.Message {
 	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1032,80 +1032,76 @@ func (x *UpdateParcelRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UpdateParcelRequest.ProtoReflect.Descriptor instead.
-func (*UpdateParcelRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use ParcelFields.ProtoReflect.Descriptor instead.
+func (*ParcelFields) Descriptor() ([]byte, []int) {
 	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *UpdateParcelRequest) GetParcelId() string {
-	if x != nil {
-		return x.ParcelId
-	}
-	return ""
-}
-
-func (x *UpdateParcelRequest) GetAddressId() string {
+func (x *ParcelFields) GetAddressId() string {
 	if x != nil && x.AddressId != nil {
 		return *x.AddressId
 	}
 	return ""
 }
 
-func (x *UpdateParcelRequest) GetLandUseId() string {
+func (x *ParcelFields) GetLandUseId() string {
 	if x != nil && x.LandUseId != nil {
 		return *x.LandUseId
 	}
 	return ""
 }
 
-func (x *UpdateParcelRequest) GetLandAreaSqFt() float64 {
+func (x *ParcelFields) GetLandAreaSqFt() float64 {
 	if x != nil && x.LandAreaSqFt != nil {
 		return *x.LandAreaSqFt
 	}
 	return 0
 }
 
-func (x *UpdateParcelRequest) GetFrontageFt() float64 {
+func (x *ParcelFields) GetFrontageFt() float64 {
 	if x != nil && x.FrontageFt != nil {
 		return *x.FrontageFt
 	}
 	return 0
 }
 
-func (x *UpdateParcelRequest) GetDepthFt() float64 {
+func (x *ParcelFields) GetDepthFt() float64 {
 	if x != nil && x.DepthFt != nil {
 		return *x.DepthFt
 	}
 	return 0
 }
 
-func (x *UpdateParcelRequest) GetProperties() string {
+func (x *ParcelFields) GetProperties() string {
 	if x != nil && x.Properties != nil {
 		return *x.Properties
 	}
 	return ""
 }
 
-type UpdateParcelResponse struct {
+type ParcelGeometryFields struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	WebGeometry   *string                `protobuf:"bytes,1,opt,name=web_geometry,json=webGeometry,proto3,oneof" json:"web_geometry,omitempty"`
+	LegalGeometry *string                `protobuf:"bytes,2,opt,name=legal_geometry,json=legalGeometry,proto3,oneof" json:"legal_geometry,omitempty"`
+	LocalSrid     *int32                 `protobuf:"varint,3,opt,name=local_srid,json=localSrid,proto3,oneof" json:"local_srid,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *UpdateParcelResponse) Reset() {
-	*x = UpdateParcelResponse{}
+func (x *ParcelGeometryFields) Reset() {
+	*x = ParcelGeometryFields{}
 	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UpdateParcelResponse) String() string {
+func (x *ParcelGeometryFields) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UpdateParcelResponse) ProtoMessage() {}
+func (*ParcelGeometryFields) ProtoMessage() {}
 
-func (x *UpdateParcelResponse) ProtoReflect() protoreflect.Message {
+func (x *ParcelGeometryFields) ProtoReflect() protoreflect.Message {
 	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1117,9 +1113,390 @@ func (x *UpdateParcelResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UpdateParcelResponse.ProtoReflect.Descriptor instead.
-func (*UpdateParcelResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use ParcelGeometryFields.ProtoReflect.Descriptor instead.
+func (*ParcelGeometryFields) Descriptor() ([]byte, []int) {
 	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ParcelGeometryFields) GetWebGeometry() string {
+	if x != nil && x.WebGeometry != nil {
+		return *x.WebGeometry
+	}
+	return ""
+}
+
+func (x *ParcelGeometryFields) GetLegalGeometry() string {
+	if x != nil && x.LegalGeometry != nil {
+		return *x.LegalGeometry
+	}
+	return ""
+}
+
+func (x *ParcelGeometryFields) GetLocalSrid() int32 {
+	if x != nil && x.LocalSrid != nil {
+		return *x.LocalSrid
+	}
+	return 0
+}
+
+type CreateParcelRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Fields        *ParcelFields          `protobuf:"bytes,1,opt,name=fields,proto3" json:"fields,omitempty"`
+	EffectiveFrom *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=effective_from,json=effectiveFrom,proto3" json:"effective_from,omitempty"`
+	LegacyId      *string                `protobuf:"bytes,3,opt,name=legacy_id,json=legacyId,proto3,oneof" json:"legacy_id,omitempty"`
+	Geometry      *ParcelGeometryFields  `protobuf:"bytes,4,opt,name=geometry,proto3,oneof" json:"geometry,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateParcelRequest) Reset() {
+	*x = CreateParcelRequest{}
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateParcelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateParcelRequest) ProtoMessage() {}
+
+func (x *CreateParcelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateParcelRequest.ProtoReflect.Descriptor instead.
+func (*CreateParcelRequest) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *CreateParcelRequest) GetFields() *ParcelFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CreateParcelRequest) GetEffectiveFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EffectiveFrom
+	}
+	return nil
+}
+
+func (x *CreateParcelRequest) GetLegacyId() string {
+	if x != nil && x.LegacyId != nil {
+		return *x.LegacyId
+	}
+	return ""
+}
+
+func (x *CreateParcelRequest) GetGeometry() *ParcelGeometryFields {
+	if x != nil {
+		return x.Geometry
+	}
+	return nil
+}
+
+type CreateParcelResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Parcel        *ParcelDetails         `protobuf:"bytes,1,opt,name=parcel,proto3" json:"parcel,omitempty"`
+	Geometry      *ParcelGeometry        `protobuf:"bytes,2,opt,name=geometry,proto3,oneof" json:"geometry,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateParcelResponse) Reset() {
+	*x = CreateParcelResponse{}
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateParcelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateParcelResponse) ProtoMessage() {}
+
+func (x *CreateParcelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateParcelResponse.ProtoReflect.Descriptor instead.
+func (*CreateParcelResponse) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *CreateParcelResponse) GetParcel() *ParcelDetails {
+	if x != nil {
+		return x.Parcel
+	}
+	return nil
+}
+
+func (x *CreateParcelResponse) GetGeometry() *ParcelGeometry {
+	if x != nil {
+		return x.Geometry
+	}
+	return nil
+}
+
+type CorrectParcelRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ParcelId      string                 `protobuf:"bytes,1,opt,name=parcel_id,json=parcelId,proto3" json:"parcel_id,omitempty"`
+	Fields        *ParcelFields          `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	LegalAsOf     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=legal_as_of,json=legalAsOf,proto3,oneof" json:"legal_as_of,omitempty"`
+	Etag          *string                `protobuf:"bytes,5,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectParcelRequest) Reset() {
+	*x = CorrectParcelRequest{}
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectParcelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectParcelRequest) ProtoMessage() {}
+
+func (x *CorrectParcelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectParcelRequest.ProtoReflect.Descriptor instead.
+func (*CorrectParcelRequest) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *CorrectParcelRequest) GetParcelId() string {
+	if x != nil {
+		return x.ParcelId
+	}
+	return ""
+}
+
+func (x *CorrectParcelRequest) GetFields() *ParcelFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CorrectParcelRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+func (x *CorrectParcelRequest) GetLegalAsOf() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LegalAsOf
+	}
+	return nil
+}
+
+func (x *CorrectParcelRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type CorrectParcelResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Parcel        *ParcelDetails         `protobuf:"bytes,1,opt,name=parcel,proto3" json:"parcel,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectParcelResponse) Reset() {
+	*x = CorrectParcelResponse{}
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectParcelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectParcelResponse) ProtoMessage() {}
+
+func (x *CorrectParcelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectParcelResponse.ProtoReflect.Descriptor instead.
+func (*CorrectParcelResponse) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *CorrectParcelResponse) GetParcel() *ParcelDetails {
+	if x != nil {
+		return x.Parcel
+	}
+	return nil
+}
+
+type CorrectParcelGeometryRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ParcelId      string                 `protobuf:"bytes,1,opt,name=parcel_id,json=parcelId,proto3" json:"parcel_id,omitempty"`
+	Fields        *ParcelGeometryFields  `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	LegalAsOf     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=legal_as_of,json=legalAsOf,proto3,oneof" json:"legal_as_of,omitempty"`
+	Etag          *string                `protobuf:"bytes,5,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectParcelGeometryRequest) Reset() {
+	*x = CorrectParcelGeometryRequest{}
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectParcelGeometryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectParcelGeometryRequest) ProtoMessage() {}
+
+func (x *CorrectParcelGeometryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectParcelGeometryRequest.ProtoReflect.Descriptor instead.
+func (*CorrectParcelGeometryRequest) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *CorrectParcelGeometryRequest) GetParcelId() string {
+	if x != nil {
+		return x.ParcelId
+	}
+	return ""
+}
+
+func (x *CorrectParcelGeometryRequest) GetFields() *ParcelGeometryFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CorrectParcelGeometryRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+func (x *CorrectParcelGeometryRequest) GetLegalAsOf() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LegalAsOf
+	}
+	return nil
+}
+
+func (x *CorrectParcelGeometryRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type CorrectParcelGeometryResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Geometry      *ParcelGeometry        `protobuf:"bytes,1,opt,name=geometry,proto3" json:"geometry,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectParcelGeometryResponse) Reset() {
+	*x = CorrectParcelGeometryResponse{}
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectParcelGeometryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectParcelGeometryResponse) ProtoMessage() {}
+
+func (x *CorrectParcelGeometryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectParcelGeometryResponse.ProtoReflect.Descriptor instead.
+func (*CorrectParcelGeometryResponse) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *CorrectParcelGeometryResponse) GetGeometry() *ParcelGeometry {
+	if x != nil {
+		return x.Geometry
+	}
+	return nil
 }
 
 type GetNumericalParcelStatsByIdRequest struct {
@@ -1134,7 +1511,7 @@ type GetNumericalParcelStatsByIdRequest struct {
 
 func (x *GetNumericalParcelStatsByIdRequest) Reset() {
 	*x = GetNumericalParcelStatsByIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[13]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1146,7 +1523,7 @@ func (x *GetNumericalParcelStatsByIdRequest) String() string {
 func (*GetNumericalParcelStatsByIdRequest) ProtoMessage() {}
 
 func (x *GetNumericalParcelStatsByIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[13]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1159,7 +1536,7 @@ func (x *GetNumericalParcelStatsByIdRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetNumericalParcelStatsByIdRequest.ProtoReflect.Descriptor instead.
 func (*GetNumericalParcelStatsByIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{13}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetNumericalParcelStatsByIdRequest) GetParcelIds() []string {
@@ -1215,7 +1592,7 @@ type GetNumericalParcelStatsByIdResponse struct {
 
 func (x *GetNumericalParcelStatsByIdResponse) Reset() {
 	*x = GetNumericalParcelStatsByIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[14]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1227,7 +1604,7 @@ func (x *GetNumericalParcelStatsByIdResponse) String() string {
 func (*GetNumericalParcelStatsByIdResponse) ProtoMessage() {}
 
 func (x *GetNumericalParcelStatsByIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[14]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1240,7 +1617,7 @@ func (x *GetNumericalParcelStatsByIdResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use GetNumericalParcelStatsByIdResponse.ProtoReflect.Descriptor instead.
 func (*GetNumericalParcelStatsByIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{14}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetNumericalParcelStatsByIdResponse) GetMode() float32 {
@@ -1374,7 +1751,7 @@ type GetCategoricalParcelStatsByIdRequest struct {
 
 func (x *GetCategoricalParcelStatsByIdRequest) Reset() {
 	*x = GetCategoricalParcelStatsByIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[15]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1386,7 +1763,7 @@ func (x *GetCategoricalParcelStatsByIdRequest) String() string {
 func (*GetCategoricalParcelStatsByIdRequest) ProtoMessage() {}
 
 func (x *GetCategoricalParcelStatsByIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[15]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1399,7 +1776,7 @@ func (x *GetCategoricalParcelStatsByIdRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use GetCategoricalParcelStatsByIdRequest.ProtoReflect.Descriptor instead.
 func (*GetCategoricalParcelStatsByIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{15}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetCategoricalParcelStatsByIdRequest) GetParcelIds() []string {
@@ -1440,7 +1817,7 @@ type GetCategoricalParcelStatsByIdResponse struct {
 
 func (x *GetCategoricalParcelStatsByIdResponse) Reset() {
 	*x = GetCategoricalParcelStatsByIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[16]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1452,7 +1829,7 @@ func (x *GetCategoricalParcelStatsByIdResponse) String() string {
 func (*GetCategoricalParcelStatsByIdResponse) ProtoMessage() {}
 
 func (x *GetCategoricalParcelStatsByIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[16]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1465,7 +1842,7 @@ func (x *GetCategoricalParcelStatsByIdResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use GetCategoricalParcelStatsByIdResponse.ProtoReflect.Descriptor instead.
 func (*GetCategoricalParcelStatsByIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{16}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *GetCategoricalParcelStatsByIdResponse) GetMode() string {
@@ -1494,7 +1871,7 @@ type ComparableCriteria struct {
 
 func (x *ComparableCriteria) Reset() {
 	*x = ComparableCriteria{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[17]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1506,7 +1883,7 @@ func (x *ComparableCriteria) String() string {
 func (*ComparableCriteria) ProtoMessage() {}
 
 func (x *ComparableCriteria) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[17]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1519,7 +1896,7 @@ func (x *ComparableCriteria) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ComparableCriteria.ProtoReflect.Descriptor instead.
 func (*ComparableCriteria) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{17}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ComparableCriteria) GetAttribute() ParcelAttribute {
@@ -1561,7 +1938,7 @@ type ComparableAttribute struct {
 
 func (x *ComparableAttribute) Reset() {
 	*x = ComparableAttribute{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[18]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1573,7 +1950,7 @@ func (x *ComparableAttribute) String() string {
 func (*ComparableAttribute) ProtoMessage() {}
 
 func (x *ComparableAttribute) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[18]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1586,7 +1963,7 @@ func (x *ComparableAttribute) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ComparableAttribute.ProtoReflect.Descriptor instead.
 func (*ComparableAttribute) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{18}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ComparableAttribute) GetAttribute() ParcelAttribute {
@@ -1623,7 +2000,7 @@ type EquityComparableParcel struct {
 
 func (x *EquityComparableParcel) Reset() {
 	*x = EquityComparableParcel{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[19]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1635,7 +2012,7 @@ func (x *EquityComparableParcel) String() string {
 func (*EquityComparableParcel) ProtoMessage() {}
 
 func (x *EquityComparableParcel) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[19]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1648,7 +2025,7 @@ func (x *EquityComparableParcel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EquityComparableParcel.ProtoReflect.Descriptor instead.
 func (*EquityComparableParcel) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{19}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *EquityComparableParcel) GetParcelId() string {
@@ -1701,7 +2078,7 @@ type SaleComparableParcel struct {
 
 func (x *SaleComparableParcel) Reset() {
 	*x = SaleComparableParcel{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[20]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1713,7 +2090,7 @@ func (x *SaleComparableParcel) String() string {
 func (*SaleComparableParcel) ProtoMessage() {}
 
 func (x *SaleComparableParcel) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[20]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1726,7 +2103,7 @@ func (x *SaleComparableParcel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaleComparableParcel.ProtoReflect.Descriptor instead.
 func (*SaleComparableParcel) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{20}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *SaleComparableParcel) GetParcelId() string {
@@ -1789,7 +2166,7 @@ type GetEquityComparablesRequest struct {
 
 func (x *GetEquityComparablesRequest) Reset() {
 	*x = GetEquityComparablesRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[21]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1801,7 +2178,7 @@ func (x *GetEquityComparablesRequest) String() string {
 func (*GetEquityComparablesRequest) ProtoMessage() {}
 
 func (x *GetEquityComparablesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[21]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1814,7 +2191,7 @@ func (x *GetEquityComparablesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEquityComparablesRequest.ProtoReflect.Descriptor instead.
 func (*GetEquityComparablesRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{21}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetEquityComparablesRequest) GetWktPolygon() string {
@@ -1847,7 +2224,7 @@ type GetEquityComparablesResponse struct {
 
 func (x *GetEquityComparablesResponse) Reset() {
 	*x = GetEquityComparablesResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[22]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1859,7 +2236,7 @@ func (x *GetEquityComparablesResponse) String() string {
 func (*GetEquityComparablesResponse) ProtoMessage() {}
 
 func (x *GetEquityComparablesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[22]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1872,7 +2249,7 @@ func (x *GetEquityComparablesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEquityComparablesResponse.ProtoReflect.Descriptor instead.
 func (*GetEquityComparablesResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{22}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetEquityComparablesResponse) GetParcels() map[string]*EquityComparableParcel {
@@ -1894,7 +2271,7 @@ type GetSalesComparablesRequest struct {
 
 func (x *GetSalesComparablesRequest) Reset() {
 	*x = GetSalesComparablesRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[23]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1906,7 +2283,7 @@ func (x *GetSalesComparablesRequest) String() string {
 func (*GetSalesComparablesRequest) ProtoMessage() {}
 
 func (x *GetSalesComparablesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[23]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1919,7 +2296,7 @@ func (x *GetSalesComparablesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSalesComparablesRequest.ProtoReflect.Descriptor instead.
 func (*GetSalesComparablesRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{23}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetSalesComparablesRequest) GetWktPolygon() string {
@@ -1959,7 +2336,7 @@ type GetSalesComparablesResponse struct {
 
 func (x *GetSalesComparablesResponse) Reset() {
 	*x = GetSalesComparablesResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[24]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1971,7 +2348,7 @@ func (x *GetSalesComparablesResponse) String() string {
 func (*GetSalesComparablesResponse) ProtoMessage() {}
 
 func (x *GetSalesComparablesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[24]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1984,7 +2361,7 @@ func (x *GetSalesComparablesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSalesComparablesResponse.ProtoReflect.Descriptor instead.
 func (*GetSalesComparablesResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{24}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GetSalesComparablesResponse) GetParcels() map[string]*SaleComparableParcel {
@@ -2018,7 +2395,7 @@ type SimpleParcel struct {
 
 func (x *SimpleParcel) Reset() {
 	*x = SimpleParcel{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[25]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2030,7 +2407,7 @@ func (x *SimpleParcel) String() string {
 func (*SimpleParcel) ProtoMessage() {}
 
 func (x *SimpleParcel) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[25]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2043,7 +2420,7 @@ func (x *SimpleParcel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SimpleParcel.ProtoReflect.Descriptor instead.
 func (*SimpleParcel) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{25}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SimpleParcel) GetParcelId() string {
@@ -2167,7 +2544,7 @@ type GetParcelIdsByFeatureIdRequest struct {
 
 func (x *GetParcelIdsByFeatureIdRequest) Reset() {
 	*x = GetParcelIdsByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[26]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2179,7 +2556,7 @@ func (x *GetParcelIdsByFeatureIdRequest) String() string {
 func (*GetParcelIdsByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetParcelIdsByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[26]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2192,7 +2569,7 @@ func (x *GetParcelIdsByFeatureIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetParcelIdsByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetParcelIdsByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{26}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *GetParcelIdsByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -2211,7 +2588,7 @@ type GetParcelIdsByFeatureIdResponse struct {
 
 func (x *GetParcelIdsByFeatureIdResponse) Reset() {
 	*x = GetParcelIdsByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[27]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2223,7 +2600,7 @@ func (x *GetParcelIdsByFeatureIdResponse) String() string {
 func (*GetParcelIdsByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetParcelIdsByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[27]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2236,7 +2613,7 @@ func (x *GetParcelIdsByFeatureIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetParcelIdsByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetParcelIdsByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{27}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *GetParcelIdsByFeatureIdResponse) GetParcelIds() map[int64]string {
@@ -2254,7 +2631,7 @@ type GetEstimatedParcelsExtentWGS84Request struct {
 
 func (x *GetEstimatedParcelsExtentWGS84Request) Reset() {
 	*x = GetEstimatedParcelsExtentWGS84Request{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[28]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2266,7 +2643,7 @@ func (x *GetEstimatedParcelsExtentWGS84Request) String() string {
 func (*GetEstimatedParcelsExtentWGS84Request) ProtoMessage() {}
 
 func (x *GetEstimatedParcelsExtentWGS84Request) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[28]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2279,7 +2656,7 @@ func (x *GetEstimatedParcelsExtentWGS84Request) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use GetEstimatedParcelsExtentWGS84Request.ProtoReflect.Descriptor instead.
 func (*GetEstimatedParcelsExtentWGS84Request) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{28}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{34}
 }
 
 type GetEstimatedParcelsExtentWGS84Response struct {
@@ -2294,7 +2671,7 @@ type GetEstimatedParcelsExtentWGS84Response struct {
 
 func (x *GetEstimatedParcelsExtentWGS84Response) Reset() {
 	*x = GetEstimatedParcelsExtentWGS84Response{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[29]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2306,7 +2683,7 @@ func (x *GetEstimatedParcelsExtentWGS84Response) String() string {
 func (*GetEstimatedParcelsExtentWGS84Response) ProtoMessage() {}
 
 func (x *GetEstimatedParcelsExtentWGS84Response) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[29]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2319,7 +2696,7 @@ func (x *GetEstimatedParcelsExtentWGS84Response) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use GetEstimatedParcelsExtentWGS84Response.ProtoReflect.Descriptor instead.
 func (*GetEstimatedParcelsExtentWGS84Response) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{29}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetEstimatedParcelsExtentWGS84Response) GetMinX() float64 {
@@ -2363,7 +2740,7 @@ type ExtentWGS84 struct {
 
 func (x *ExtentWGS84) Reset() {
 	*x = ExtentWGS84{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[30]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2375,7 +2752,7 @@ func (x *ExtentWGS84) String() string {
 func (*ExtentWGS84) ProtoMessage() {}
 
 func (x *ExtentWGS84) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[30]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2388,7 +2765,7 @@ func (x *ExtentWGS84) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtentWGS84.ProtoReflect.Descriptor instead.
 func (*ExtentWGS84) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{30}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ExtentWGS84) GetMinX() float64 {
@@ -2429,7 +2806,7 @@ type GetParcelExtentsWGS84ByParcelIdRequest struct {
 
 func (x *GetParcelExtentsWGS84ByParcelIdRequest) Reset() {
 	*x = GetParcelExtentsWGS84ByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[31]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2441,7 +2818,7 @@ func (x *GetParcelExtentsWGS84ByParcelIdRequest) String() string {
 func (*GetParcelExtentsWGS84ByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetParcelExtentsWGS84ByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[31]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2454,7 +2831,7 @@ func (x *GetParcelExtentsWGS84ByParcelIdRequest) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use GetParcelExtentsWGS84ByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetParcelExtentsWGS84ByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{31}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *GetParcelExtentsWGS84ByParcelIdRequest) GetParcelIds() []string {
@@ -2480,7 +2857,7 @@ type GetParcelExtentsWGS84ByParcelIdResponse struct {
 
 func (x *GetParcelExtentsWGS84ByParcelIdResponse) Reset() {
 	*x = GetParcelExtentsWGS84ByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[32]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2492,7 +2869,7 @@ func (x *GetParcelExtentsWGS84ByParcelIdResponse) String() string {
 func (*GetParcelExtentsWGS84ByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetParcelExtentsWGS84ByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[32]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2505,7 +2882,7 @@ func (x *GetParcelExtentsWGS84ByParcelIdResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use GetParcelExtentsWGS84ByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetParcelExtentsWGS84ByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{32}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *GetParcelExtentsWGS84ByParcelIdResponse) GetExtents() map[string]*ExtentWGS84 {
@@ -2531,7 +2908,7 @@ type ParcelGeometry struct {
 
 func (x *ParcelGeometry) Reset() {
 	*x = ParcelGeometry{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[33]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2543,7 +2920,7 @@ func (x *ParcelGeometry) String() string {
 func (*ParcelGeometry) ProtoMessage() {}
 
 func (x *ParcelGeometry) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[33]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2556,7 +2933,7 @@ func (x *ParcelGeometry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ParcelGeometry.ProtoReflect.Descriptor instead.
 func (*ParcelGeometry) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{33}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ParcelGeometry) GetParcelId() string {
@@ -2625,7 +3002,7 @@ type GetParcelGeometriesByParcelIdRequest struct {
 
 func (x *GetParcelGeometriesByParcelIdRequest) Reset() {
 	*x = GetParcelGeometriesByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[34]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2637,7 +3014,7 @@ func (x *GetParcelGeometriesByParcelIdRequest) String() string {
 func (*GetParcelGeometriesByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetParcelGeometriesByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[34]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2650,7 +3027,7 @@ func (x *GetParcelGeometriesByParcelIdRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use GetParcelGeometriesByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetParcelGeometriesByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{34}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *GetParcelGeometriesByParcelIdRequest) GetParcelIds() []string {
@@ -2676,7 +3053,7 @@ type GetParcelGeometriesByParcelIdResponse struct {
 
 func (x *GetParcelGeometriesByParcelIdResponse) Reset() {
 	*x = GetParcelGeometriesByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[35]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2688,7 +3065,7 @@ func (x *GetParcelGeometriesByParcelIdResponse) String() string {
 func (*GetParcelGeometriesByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetParcelGeometriesByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[35]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2701,7 +3078,7 @@ func (x *GetParcelGeometriesByParcelIdResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use GetParcelGeometriesByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetParcelGeometriesByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{35}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *GetParcelGeometriesByParcelIdResponse) GetGeometries() map[string]*ParcelGeometry {
@@ -2722,7 +3099,7 @@ type GetLandAreaSqftByParcelIdRequest struct {
 
 func (x *GetLandAreaSqftByParcelIdRequest) Reset() {
 	*x = GetLandAreaSqftByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[36]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2734,7 +3111,7 @@ func (x *GetLandAreaSqftByParcelIdRequest) String() string {
 func (*GetLandAreaSqftByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetLandAreaSqftByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[36]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2747,7 +3124,7 @@ func (x *GetLandAreaSqftByParcelIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLandAreaSqftByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetLandAreaSqftByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{36}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *GetLandAreaSqftByParcelIdRequest) GetParcelIds() []string {
@@ -2773,7 +3150,7 @@ type GetLandAreaSqftByParcelIdResponse struct {
 
 func (x *GetLandAreaSqftByParcelIdResponse) Reset() {
 	*x = GetLandAreaSqftByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[37]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2785,7 +3162,7 @@ func (x *GetLandAreaSqftByParcelIdResponse) String() string {
 func (*GetLandAreaSqftByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetLandAreaSqftByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[37]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2798,7 +3175,7 @@ func (x *GetLandAreaSqftByParcelIdResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetLandAreaSqftByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetLandAreaSqftByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{37}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *GetLandAreaSqftByParcelIdResponse) GetValues() map[string]float64 {
@@ -2818,7 +3195,7 @@ type GetFrontageFtByParcelIdRequest struct {
 
 func (x *GetFrontageFtByParcelIdRequest) Reset() {
 	*x = GetFrontageFtByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[38]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2830,7 +3207,7 @@ func (x *GetFrontageFtByParcelIdRequest) String() string {
 func (*GetFrontageFtByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetFrontageFtByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[38]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2843,7 +3220,7 @@ func (x *GetFrontageFtByParcelIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFrontageFtByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetFrontageFtByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{38}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *GetFrontageFtByParcelIdRequest) GetParcelIds() []string {
@@ -2869,7 +3246,7 @@ type GetFrontageFtByParcelIdResponse struct {
 
 func (x *GetFrontageFtByParcelIdResponse) Reset() {
 	*x = GetFrontageFtByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[39]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2881,7 +3258,7 @@ func (x *GetFrontageFtByParcelIdResponse) String() string {
 func (*GetFrontageFtByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetFrontageFtByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[39]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2894,7 +3271,7 @@ func (x *GetFrontageFtByParcelIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFrontageFtByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetFrontageFtByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{39}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *GetFrontageFtByParcelIdResponse) GetValues() map[string]float64 {
@@ -2914,7 +3291,7 @@ type GetDepthFtByParcelIdRequest struct {
 
 func (x *GetDepthFtByParcelIdRequest) Reset() {
 	*x = GetDepthFtByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[40]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2926,7 +3303,7 @@ func (x *GetDepthFtByParcelIdRequest) String() string {
 func (*GetDepthFtByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetDepthFtByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[40]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2939,7 +3316,7 @@ func (x *GetDepthFtByParcelIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDepthFtByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetDepthFtByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{40}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *GetDepthFtByParcelIdRequest) GetParcelIds() []string {
@@ -2965,7 +3342,7 @@ type GetDepthFtByParcelIdResponse struct {
 
 func (x *GetDepthFtByParcelIdResponse) Reset() {
 	*x = GetDepthFtByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[41]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2977,7 +3354,7 @@ func (x *GetDepthFtByParcelIdResponse) String() string {
 func (*GetDepthFtByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetDepthFtByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[41]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2990,7 +3367,7 @@ func (x *GetDepthFtByParcelIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDepthFtByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetDepthFtByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{41}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *GetDepthFtByParcelIdResponse) GetValues() map[string]float64 {
@@ -3010,7 +3387,7 @@ type GetLandUseIdByParcelIdRequest struct {
 
 func (x *GetLandUseIdByParcelIdRequest) Reset() {
 	*x = GetLandUseIdByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[42]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3022,7 +3399,7 @@ func (x *GetLandUseIdByParcelIdRequest) String() string {
 func (*GetLandUseIdByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetLandUseIdByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[42]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3035,7 +3412,7 @@ func (x *GetLandUseIdByParcelIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLandUseIdByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetLandUseIdByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{42}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *GetLandUseIdByParcelIdRequest) GetParcelIds() []string {
@@ -3061,7 +3438,7 @@ type GetLandUseIdByParcelIdResponse struct {
 
 func (x *GetLandUseIdByParcelIdResponse) Reset() {
 	*x = GetLandUseIdByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[43]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3073,7 +3450,7 @@ func (x *GetLandUseIdByParcelIdResponse) String() string {
 func (*GetLandUseIdByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetLandUseIdByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[43]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3086,7 +3463,7 @@ func (x *GetLandUseIdByParcelIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLandUseIdByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetLandUseIdByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{43}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *GetLandUseIdByParcelIdResponse) GetValues() map[string]string {
@@ -3106,7 +3483,7 @@ type GetZoningIdByParcelIdRequest struct {
 
 func (x *GetZoningIdByParcelIdRequest) Reset() {
 	*x = GetZoningIdByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[44]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3118,7 +3495,7 @@ func (x *GetZoningIdByParcelIdRequest) String() string {
 func (*GetZoningIdByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetZoningIdByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[44]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3131,7 +3508,7 @@ func (x *GetZoningIdByParcelIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetZoningIdByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetZoningIdByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{44}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *GetZoningIdByParcelIdRequest) GetParcelIds() []string {
@@ -3157,7 +3534,7 @@ type GetZoningIdByParcelIdResponse struct {
 
 func (x *GetZoningIdByParcelIdResponse) Reset() {
 	*x = GetZoningIdByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[45]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3169,7 +3546,7 @@ func (x *GetZoningIdByParcelIdResponse) String() string {
 func (*GetZoningIdByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetZoningIdByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[45]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3182,7 +3559,7 @@ func (x *GetZoningIdByParcelIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetZoningIdByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetZoningIdByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{45}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *GetZoningIdByParcelIdResponse) GetValues() map[string]string {
@@ -3202,7 +3579,7 @@ type GetImprovementAreaSqftByParcelIdRequest struct {
 
 func (x *GetImprovementAreaSqftByParcelIdRequest) Reset() {
 	*x = GetImprovementAreaSqftByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[46]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3214,7 +3591,7 @@ func (x *GetImprovementAreaSqftByParcelIdRequest) String() string {
 func (*GetImprovementAreaSqftByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetImprovementAreaSqftByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[46]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3227,7 +3604,7 @@ func (x *GetImprovementAreaSqftByParcelIdRequest) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use GetImprovementAreaSqftByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetImprovementAreaSqftByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{46}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *GetImprovementAreaSqftByParcelIdRequest) GetParcelIds() []string {
@@ -3253,7 +3630,7 @@ type GetImprovementAreaSqftByParcelIdResponse struct {
 
 func (x *GetImprovementAreaSqftByParcelIdResponse) Reset() {
 	*x = GetImprovementAreaSqftByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[47]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3265,7 +3642,7 @@ func (x *GetImprovementAreaSqftByParcelIdResponse) String() string {
 func (*GetImprovementAreaSqftByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetImprovementAreaSqftByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[47]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3278,7 +3655,7 @@ func (x *GetImprovementAreaSqftByParcelIdResponse) ProtoReflect() protoreflect.M
 
 // Deprecated: Use GetImprovementAreaSqftByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetImprovementAreaSqftByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{47}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *GetImprovementAreaSqftByParcelIdResponse) GetValues() map[string]float64 {
@@ -3298,7 +3675,7 @@ type GetBedroomsByParcelIdRequest struct {
 
 func (x *GetBedroomsByParcelIdRequest) Reset() {
 	*x = GetBedroomsByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[48]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3310,7 +3687,7 @@ func (x *GetBedroomsByParcelIdRequest) String() string {
 func (*GetBedroomsByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetBedroomsByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[48]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3323,7 +3700,7 @@ func (x *GetBedroomsByParcelIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBedroomsByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetBedroomsByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{48}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *GetBedroomsByParcelIdRequest) GetParcelIds() []string {
@@ -3349,7 +3726,7 @@ type GetBedroomsByParcelIdResponse struct {
 
 func (x *GetBedroomsByParcelIdResponse) Reset() {
 	*x = GetBedroomsByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[49]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3361,7 +3738,7 @@ func (x *GetBedroomsByParcelIdResponse) String() string {
 func (*GetBedroomsByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetBedroomsByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[49]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3374,7 +3751,7 @@ func (x *GetBedroomsByParcelIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBedroomsByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetBedroomsByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{49}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *GetBedroomsByParcelIdResponse) GetValues() map[string]int32 {
@@ -3394,7 +3771,7 @@ type GetBathroomsByParcelIdRequest struct {
 
 func (x *GetBathroomsByParcelIdRequest) Reset() {
 	*x = GetBathroomsByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[50]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3406,7 +3783,7 @@ func (x *GetBathroomsByParcelIdRequest) String() string {
 func (*GetBathroomsByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetBathroomsByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[50]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3419,7 +3796,7 @@ func (x *GetBathroomsByParcelIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBathroomsByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetBathroomsByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{50}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *GetBathroomsByParcelIdRequest) GetParcelIds() []string {
@@ -3445,7 +3822,7 @@ type GetBathroomsByParcelIdResponse struct {
 
 func (x *GetBathroomsByParcelIdResponse) Reset() {
 	*x = GetBathroomsByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[51]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3457,7 +3834,7 @@ func (x *GetBathroomsByParcelIdResponse) String() string {
 func (*GetBathroomsByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetBathroomsByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[51]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3470,7 +3847,7 @@ func (x *GetBathroomsByParcelIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBathroomsByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetBathroomsByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{51}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *GetBathroomsByParcelIdResponse) GetValues() map[string]float64 {
@@ -3490,7 +3867,7 @@ type GetUnitsByParcelIdRequest struct {
 
 func (x *GetUnitsByParcelIdRequest) Reset() {
 	*x = GetUnitsByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[52]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3502,7 +3879,7 @@ func (x *GetUnitsByParcelIdRequest) String() string {
 func (*GetUnitsByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetUnitsByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[52]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3515,7 +3892,7 @@ func (x *GetUnitsByParcelIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUnitsByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetUnitsByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{52}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *GetUnitsByParcelIdRequest) GetParcelIds() []string {
@@ -3541,7 +3918,7 @@ type GetUnitsByParcelIdResponse struct {
 
 func (x *GetUnitsByParcelIdResponse) Reset() {
 	*x = GetUnitsByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[53]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3553,7 +3930,7 @@ func (x *GetUnitsByParcelIdResponse) String() string {
 func (*GetUnitsByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetUnitsByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[53]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3566,7 +3943,7 @@ func (x *GetUnitsByParcelIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUnitsByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetUnitsByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{53}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *GetUnitsByParcelIdResponse) GetValues() map[string]int32 {
@@ -3586,7 +3963,7 @@ type GetPrimaryImprovementYearBuiltByParcelIdRequest struct {
 
 func (x *GetPrimaryImprovementYearBuiltByParcelIdRequest) Reset() {
 	*x = GetPrimaryImprovementYearBuiltByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[54]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3598,7 +3975,7 @@ func (x *GetPrimaryImprovementYearBuiltByParcelIdRequest) String() string {
 func (*GetPrimaryImprovementYearBuiltByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementYearBuiltByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[54]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3611,7 +3988,7 @@ func (x *GetPrimaryImprovementYearBuiltByParcelIdRequest) ProtoReflect() protore
 
 // Deprecated: Use GetPrimaryImprovementYearBuiltByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementYearBuiltByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{54}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *GetPrimaryImprovementYearBuiltByParcelIdRequest) GetParcelIds() []string {
@@ -3637,7 +4014,7 @@ type GetPrimaryImprovementYearBuiltByParcelIdResponse struct {
 
 func (x *GetPrimaryImprovementYearBuiltByParcelIdResponse) Reset() {
 	*x = GetPrimaryImprovementYearBuiltByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[55]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3649,7 +4026,7 @@ func (x *GetPrimaryImprovementYearBuiltByParcelIdResponse) String() string {
 func (*GetPrimaryImprovementYearBuiltByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementYearBuiltByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[55]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3662,7 +4039,7 @@ func (x *GetPrimaryImprovementYearBuiltByParcelIdResponse) ProtoReflect() protor
 
 // Deprecated: Use GetPrimaryImprovementYearBuiltByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementYearBuiltByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{55}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *GetPrimaryImprovementYearBuiltByParcelIdResponse) GetValues() map[string]int32 {
@@ -3682,7 +4059,7 @@ type GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest struct {
 
 func (x *GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest) Reset() {
 	*x = GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[56]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3694,7 +4071,7 @@ func (x *GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest) String() stri
 func (*GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[56]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3707,7 +4084,7 @@ func (x *GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest) ProtoReflect(
 
 // Deprecated: Use GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{56}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest) GetParcelIds() []string {
@@ -3733,7 +4110,7 @@ type GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse struct {
 
 func (x *GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse) Reset() {
 	*x = GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[57]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3745,7 +4122,7 @@ func (x *GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse) String() str
 func (*GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[57]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3758,7 +4135,7 @@ func (x *GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse) ProtoReflect
 
 // Deprecated: Use GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{57}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse) GetValues() map[string]int32 {
@@ -3778,7 +4155,7 @@ type GetPrimaryImprovementConditionIdByParcelIdRequest struct {
 
 func (x *GetPrimaryImprovementConditionIdByParcelIdRequest) Reset() {
 	*x = GetPrimaryImprovementConditionIdByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[58]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3790,7 +4167,7 @@ func (x *GetPrimaryImprovementConditionIdByParcelIdRequest) String() string {
 func (*GetPrimaryImprovementConditionIdByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementConditionIdByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[58]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3803,7 +4180,7 @@ func (x *GetPrimaryImprovementConditionIdByParcelIdRequest) ProtoReflect() proto
 
 // Deprecated: Use GetPrimaryImprovementConditionIdByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementConditionIdByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{58}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *GetPrimaryImprovementConditionIdByParcelIdRequest) GetParcelIds() []string {
@@ -3829,7 +4206,7 @@ type GetPrimaryImprovementConditionIdByParcelIdResponse struct {
 
 func (x *GetPrimaryImprovementConditionIdByParcelIdResponse) Reset() {
 	*x = GetPrimaryImprovementConditionIdByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[59]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3841,7 +4218,7 @@ func (x *GetPrimaryImprovementConditionIdByParcelIdResponse) String() string {
 func (*GetPrimaryImprovementConditionIdByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementConditionIdByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[59]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3854,7 +4231,7 @@ func (x *GetPrimaryImprovementConditionIdByParcelIdResponse) ProtoReflect() prot
 
 // Deprecated: Use GetPrimaryImprovementConditionIdByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementConditionIdByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{59}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *GetPrimaryImprovementConditionIdByParcelIdResponse) GetValues() map[string]string {
@@ -3874,7 +4251,7 @@ type GetPrimaryImprovementTypeIdByParcelIdRequest struct {
 
 func (x *GetPrimaryImprovementTypeIdByParcelIdRequest) Reset() {
 	*x = GetPrimaryImprovementTypeIdByParcelIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[60]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3886,7 +4263,7 @@ func (x *GetPrimaryImprovementTypeIdByParcelIdRequest) String() string {
 func (*GetPrimaryImprovementTypeIdByParcelIdRequest) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementTypeIdByParcelIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[60]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3899,7 +4276,7 @@ func (x *GetPrimaryImprovementTypeIdByParcelIdRequest) ProtoReflect() protorefle
 
 // Deprecated: Use GetPrimaryImprovementTypeIdByParcelIdRequest.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementTypeIdByParcelIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{60}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *GetPrimaryImprovementTypeIdByParcelIdRequest) GetParcelIds() []string {
@@ -3925,7 +4302,7 @@ type GetPrimaryImprovementTypeIdByParcelIdResponse struct {
 
 func (x *GetPrimaryImprovementTypeIdByParcelIdResponse) Reset() {
 	*x = GetPrimaryImprovementTypeIdByParcelIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[61]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3937,7 +4314,7 @@ func (x *GetPrimaryImprovementTypeIdByParcelIdResponse) String() string {
 func (*GetPrimaryImprovementTypeIdByParcelIdResponse) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementTypeIdByParcelIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[61]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3950,7 +4327,7 @@ func (x *GetPrimaryImprovementTypeIdByParcelIdResponse) ProtoReflect() protorefl
 
 // Deprecated: Use GetPrimaryImprovementTypeIdByParcelIdResponse.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementTypeIdByParcelIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{61}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *GetPrimaryImprovementTypeIdByParcelIdResponse) GetValues() map[string]string {
@@ -3971,7 +4348,7 @@ type GetLandAreaSqftByFeatureIdRequest struct {
 
 func (x *GetLandAreaSqftByFeatureIdRequest) Reset() {
 	*x = GetLandAreaSqftByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[62]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3983,7 +4360,7 @@ func (x *GetLandAreaSqftByFeatureIdRequest) String() string {
 func (*GetLandAreaSqftByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetLandAreaSqftByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[62]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3996,7 +4373,7 @@ func (x *GetLandAreaSqftByFeatureIdRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetLandAreaSqftByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetLandAreaSqftByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{62}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *GetLandAreaSqftByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -4022,7 +4399,7 @@ type GetLandAreaSqftByFeatureIdResponse struct {
 
 func (x *GetLandAreaSqftByFeatureIdResponse) Reset() {
 	*x = GetLandAreaSqftByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[63]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4034,7 +4411,7 @@ func (x *GetLandAreaSqftByFeatureIdResponse) String() string {
 func (*GetLandAreaSqftByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetLandAreaSqftByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[63]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4047,7 +4424,7 @@ func (x *GetLandAreaSqftByFeatureIdResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetLandAreaSqftByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetLandAreaSqftByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{63}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *GetLandAreaSqftByFeatureIdResponse) GetValues() map[int64]float64 {
@@ -4067,7 +4444,7 @@ type GetFrontageFtByFeatureIdRequest struct {
 
 func (x *GetFrontageFtByFeatureIdRequest) Reset() {
 	*x = GetFrontageFtByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[64]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4079,7 +4456,7 @@ func (x *GetFrontageFtByFeatureIdRequest) String() string {
 func (*GetFrontageFtByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetFrontageFtByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[64]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4092,7 +4469,7 @@ func (x *GetFrontageFtByFeatureIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFrontageFtByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetFrontageFtByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{64}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *GetFrontageFtByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -4118,7 +4495,7 @@ type GetFrontageFtByFeatureIdResponse struct {
 
 func (x *GetFrontageFtByFeatureIdResponse) Reset() {
 	*x = GetFrontageFtByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[65]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4130,7 +4507,7 @@ func (x *GetFrontageFtByFeatureIdResponse) String() string {
 func (*GetFrontageFtByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetFrontageFtByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[65]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4143,7 +4520,7 @@ func (x *GetFrontageFtByFeatureIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFrontageFtByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetFrontageFtByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{65}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *GetFrontageFtByFeatureIdResponse) GetValues() map[int64]float64 {
@@ -4163,7 +4540,7 @@ type GetDepthFtByFeatureIdRequest struct {
 
 func (x *GetDepthFtByFeatureIdRequest) Reset() {
 	*x = GetDepthFtByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[66]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4175,7 +4552,7 @@ func (x *GetDepthFtByFeatureIdRequest) String() string {
 func (*GetDepthFtByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetDepthFtByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[66]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4188,7 +4565,7 @@ func (x *GetDepthFtByFeatureIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDepthFtByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetDepthFtByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{66}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *GetDepthFtByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -4214,7 +4591,7 @@ type GetDepthFtByFeatureIdResponse struct {
 
 func (x *GetDepthFtByFeatureIdResponse) Reset() {
 	*x = GetDepthFtByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[67]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4226,7 +4603,7 @@ func (x *GetDepthFtByFeatureIdResponse) String() string {
 func (*GetDepthFtByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetDepthFtByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[67]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4239,7 +4616,7 @@ func (x *GetDepthFtByFeatureIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDepthFtByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetDepthFtByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{67}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *GetDepthFtByFeatureIdResponse) GetValues() map[int64]float64 {
@@ -4259,7 +4636,7 @@ type GetLandUseIdByFeatureIdRequest struct {
 
 func (x *GetLandUseIdByFeatureIdRequest) Reset() {
 	*x = GetLandUseIdByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[68]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4271,7 +4648,7 @@ func (x *GetLandUseIdByFeatureIdRequest) String() string {
 func (*GetLandUseIdByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetLandUseIdByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[68]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4284,7 +4661,7 @@ func (x *GetLandUseIdByFeatureIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLandUseIdByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetLandUseIdByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{68}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *GetLandUseIdByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -4310,7 +4687,7 @@ type GetLandUseIdByFeatureIdResponse struct {
 
 func (x *GetLandUseIdByFeatureIdResponse) Reset() {
 	*x = GetLandUseIdByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[69]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4322,7 +4699,7 @@ func (x *GetLandUseIdByFeatureIdResponse) String() string {
 func (*GetLandUseIdByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetLandUseIdByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[69]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4335,7 +4712,7 @@ func (x *GetLandUseIdByFeatureIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLandUseIdByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetLandUseIdByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{69}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *GetLandUseIdByFeatureIdResponse) GetValues() map[int64]string {
@@ -4355,7 +4732,7 @@ type GetZoningIdByFeatureIdRequest struct {
 
 func (x *GetZoningIdByFeatureIdRequest) Reset() {
 	*x = GetZoningIdByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[70]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4367,7 +4744,7 @@ func (x *GetZoningIdByFeatureIdRequest) String() string {
 func (*GetZoningIdByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetZoningIdByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[70]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4380,7 +4757,7 @@ func (x *GetZoningIdByFeatureIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetZoningIdByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetZoningIdByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{70}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *GetZoningIdByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -4406,7 +4783,7 @@ type GetZoningIdByFeatureIdResponse struct {
 
 func (x *GetZoningIdByFeatureIdResponse) Reset() {
 	*x = GetZoningIdByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[71]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4418,7 +4795,7 @@ func (x *GetZoningIdByFeatureIdResponse) String() string {
 func (*GetZoningIdByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetZoningIdByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[71]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4431,7 +4808,7 @@ func (x *GetZoningIdByFeatureIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetZoningIdByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetZoningIdByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{71}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *GetZoningIdByFeatureIdResponse) GetValues() map[int64]string {
@@ -4451,7 +4828,7 @@ type GetImprovementAreaSqftByFeatureIdRequest struct {
 
 func (x *GetImprovementAreaSqftByFeatureIdRequest) Reset() {
 	*x = GetImprovementAreaSqftByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[72]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4463,7 +4840,7 @@ func (x *GetImprovementAreaSqftByFeatureIdRequest) String() string {
 func (*GetImprovementAreaSqftByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetImprovementAreaSqftByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[72]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4476,7 +4853,7 @@ func (x *GetImprovementAreaSqftByFeatureIdRequest) ProtoReflect() protoreflect.M
 
 // Deprecated: Use GetImprovementAreaSqftByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetImprovementAreaSqftByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{72}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *GetImprovementAreaSqftByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -4502,7 +4879,7 @@ type GetImprovementAreaSqftByFeatureIdResponse struct {
 
 func (x *GetImprovementAreaSqftByFeatureIdResponse) Reset() {
 	*x = GetImprovementAreaSqftByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[73]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4514,7 +4891,7 @@ func (x *GetImprovementAreaSqftByFeatureIdResponse) String() string {
 func (*GetImprovementAreaSqftByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetImprovementAreaSqftByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[73]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4527,7 +4904,7 @@ func (x *GetImprovementAreaSqftByFeatureIdResponse) ProtoReflect() protoreflect.
 
 // Deprecated: Use GetImprovementAreaSqftByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetImprovementAreaSqftByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{73}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *GetImprovementAreaSqftByFeatureIdResponse) GetValues() map[int64]float64 {
@@ -4547,7 +4924,7 @@ type GetBedroomsByFeatureIdRequest struct {
 
 func (x *GetBedroomsByFeatureIdRequest) Reset() {
 	*x = GetBedroomsByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[74]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4559,7 +4936,7 @@ func (x *GetBedroomsByFeatureIdRequest) String() string {
 func (*GetBedroomsByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetBedroomsByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[74]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4572,7 +4949,7 @@ func (x *GetBedroomsByFeatureIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBedroomsByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetBedroomsByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{74}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *GetBedroomsByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -4598,7 +4975,7 @@ type GetBedroomsByFeatureIdResponse struct {
 
 func (x *GetBedroomsByFeatureIdResponse) Reset() {
 	*x = GetBedroomsByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[75]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4610,7 +4987,7 @@ func (x *GetBedroomsByFeatureIdResponse) String() string {
 func (*GetBedroomsByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetBedroomsByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[75]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4623,7 +5000,7 @@ func (x *GetBedroomsByFeatureIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBedroomsByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetBedroomsByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{75}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *GetBedroomsByFeatureIdResponse) GetValues() map[int64]int32 {
@@ -4643,7 +5020,7 @@ type GetBathroomsByFeatureIdRequest struct {
 
 func (x *GetBathroomsByFeatureIdRequest) Reset() {
 	*x = GetBathroomsByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[76]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4655,7 +5032,7 @@ func (x *GetBathroomsByFeatureIdRequest) String() string {
 func (*GetBathroomsByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetBathroomsByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[76]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4668,7 +5045,7 @@ func (x *GetBathroomsByFeatureIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBathroomsByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetBathroomsByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{76}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *GetBathroomsByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -4694,7 +5071,7 @@ type GetBathroomsByFeatureIdResponse struct {
 
 func (x *GetBathroomsByFeatureIdResponse) Reset() {
 	*x = GetBathroomsByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[77]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4706,7 +5083,7 @@ func (x *GetBathroomsByFeatureIdResponse) String() string {
 func (*GetBathroomsByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetBathroomsByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[77]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4719,7 +5096,7 @@ func (x *GetBathroomsByFeatureIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBathroomsByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetBathroomsByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{77}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *GetBathroomsByFeatureIdResponse) GetValues() map[int64]float64 {
@@ -4739,7 +5116,7 @@ type GetUnitsByFeatureIdRequest struct {
 
 func (x *GetUnitsByFeatureIdRequest) Reset() {
 	*x = GetUnitsByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[78]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4751,7 +5128,7 @@ func (x *GetUnitsByFeatureIdRequest) String() string {
 func (*GetUnitsByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetUnitsByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[78]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4764,7 +5141,7 @@ func (x *GetUnitsByFeatureIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUnitsByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetUnitsByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{78}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *GetUnitsByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -4790,7 +5167,7 @@ type GetUnitsByFeatureIdResponse struct {
 
 func (x *GetUnitsByFeatureIdResponse) Reset() {
 	*x = GetUnitsByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[79]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4802,7 +5179,7 @@ func (x *GetUnitsByFeatureIdResponse) String() string {
 func (*GetUnitsByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetUnitsByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[79]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4815,7 +5192,7 @@ func (x *GetUnitsByFeatureIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUnitsByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetUnitsByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{79}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *GetUnitsByFeatureIdResponse) GetValues() map[int64]int32 {
@@ -4835,7 +5212,7 @@ type GetPrimaryImprovementYearBuiltByFeatureIdRequest struct {
 
 func (x *GetPrimaryImprovementYearBuiltByFeatureIdRequest) Reset() {
 	*x = GetPrimaryImprovementYearBuiltByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[80]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4847,7 +5224,7 @@ func (x *GetPrimaryImprovementYearBuiltByFeatureIdRequest) String() string {
 func (*GetPrimaryImprovementYearBuiltByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementYearBuiltByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[80]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4860,7 +5237,7 @@ func (x *GetPrimaryImprovementYearBuiltByFeatureIdRequest) ProtoReflect() protor
 
 // Deprecated: Use GetPrimaryImprovementYearBuiltByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementYearBuiltByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{80}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *GetPrimaryImprovementYearBuiltByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -4886,7 +5263,7 @@ type GetPrimaryImprovementYearBuiltByFeatureIdResponse struct {
 
 func (x *GetPrimaryImprovementYearBuiltByFeatureIdResponse) Reset() {
 	*x = GetPrimaryImprovementYearBuiltByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[81]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4898,7 +5275,7 @@ func (x *GetPrimaryImprovementYearBuiltByFeatureIdResponse) String() string {
 func (*GetPrimaryImprovementYearBuiltByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementYearBuiltByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[81]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4911,7 +5288,7 @@ func (x *GetPrimaryImprovementYearBuiltByFeatureIdResponse) ProtoReflect() proto
 
 // Deprecated: Use GetPrimaryImprovementYearBuiltByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementYearBuiltByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{81}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *GetPrimaryImprovementYearBuiltByFeatureIdResponse) GetValues() map[int64]int32 {
@@ -4931,7 +5308,7 @@ type GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest struct {
 
 func (x *GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest) Reset() {
 	*x = GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[82]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4943,7 +5320,7 @@ func (x *GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest) String() str
 func (*GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[82]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4956,7 +5333,7 @@ func (x *GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest) ProtoReflect
 
 // Deprecated: Use GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{82}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -4982,7 +5359,7 @@ type GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse struct {
 
 func (x *GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse) Reset() {
 	*x = GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[83]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4994,7 +5371,7 @@ func (x *GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse) String() st
 func (*GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[83]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5007,7 +5384,7 @@ func (x *GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse) ProtoReflec
 
 // Deprecated: Use GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{83}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse) GetValues() map[int64]int32 {
@@ -5027,7 +5404,7 @@ type GetPrimaryImprovementConditionIdByFeatureIdRequest struct {
 
 func (x *GetPrimaryImprovementConditionIdByFeatureIdRequest) Reset() {
 	*x = GetPrimaryImprovementConditionIdByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[84]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5039,7 +5416,7 @@ func (x *GetPrimaryImprovementConditionIdByFeatureIdRequest) String() string {
 func (*GetPrimaryImprovementConditionIdByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementConditionIdByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[84]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5052,7 +5429,7 @@ func (x *GetPrimaryImprovementConditionIdByFeatureIdRequest) ProtoReflect() prot
 
 // Deprecated: Use GetPrimaryImprovementConditionIdByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementConditionIdByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{84}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *GetPrimaryImprovementConditionIdByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -5078,7 +5455,7 @@ type GetPrimaryImprovementConditionIdByFeatureIdResponse struct {
 
 func (x *GetPrimaryImprovementConditionIdByFeatureIdResponse) Reset() {
 	*x = GetPrimaryImprovementConditionIdByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[85]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5090,7 +5467,7 @@ func (x *GetPrimaryImprovementConditionIdByFeatureIdResponse) String() string {
 func (*GetPrimaryImprovementConditionIdByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementConditionIdByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[85]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5103,7 +5480,7 @@ func (x *GetPrimaryImprovementConditionIdByFeatureIdResponse) ProtoReflect() pro
 
 // Deprecated: Use GetPrimaryImprovementConditionIdByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementConditionIdByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{85}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *GetPrimaryImprovementConditionIdByFeatureIdResponse) GetValues() map[int64]string {
@@ -5123,7 +5500,7 @@ type GetPrimaryImprovementTypeIdByFeatureIdRequest struct {
 
 func (x *GetPrimaryImprovementTypeIdByFeatureIdRequest) Reset() {
 	*x = GetPrimaryImprovementTypeIdByFeatureIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[86]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5135,7 +5512,7 @@ func (x *GetPrimaryImprovementTypeIdByFeatureIdRequest) String() string {
 func (*GetPrimaryImprovementTypeIdByFeatureIdRequest) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementTypeIdByFeatureIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[86]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5148,7 +5525,7 @@ func (x *GetPrimaryImprovementTypeIdByFeatureIdRequest) ProtoReflect() protorefl
 
 // Deprecated: Use GetPrimaryImprovementTypeIdByFeatureIdRequest.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementTypeIdByFeatureIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{86}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *GetPrimaryImprovementTypeIdByFeatureIdRequest) GetFeatureIds() []int64 {
@@ -5174,7 +5551,7 @@ type GetPrimaryImprovementTypeIdByFeatureIdResponse struct {
 
 func (x *GetPrimaryImprovementTypeIdByFeatureIdResponse) Reset() {
 	*x = GetPrimaryImprovementTypeIdByFeatureIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[87]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5186,7 +5563,7 @@ func (x *GetPrimaryImprovementTypeIdByFeatureIdResponse) String() string {
 func (*GetPrimaryImprovementTypeIdByFeatureIdResponse) ProtoMessage() {}
 
 func (x *GetPrimaryImprovementTypeIdByFeatureIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[87]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5199,7 +5576,7 @@ func (x *GetPrimaryImprovementTypeIdByFeatureIdResponse) ProtoReflect() protoref
 
 // Deprecated: Use GetPrimaryImprovementTypeIdByFeatureIdResponse.ProtoReflect.Descriptor instead.
 func (*GetPrimaryImprovementTypeIdByFeatureIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{87}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *GetPrimaryImprovementTypeIdByFeatureIdResponse) GetValues() map[int64]string {
@@ -5219,7 +5596,7 @@ type AddressParcel struct {
 
 func (x *AddressParcel) Reset() {
 	*x = AddressParcel{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[88]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5231,7 +5608,7 @@ func (x *AddressParcel) String() string {
 func (*AddressParcel) ProtoMessage() {}
 
 func (x *AddressParcel) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[88]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5244,7 +5621,7 @@ func (x *AddressParcel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddressParcel.ProtoReflect.Descriptor instead.
 func (*AddressParcel) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{88}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *AddressParcel) GetParcelId() string {
@@ -5273,7 +5650,7 @@ type GetParcelsByAddressIdRequest struct {
 
 func (x *GetParcelsByAddressIdRequest) Reset() {
 	*x = GetParcelsByAddressIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[89]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5285,7 +5662,7 @@ func (x *GetParcelsByAddressIdRequest) String() string {
 func (*GetParcelsByAddressIdRequest) ProtoMessage() {}
 
 func (x *GetParcelsByAddressIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[89]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5298,7 +5675,7 @@ func (x *GetParcelsByAddressIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetParcelsByAddressIdRequest.ProtoReflect.Descriptor instead.
 func (*GetParcelsByAddressIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{89}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *GetParcelsByAddressIdRequest) GetAddressId() string {
@@ -5339,7 +5716,7 @@ type GetParcelsByAddressIdResponse struct {
 
 func (x *GetParcelsByAddressIdResponse) Reset() {
 	*x = GetParcelsByAddressIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[90]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5351,7 +5728,7 @@ func (x *GetParcelsByAddressIdResponse) String() string {
 func (*GetParcelsByAddressIdResponse) ProtoMessage() {}
 
 func (x *GetParcelsByAddressIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[90]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5364,7 +5741,7 @@ func (x *GetParcelsByAddressIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetParcelsByAddressIdResponse.ProtoReflect.Descriptor instead.
 func (*GetParcelsByAddressIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{90}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *GetParcelsByAddressIdResponse) GetParcels() []*AddressParcel {
@@ -5392,7 +5769,7 @@ type PartyParcel struct {
 
 func (x *PartyParcel) Reset() {
 	*x = PartyParcel{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[91]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5404,7 +5781,7 @@ func (x *PartyParcel) String() string {
 func (*PartyParcel) ProtoMessage() {}
 
 func (x *PartyParcel) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[91]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5417,7 +5794,7 @@ func (x *PartyParcel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PartyParcel.ProtoReflect.Descriptor instead.
 func (*PartyParcel) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{91}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *PartyParcel) GetParcelId() string {
@@ -5453,7 +5830,7 @@ type GetParcelsByPartyIdRequest struct {
 
 func (x *GetParcelsByPartyIdRequest) Reset() {
 	*x = GetParcelsByPartyIdRequest{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[92]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5465,7 +5842,7 @@ func (x *GetParcelsByPartyIdRequest) String() string {
 func (*GetParcelsByPartyIdRequest) ProtoMessage() {}
 
 func (x *GetParcelsByPartyIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[92]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5478,7 +5855,7 @@ func (x *GetParcelsByPartyIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetParcelsByPartyIdRequest.ProtoReflect.Descriptor instead.
 func (*GetParcelsByPartyIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{92}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *GetParcelsByPartyIdRequest) GetPartyId() string {
@@ -5519,7 +5896,7 @@ type GetParcelsByPartyIdResponse struct {
 
 func (x *GetParcelsByPartyIdResponse) Reset() {
 	*x = GetParcelsByPartyIdResponse{}
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[93]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5531,7 +5908,7 @@ func (x *GetParcelsByPartyIdResponse) String() string {
 func (*GetParcelsByPartyIdResponse) ProtoMessage() {}
 
 func (x *GetParcelsByPartyIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[93]
+	mi := &file_civil_mesh_parcels_v1_parcels_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5544,7 +5921,7 @@ func (x *GetParcelsByPartyIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetParcelsByPartyIdResponse.ProtoReflect.Descriptor instead.
 func (*GetParcelsByPartyIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{93}
+	return file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *GetParcelsByPartyIdResponse) GetParcels() []*PartyParcel {
@@ -5565,7 +5942,7 @@ var File_civil_mesh_parcels_v1_parcels_proto protoreflect.FileDescriptor
 
 const file_civil_mesh_parcels_v1_parcels_proto_rawDesc = "" +
 	"\n" +
-	"#civil/mesh/parcels/v1/parcels.proto\x12\x15civil.mesh.parcels.v1\x1a)civil/mesh/pagination/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agoogle/type/interval.proto\"\x99\x03\n" +
+	"#civil/mesh/parcels/v1/parcels.proto\x12\x15civil.mesh.parcels.v1\x1a)civil/mesh/pagination/v1/pagination.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agoogle/type/interval.proto\"\x99\x03\n" +
 	"\x11ParcelAffordances\x12%\n" +
 	"\x0eaffordance_ids\x18\x01 \x03(\tR\raffordanceIds\x12\x1c\n" +
 	"\amax_far\x18\x02 \x01(\x01H\x00R\x06maxFar\x88\x01\x01\x12/\n" +
@@ -5693,26 +6070,66 @@ const file_civil_mesh_parcels_v1_parcels_proto_rawDesc = "" +
 	"\n" +
 	"address_id\x18\x03 \x01(\tR\taddressId\x12+\n" +
 	"\x11formatted_address\x18\x04 \x01(\tR\x10formattedAddressB\r\n" +
-	"\v_feature_id\"\xf1\x02\n" +
-	"\x13UpdateParcelRequest\x12\x1b\n" +
-	"\tparcel_id\x18\x01 \x01(\tR\bparcelId\x12\"\n" +
+	"\v_feature_id\"\xcd\x02\n" +
+	"\fParcelFields\x12\"\n" +
 	"\n" +
-	"address_id\x18\x02 \x01(\tH\x00R\taddressId\x88\x01\x01\x12#\n" +
-	"\vland_use_id\x18\x03 \x01(\tH\x01R\tlandUseId\x88\x01\x01\x12*\n" +
-	"\x0fland_area_sq_ft\x18\x04 \x01(\x01H\x02R\flandAreaSqFt\x88\x01\x01\x12$\n" +
-	"\vfrontage_ft\x18\x05 \x01(\x01H\x03R\n" +
+	"address_id\x18\x01 \x01(\tH\x00R\taddressId\x88\x01\x01\x12#\n" +
+	"\vland_use_id\x18\x02 \x01(\tH\x01R\tlandUseId\x88\x01\x01\x12*\n" +
+	"\x0fland_area_sq_ft\x18\x03 \x01(\x01H\x02R\flandAreaSqFt\x88\x01\x01\x12$\n" +
+	"\vfrontage_ft\x18\x04 \x01(\x01H\x03R\n" +
 	"frontageFt\x88\x01\x01\x12\x1e\n" +
-	"\bdepth_ft\x18\x06 \x01(\x01H\x04R\adepthFt\x88\x01\x01\x12#\n" +
+	"\bdepth_ft\x18\x05 \x01(\x01H\x04R\adepthFt\x88\x01\x01\x12#\n" +
 	"\n" +
-	"properties\x18\a \x01(\tH\x05R\n" +
+	"properties\x18\x06 \x01(\tH\x05R\n" +
 	"properties\x88\x01\x01B\r\n" +
 	"\v_address_idB\x0e\n" +
 	"\f_land_use_idB\x12\n" +
 	"\x10_land_area_sq_ftB\x0e\n" +
 	"\f_frontage_ftB\v\n" +
 	"\t_depth_ftB\r\n" +
-	"\v_properties\"\x16\n" +
-	"\x14UpdateParcelResponse\"\xae\x02\n" +
+	"\v_properties\"\xc1\x01\n" +
+	"\x14ParcelGeometryFields\x12&\n" +
+	"\fweb_geometry\x18\x01 \x01(\tH\x00R\vwebGeometry\x88\x01\x01\x12*\n" +
+	"\x0elegal_geometry\x18\x02 \x01(\tH\x01R\rlegalGeometry\x88\x01\x01\x12\"\n" +
+	"\n" +
+	"local_srid\x18\x03 \x01(\x05H\x02R\tlocalSrid\x88\x01\x01B\x0f\n" +
+	"\r_web_geometryB\x11\n" +
+	"\x0f_legal_geometryB\r\n" +
+	"\v_local_srid\"\xa0\x02\n" +
+	"\x13CreateParcelRequest\x12;\n" +
+	"\x06fields\x18\x01 \x01(\v2#.civil.mesh.parcels.v1.ParcelFieldsR\x06fields\x12A\n" +
+	"\x0eeffective_from\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\reffectiveFrom\x12 \n" +
+	"\tlegacy_id\x18\x03 \x01(\tH\x00R\blegacyId\x88\x01\x01\x12L\n" +
+	"\bgeometry\x18\x04 \x01(\v2+.civil.mesh.parcels.v1.ParcelGeometryFieldsH\x01R\bgeometry\x88\x01\x01B\f\n" +
+	"\n" +
+	"_legacy_idB\v\n" +
+	"\t_geometry\"\xa9\x01\n" +
+	"\x14CreateParcelResponse\x12<\n" +
+	"\x06parcel\x18\x01 \x01(\v2$.civil.mesh.parcels.v1.ParcelDetailsR\x06parcel\x12F\n" +
+	"\bgeometry\x18\x02 \x01(\v2%.civil.mesh.parcels.v1.ParcelGeometryH\x00R\bgeometry\x88\x01\x01B\v\n" +
+	"\t_geometry\"\xa0\x02\n" +
+	"\x14CorrectParcelRequest\x12\x1b\n" +
+	"\tparcel_id\x18\x01 \x01(\tR\bparcelId\x12;\n" +
+	"\x06fields\x18\x02 \x01(\v2#.civil.mesh.parcels.v1.ParcelFieldsR\x06fields\x12;\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMask\x12?\n" +
+	"\vlegal_as_of\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\tlegalAsOf\x88\x01\x01\x12\x17\n" +
+	"\x04etag\x18\x05 \x01(\tH\x01R\x04etag\x88\x01\x01B\x0e\n" +
+	"\f_legal_as_ofB\a\n" +
+	"\x05_etag\"U\n" +
+	"\x15CorrectParcelResponse\x12<\n" +
+	"\x06parcel\x18\x01 \x01(\v2$.civil.mesh.parcels.v1.ParcelDetailsR\x06parcel\"\xb0\x02\n" +
+	"\x1cCorrectParcelGeometryRequest\x12\x1b\n" +
+	"\tparcel_id\x18\x01 \x01(\tR\bparcelId\x12C\n" +
+	"\x06fields\x18\x02 \x01(\v2+.civil.mesh.parcels.v1.ParcelGeometryFieldsR\x06fields\x12;\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMask\x12?\n" +
+	"\vlegal_as_of\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\tlegalAsOf\x88\x01\x01\x12\x17\n" +
+	"\x04etag\x18\x05 \x01(\tH\x01R\x04etag\x88\x01\x01B\x0e\n" +
+	"\f_legal_as_ofB\a\n" +
+	"\x05_etag\"b\n" +
+	"\x1dCorrectParcelGeometryResponse\x12A\n" +
+	"\bgeometry\x18\x01 \x01(\v2%.civil.mesh.parcels.v1.ParcelGeometryR\bgeometry\"\xae\x02\n" +
 	"\"GetNumericalParcelStatsByIdRequest\x12\x1d\n" +
 	"\n" +
 	"parcel_ids\x18\x01 \x03(\tR\tparcelIds\x12D\n" +
@@ -6257,9 +6674,11 @@ const file_civil_mesh_parcels_v1_parcels_proto_rawDesc = "" +
 	"&GetPrimaryImprovementTypeIdByFeatureId\x12D.civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdRequest\x1aE.civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdResponse\"\x00\x12\x8a\x01\n" +
 	"\x16SearchParcelsAddresses\x124.civil.mesh.parcels.v1.SearchParcelsAddressesRequest\x1a5.civil.mesh.parcels.v1.SearchParcelsAddressesResponse\"\x03\x90\x02\x01\x12\x84\x01\n" +
 	"\x15GetParcelsByAddressId\x123.civil.mesh.parcels.v1.GetParcelsByAddressIdRequest\x1a4.civil.mesh.parcels.v1.GetParcelsByAddressIdResponse\"\x00\x12~\n" +
-	"\x13GetParcelsByPartyId\x121.civil.mesh.parcels.v1.GetParcelsByPartyIdRequest\x1a2.civil.mesh.parcels.v1.GetParcelsByPartyIdResponse\"\x002\x80\x01\n" +
+	"\x13GetParcelsByPartyId\x121.civil.mesh.parcels.v1.GetParcelsByPartyIdRequest\x1a2.civil.mesh.parcels.v1.GetParcelsByPartyIdResponse\"\x002\xf5\x02\n" +
 	"\x13ParcelsWriteService\x12i\n" +
-	"\fUpdateParcel\x12*.civil.mesh.parcels.v1.UpdateParcelRequest\x1a+.civil.mesh.parcels.v1.UpdateParcelResponse\"\x00B\xf0\x01\n" +
+	"\fCreateParcel\x12*.civil.mesh.parcels.v1.CreateParcelRequest\x1a+.civil.mesh.parcels.v1.CreateParcelResponse\"\x00\x12l\n" +
+	"\rCorrectParcel\x12+.civil.mesh.parcels.v1.CorrectParcelRequest\x1a,.civil.mesh.parcels.v1.CorrectParcelResponse\"\x00\x12\x84\x01\n" +
+	"\x15CorrectParcelGeometry\x123.civil.mesh.parcels.v1.CorrectParcelGeometryRequest\x1a4.civil.mesh.parcels.v1.CorrectParcelGeometryResponse\"\x00B\xf0\x01\n" +
 	"\x19com.civil.mesh.parcels.v1B\fParcelsProtoP\x01ZNgithub.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1;parcelsv1\xa2\x02\x03CMP\xaa\x02\x15Civil.Mesh.Parcels.V1\xca\x02\x15Civil\\Mesh\\Parcels\\V1\xe2\x02!Civil\\Mesh\\Parcels\\V1\\GPBMetadata\xea\x02\x18Civil::Mesh::Parcels::V1b\x06proto3"
 
 var (
@@ -6275,7 +6694,7 @@ func file_civil_mesh_parcels_v1_parcels_proto_rawDescGZIP() []byte {
 }
 
 var file_civil_mesh_parcels_v1_parcels_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_civil_mesh_parcels_v1_parcels_proto_msgTypes = make([]protoimpl.MessageInfo, 128)
+var file_civil_mesh_parcels_v1_parcels_proto_msgTypes = make([]protoimpl.MessageInfo, 134)
 var file_civil_mesh_parcels_v1_parcels_proto_goTypes = []any{
 	(ParcelAttribute)(0),                                               // 0: civil.mesh.parcels.v1.ParcelAttribute
 	(*ParcelAffordances)(nil),                                          // 1: civil.mesh.parcels.v1.ParcelAffordances
@@ -6289,312 +6708,336 @@ var file_civil_mesh_parcels_v1_parcels_proto_goTypes = []any{
 	(*SearchParcelsAddressesRequest)(nil),                              // 9: civil.mesh.parcels.v1.SearchParcelsAddressesRequest
 	(*SearchParcelsAddressesResponse)(nil),                             // 10: civil.mesh.parcels.v1.SearchParcelsAddressesResponse
 	(*ParcelSearchHit)(nil),                                            // 11: civil.mesh.parcels.v1.ParcelSearchHit
-	(*UpdateParcelRequest)(nil),                                        // 12: civil.mesh.parcels.v1.UpdateParcelRequest
-	(*UpdateParcelResponse)(nil),                                       // 13: civil.mesh.parcels.v1.UpdateParcelResponse
-	(*GetNumericalParcelStatsByIdRequest)(nil),                         // 14: civil.mesh.parcels.v1.GetNumericalParcelStatsByIdRequest
-	(*GetNumericalParcelStatsByIdResponse)(nil),                        // 15: civil.mesh.parcels.v1.GetNumericalParcelStatsByIdResponse
-	(*GetCategoricalParcelStatsByIdRequest)(nil),                       // 16: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdRequest
-	(*GetCategoricalParcelStatsByIdResponse)(nil),                      // 17: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdResponse
-	(*ComparableCriteria)(nil),                                         // 18: civil.mesh.parcels.v1.ComparableCriteria
-	(*ComparableAttribute)(nil),                                        // 19: civil.mesh.parcels.v1.ComparableAttribute
-	(*EquityComparableParcel)(nil),                                     // 20: civil.mesh.parcels.v1.EquityComparableParcel
-	(*SaleComparableParcel)(nil),                                       // 21: civil.mesh.parcels.v1.SaleComparableParcel
-	(*GetEquityComparablesRequest)(nil),                                // 22: civil.mesh.parcels.v1.GetEquityComparablesRequest
-	(*GetEquityComparablesResponse)(nil),                               // 23: civil.mesh.parcels.v1.GetEquityComparablesResponse
-	(*GetSalesComparablesRequest)(nil),                                 // 24: civil.mesh.parcels.v1.GetSalesComparablesRequest
-	(*GetSalesComparablesResponse)(nil),                                // 25: civil.mesh.parcels.v1.GetSalesComparablesResponse
-	(*SimpleParcel)(nil),                                               // 26: civil.mesh.parcels.v1.SimpleParcel
-	(*GetParcelIdsByFeatureIdRequest)(nil),                             // 27: civil.mesh.parcels.v1.GetParcelIdsByFeatureIdRequest
-	(*GetParcelIdsByFeatureIdResponse)(nil),                            // 28: civil.mesh.parcels.v1.GetParcelIdsByFeatureIdResponse
-	(*GetEstimatedParcelsExtentWGS84Request)(nil),                      // 29: civil.mesh.parcels.v1.GetEstimatedParcelsExtentWGS84Request
-	(*GetEstimatedParcelsExtentWGS84Response)(nil),                     // 30: civil.mesh.parcels.v1.GetEstimatedParcelsExtentWGS84Response
-	(*ExtentWGS84)(nil),                                                // 31: civil.mesh.parcels.v1.ExtentWGS84
-	(*GetParcelExtentsWGS84ByParcelIdRequest)(nil),                     // 32: civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdRequest
-	(*GetParcelExtentsWGS84ByParcelIdResponse)(nil),                    // 33: civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdResponse
-	(*ParcelGeometry)(nil),                                             // 34: civil.mesh.parcels.v1.ParcelGeometry
-	(*GetParcelGeometriesByParcelIdRequest)(nil),                       // 35: civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdRequest
-	(*GetParcelGeometriesByParcelIdResponse)(nil),                      // 36: civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdResponse
-	(*GetLandAreaSqftByParcelIdRequest)(nil),                           // 37: civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdRequest
-	(*GetLandAreaSqftByParcelIdResponse)(nil),                          // 38: civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdResponse
-	(*GetFrontageFtByParcelIdRequest)(nil),                             // 39: civil.mesh.parcels.v1.GetFrontageFtByParcelIdRequest
-	(*GetFrontageFtByParcelIdResponse)(nil),                            // 40: civil.mesh.parcels.v1.GetFrontageFtByParcelIdResponse
-	(*GetDepthFtByParcelIdRequest)(nil),                                // 41: civil.mesh.parcels.v1.GetDepthFtByParcelIdRequest
-	(*GetDepthFtByParcelIdResponse)(nil),                               // 42: civil.mesh.parcels.v1.GetDepthFtByParcelIdResponse
-	(*GetLandUseIdByParcelIdRequest)(nil),                              // 43: civil.mesh.parcels.v1.GetLandUseIdByParcelIdRequest
-	(*GetLandUseIdByParcelIdResponse)(nil),                             // 44: civil.mesh.parcels.v1.GetLandUseIdByParcelIdResponse
-	(*GetZoningIdByParcelIdRequest)(nil),                               // 45: civil.mesh.parcels.v1.GetZoningIdByParcelIdRequest
-	(*GetZoningIdByParcelIdResponse)(nil),                              // 46: civil.mesh.parcels.v1.GetZoningIdByParcelIdResponse
-	(*GetImprovementAreaSqftByParcelIdRequest)(nil),                    // 47: civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdRequest
-	(*GetImprovementAreaSqftByParcelIdResponse)(nil),                   // 48: civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdResponse
-	(*GetBedroomsByParcelIdRequest)(nil),                               // 49: civil.mesh.parcels.v1.GetBedroomsByParcelIdRequest
-	(*GetBedroomsByParcelIdResponse)(nil),                              // 50: civil.mesh.parcels.v1.GetBedroomsByParcelIdResponse
-	(*GetBathroomsByParcelIdRequest)(nil),                              // 51: civil.mesh.parcels.v1.GetBathroomsByParcelIdRequest
-	(*GetBathroomsByParcelIdResponse)(nil),                             // 52: civil.mesh.parcels.v1.GetBathroomsByParcelIdResponse
-	(*GetUnitsByParcelIdRequest)(nil),                                  // 53: civil.mesh.parcels.v1.GetUnitsByParcelIdRequest
-	(*GetUnitsByParcelIdResponse)(nil),                                 // 54: civil.mesh.parcels.v1.GetUnitsByParcelIdResponse
-	(*GetPrimaryImprovementYearBuiltByParcelIdRequest)(nil),            // 55: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdRequest
-	(*GetPrimaryImprovementYearBuiltByParcelIdResponse)(nil),           // 56: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdResponse
-	(*GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest)(nil),   // 57: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest
-	(*GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse)(nil),  // 58: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse
-	(*GetPrimaryImprovementConditionIdByParcelIdRequest)(nil),          // 59: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdRequest
-	(*GetPrimaryImprovementConditionIdByParcelIdResponse)(nil),         // 60: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdResponse
-	(*GetPrimaryImprovementTypeIdByParcelIdRequest)(nil),               // 61: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdRequest
-	(*GetPrimaryImprovementTypeIdByParcelIdResponse)(nil),              // 62: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdResponse
-	(*GetLandAreaSqftByFeatureIdRequest)(nil),                          // 63: civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdRequest
-	(*GetLandAreaSqftByFeatureIdResponse)(nil),                         // 64: civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdResponse
-	(*GetFrontageFtByFeatureIdRequest)(nil),                            // 65: civil.mesh.parcels.v1.GetFrontageFtByFeatureIdRequest
-	(*GetFrontageFtByFeatureIdResponse)(nil),                           // 66: civil.mesh.parcels.v1.GetFrontageFtByFeatureIdResponse
-	(*GetDepthFtByFeatureIdRequest)(nil),                               // 67: civil.mesh.parcels.v1.GetDepthFtByFeatureIdRequest
-	(*GetDepthFtByFeatureIdResponse)(nil),                              // 68: civil.mesh.parcels.v1.GetDepthFtByFeatureIdResponse
-	(*GetLandUseIdByFeatureIdRequest)(nil),                             // 69: civil.mesh.parcels.v1.GetLandUseIdByFeatureIdRequest
-	(*GetLandUseIdByFeatureIdResponse)(nil),                            // 70: civil.mesh.parcels.v1.GetLandUseIdByFeatureIdResponse
-	(*GetZoningIdByFeatureIdRequest)(nil),                              // 71: civil.mesh.parcels.v1.GetZoningIdByFeatureIdRequest
-	(*GetZoningIdByFeatureIdResponse)(nil),                             // 72: civil.mesh.parcels.v1.GetZoningIdByFeatureIdResponse
-	(*GetImprovementAreaSqftByFeatureIdRequest)(nil),                   // 73: civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdRequest
-	(*GetImprovementAreaSqftByFeatureIdResponse)(nil),                  // 74: civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdResponse
-	(*GetBedroomsByFeatureIdRequest)(nil),                              // 75: civil.mesh.parcels.v1.GetBedroomsByFeatureIdRequest
-	(*GetBedroomsByFeatureIdResponse)(nil),                             // 76: civil.mesh.parcels.v1.GetBedroomsByFeatureIdResponse
-	(*GetBathroomsByFeatureIdRequest)(nil),                             // 77: civil.mesh.parcels.v1.GetBathroomsByFeatureIdRequest
-	(*GetBathroomsByFeatureIdResponse)(nil),                            // 78: civil.mesh.parcels.v1.GetBathroomsByFeatureIdResponse
-	(*GetUnitsByFeatureIdRequest)(nil),                                 // 79: civil.mesh.parcels.v1.GetUnitsByFeatureIdRequest
-	(*GetUnitsByFeatureIdResponse)(nil),                                // 80: civil.mesh.parcels.v1.GetUnitsByFeatureIdResponse
-	(*GetPrimaryImprovementYearBuiltByFeatureIdRequest)(nil),           // 81: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdRequest
-	(*GetPrimaryImprovementYearBuiltByFeatureIdResponse)(nil),          // 82: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdResponse
-	(*GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest)(nil),  // 83: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest
-	(*GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse)(nil), // 84: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse
-	(*GetPrimaryImprovementConditionIdByFeatureIdRequest)(nil),         // 85: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdRequest
-	(*GetPrimaryImprovementConditionIdByFeatureIdResponse)(nil),        // 86: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdResponse
-	(*GetPrimaryImprovementTypeIdByFeatureIdRequest)(nil),              // 87: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdRequest
-	(*GetPrimaryImprovementTypeIdByFeatureIdResponse)(nil),             // 88: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdResponse
-	(*AddressParcel)(nil),                                              // 89: civil.mesh.parcels.v1.AddressParcel
-	(*GetParcelsByAddressIdRequest)(nil),                               // 90: civil.mesh.parcels.v1.GetParcelsByAddressIdRequest
-	(*GetParcelsByAddressIdResponse)(nil),                              // 91: civil.mesh.parcels.v1.GetParcelsByAddressIdResponse
-	(*PartyParcel)(nil),                                                // 92: civil.mesh.parcels.v1.PartyParcel
-	(*GetParcelsByPartyIdRequest)(nil),                                 // 93: civil.mesh.parcels.v1.GetParcelsByPartyIdRequest
-	(*GetParcelsByPartyIdResponse)(nil),                                // 94: civil.mesh.parcels.v1.GetParcelsByPartyIdResponse
-	nil,                                                                // 95: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdResponse.ParcelsEntry
-	nil,                                                                // 96: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdResponse.ParcelsEntry
-	nil,                                                                // 97: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdResponse.UniqueValuesEntry
-	nil,                                                                // 98: civil.mesh.parcels.v1.GetEquityComparablesResponse.ParcelsEntry
-	nil,                                                                // 99: civil.mesh.parcels.v1.GetSalesComparablesResponse.ParcelsEntry
-	nil,                                                                // 100: civil.mesh.parcels.v1.GetParcelIdsByFeatureIdResponse.ParcelIdsEntry
-	nil,                                                                // 101: civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdResponse.ExtentsEntry
-	nil,                                                                // 102: civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdResponse.GeometriesEntry
-	nil,                                                                // 103: civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdResponse.ValuesEntry
-	nil,                                                                // 104: civil.mesh.parcels.v1.GetFrontageFtByParcelIdResponse.ValuesEntry
-	nil,                                                                // 105: civil.mesh.parcels.v1.GetDepthFtByParcelIdResponse.ValuesEntry
-	nil,                                                                // 106: civil.mesh.parcels.v1.GetLandUseIdByParcelIdResponse.ValuesEntry
-	nil,                                                                // 107: civil.mesh.parcels.v1.GetZoningIdByParcelIdResponse.ValuesEntry
-	nil,                                                                // 108: civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdResponse.ValuesEntry
-	nil,                                                                // 109: civil.mesh.parcels.v1.GetBedroomsByParcelIdResponse.ValuesEntry
-	nil,                                                                // 110: civil.mesh.parcels.v1.GetBathroomsByParcelIdResponse.ValuesEntry
-	nil,                                                                // 111: civil.mesh.parcels.v1.GetUnitsByParcelIdResponse.ValuesEntry
-	nil,                                                                // 112: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdResponse.ValuesEntry
-	nil,                                                                // 113: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse.ValuesEntry
-	nil,                                                                // 114: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdResponse.ValuesEntry
-	nil,                                                                // 115: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdResponse.ValuesEntry
-	nil,                                                                // 116: civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdResponse.ValuesEntry
-	nil,                                                                // 117: civil.mesh.parcels.v1.GetFrontageFtByFeatureIdResponse.ValuesEntry
-	nil,                                                                // 118: civil.mesh.parcels.v1.GetDepthFtByFeatureIdResponse.ValuesEntry
-	nil,                                                                // 119: civil.mesh.parcels.v1.GetLandUseIdByFeatureIdResponse.ValuesEntry
-	nil,                                                                // 120: civil.mesh.parcels.v1.GetZoningIdByFeatureIdResponse.ValuesEntry
-	nil,                                                                // 121: civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdResponse.ValuesEntry
-	nil,                                                                // 122: civil.mesh.parcels.v1.GetBedroomsByFeatureIdResponse.ValuesEntry
-	nil,                                                                // 123: civil.mesh.parcels.v1.GetBathroomsByFeatureIdResponse.ValuesEntry
-	nil,                                                                // 124: civil.mesh.parcels.v1.GetUnitsByFeatureIdResponse.ValuesEntry
-	nil,                                                                // 125: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdResponse.ValuesEntry
-	nil,                                                                // 126: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse.ValuesEntry
-	nil,                                                                // 127: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdResponse.ValuesEntry
-	nil,                                                                // 128: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdResponse.ValuesEntry
-	(*timestamppb.Timestamp)(nil),                                      // 129: google.protobuf.Timestamp
-	(*v1.PageInfo)(nil),                                                // 130: civil.mesh.pagination.v1.PageInfo
-	(*interval.Interval)(nil),                                          // 131: google.type.Interval
+	(*ParcelFields)(nil),                                               // 12: civil.mesh.parcels.v1.ParcelFields
+	(*ParcelGeometryFields)(nil),                                       // 13: civil.mesh.parcels.v1.ParcelGeometryFields
+	(*CreateParcelRequest)(nil),                                        // 14: civil.mesh.parcels.v1.CreateParcelRequest
+	(*CreateParcelResponse)(nil),                                       // 15: civil.mesh.parcels.v1.CreateParcelResponse
+	(*CorrectParcelRequest)(nil),                                       // 16: civil.mesh.parcels.v1.CorrectParcelRequest
+	(*CorrectParcelResponse)(nil),                                      // 17: civil.mesh.parcels.v1.CorrectParcelResponse
+	(*CorrectParcelGeometryRequest)(nil),                               // 18: civil.mesh.parcels.v1.CorrectParcelGeometryRequest
+	(*CorrectParcelGeometryResponse)(nil),                              // 19: civil.mesh.parcels.v1.CorrectParcelGeometryResponse
+	(*GetNumericalParcelStatsByIdRequest)(nil),                         // 20: civil.mesh.parcels.v1.GetNumericalParcelStatsByIdRequest
+	(*GetNumericalParcelStatsByIdResponse)(nil),                        // 21: civil.mesh.parcels.v1.GetNumericalParcelStatsByIdResponse
+	(*GetCategoricalParcelStatsByIdRequest)(nil),                       // 22: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdRequest
+	(*GetCategoricalParcelStatsByIdResponse)(nil),                      // 23: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdResponse
+	(*ComparableCriteria)(nil),                                         // 24: civil.mesh.parcels.v1.ComparableCriteria
+	(*ComparableAttribute)(nil),                                        // 25: civil.mesh.parcels.v1.ComparableAttribute
+	(*EquityComparableParcel)(nil),                                     // 26: civil.mesh.parcels.v1.EquityComparableParcel
+	(*SaleComparableParcel)(nil),                                       // 27: civil.mesh.parcels.v1.SaleComparableParcel
+	(*GetEquityComparablesRequest)(nil),                                // 28: civil.mesh.parcels.v1.GetEquityComparablesRequest
+	(*GetEquityComparablesResponse)(nil),                               // 29: civil.mesh.parcels.v1.GetEquityComparablesResponse
+	(*GetSalesComparablesRequest)(nil),                                 // 30: civil.mesh.parcels.v1.GetSalesComparablesRequest
+	(*GetSalesComparablesResponse)(nil),                                // 31: civil.mesh.parcels.v1.GetSalesComparablesResponse
+	(*SimpleParcel)(nil),                                               // 32: civil.mesh.parcels.v1.SimpleParcel
+	(*GetParcelIdsByFeatureIdRequest)(nil),                             // 33: civil.mesh.parcels.v1.GetParcelIdsByFeatureIdRequest
+	(*GetParcelIdsByFeatureIdResponse)(nil),                            // 34: civil.mesh.parcels.v1.GetParcelIdsByFeatureIdResponse
+	(*GetEstimatedParcelsExtentWGS84Request)(nil),                      // 35: civil.mesh.parcels.v1.GetEstimatedParcelsExtentWGS84Request
+	(*GetEstimatedParcelsExtentWGS84Response)(nil),                     // 36: civil.mesh.parcels.v1.GetEstimatedParcelsExtentWGS84Response
+	(*ExtentWGS84)(nil),                                                // 37: civil.mesh.parcels.v1.ExtentWGS84
+	(*GetParcelExtentsWGS84ByParcelIdRequest)(nil),                     // 38: civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdRequest
+	(*GetParcelExtentsWGS84ByParcelIdResponse)(nil),                    // 39: civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdResponse
+	(*ParcelGeometry)(nil),                                             // 40: civil.mesh.parcels.v1.ParcelGeometry
+	(*GetParcelGeometriesByParcelIdRequest)(nil),                       // 41: civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdRequest
+	(*GetParcelGeometriesByParcelIdResponse)(nil),                      // 42: civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdResponse
+	(*GetLandAreaSqftByParcelIdRequest)(nil),                           // 43: civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdRequest
+	(*GetLandAreaSqftByParcelIdResponse)(nil),                          // 44: civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdResponse
+	(*GetFrontageFtByParcelIdRequest)(nil),                             // 45: civil.mesh.parcels.v1.GetFrontageFtByParcelIdRequest
+	(*GetFrontageFtByParcelIdResponse)(nil),                            // 46: civil.mesh.parcels.v1.GetFrontageFtByParcelIdResponse
+	(*GetDepthFtByParcelIdRequest)(nil),                                // 47: civil.mesh.parcels.v1.GetDepthFtByParcelIdRequest
+	(*GetDepthFtByParcelIdResponse)(nil),                               // 48: civil.mesh.parcels.v1.GetDepthFtByParcelIdResponse
+	(*GetLandUseIdByParcelIdRequest)(nil),                              // 49: civil.mesh.parcels.v1.GetLandUseIdByParcelIdRequest
+	(*GetLandUseIdByParcelIdResponse)(nil),                             // 50: civil.mesh.parcels.v1.GetLandUseIdByParcelIdResponse
+	(*GetZoningIdByParcelIdRequest)(nil),                               // 51: civil.mesh.parcels.v1.GetZoningIdByParcelIdRequest
+	(*GetZoningIdByParcelIdResponse)(nil),                              // 52: civil.mesh.parcels.v1.GetZoningIdByParcelIdResponse
+	(*GetImprovementAreaSqftByParcelIdRequest)(nil),                    // 53: civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdRequest
+	(*GetImprovementAreaSqftByParcelIdResponse)(nil),                   // 54: civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdResponse
+	(*GetBedroomsByParcelIdRequest)(nil),                               // 55: civil.mesh.parcels.v1.GetBedroomsByParcelIdRequest
+	(*GetBedroomsByParcelIdResponse)(nil),                              // 56: civil.mesh.parcels.v1.GetBedroomsByParcelIdResponse
+	(*GetBathroomsByParcelIdRequest)(nil),                              // 57: civil.mesh.parcels.v1.GetBathroomsByParcelIdRequest
+	(*GetBathroomsByParcelIdResponse)(nil),                             // 58: civil.mesh.parcels.v1.GetBathroomsByParcelIdResponse
+	(*GetUnitsByParcelIdRequest)(nil),                                  // 59: civil.mesh.parcels.v1.GetUnitsByParcelIdRequest
+	(*GetUnitsByParcelIdResponse)(nil),                                 // 60: civil.mesh.parcels.v1.GetUnitsByParcelIdResponse
+	(*GetPrimaryImprovementYearBuiltByParcelIdRequest)(nil),            // 61: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdRequest
+	(*GetPrimaryImprovementYearBuiltByParcelIdResponse)(nil),           // 62: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdResponse
+	(*GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest)(nil),   // 63: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest
+	(*GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse)(nil),  // 64: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse
+	(*GetPrimaryImprovementConditionIdByParcelIdRequest)(nil),          // 65: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdRequest
+	(*GetPrimaryImprovementConditionIdByParcelIdResponse)(nil),         // 66: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdResponse
+	(*GetPrimaryImprovementTypeIdByParcelIdRequest)(nil),               // 67: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdRequest
+	(*GetPrimaryImprovementTypeIdByParcelIdResponse)(nil),              // 68: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdResponse
+	(*GetLandAreaSqftByFeatureIdRequest)(nil),                          // 69: civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdRequest
+	(*GetLandAreaSqftByFeatureIdResponse)(nil),                         // 70: civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdResponse
+	(*GetFrontageFtByFeatureIdRequest)(nil),                            // 71: civil.mesh.parcels.v1.GetFrontageFtByFeatureIdRequest
+	(*GetFrontageFtByFeatureIdResponse)(nil),                           // 72: civil.mesh.parcels.v1.GetFrontageFtByFeatureIdResponse
+	(*GetDepthFtByFeatureIdRequest)(nil),                               // 73: civil.mesh.parcels.v1.GetDepthFtByFeatureIdRequest
+	(*GetDepthFtByFeatureIdResponse)(nil),                              // 74: civil.mesh.parcels.v1.GetDepthFtByFeatureIdResponse
+	(*GetLandUseIdByFeatureIdRequest)(nil),                             // 75: civil.mesh.parcels.v1.GetLandUseIdByFeatureIdRequest
+	(*GetLandUseIdByFeatureIdResponse)(nil),                            // 76: civil.mesh.parcels.v1.GetLandUseIdByFeatureIdResponse
+	(*GetZoningIdByFeatureIdRequest)(nil),                              // 77: civil.mesh.parcels.v1.GetZoningIdByFeatureIdRequest
+	(*GetZoningIdByFeatureIdResponse)(nil),                             // 78: civil.mesh.parcels.v1.GetZoningIdByFeatureIdResponse
+	(*GetImprovementAreaSqftByFeatureIdRequest)(nil),                   // 79: civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdRequest
+	(*GetImprovementAreaSqftByFeatureIdResponse)(nil),                  // 80: civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdResponse
+	(*GetBedroomsByFeatureIdRequest)(nil),                              // 81: civil.mesh.parcels.v1.GetBedroomsByFeatureIdRequest
+	(*GetBedroomsByFeatureIdResponse)(nil),                             // 82: civil.mesh.parcels.v1.GetBedroomsByFeatureIdResponse
+	(*GetBathroomsByFeatureIdRequest)(nil),                             // 83: civil.mesh.parcels.v1.GetBathroomsByFeatureIdRequest
+	(*GetBathroomsByFeatureIdResponse)(nil),                            // 84: civil.mesh.parcels.v1.GetBathroomsByFeatureIdResponse
+	(*GetUnitsByFeatureIdRequest)(nil),                                 // 85: civil.mesh.parcels.v1.GetUnitsByFeatureIdRequest
+	(*GetUnitsByFeatureIdResponse)(nil),                                // 86: civil.mesh.parcels.v1.GetUnitsByFeatureIdResponse
+	(*GetPrimaryImprovementYearBuiltByFeatureIdRequest)(nil),           // 87: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdRequest
+	(*GetPrimaryImprovementYearBuiltByFeatureIdResponse)(nil),          // 88: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdResponse
+	(*GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest)(nil),  // 89: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest
+	(*GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse)(nil), // 90: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse
+	(*GetPrimaryImprovementConditionIdByFeatureIdRequest)(nil),         // 91: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdRequest
+	(*GetPrimaryImprovementConditionIdByFeatureIdResponse)(nil),        // 92: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdResponse
+	(*GetPrimaryImprovementTypeIdByFeatureIdRequest)(nil),              // 93: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdRequest
+	(*GetPrimaryImprovementTypeIdByFeatureIdResponse)(nil),             // 94: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdResponse
+	(*AddressParcel)(nil),                                              // 95: civil.mesh.parcels.v1.AddressParcel
+	(*GetParcelsByAddressIdRequest)(nil),                               // 96: civil.mesh.parcels.v1.GetParcelsByAddressIdRequest
+	(*GetParcelsByAddressIdResponse)(nil),                              // 97: civil.mesh.parcels.v1.GetParcelsByAddressIdResponse
+	(*PartyParcel)(nil),                                                // 98: civil.mesh.parcels.v1.PartyParcel
+	(*GetParcelsByPartyIdRequest)(nil),                                 // 99: civil.mesh.parcels.v1.GetParcelsByPartyIdRequest
+	(*GetParcelsByPartyIdResponse)(nil),                                // 100: civil.mesh.parcels.v1.GetParcelsByPartyIdResponse
+	nil,                                                                // 101: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdResponse.ParcelsEntry
+	nil,                                                                // 102: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdResponse.ParcelsEntry
+	nil,                                                                // 103: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdResponse.UniqueValuesEntry
+	nil,                                                                // 104: civil.mesh.parcels.v1.GetEquityComparablesResponse.ParcelsEntry
+	nil,                                                                // 105: civil.mesh.parcels.v1.GetSalesComparablesResponse.ParcelsEntry
+	nil,                                                                // 106: civil.mesh.parcels.v1.GetParcelIdsByFeatureIdResponse.ParcelIdsEntry
+	nil,                                                                // 107: civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdResponse.ExtentsEntry
+	nil,                                                                // 108: civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdResponse.GeometriesEntry
+	nil,                                                                // 109: civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdResponse.ValuesEntry
+	nil,                                                                // 110: civil.mesh.parcels.v1.GetFrontageFtByParcelIdResponse.ValuesEntry
+	nil,                                                                // 111: civil.mesh.parcels.v1.GetDepthFtByParcelIdResponse.ValuesEntry
+	nil,                                                                // 112: civil.mesh.parcels.v1.GetLandUseIdByParcelIdResponse.ValuesEntry
+	nil,                                                                // 113: civil.mesh.parcels.v1.GetZoningIdByParcelIdResponse.ValuesEntry
+	nil,                                                                // 114: civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdResponse.ValuesEntry
+	nil,                                                                // 115: civil.mesh.parcels.v1.GetBedroomsByParcelIdResponse.ValuesEntry
+	nil,                                                                // 116: civil.mesh.parcels.v1.GetBathroomsByParcelIdResponse.ValuesEntry
+	nil,                                                                // 117: civil.mesh.parcels.v1.GetUnitsByParcelIdResponse.ValuesEntry
+	nil,                                                                // 118: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdResponse.ValuesEntry
+	nil,                                                                // 119: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse.ValuesEntry
+	nil,                                                                // 120: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdResponse.ValuesEntry
+	nil,                                                                // 121: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdResponse.ValuesEntry
+	nil,                                                                // 122: civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdResponse.ValuesEntry
+	nil,                                                                // 123: civil.mesh.parcels.v1.GetFrontageFtByFeatureIdResponse.ValuesEntry
+	nil,                                                                // 124: civil.mesh.parcels.v1.GetDepthFtByFeatureIdResponse.ValuesEntry
+	nil,                                                                // 125: civil.mesh.parcels.v1.GetLandUseIdByFeatureIdResponse.ValuesEntry
+	nil,                                                                // 126: civil.mesh.parcels.v1.GetZoningIdByFeatureIdResponse.ValuesEntry
+	nil,                                                                // 127: civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdResponse.ValuesEntry
+	nil,                                                                // 128: civil.mesh.parcels.v1.GetBedroomsByFeatureIdResponse.ValuesEntry
+	nil,                                                                // 129: civil.mesh.parcels.v1.GetBathroomsByFeatureIdResponse.ValuesEntry
+	nil,                                                                // 130: civil.mesh.parcels.v1.GetUnitsByFeatureIdResponse.ValuesEntry
+	nil,                                                                // 131: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdResponse.ValuesEntry
+	nil,                                                                // 132: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse.ValuesEntry
+	nil,                                                                // 133: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdResponse.ValuesEntry
+	nil,                                                                // 134: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdResponse.ValuesEntry
+	(*timestamppb.Timestamp)(nil),                                      // 135: google.protobuf.Timestamp
+	(*v1.PageInfo)(nil),                                                // 136: civil.mesh.pagination.v1.PageInfo
+	(*fieldmaskpb.FieldMask)(nil),                                      // 137: google.protobuf.FieldMask
+	(*interval.Interval)(nil),                                          // 138: google.type.Interval
 }
 var file_civil_mesh_parcels_v1_parcels_proto_depIdxs = []int32{
-	129, // 0: civil.mesh.parcels.v1.ParcelDetails.legal_valid_from:type_name -> google.protobuf.Timestamp
-	129, // 1: civil.mesh.parcels.v1.ParcelDetails.legal_valid_to:type_name -> google.protobuf.Timestamp
+	135, // 0: civil.mesh.parcels.v1.ParcelDetails.legal_valid_from:type_name -> google.protobuf.Timestamp
+	135, // 1: civil.mesh.parcels.v1.ParcelDetails.legal_valid_to:type_name -> google.protobuf.Timestamp
 	3,   // 2: civil.mesh.parcels.v1.ParcelWithImprovementSummary.parcel_details:type_name -> civil.mesh.parcels.v1.ParcelDetails
 	2,   // 3: civil.mesh.parcels.v1.ParcelWithImprovementSummary.improvement_summary:type_name -> civil.mesh.parcels.v1.ParcelImprovementsSummary
-	129, // 4: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	95,  // 5: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdResponse.parcels:type_name -> civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdResponse.ParcelsEntry
-	129, // 6: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	96,  // 7: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdResponse.parcels:type_name -> civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdResponse.ParcelsEntry
-	129, // 8: civil.mesh.parcels.v1.SearchParcelsAddressesRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	135, // 4: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	101, // 5: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdResponse.parcels:type_name -> civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdResponse.ParcelsEntry
+	135, // 6: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	102, // 7: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdResponse.parcels:type_name -> civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdResponse.ParcelsEntry
+	135, // 8: civil.mesh.parcels.v1.SearchParcelsAddressesRequest.legal_as_of:type_name -> google.protobuf.Timestamp
 	11,  // 9: civil.mesh.parcels.v1.SearchParcelsAddressesResponse.hits:type_name -> civil.mesh.parcels.v1.ParcelSearchHit
-	130, // 10: civil.mesh.parcels.v1.SearchParcelsAddressesResponse.page_info:type_name -> civil.mesh.pagination.v1.PageInfo
-	0,   // 11: civil.mesh.parcels.v1.GetNumericalParcelStatsByIdRequest.attribute:type_name -> civil.mesh.parcels.v1.ParcelAttribute
-	129, // 12: civil.mesh.parcels.v1.GetNumericalParcelStatsByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	129, // 13: civil.mesh.parcels.v1.GetNumericalParcelStatsByIdRequest.system_as_of:type_name -> google.protobuf.Timestamp
-	0,   // 14: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdRequest.attribute:type_name -> civil.mesh.parcels.v1.ParcelAttribute
-	129, // 15: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	129, // 16: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdRequest.system_as_of:type_name -> google.protobuf.Timestamp
-	97,  // 17: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdResponse.unique_values:type_name -> civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdResponse.UniqueValuesEntry
-	0,   // 18: civil.mesh.parcels.v1.ComparableCriteria.attribute:type_name -> civil.mesh.parcels.v1.ParcelAttribute
-	0,   // 19: civil.mesh.parcels.v1.ComparableAttribute.attribute:type_name -> civil.mesh.parcels.v1.ParcelAttribute
-	19,  // 20: civil.mesh.parcels.v1.EquityComparableParcel.attributes:type_name -> civil.mesh.parcels.v1.ComparableAttribute
-	129, // 21: civil.mesh.parcels.v1.SaleComparableParcel.sale_time:type_name -> google.protobuf.Timestamp
-	19,  // 22: civil.mesh.parcels.v1.SaleComparableParcel.attributes:type_name -> civil.mesh.parcels.v1.ComparableAttribute
-	18,  // 23: civil.mesh.parcels.v1.GetEquityComparablesRequest.criteria:type_name -> civil.mesh.parcels.v1.ComparableCriteria
-	98,  // 24: civil.mesh.parcels.v1.GetEquityComparablesResponse.parcels:type_name -> civil.mesh.parcels.v1.GetEquityComparablesResponse.ParcelsEntry
-	18,  // 25: civil.mesh.parcels.v1.GetSalesComparablesRequest.criteria:type_name -> civil.mesh.parcels.v1.ComparableCriteria
-	131, // 26: civil.mesh.parcels.v1.GetSalesComparablesRequest.time_range:type_name -> google.type.Interval
-	99,  // 27: civil.mesh.parcels.v1.GetSalesComparablesResponse.parcels:type_name -> civil.mesh.parcels.v1.GetSalesComparablesResponse.ParcelsEntry
-	100, // 28: civil.mesh.parcels.v1.GetParcelIdsByFeatureIdResponse.parcel_ids:type_name -> civil.mesh.parcels.v1.GetParcelIdsByFeatureIdResponse.ParcelIdsEntry
-	129, // 29: civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	101, // 30: civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdResponse.extents:type_name -> civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdResponse.ExtentsEntry
-	129, // 31: civil.mesh.parcels.v1.ParcelGeometry.legal_valid_from:type_name -> google.protobuf.Timestamp
-	129, // 32: civil.mesh.parcels.v1.ParcelGeometry.legal_valid_to:type_name -> google.protobuf.Timestamp
-	129, // 33: civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	102, // 34: civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdResponse.geometries:type_name -> civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdResponse.GeometriesEntry
-	129, // 35: civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	103, // 36: civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdResponse.ValuesEntry
-	129, // 37: civil.mesh.parcels.v1.GetFrontageFtByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	104, // 38: civil.mesh.parcels.v1.GetFrontageFtByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetFrontageFtByParcelIdResponse.ValuesEntry
-	129, // 39: civil.mesh.parcels.v1.GetDepthFtByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	105, // 40: civil.mesh.parcels.v1.GetDepthFtByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetDepthFtByParcelIdResponse.ValuesEntry
-	129, // 41: civil.mesh.parcels.v1.GetLandUseIdByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	106, // 42: civil.mesh.parcels.v1.GetLandUseIdByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetLandUseIdByParcelIdResponse.ValuesEntry
-	129, // 43: civil.mesh.parcels.v1.GetZoningIdByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	107, // 44: civil.mesh.parcels.v1.GetZoningIdByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetZoningIdByParcelIdResponse.ValuesEntry
-	129, // 45: civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	108, // 46: civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdResponse.ValuesEntry
-	129, // 47: civil.mesh.parcels.v1.GetBedroomsByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	109, // 48: civil.mesh.parcels.v1.GetBedroomsByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetBedroomsByParcelIdResponse.ValuesEntry
-	129, // 49: civil.mesh.parcels.v1.GetBathroomsByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	110, // 50: civil.mesh.parcels.v1.GetBathroomsByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetBathroomsByParcelIdResponse.ValuesEntry
-	129, // 51: civil.mesh.parcels.v1.GetUnitsByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	111, // 52: civil.mesh.parcels.v1.GetUnitsByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetUnitsByParcelIdResponse.ValuesEntry
-	129, // 53: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	112, // 54: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdResponse.ValuesEntry
-	129, // 55: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	113, // 56: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse.ValuesEntry
-	129, // 57: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	114, // 58: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdResponse.ValuesEntry
-	129, // 59: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	115, // 60: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdResponse.ValuesEntry
-	129, // 61: civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	116, // 62: civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdResponse.ValuesEntry
-	129, // 63: civil.mesh.parcels.v1.GetFrontageFtByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	117, // 64: civil.mesh.parcels.v1.GetFrontageFtByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetFrontageFtByFeatureIdResponse.ValuesEntry
-	129, // 65: civil.mesh.parcels.v1.GetDepthFtByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	118, // 66: civil.mesh.parcels.v1.GetDepthFtByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetDepthFtByFeatureIdResponse.ValuesEntry
-	129, // 67: civil.mesh.parcels.v1.GetLandUseIdByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	119, // 68: civil.mesh.parcels.v1.GetLandUseIdByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetLandUseIdByFeatureIdResponse.ValuesEntry
-	129, // 69: civil.mesh.parcels.v1.GetZoningIdByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	120, // 70: civil.mesh.parcels.v1.GetZoningIdByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetZoningIdByFeatureIdResponse.ValuesEntry
-	129, // 71: civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	121, // 72: civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdResponse.ValuesEntry
-	129, // 73: civil.mesh.parcels.v1.GetBedroomsByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	122, // 74: civil.mesh.parcels.v1.GetBedroomsByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetBedroomsByFeatureIdResponse.ValuesEntry
-	129, // 75: civil.mesh.parcels.v1.GetBathroomsByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	123, // 76: civil.mesh.parcels.v1.GetBathroomsByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetBathroomsByFeatureIdResponse.ValuesEntry
-	129, // 77: civil.mesh.parcels.v1.GetUnitsByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	124, // 78: civil.mesh.parcels.v1.GetUnitsByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetUnitsByFeatureIdResponse.ValuesEntry
-	129, // 79: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	125, // 80: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdResponse.ValuesEntry
-	129, // 81: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	126, // 82: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse.ValuesEntry
-	129, // 83: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	127, // 84: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdResponse.ValuesEntry
-	129, // 85: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	128, // 86: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdResponse.ValuesEntry
-	129, // 87: civil.mesh.parcels.v1.GetParcelsByAddressIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	89,  // 88: civil.mesh.parcels.v1.GetParcelsByAddressIdResponse.parcels:type_name -> civil.mesh.parcels.v1.AddressParcel
-	130, // 89: civil.mesh.parcels.v1.GetParcelsByAddressIdResponse.page_info:type_name -> civil.mesh.pagination.v1.PageInfo
-	129, // 90: civil.mesh.parcels.v1.GetParcelsByPartyIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	92,  // 91: civil.mesh.parcels.v1.GetParcelsByPartyIdResponse.parcels:type_name -> civil.mesh.parcels.v1.PartyParcel
-	130, // 92: civil.mesh.parcels.v1.GetParcelsByPartyIdResponse.page_info:type_name -> civil.mesh.pagination.v1.PageInfo
-	4,   // 93: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdResponse.ParcelsEntry.value:type_name -> civil.mesh.parcels.v1.ParcelWithImprovementSummary
-	4,   // 94: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdResponse.ParcelsEntry.value:type_name -> civil.mesh.parcels.v1.ParcelWithImprovementSummary
-	20,  // 95: civil.mesh.parcels.v1.GetEquityComparablesResponse.ParcelsEntry.value:type_name -> civil.mesh.parcels.v1.EquityComparableParcel
-	21,  // 96: civil.mesh.parcels.v1.GetSalesComparablesResponse.ParcelsEntry.value:type_name -> civil.mesh.parcels.v1.SaleComparableParcel
-	31,  // 97: civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdResponse.ExtentsEntry.value:type_name -> civil.mesh.parcels.v1.ExtentWGS84
-	34,  // 98: civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdResponse.GeometriesEntry.value:type_name -> civil.mesh.parcels.v1.ParcelGeometry
-	5,   // 99: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsWithImprovementSummaryByParcelId:input_type -> civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdRequest
-	7,   // 100: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsWithImprovementSummaryByFeatureId:input_type -> civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdRequest
-	14,  // 101: civil.mesh.parcels.v1.ParcelsReadService.GetNumericalParcelStatsById:input_type -> civil.mesh.parcels.v1.GetNumericalParcelStatsByIdRequest
-	16,  // 102: civil.mesh.parcels.v1.ParcelsReadService.GetCategoricalParcelStatsById:input_type -> civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdRequest
-	22,  // 103: civil.mesh.parcels.v1.ParcelsReadService.GetEquityComparables:input_type -> civil.mesh.parcels.v1.GetEquityComparablesRequest
-	24,  // 104: civil.mesh.parcels.v1.ParcelsReadService.GetSalesComparables:input_type -> civil.mesh.parcels.v1.GetSalesComparablesRequest
-	27,  // 105: civil.mesh.parcels.v1.ParcelsReadService.GetParcelIdsByFeatureId:input_type -> civil.mesh.parcels.v1.GetParcelIdsByFeatureIdRequest
-	29,  // 106: civil.mesh.parcels.v1.ParcelsReadService.GetEstimatedParcelsExtentWGS84:input_type -> civil.mesh.parcels.v1.GetEstimatedParcelsExtentWGS84Request
-	32,  // 107: civil.mesh.parcels.v1.ParcelsReadService.GetParcelExtentsWGS84ByParcelId:input_type -> civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdRequest
-	35,  // 108: civil.mesh.parcels.v1.ParcelsReadService.GetParcelGeometriesByParcelId:input_type -> civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdRequest
-	37,  // 109: civil.mesh.parcels.v1.ParcelsReadService.GetLandAreaSqftByParcelId:input_type -> civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdRequest
-	39,  // 110: civil.mesh.parcels.v1.ParcelsReadService.GetFrontageFtByParcelId:input_type -> civil.mesh.parcels.v1.GetFrontageFtByParcelIdRequest
-	41,  // 111: civil.mesh.parcels.v1.ParcelsReadService.GetDepthFtByParcelId:input_type -> civil.mesh.parcels.v1.GetDepthFtByParcelIdRequest
-	43,  // 112: civil.mesh.parcels.v1.ParcelsReadService.GetLandUseIdByParcelId:input_type -> civil.mesh.parcels.v1.GetLandUseIdByParcelIdRequest
-	45,  // 113: civil.mesh.parcels.v1.ParcelsReadService.GetZoningIdByParcelId:input_type -> civil.mesh.parcels.v1.GetZoningIdByParcelIdRequest
-	47,  // 114: civil.mesh.parcels.v1.ParcelsReadService.GetImprovementAreaSqftByParcelId:input_type -> civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdRequest
-	49,  // 115: civil.mesh.parcels.v1.ParcelsReadService.GetBedroomsByParcelId:input_type -> civil.mesh.parcels.v1.GetBedroomsByParcelIdRequest
-	51,  // 116: civil.mesh.parcels.v1.ParcelsReadService.GetBathroomsByParcelId:input_type -> civil.mesh.parcels.v1.GetBathroomsByParcelIdRequest
-	53,  // 117: civil.mesh.parcels.v1.ParcelsReadService.GetUnitsByParcelId:input_type -> civil.mesh.parcels.v1.GetUnitsByParcelIdRequest
-	55,  // 118: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementYearBuiltByParcelId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdRequest
-	57,  // 119: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementEffectiveYearBuiltByParcelId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest
-	59,  // 120: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementConditionIdByParcelId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdRequest
-	61,  // 121: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementTypeIdByParcelId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdRequest
-	63,  // 122: civil.mesh.parcels.v1.ParcelsReadService.GetLandAreaSqftByFeatureId:input_type -> civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdRequest
-	65,  // 123: civil.mesh.parcels.v1.ParcelsReadService.GetFrontageFtByFeatureId:input_type -> civil.mesh.parcels.v1.GetFrontageFtByFeatureIdRequest
-	67,  // 124: civil.mesh.parcels.v1.ParcelsReadService.GetDepthFtByFeatureId:input_type -> civil.mesh.parcels.v1.GetDepthFtByFeatureIdRequest
-	69,  // 125: civil.mesh.parcels.v1.ParcelsReadService.GetLandUseIdByFeatureId:input_type -> civil.mesh.parcels.v1.GetLandUseIdByFeatureIdRequest
-	71,  // 126: civil.mesh.parcels.v1.ParcelsReadService.GetZoningIdByFeatureId:input_type -> civil.mesh.parcels.v1.GetZoningIdByFeatureIdRequest
-	73,  // 127: civil.mesh.parcels.v1.ParcelsReadService.GetImprovementAreaSqftByFeatureId:input_type -> civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdRequest
-	75,  // 128: civil.mesh.parcels.v1.ParcelsReadService.GetBedroomsByFeatureId:input_type -> civil.mesh.parcels.v1.GetBedroomsByFeatureIdRequest
-	77,  // 129: civil.mesh.parcels.v1.ParcelsReadService.GetBathroomsByFeatureId:input_type -> civil.mesh.parcels.v1.GetBathroomsByFeatureIdRequest
-	79,  // 130: civil.mesh.parcels.v1.ParcelsReadService.GetUnitsByFeatureId:input_type -> civil.mesh.parcels.v1.GetUnitsByFeatureIdRequest
-	81,  // 131: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementYearBuiltByFeatureId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdRequest
-	83,  // 132: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementEffectiveYearBuiltByFeatureId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest
-	85,  // 133: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementConditionIdByFeatureId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdRequest
-	87,  // 134: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementTypeIdByFeatureId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdRequest
-	9,   // 135: civil.mesh.parcels.v1.ParcelsReadService.SearchParcelsAddresses:input_type -> civil.mesh.parcels.v1.SearchParcelsAddressesRequest
-	90,  // 136: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsByAddressId:input_type -> civil.mesh.parcels.v1.GetParcelsByAddressIdRequest
-	93,  // 137: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsByPartyId:input_type -> civil.mesh.parcels.v1.GetParcelsByPartyIdRequest
-	12,  // 138: civil.mesh.parcels.v1.ParcelsWriteService.UpdateParcel:input_type -> civil.mesh.parcels.v1.UpdateParcelRequest
-	6,   // 139: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsWithImprovementSummaryByParcelId:output_type -> civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdResponse
-	8,   // 140: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsWithImprovementSummaryByFeatureId:output_type -> civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdResponse
-	15,  // 141: civil.mesh.parcels.v1.ParcelsReadService.GetNumericalParcelStatsById:output_type -> civil.mesh.parcels.v1.GetNumericalParcelStatsByIdResponse
-	17,  // 142: civil.mesh.parcels.v1.ParcelsReadService.GetCategoricalParcelStatsById:output_type -> civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdResponse
-	23,  // 143: civil.mesh.parcels.v1.ParcelsReadService.GetEquityComparables:output_type -> civil.mesh.parcels.v1.GetEquityComparablesResponse
-	25,  // 144: civil.mesh.parcels.v1.ParcelsReadService.GetSalesComparables:output_type -> civil.mesh.parcels.v1.GetSalesComparablesResponse
-	28,  // 145: civil.mesh.parcels.v1.ParcelsReadService.GetParcelIdsByFeatureId:output_type -> civil.mesh.parcels.v1.GetParcelIdsByFeatureIdResponse
-	30,  // 146: civil.mesh.parcels.v1.ParcelsReadService.GetEstimatedParcelsExtentWGS84:output_type -> civil.mesh.parcels.v1.GetEstimatedParcelsExtentWGS84Response
-	33,  // 147: civil.mesh.parcels.v1.ParcelsReadService.GetParcelExtentsWGS84ByParcelId:output_type -> civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdResponse
-	36,  // 148: civil.mesh.parcels.v1.ParcelsReadService.GetParcelGeometriesByParcelId:output_type -> civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdResponse
-	38,  // 149: civil.mesh.parcels.v1.ParcelsReadService.GetLandAreaSqftByParcelId:output_type -> civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdResponse
-	40,  // 150: civil.mesh.parcels.v1.ParcelsReadService.GetFrontageFtByParcelId:output_type -> civil.mesh.parcels.v1.GetFrontageFtByParcelIdResponse
-	42,  // 151: civil.mesh.parcels.v1.ParcelsReadService.GetDepthFtByParcelId:output_type -> civil.mesh.parcels.v1.GetDepthFtByParcelIdResponse
-	44,  // 152: civil.mesh.parcels.v1.ParcelsReadService.GetLandUseIdByParcelId:output_type -> civil.mesh.parcels.v1.GetLandUseIdByParcelIdResponse
-	46,  // 153: civil.mesh.parcels.v1.ParcelsReadService.GetZoningIdByParcelId:output_type -> civil.mesh.parcels.v1.GetZoningIdByParcelIdResponse
-	48,  // 154: civil.mesh.parcels.v1.ParcelsReadService.GetImprovementAreaSqftByParcelId:output_type -> civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdResponse
-	50,  // 155: civil.mesh.parcels.v1.ParcelsReadService.GetBedroomsByParcelId:output_type -> civil.mesh.parcels.v1.GetBedroomsByParcelIdResponse
-	52,  // 156: civil.mesh.parcels.v1.ParcelsReadService.GetBathroomsByParcelId:output_type -> civil.mesh.parcels.v1.GetBathroomsByParcelIdResponse
-	54,  // 157: civil.mesh.parcels.v1.ParcelsReadService.GetUnitsByParcelId:output_type -> civil.mesh.parcels.v1.GetUnitsByParcelIdResponse
-	56,  // 158: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementYearBuiltByParcelId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdResponse
-	58,  // 159: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementEffectiveYearBuiltByParcelId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse
-	60,  // 160: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementConditionIdByParcelId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdResponse
-	62,  // 161: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementTypeIdByParcelId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdResponse
-	64,  // 162: civil.mesh.parcels.v1.ParcelsReadService.GetLandAreaSqftByFeatureId:output_type -> civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdResponse
-	66,  // 163: civil.mesh.parcels.v1.ParcelsReadService.GetFrontageFtByFeatureId:output_type -> civil.mesh.parcels.v1.GetFrontageFtByFeatureIdResponse
-	68,  // 164: civil.mesh.parcels.v1.ParcelsReadService.GetDepthFtByFeatureId:output_type -> civil.mesh.parcels.v1.GetDepthFtByFeatureIdResponse
-	70,  // 165: civil.mesh.parcels.v1.ParcelsReadService.GetLandUseIdByFeatureId:output_type -> civil.mesh.parcels.v1.GetLandUseIdByFeatureIdResponse
-	72,  // 166: civil.mesh.parcels.v1.ParcelsReadService.GetZoningIdByFeatureId:output_type -> civil.mesh.parcels.v1.GetZoningIdByFeatureIdResponse
-	74,  // 167: civil.mesh.parcels.v1.ParcelsReadService.GetImprovementAreaSqftByFeatureId:output_type -> civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdResponse
-	76,  // 168: civil.mesh.parcels.v1.ParcelsReadService.GetBedroomsByFeatureId:output_type -> civil.mesh.parcels.v1.GetBedroomsByFeatureIdResponse
-	78,  // 169: civil.mesh.parcels.v1.ParcelsReadService.GetBathroomsByFeatureId:output_type -> civil.mesh.parcels.v1.GetBathroomsByFeatureIdResponse
-	80,  // 170: civil.mesh.parcels.v1.ParcelsReadService.GetUnitsByFeatureId:output_type -> civil.mesh.parcels.v1.GetUnitsByFeatureIdResponse
-	82,  // 171: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementYearBuiltByFeatureId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdResponse
-	84,  // 172: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementEffectiveYearBuiltByFeatureId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse
-	86,  // 173: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementConditionIdByFeatureId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdResponse
-	88,  // 174: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementTypeIdByFeatureId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdResponse
-	10,  // 175: civil.mesh.parcels.v1.ParcelsReadService.SearchParcelsAddresses:output_type -> civil.mesh.parcels.v1.SearchParcelsAddressesResponse
-	91,  // 176: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsByAddressId:output_type -> civil.mesh.parcels.v1.GetParcelsByAddressIdResponse
-	94,  // 177: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsByPartyId:output_type -> civil.mesh.parcels.v1.GetParcelsByPartyIdResponse
-	13,  // 178: civil.mesh.parcels.v1.ParcelsWriteService.UpdateParcel:output_type -> civil.mesh.parcels.v1.UpdateParcelResponse
-	139, // [139:179] is the sub-list for method output_type
-	99,  // [99:139] is the sub-list for method input_type
-	99,  // [99:99] is the sub-list for extension type_name
-	99,  // [99:99] is the sub-list for extension extendee
-	0,   // [0:99] is the sub-list for field type_name
+	136, // 10: civil.mesh.parcels.v1.SearchParcelsAddressesResponse.page_info:type_name -> civil.mesh.pagination.v1.PageInfo
+	12,  // 11: civil.mesh.parcels.v1.CreateParcelRequest.fields:type_name -> civil.mesh.parcels.v1.ParcelFields
+	135, // 12: civil.mesh.parcels.v1.CreateParcelRequest.effective_from:type_name -> google.protobuf.Timestamp
+	13,  // 13: civil.mesh.parcels.v1.CreateParcelRequest.geometry:type_name -> civil.mesh.parcels.v1.ParcelGeometryFields
+	3,   // 14: civil.mesh.parcels.v1.CreateParcelResponse.parcel:type_name -> civil.mesh.parcels.v1.ParcelDetails
+	40,  // 15: civil.mesh.parcels.v1.CreateParcelResponse.geometry:type_name -> civil.mesh.parcels.v1.ParcelGeometry
+	12,  // 16: civil.mesh.parcels.v1.CorrectParcelRequest.fields:type_name -> civil.mesh.parcels.v1.ParcelFields
+	137, // 17: civil.mesh.parcels.v1.CorrectParcelRequest.update_mask:type_name -> google.protobuf.FieldMask
+	135, // 18: civil.mesh.parcels.v1.CorrectParcelRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	3,   // 19: civil.mesh.parcels.v1.CorrectParcelResponse.parcel:type_name -> civil.mesh.parcels.v1.ParcelDetails
+	13,  // 20: civil.mesh.parcels.v1.CorrectParcelGeometryRequest.fields:type_name -> civil.mesh.parcels.v1.ParcelGeometryFields
+	137, // 21: civil.mesh.parcels.v1.CorrectParcelGeometryRequest.update_mask:type_name -> google.protobuf.FieldMask
+	135, // 22: civil.mesh.parcels.v1.CorrectParcelGeometryRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	40,  // 23: civil.mesh.parcels.v1.CorrectParcelGeometryResponse.geometry:type_name -> civil.mesh.parcels.v1.ParcelGeometry
+	0,   // 24: civil.mesh.parcels.v1.GetNumericalParcelStatsByIdRequest.attribute:type_name -> civil.mesh.parcels.v1.ParcelAttribute
+	135, // 25: civil.mesh.parcels.v1.GetNumericalParcelStatsByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	135, // 26: civil.mesh.parcels.v1.GetNumericalParcelStatsByIdRequest.system_as_of:type_name -> google.protobuf.Timestamp
+	0,   // 27: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdRequest.attribute:type_name -> civil.mesh.parcels.v1.ParcelAttribute
+	135, // 28: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	135, // 29: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdRequest.system_as_of:type_name -> google.protobuf.Timestamp
+	103, // 30: civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdResponse.unique_values:type_name -> civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdResponse.UniqueValuesEntry
+	0,   // 31: civil.mesh.parcels.v1.ComparableCriteria.attribute:type_name -> civil.mesh.parcels.v1.ParcelAttribute
+	0,   // 32: civil.mesh.parcels.v1.ComparableAttribute.attribute:type_name -> civil.mesh.parcels.v1.ParcelAttribute
+	25,  // 33: civil.mesh.parcels.v1.EquityComparableParcel.attributes:type_name -> civil.mesh.parcels.v1.ComparableAttribute
+	135, // 34: civil.mesh.parcels.v1.SaleComparableParcel.sale_time:type_name -> google.protobuf.Timestamp
+	25,  // 35: civil.mesh.parcels.v1.SaleComparableParcel.attributes:type_name -> civil.mesh.parcels.v1.ComparableAttribute
+	24,  // 36: civil.mesh.parcels.v1.GetEquityComparablesRequest.criteria:type_name -> civil.mesh.parcels.v1.ComparableCriteria
+	104, // 37: civil.mesh.parcels.v1.GetEquityComparablesResponse.parcels:type_name -> civil.mesh.parcels.v1.GetEquityComparablesResponse.ParcelsEntry
+	24,  // 38: civil.mesh.parcels.v1.GetSalesComparablesRequest.criteria:type_name -> civil.mesh.parcels.v1.ComparableCriteria
+	138, // 39: civil.mesh.parcels.v1.GetSalesComparablesRequest.time_range:type_name -> google.type.Interval
+	105, // 40: civil.mesh.parcels.v1.GetSalesComparablesResponse.parcels:type_name -> civil.mesh.parcels.v1.GetSalesComparablesResponse.ParcelsEntry
+	106, // 41: civil.mesh.parcels.v1.GetParcelIdsByFeatureIdResponse.parcel_ids:type_name -> civil.mesh.parcels.v1.GetParcelIdsByFeatureIdResponse.ParcelIdsEntry
+	135, // 42: civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	107, // 43: civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdResponse.extents:type_name -> civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdResponse.ExtentsEntry
+	135, // 44: civil.mesh.parcels.v1.ParcelGeometry.legal_valid_from:type_name -> google.protobuf.Timestamp
+	135, // 45: civil.mesh.parcels.v1.ParcelGeometry.legal_valid_to:type_name -> google.protobuf.Timestamp
+	135, // 46: civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	108, // 47: civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdResponse.geometries:type_name -> civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdResponse.GeometriesEntry
+	135, // 48: civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	109, // 49: civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdResponse.ValuesEntry
+	135, // 50: civil.mesh.parcels.v1.GetFrontageFtByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	110, // 51: civil.mesh.parcels.v1.GetFrontageFtByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetFrontageFtByParcelIdResponse.ValuesEntry
+	135, // 52: civil.mesh.parcels.v1.GetDepthFtByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	111, // 53: civil.mesh.parcels.v1.GetDepthFtByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetDepthFtByParcelIdResponse.ValuesEntry
+	135, // 54: civil.mesh.parcels.v1.GetLandUseIdByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	112, // 55: civil.mesh.parcels.v1.GetLandUseIdByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetLandUseIdByParcelIdResponse.ValuesEntry
+	135, // 56: civil.mesh.parcels.v1.GetZoningIdByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	113, // 57: civil.mesh.parcels.v1.GetZoningIdByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetZoningIdByParcelIdResponse.ValuesEntry
+	135, // 58: civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	114, // 59: civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdResponse.ValuesEntry
+	135, // 60: civil.mesh.parcels.v1.GetBedroomsByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	115, // 61: civil.mesh.parcels.v1.GetBedroomsByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetBedroomsByParcelIdResponse.ValuesEntry
+	135, // 62: civil.mesh.parcels.v1.GetBathroomsByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	116, // 63: civil.mesh.parcels.v1.GetBathroomsByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetBathroomsByParcelIdResponse.ValuesEntry
+	135, // 64: civil.mesh.parcels.v1.GetUnitsByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	117, // 65: civil.mesh.parcels.v1.GetUnitsByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetUnitsByParcelIdResponse.ValuesEntry
+	135, // 66: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	118, // 67: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdResponse.ValuesEntry
+	135, // 68: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	119, // 69: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse.ValuesEntry
+	135, // 70: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	120, // 71: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdResponse.ValuesEntry
+	135, // 72: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	121, // 73: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdResponse.ValuesEntry
+	135, // 74: civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	122, // 75: civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdResponse.ValuesEntry
+	135, // 76: civil.mesh.parcels.v1.GetFrontageFtByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	123, // 77: civil.mesh.parcels.v1.GetFrontageFtByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetFrontageFtByFeatureIdResponse.ValuesEntry
+	135, // 78: civil.mesh.parcels.v1.GetDepthFtByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	124, // 79: civil.mesh.parcels.v1.GetDepthFtByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetDepthFtByFeatureIdResponse.ValuesEntry
+	135, // 80: civil.mesh.parcels.v1.GetLandUseIdByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	125, // 81: civil.mesh.parcels.v1.GetLandUseIdByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetLandUseIdByFeatureIdResponse.ValuesEntry
+	135, // 82: civil.mesh.parcels.v1.GetZoningIdByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	126, // 83: civil.mesh.parcels.v1.GetZoningIdByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetZoningIdByFeatureIdResponse.ValuesEntry
+	135, // 84: civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	127, // 85: civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdResponse.ValuesEntry
+	135, // 86: civil.mesh.parcels.v1.GetBedroomsByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	128, // 87: civil.mesh.parcels.v1.GetBedroomsByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetBedroomsByFeatureIdResponse.ValuesEntry
+	135, // 88: civil.mesh.parcels.v1.GetBathroomsByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	129, // 89: civil.mesh.parcels.v1.GetBathroomsByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetBathroomsByFeatureIdResponse.ValuesEntry
+	135, // 90: civil.mesh.parcels.v1.GetUnitsByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	130, // 91: civil.mesh.parcels.v1.GetUnitsByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetUnitsByFeatureIdResponse.ValuesEntry
+	135, // 92: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	131, // 93: civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdResponse.ValuesEntry
+	135, // 94: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	132, // 95: civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse.ValuesEntry
+	135, // 96: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	133, // 97: civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdResponse.ValuesEntry
+	135, // 98: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	134, // 99: civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdResponse.values:type_name -> civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdResponse.ValuesEntry
+	135, // 100: civil.mesh.parcels.v1.GetParcelsByAddressIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	95,  // 101: civil.mesh.parcels.v1.GetParcelsByAddressIdResponse.parcels:type_name -> civil.mesh.parcels.v1.AddressParcel
+	136, // 102: civil.mesh.parcels.v1.GetParcelsByAddressIdResponse.page_info:type_name -> civil.mesh.pagination.v1.PageInfo
+	135, // 103: civil.mesh.parcels.v1.GetParcelsByPartyIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	98,  // 104: civil.mesh.parcels.v1.GetParcelsByPartyIdResponse.parcels:type_name -> civil.mesh.parcels.v1.PartyParcel
+	136, // 105: civil.mesh.parcels.v1.GetParcelsByPartyIdResponse.page_info:type_name -> civil.mesh.pagination.v1.PageInfo
+	4,   // 106: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdResponse.ParcelsEntry.value:type_name -> civil.mesh.parcels.v1.ParcelWithImprovementSummary
+	4,   // 107: civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdResponse.ParcelsEntry.value:type_name -> civil.mesh.parcels.v1.ParcelWithImprovementSummary
+	26,  // 108: civil.mesh.parcels.v1.GetEquityComparablesResponse.ParcelsEntry.value:type_name -> civil.mesh.parcels.v1.EquityComparableParcel
+	27,  // 109: civil.mesh.parcels.v1.GetSalesComparablesResponse.ParcelsEntry.value:type_name -> civil.mesh.parcels.v1.SaleComparableParcel
+	37,  // 110: civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdResponse.ExtentsEntry.value:type_name -> civil.mesh.parcels.v1.ExtentWGS84
+	40,  // 111: civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdResponse.GeometriesEntry.value:type_name -> civil.mesh.parcels.v1.ParcelGeometry
+	5,   // 112: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsWithImprovementSummaryByParcelId:input_type -> civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdRequest
+	7,   // 113: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsWithImprovementSummaryByFeatureId:input_type -> civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdRequest
+	20,  // 114: civil.mesh.parcels.v1.ParcelsReadService.GetNumericalParcelStatsById:input_type -> civil.mesh.parcels.v1.GetNumericalParcelStatsByIdRequest
+	22,  // 115: civil.mesh.parcels.v1.ParcelsReadService.GetCategoricalParcelStatsById:input_type -> civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdRequest
+	28,  // 116: civil.mesh.parcels.v1.ParcelsReadService.GetEquityComparables:input_type -> civil.mesh.parcels.v1.GetEquityComparablesRequest
+	30,  // 117: civil.mesh.parcels.v1.ParcelsReadService.GetSalesComparables:input_type -> civil.mesh.parcels.v1.GetSalesComparablesRequest
+	33,  // 118: civil.mesh.parcels.v1.ParcelsReadService.GetParcelIdsByFeatureId:input_type -> civil.mesh.parcels.v1.GetParcelIdsByFeatureIdRequest
+	35,  // 119: civil.mesh.parcels.v1.ParcelsReadService.GetEstimatedParcelsExtentWGS84:input_type -> civil.mesh.parcels.v1.GetEstimatedParcelsExtentWGS84Request
+	38,  // 120: civil.mesh.parcels.v1.ParcelsReadService.GetParcelExtentsWGS84ByParcelId:input_type -> civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdRequest
+	41,  // 121: civil.mesh.parcels.v1.ParcelsReadService.GetParcelGeometriesByParcelId:input_type -> civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdRequest
+	43,  // 122: civil.mesh.parcels.v1.ParcelsReadService.GetLandAreaSqftByParcelId:input_type -> civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdRequest
+	45,  // 123: civil.mesh.parcels.v1.ParcelsReadService.GetFrontageFtByParcelId:input_type -> civil.mesh.parcels.v1.GetFrontageFtByParcelIdRequest
+	47,  // 124: civil.mesh.parcels.v1.ParcelsReadService.GetDepthFtByParcelId:input_type -> civil.mesh.parcels.v1.GetDepthFtByParcelIdRequest
+	49,  // 125: civil.mesh.parcels.v1.ParcelsReadService.GetLandUseIdByParcelId:input_type -> civil.mesh.parcels.v1.GetLandUseIdByParcelIdRequest
+	51,  // 126: civil.mesh.parcels.v1.ParcelsReadService.GetZoningIdByParcelId:input_type -> civil.mesh.parcels.v1.GetZoningIdByParcelIdRequest
+	53,  // 127: civil.mesh.parcels.v1.ParcelsReadService.GetImprovementAreaSqftByParcelId:input_type -> civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdRequest
+	55,  // 128: civil.mesh.parcels.v1.ParcelsReadService.GetBedroomsByParcelId:input_type -> civil.mesh.parcels.v1.GetBedroomsByParcelIdRequest
+	57,  // 129: civil.mesh.parcels.v1.ParcelsReadService.GetBathroomsByParcelId:input_type -> civil.mesh.parcels.v1.GetBathroomsByParcelIdRequest
+	59,  // 130: civil.mesh.parcels.v1.ParcelsReadService.GetUnitsByParcelId:input_type -> civil.mesh.parcels.v1.GetUnitsByParcelIdRequest
+	61,  // 131: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementYearBuiltByParcelId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdRequest
+	63,  // 132: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementEffectiveYearBuiltByParcelId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdRequest
+	65,  // 133: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementConditionIdByParcelId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdRequest
+	67,  // 134: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementTypeIdByParcelId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdRequest
+	69,  // 135: civil.mesh.parcels.v1.ParcelsReadService.GetLandAreaSqftByFeatureId:input_type -> civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdRequest
+	71,  // 136: civil.mesh.parcels.v1.ParcelsReadService.GetFrontageFtByFeatureId:input_type -> civil.mesh.parcels.v1.GetFrontageFtByFeatureIdRequest
+	73,  // 137: civil.mesh.parcels.v1.ParcelsReadService.GetDepthFtByFeatureId:input_type -> civil.mesh.parcels.v1.GetDepthFtByFeatureIdRequest
+	75,  // 138: civil.mesh.parcels.v1.ParcelsReadService.GetLandUseIdByFeatureId:input_type -> civil.mesh.parcels.v1.GetLandUseIdByFeatureIdRequest
+	77,  // 139: civil.mesh.parcels.v1.ParcelsReadService.GetZoningIdByFeatureId:input_type -> civil.mesh.parcels.v1.GetZoningIdByFeatureIdRequest
+	79,  // 140: civil.mesh.parcels.v1.ParcelsReadService.GetImprovementAreaSqftByFeatureId:input_type -> civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdRequest
+	81,  // 141: civil.mesh.parcels.v1.ParcelsReadService.GetBedroomsByFeatureId:input_type -> civil.mesh.parcels.v1.GetBedroomsByFeatureIdRequest
+	83,  // 142: civil.mesh.parcels.v1.ParcelsReadService.GetBathroomsByFeatureId:input_type -> civil.mesh.parcels.v1.GetBathroomsByFeatureIdRequest
+	85,  // 143: civil.mesh.parcels.v1.ParcelsReadService.GetUnitsByFeatureId:input_type -> civil.mesh.parcels.v1.GetUnitsByFeatureIdRequest
+	87,  // 144: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementYearBuiltByFeatureId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdRequest
+	89,  // 145: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementEffectiveYearBuiltByFeatureId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdRequest
+	91,  // 146: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementConditionIdByFeatureId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdRequest
+	93,  // 147: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementTypeIdByFeatureId:input_type -> civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdRequest
+	9,   // 148: civil.mesh.parcels.v1.ParcelsReadService.SearchParcelsAddresses:input_type -> civil.mesh.parcels.v1.SearchParcelsAddressesRequest
+	96,  // 149: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsByAddressId:input_type -> civil.mesh.parcels.v1.GetParcelsByAddressIdRequest
+	99,  // 150: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsByPartyId:input_type -> civil.mesh.parcels.v1.GetParcelsByPartyIdRequest
+	14,  // 151: civil.mesh.parcels.v1.ParcelsWriteService.CreateParcel:input_type -> civil.mesh.parcels.v1.CreateParcelRequest
+	16,  // 152: civil.mesh.parcels.v1.ParcelsWriteService.CorrectParcel:input_type -> civil.mesh.parcels.v1.CorrectParcelRequest
+	18,  // 153: civil.mesh.parcels.v1.ParcelsWriteService.CorrectParcelGeometry:input_type -> civil.mesh.parcels.v1.CorrectParcelGeometryRequest
+	6,   // 154: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsWithImprovementSummaryByParcelId:output_type -> civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdResponse
+	8,   // 155: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsWithImprovementSummaryByFeatureId:output_type -> civil.mesh.parcels.v1.GetParcelsWithImprovementSummaryByFeatureIdResponse
+	21,  // 156: civil.mesh.parcels.v1.ParcelsReadService.GetNumericalParcelStatsById:output_type -> civil.mesh.parcels.v1.GetNumericalParcelStatsByIdResponse
+	23,  // 157: civil.mesh.parcels.v1.ParcelsReadService.GetCategoricalParcelStatsById:output_type -> civil.mesh.parcels.v1.GetCategoricalParcelStatsByIdResponse
+	29,  // 158: civil.mesh.parcels.v1.ParcelsReadService.GetEquityComparables:output_type -> civil.mesh.parcels.v1.GetEquityComparablesResponse
+	31,  // 159: civil.mesh.parcels.v1.ParcelsReadService.GetSalesComparables:output_type -> civil.mesh.parcels.v1.GetSalesComparablesResponse
+	34,  // 160: civil.mesh.parcels.v1.ParcelsReadService.GetParcelIdsByFeatureId:output_type -> civil.mesh.parcels.v1.GetParcelIdsByFeatureIdResponse
+	36,  // 161: civil.mesh.parcels.v1.ParcelsReadService.GetEstimatedParcelsExtentWGS84:output_type -> civil.mesh.parcels.v1.GetEstimatedParcelsExtentWGS84Response
+	39,  // 162: civil.mesh.parcels.v1.ParcelsReadService.GetParcelExtentsWGS84ByParcelId:output_type -> civil.mesh.parcels.v1.GetParcelExtentsWGS84ByParcelIdResponse
+	42,  // 163: civil.mesh.parcels.v1.ParcelsReadService.GetParcelGeometriesByParcelId:output_type -> civil.mesh.parcels.v1.GetParcelGeometriesByParcelIdResponse
+	44,  // 164: civil.mesh.parcels.v1.ParcelsReadService.GetLandAreaSqftByParcelId:output_type -> civil.mesh.parcels.v1.GetLandAreaSqftByParcelIdResponse
+	46,  // 165: civil.mesh.parcels.v1.ParcelsReadService.GetFrontageFtByParcelId:output_type -> civil.mesh.parcels.v1.GetFrontageFtByParcelIdResponse
+	48,  // 166: civil.mesh.parcels.v1.ParcelsReadService.GetDepthFtByParcelId:output_type -> civil.mesh.parcels.v1.GetDepthFtByParcelIdResponse
+	50,  // 167: civil.mesh.parcels.v1.ParcelsReadService.GetLandUseIdByParcelId:output_type -> civil.mesh.parcels.v1.GetLandUseIdByParcelIdResponse
+	52,  // 168: civil.mesh.parcels.v1.ParcelsReadService.GetZoningIdByParcelId:output_type -> civil.mesh.parcels.v1.GetZoningIdByParcelIdResponse
+	54,  // 169: civil.mesh.parcels.v1.ParcelsReadService.GetImprovementAreaSqftByParcelId:output_type -> civil.mesh.parcels.v1.GetImprovementAreaSqftByParcelIdResponse
+	56,  // 170: civil.mesh.parcels.v1.ParcelsReadService.GetBedroomsByParcelId:output_type -> civil.mesh.parcels.v1.GetBedroomsByParcelIdResponse
+	58,  // 171: civil.mesh.parcels.v1.ParcelsReadService.GetBathroomsByParcelId:output_type -> civil.mesh.parcels.v1.GetBathroomsByParcelIdResponse
+	60,  // 172: civil.mesh.parcels.v1.ParcelsReadService.GetUnitsByParcelId:output_type -> civil.mesh.parcels.v1.GetUnitsByParcelIdResponse
+	62,  // 173: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementYearBuiltByParcelId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByParcelIdResponse
+	64,  // 174: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementEffectiveYearBuiltByParcelId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByParcelIdResponse
+	66,  // 175: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementConditionIdByParcelId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByParcelIdResponse
+	68,  // 176: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementTypeIdByParcelId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByParcelIdResponse
+	70,  // 177: civil.mesh.parcels.v1.ParcelsReadService.GetLandAreaSqftByFeatureId:output_type -> civil.mesh.parcels.v1.GetLandAreaSqftByFeatureIdResponse
+	72,  // 178: civil.mesh.parcels.v1.ParcelsReadService.GetFrontageFtByFeatureId:output_type -> civil.mesh.parcels.v1.GetFrontageFtByFeatureIdResponse
+	74,  // 179: civil.mesh.parcels.v1.ParcelsReadService.GetDepthFtByFeatureId:output_type -> civil.mesh.parcels.v1.GetDepthFtByFeatureIdResponse
+	76,  // 180: civil.mesh.parcels.v1.ParcelsReadService.GetLandUseIdByFeatureId:output_type -> civil.mesh.parcels.v1.GetLandUseIdByFeatureIdResponse
+	78,  // 181: civil.mesh.parcels.v1.ParcelsReadService.GetZoningIdByFeatureId:output_type -> civil.mesh.parcels.v1.GetZoningIdByFeatureIdResponse
+	80,  // 182: civil.mesh.parcels.v1.ParcelsReadService.GetImprovementAreaSqftByFeatureId:output_type -> civil.mesh.parcels.v1.GetImprovementAreaSqftByFeatureIdResponse
+	82,  // 183: civil.mesh.parcels.v1.ParcelsReadService.GetBedroomsByFeatureId:output_type -> civil.mesh.parcels.v1.GetBedroomsByFeatureIdResponse
+	84,  // 184: civil.mesh.parcels.v1.ParcelsReadService.GetBathroomsByFeatureId:output_type -> civil.mesh.parcels.v1.GetBathroomsByFeatureIdResponse
+	86,  // 185: civil.mesh.parcels.v1.ParcelsReadService.GetUnitsByFeatureId:output_type -> civil.mesh.parcels.v1.GetUnitsByFeatureIdResponse
+	88,  // 186: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementYearBuiltByFeatureId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementYearBuiltByFeatureIdResponse
+	90,  // 187: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementEffectiveYearBuiltByFeatureId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementEffectiveYearBuiltByFeatureIdResponse
+	92,  // 188: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementConditionIdByFeatureId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementConditionIdByFeatureIdResponse
+	94,  // 189: civil.mesh.parcels.v1.ParcelsReadService.GetPrimaryImprovementTypeIdByFeatureId:output_type -> civil.mesh.parcels.v1.GetPrimaryImprovementTypeIdByFeatureIdResponse
+	10,  // 190: civil.mesh.parcels.v1.ParcelsReadService.SearchParcelsAddresses:output_type -> civil.mesh.parcels.v1.SearchParcelsAddressesResponse
+	97,  // 191: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsByAddressId:output_type -> civil.mesh.parcels.v1.GetParcelsByAddressIdResponse
+	100, // 192: civil.mesh.parcels.v1.ParcelsReadService.GetParcelsByPartyId:output_type -> civil.mesh.parcels.v1.GetParcelsByPartyIdResponse
+	15,  // 193: civil.mesh.parcels.v1.ParcelsWriteService.CreateParcel:output_type -> civil.mesh.parcels.v1.CreateParcelResponse
+	17,  // 194: civil.mesh.parcels.v1.ParcelsWriteService.CorrectParcel:output_type -> civil.mesh.parcels.v1.CorrectParcelResponse
+	19,  // 195: civil.mesh.parcels.v1.ParcelsWriteService.CorrectParcelGeometry:output_type -> civil.mesh.parcels.v1.CorrectParcelGeometryResponse
+	154, // [154:196] is the sub-list for method output_type
+	112, // [112:154] is the sub-list for method input_type
+	112, // [112:112] is the sub-list for extension type_name
+	112, // [112:112] is the sub-list for extension extendee
+	0,   // [0:112] is the sub-list for field type_name
 }
 
 func init() { file_civil_mesh_parcels_v1_parcels_proto_init() }
@@ -6610,16 +7053,18 @@ func file_civil_mesh_parcels_v1_parcels_proto_init() {
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[8].OneofWrappers = []any{}
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[10].OneofWrappers = []any{}
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[11].OneofWrappers = []any{}
+	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[12].OneofWrappers = []any{}
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[13].OneofWrappers = []any{}
+	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[14].OneofWrappers = []any{}
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[15].OneofWrappers = []any{}
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[17].OneofWrappers = []any{}
-	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[18].OneofWrappers = []any{}
-	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[25].OneofWrappers = []any{}
+	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[19].OneofWrappers = []any{}
+	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[21].OneofWrappers = []any{}
+	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[23].OneofWrappers = []any{}
+	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[24].OneofWrappers = []any{}
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[31].OneofWrappers = []any{}
-	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[33].OneofWrappers = []any{}
-	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[34].OneofWrappers = []any{}
-	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[36].OneofWrappers = []any{}
-	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[38].OneofWrappers = []any{}
+	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[37].OneofWrappers = []any{}
+	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[39].OneofWrappers = []any{}
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[40].OneofWrappers = []any{}
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[42].OneofWrappers = []any{}
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[44].OneofWrappers = []any{}
@@ -6645,16 +7090,19 @@ func file_civil_mesh_parcels_v1_parcels_proto_init() {
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[84].OneofWrappers = []any{}
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[86].OneofWrappers = []any{}
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[88].OneofWrappers = []any{}
-	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[89].OneofWrappers = []any{}
-	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[91].OneofWrappers = []any{}
+	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[90].OneofWrappers = []any{}
 	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[92].OneofWrappers = []any{}
+	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[94].OneofWrappers = []any{}
+	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[95].OneofWrappers = []any{}
+	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[97].OneofWrappers = []any{}
+	file_civil_mesh_parcels_v1_parcels_proto_msgTypes[98].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_civil_mesh_parcels_v1_parcels_proto_rawDesc), len(file_civil_mesh_parcels_v1_parcels_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   128,
+			NumMessages:   134,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 
 	publicparcelsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/parcels/v1"
@@ -75,38 +74,91 @@ func mapParcelSearchHit(m *meshparcelsv1.ParcelSearchHit) *publicparcelsv1.Parce
 	}
 }
 
-func (s *ParcelServer) UpdateParcel(
+func (s *ParcelServer) CreateParcel(
 	ctx context.Context,
-	req *connect.Request[publicparcelsv1.UpdateParcelRequest],
-) (*connect.Response[publicparcelsv1.UpdateParcelResponse], error) {
-
-	s.logger.Debug("received UpdateParcel request")
-
-	if s.dbWriterClient == nil {
-		return nil, connect.NewError(connect.CodeUnavailable, errors.New("writes are not enabled on this instance"))
-	}
-
-	meshReq := connect.NewRequest(&meshparcelsv1.UpdateParcelRequest{
-		ParcelId:     req.Msg.ParcelId,
-		AddressId:    req.Msg.AddressId,
-		LandUseId:    req.Msg.LandUseId,
-		LandAreaSqFt: req.Msg.LandAreaSqFt,
-		FrontageFt:   req.Msg.FrontageFt,
-		DepthFt:      req.Msg.DepthFt,
-		Properties:   req.Msg.Properties,
+	req *connect.Request[publicparcelsv1.CreateParcelRequest],
+) (*connect.Response[publicparcelsv1.CreateParcelResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CreateParcel", req, &meshparcelsv1.CreateParcelRequest{
+		Fields:        mapParcelFields(m.Fields),
+		EffectiveFrom: m.EffectiveFrom,
+		LegacyId:      m.LegacyId,
+		Geometry:      mapParcelGeometryFields(m.Geometry),
+	}, func(ctx context.Context, r *connect.Request[meshparcelsv1.CreateParcelRequest]) (*connect.Response[meshparcelsv1.CreateParcelResponse], error) {
+		return s.dbWriterClient.CreateParcel(ctx, r)
 	})
-	// Forward the caller's W3C trace context so the writer records it as trace_id.
-	if traceparent := req.Header().Get("traceparent"); traceparent != "" {
-		meshReq.Header().Set("traceparent", traceparent)
-	}
-
-	if _, err := s.dbWriterClient.UpdateParcel(ctx, meshReq); err != nil {
-		// Pass the writer's error code through unchanged (NotFound, InvalidArgument, ...).
-		s.logger.Warn("upstream UpdateParcel request failed", slog.Any("error", err))
+	if err != nil {
 		return nil, err
 	}
+	return connect.NewResponse(&publicparcelsv1.CreateParcelResponse{
+		Parcel:   mapParcelDetails(res.Parcel),
+		Geometry: mapParcelGeometry(res.Geometry),
+	}), nil
+}
 
-	return connect.NewResponse(&publicparcelsv1.UpdateParcelResponse{}), nil
+func (s *ParcelServer) CorrectParcel(
+	ctx context.Context,
+	req *connect.Request[publicparcelsv1.CorrectParcelRequest],
+) (*connect.Response[publicparcelsv1.CorrectParcelResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CorrectParcel", req, &meshparcelsv1.CorrectParcelRequest{
+		ParcelId:   m.ParcelId,
+		Fields:     mapParcelFields(m.Fields),
+		UpdateMask: m.UpdateMask,
+		LegalAsOf:  m.LegalAsOf,
+		Etag:       m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshparcelsv1.CorrectParcelRequest]) (*connect.Response[meshparcelsv1.CorrectParcelResponse], error) {
+		return s.dbWriterClient.CorrectParcel(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicparcelsv1.CorrectParcelResponse{Parcel: mapParcelDetails(res.Parcel)}), nil
+}
+
+func (s *ParcelServer) CorrectParcelGeometry(
+	ctx context.Context,
+	req *connect.Request[publicparcelsv1.CorrectParcelGeometryRequest],
+) (*connect.Response[publicparcelsv1.CorrectParcelGeometryResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CorrectParcelGeometry", req, &meshparcelsv1.CorrectParcelGeometryRequest{
+		ParcelId:   m.ParcelId,
+		Fields:     mapParcelGeometryFields(m.Fields),
+		UpdateMask: m.UpdateMask,
+		LegalAsOf:  m.LegalAsOf,
+		Etag:       m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshparcelsv1.CorrectParcelGeometryRequest]) (*connect.Response[meshparcelsv1.CorrectParcelGeometryResponse], error) {
+		return s.dbWriterClient.CorrectParcelGeometry(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicparcelsv1.CorrectParcelGeometryResponse{Geometry: mapParcelGeometry(res.Geometry)}), nil
+}
+
+func mapParcelFields(f *publicparcelsv1.ParcelFields) *meshparcelsv1.ParcelFields {
+	if f == nil {
+		return nil
+	}
+	return &meshparcelsv1.ParcelFields{
+		AddressId:    f.AddressId,
+		LandUseId:    f.LandUseId,
+		LandAreaSqFt: f.LandAreaSqFt,
+		FrontageFt:   f.FrontageFt,
+		DepthFt:      f.DepthFt,
+		Properties:   f.Properties,
+	}
+}
+
+func mapParcelGeometryFields(f *publicparcelsv1.ParcelGeometryFields) *meshparcelsv1.ParcelGeometryFields {
+	if f == nil {
+		return nil
+	}
+	return &meshparcelsv1.ParcelGeometryFields{
+		WebGeometry:   f.WebGeometry,
+		LegalGeometry: f.LegalGeometry,
+		LocalSrid:     f.LocalSrid,
+	}
 }
 
 func (s *ParcelServer) GetCategoricalParcelAttributeStatsById(

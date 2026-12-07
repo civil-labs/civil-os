@@ -23,7 +23,7 @@ func (s *AddressServer) CreateAdministrativeArea(
 	ctx context.Context,
 	req *connect.Request[publicaddressesv1.CreateAdministrativeAreaRequest],
 ) (*connect.Response[publicaddressesv1.CreateAdministrativeAreaResponse], error) {
-	res, err := forwardWrite(ctx, s, "CreateAdministrativeArea", req, &meshaddressesv1.CreateAdministrativeAreaRequest{
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CreateAdministrativeArea", req, &meshaddressesv1.CreateAdministrativeAreaRequest{
 		Fields: mapAdministrativeAreaFields(req.Msg.Fields),
 	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.CreateAdministrativeAreaRequest]) (*connect.Response[meshaddressesv1.CreateAdministrativeAreaResponse], error) {
 		return s.dbWriterClient.CreateAdministrativeArea(ctx, r)
@@ -41,7 +41,7 @@ func (s *AddressServer) CorrectAdministrativeArea(
 	req *connect.Request[publicaddressesv1.CorrectAdministrativeAreaRequest],
 ) (*connect.Response[publicaddressesv1.CorrectAdministrativeAreaResponse], error) {
 	m := req.Msg
-	res, err := forwardWrite(ctx, s, "CorrectAdministrativeArea", req, &meshaddressesv1.CorrectAdministrativeAreaRequest{
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CorrectAdministrativeArea", req, &meshaddressesv1.CorrectAdministrativeAreaRequest{
 		AdministrativeAreaId: m.AdministrativeAreaId,
 		Fields:               mapAdministrativeAreaFields(m.Fields),
 		UpdateMask:           m.UpdateMask,
@@ -61,7 +61,7 @@ func (s *AddressServer) DeleteAdministrativeArea(
 	ctx context.Context,
 	req *connect.Request[publicaddressesv1.DeleteAdministrativeAreaRequest],
 ) (*connect.Response[publicaddressesv1.DeleteAdministrativeAreaResponse], error) {
-	if _, err := forwardWrite(ctx, s, "DeleteAdministrativeArea", req, &meshaddressesv1.DeleteAdministrativeAreaRequest{
+	if _, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "DeleteAdministrativeArea", req, &meshaddressesv1.DeleteAdministrativeAreaRequest{
 		AdministrativeAreaId: req.Msg.AdministrativeAreaId,
 		Etag:                 req.Msg.Etag,
 	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.DeleteAdministrativeAreaRequest]) (*connect.Response[meshaddressesv1.DeleteAdministrativeAreaResponse], error) {

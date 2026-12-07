@@ -154,9 +154,15 @@ const (
 	// ParcelsReadServiceGetParcelsByPartyIdProcedure is the fully-qualified name of the
 	// ParcelsReadService's GetParcelsByPartyId RPC.
 	ParcelsReadServiceGetParcelsByPartyIdProcedure = "/civil.mesh.parcels.v1.ParcelsReadService/GetParcelsByPartyId"
-	// ParcelsWriteServiceUpdateParcelProcedure is the fully-qualified name of the ParcelsWriteService's
-	// UpdateParcel RPC.
-	ParcelsWriteServiceUpdateParcelProcedure = "/civil.mesh.parcels.v1.ParcelsWriteService/UpdateParcel"
+	// ParcelsWriteServiceCreateParcelProcedure is the fully-qualified name of the ParcelsWriteService's
+	// CreateParcel RPC.
+	ParcelsWriteServiceCreateParcelProcedure = "/civil.mesh.parcels.v1.ParcelsWriteService/CreateParcel"
+	// ParcelsWriteServiceCorrectParcelProcedure is the fully-qualified name of the
+	// ParcelsWriteService's CorrectParcel RPC.
+	ParcelsWriteServiceCorrectParcelProcedure = "/civil.mesh.parcels.v1.ParcelsWriteService/CorrectParcel"
+	// ParcelsWriteServiceCorrectParcelGeometryProcedure is the fully-qualified name of the
+	// ParcelsWriteService's CorrectParcelGeometry RPC.
+	ParcelsWriteServiceCorrectParcelGeometryProcedure = "/civil.mesh.parcels.v1.ParcelsWriteService/CorrectParcelGeometry"
 )
 
 // ParcelsReadServiceClient is a client for the civil.mesh.parcels.v1.ParcelsReadService service.
@@ -1251,10 +1257,9 @@ func (UnimplementedParcelsReadServiceHandler) GetParcelsByPartyId(context.Contex
 
 // ParcelsWriteServiceClient is a client for the civil.mesh.parcels.v1.ParcelsWriteService service.
 type ParcelsWriteServiceClient interface {
-	// Corrects the current legal record of a parcel's attributes in place.
-	// Only fields present in the request change; properties replaces the
-	// stored JSON object.
-	UpdateParcel(context.Context, *connect.Request[v1.UpdateParcelRequest]) (*connect.Response[v1.UpdateParcelResponse], error)
+	CreateParcel(context.Context, *connect.Request[v1.CreateParcelRequest]) (*connect.Response[v1.CreateParcelResponse], error)
+	CorrectParcel(context.Context, *connect.Request[v1.CorrectParcelRequest]) (*connect.Response[v1.CorrectParcelResponse], error)
+	CorrectParcelGeometry(context.Context, *connect.Request[v1.CorrectParcelGeometryRequest]) (*connect.Response[v1.CorrectParcelGeometryResponse], error)
 }
 
 // NewParcelsWriteServiceClient constructs a client for the
@@ -1268,10 +1273,22 @@ func NewParcelsWriteServiceClient(httpClient connect.HTTPClient, baseURL string,
 	baseURL = strings.TrimRight(baseURL, "/")
 	parcelsWriteServiceMethods := v1.File_civil_mesh_parcels_v1_parcels_proto.Services().ByName("ParcelsWriteService").Methods()
 	return &parcelsWriteServiceClient{
-		updateParcel: connect.NewClient[v1.UpdateParcelRequest, v1.UpdateParcelResponse](
+		createParcel: connect.NewClient[v1.CreateParcelRequest, v1.CreateParcelResponse](
 			httpClient,
-			baseURL+ParcelsWriteServiceUpdateParcelProcedure,
-			connect.WithSchema(parcelsWriteServiceMethods.ByName("UpdateParcel")),
+			baseURL+ParcelsWriteServiceCreateParcelProcedure,
+			connect.WithSchema(parcelsWriteServiceMethods.ByName("CreateParcel")),
+			connect.WithClientOptions(opts...),
+		),
+		correctParcel: connect.NewClient[v1.CorrectParcelRequest, v1.CorrectParcelResponse](
+			httpClient,
+			baseURL+ParcelsWriteServiceCorrectParcelProcedure,
+			connect.WithSchema(parcelsWriteServiceMethods.ByName("CorrectParcel")),
+			connect.WithClientOptions(opts...),
+		),
+		correctParcelGeometry: connect.NewClient[v1.CorrectParcelGeometryRequest, v1.CorrectParcelGeometryResponse](
+			httpClient,
+			baseURL+ParcelsWriteServiceCorrectParcelGeometryProcedure,
+			connect.WithSchema(parcelsWriteServiceMethods.ByName("CorrectParcelGeometry")),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -1279,21 +1296,32 @@ func NewParcelsWriteServiceClient(httpClient connect.HTTPClient, baseURL string,
 
 // parcelsWriteServiceClient implements ParcelsWriteServiceClient.
 type parcelsWriteServiceClient struct {
-	updateParcel *connect.Client[v1.UpdateParcelRequest, v1.UpdateParcelResponse]
+	createParcel          *connect.Client[v1.CreateParcelRequest, v1.CreateParcelResponse]
+	correctParcel         *connect.Client[v1.CorrectParcelRequest, v1.CorrectParcelResponse]
+	correctParcelGeometry *connect.Client[v1.CorrectParcelGeometryRequest, v1.CorrectParcelGeometryResponse]
 }
 
-// UpdateParcel calls civil.mesh.parcels.v1.ParcelsWriteService.UpdateParcel.
-func (c *parcelsWriteServiceClient) UpdateParcel(ctx context.Context, req *connect.Request[v1.UpdateParcelRequest]) (*connect.Response[v1.UpdateParcelResponse], error) {
-	return c.updateParcel.CallUnary(ctx, req)
+// CreateParcel calls civil.mesh.parcels.v1.ParcelsWriteService.CreateParcel.
+func (c *parcelsWriteServiceClient) CreateParcel(ctx context.Context, req *connect.Request[v1.CreateParcelRequest]) (*connect.Response[v1.CreateParcelResponse], error) {
+	return c.createParcel.CallUnary(ctx, req)
+}
+
+// CorrectParcel calls civil.mesh.parcels.v1.ParcelsWriteService.CorrectParcel.
+func (c *parcelsWriteServiceClient) CorrectParcel(ctx context.Context, req *connect.Request[v1.CorrectParcelRequest]) (*connect.Response[v1.CorrectParcelResponse], error) {
+	return c.correctParcel.CallUnary(ctx, req)
+}
+
+// CorrectParcelGeometry calls civil.mesh.parcels.v1.ParcelsWriteService.CorrectParcelGeometry.
+func (c *parcelsWriteServiceClient) CorrectParcelGeometry(ctx context.Context, req *connect.Request[v1.CorrectParcelGeometryRequest]) (*connect.Response[v1.CorrectParcelGeometryResponse], error) {
+	return c.correctParcelGeometry.CallUnary(ctx, req)
 }
 
 // ParcelsWriteServiceHandler is an implementation of the civil.mesh.parcels.v1.ParcelsWriteService
 // service.
 type ParcelsWriteServiceHandler interface {
-	// Corrects the current legal record of a parcel's attributes in place.
-	// Only fields present in the request change; properties replaces the
-	// stored JSON object.
-	UpdateParcel(context.Context, *connect.Request[v1.UpdateParcelRequest]) (*connect.Response[v1.UpdateParcelResponse], error)
+	CreateParcel(context.Context, *connect.Request[v1.CreateParcelRequest]) (*connect.Response[v1.CreateParcelResponse], error)
+	CorrectParcel(context.Context, *connect.Request[v1.CorrectParcelRequest]) (*connect.Response[v1.CorrectParcelResponse], error)
+	CorrectParcelGeometry(context.Context, *connect.Request[v1.CorrectParcelGeometryRequest]) (*connect.Response[v1.CorrectParcelGeometryResponse], error)
 }
 
 // NewParcelsWriteServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -1303,16 +1331,32 @@ type ParcelsWriteServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewParcelsWriteServiceHandler(svc ParcelsWriteServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	parcelsWriteServiceMethods := v1.File_civil_mesh_parcels_v1_parcels_proto.Services().ByName("ParcelsWriteService").Methods()
-	parcelsWriteServiceUpdateParcelHandler := connect.NewUnaryHandler(
-		ParcelsWriteServiceUpdateParcelProcedure,
-		svc.UpdateParcel,
-		connect.WithSchema(parcelsWriteServiceMethods.ByName("UpdateParcel")),
+	parcelsWriteServiceCreateParcelHandler := connect.NewUnaryHandler(
+		ParcelsWriteServiceCreateParcelProcedure,
+		svc.CreateParcel,
+		connect.WithSchema(parcelsWriteServiceMethods.ByName("CreateParcel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	parcelsWriteServiceCorrectParcelHandler := connect.NewUnaryHandler(
+		ParcelsWriteServiceCorrectParcelProcedure,
+		svc.CorrectParcel,
+		connect.WithSchema(parcelsWriteServiceMethods.ByName("CorrectParcel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	parcelsWriteServiceCorrectParcelGeometryHandler := connect.NewUnaryHandler(
+		ParcelsWriteServiceCorrectParcelGeometryProcedure,
+		svc.CorrectParcelGeometry,
+		connect.WithSchema(parcelsWriteServiceMethods.ByName("CorrectParcelGeometry")),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/civil.mesh.parcels.v1.ParcelsWriteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case ParcelsWriteServiceUpdateParcelProcedure:
-			parcelsWriteServiceUpdateParcelHandler.ServeHTTP(w, r)
+		case ParcelsWriteServiceCreateParcelProcedure:
+			parcelsWriteServiceCreateParcelHandler.ServeHTTP(w, r)
+		case ParcelsWriteServiceCorrectParcelProcedure:
+			parcelsWriteServiceCorrectParcelHandler.ServeHTTP(w, r)
+		case ParcelsWriteServiceCorrectParcelGeometryProcedure:
+			parcelsWriteServiceCorrectParcelGeometryHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1322,6 +1366,14 @@ func NewParcelsWriteServiceHandler(svc ParcelsWriteServiceHandler, opts ...conne
 // UnimplementedParcelsWriteServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedParcelsWriteServiceHandler struct{}
 
-func (UnimplementedParcelsWriteServiceHandler) UpdateParcel(context.Context, *connect.Request[v1.UpdateParcelRequest]) (*connect.Response[v1.UpdateParcelResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parcels.v1.ParcelsWriteService.UpdateParcel is not implemented"))
+func (UnimplementedParcelsWriteServiceHandler) CreateParcel(context.Context, *connect.Request[v1.CreateParcelRequest]) (*connect.Response[v1.CreateParcelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parcels.v1.ParcelsWriteService.CreateParcel is not implemented"))
+}
+
+func (UnimplementedParcelsWriteServiceHandler) CorrectParcel(context.Context, *connect.Request[v1.CorrectParcelRequest]) (*connect.Response[v1.CorrectParcelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parcels.v1.ParcelsWriteService.CorrectParcel is not implemented"))
+}
+
+func (UnimplementedParcelsWriteServiceHandler) CorrectParcelGeometry(context.Context, *connect.Request[v1.CorrectParcelGeometryRequest]) (*connect.Response[v1.CorrectParcelGeometryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parcels.v1.ParcelsWriteService.CorrectParcelGeometry is not implemented"))
 }

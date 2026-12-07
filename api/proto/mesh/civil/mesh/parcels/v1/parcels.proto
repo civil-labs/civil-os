@@ -3,6 +3,7 @@ syntax = "proto3";
 package civil.mesh.parcels.v1;
 
 import "civil/mesh/pagination/v1/pagination.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 import "google/type/interval.proto";
 
@@ -96,10 +97,9 @@ service ParcelsReadService {
 // Parcel mutations. Served by the database-writer, which connects with a
 // write-capable database role; reads stay on ParcelsReadService.
 service ParcelsWriteService {
-  // Corrects the current legal record of a parcel's attributes in place.
-  // Only fields present in the request change; properties replaces the
-  // stored JSON object.
-  rpc UpdateParcel(UpdateParcelRequest) returns (UpdateParcelResponse) {}
+  rpc CreateParcel(CreateParcelRequest) returns (CreateParcelResponse) {}
+  rpc CorrectParcel(CorrectParcelRequest) returns (CorrectParcelResponse) {}
+  rpc CorrectParcelGeometry(CorrectParcelGeometryRequest) returns (CorrectParcelGeometryResponse) {}
 }
 
 message ParcelAffordances {
@@ -242,17 +242,56 @@ message ParcelSearchHit {
   string formatted_address = 4;
 }
 
-message UpdateParcelRequest {
-  string parcel_id = 1;
-  optional string address_id = 2;
-  optional string land_use_id = 3;
-  optional double land_area_sq_ft = 4;
-  optional double frontage_ft = 5;
-  optional double depth_ft = 6;
-  optional string properties = 7;
+message ParcelFields {
+  optional string address_id = 1;
+  optional string land_use_id = 2;
+  optional double land_area_sq_ft = 3;
+  optional double frontage_ft = 4;
+  optional double depth_ft = 5;
+  optional string properties = 6;
 }
 
-message UpdateParcelResponse {}
+message ParcelGeometryFields {
+  optional string web_geometry = 1;
+  optional string legal_geometry = 2;
+  optional int32 local_srid = 3;
+}
+
+message CreateParcelRequest {
+  ParcelFields fields = 1;
+  google.protobuf.Timestamp effective_from = 2;
+  optional string legacy_id = 3;
+  optional ParcelGeometryFields geometry = 4;
+}
+
+message CreateParcelResponse {
+  ParcelDetails parcel = 1;
+  optional ParcelGeometry geometry = 2;
+}
+
+message CorrectParcelRequest {
+  string parcel_id = 1;
+  ParcelFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  optional google.protobuf.Timestamp legal_as_of = 4;
+  optional string etag = 5;
+}
+
+message CorrectParcelResponse {
+  ParcelDetails parcel = 1;
+}
+
+message CorrectParcelGeometryRequest {
+  string parcel_id = 1;
+  ParcelGeometryFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  optional google.protobuf.Timestamp legal_as_of = 4;
+  optional string etag = 5;
+}
+
+message CorrectParcelGeometryResponse {
+  ParcelGeometry geometry = 1;
+}
 
 enum ParcelAttribute {
   PARCEL_ATTRIBUTE_UNSPECIFIED = 0;

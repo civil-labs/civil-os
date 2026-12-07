@@ -232,7 +232,7 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 		logger:         logger,
 	}
 
-	// Parcel writes are optional: without a writer host, UpdateParcel returns Unavailable.
+	// Writes are optional: without a writer host, every write RPC returns Unavailable.
 	if config.DBWriterHost != "" {
 		parcelsServer.dbWriterClient = meshparcelsv1connect.NewParcelsWriteServiceClient(
 			http.DefaultClient,

@@ -299,6 +299,16 @@ one commit:
 - `UpdateParcel` and its messages removed from both.
 - `mise run generate`.
 
+*Amended in PR 2:* so that the commit builds, it also removes
+`UpdateParcel`'s code and tests from the writer, the gateway and the e2e
+test (whose two steps call `CorrectParcel` instead); adds 2.5's gateway
+handlers and table-driven tests, which are thin and which `TestPublicRPCs`
+needs for every public RPC; and stubs the writer's three RPCs as
+`Unimplemented` until 2.3. `forwardWrite` in the gateway takes a logger and
+whether writes are enabled, so parcel and address writes share it. Parcel
+reads predate `NO_SIDE_EFFECTS`, so `TestParcelWritesListed` knows a read by
+its `Get` or `Search` prefix.
+
 **2.3 Writer: parcels** (`feat!: create and correct parcels in the database writer`),
 one commit. `parcels.go` is rewritten:
 

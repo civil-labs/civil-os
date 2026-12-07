@@ -65,7 +65,7 @@ func (s *AddressServer) write(
 // traceparent, and maps its error to a Connect code: a *connect.Error passes
 // through, a check violation or a violation of fkAddressAreaCountry is
 // InvalidArgument (constraintError), and anything else is logged and
-// Internal (as in UpdateParcel). what names the record in the log lines, and
+// Internal. what names the record in the log lines, and
 // idKey and id identify it.
 func inTx[T any](
 	ctx context.Context,

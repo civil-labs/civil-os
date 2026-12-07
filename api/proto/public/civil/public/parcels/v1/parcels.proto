@@ -5,6 +5,7 @@ package civil.public.parcels.v1;
 import "buf/validate/validate.proto";
 import "civil/public/pagination/v1/pagination.proto";
 import "gnostic/openapi/v3/annotations.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 import "google/type/interval.proto";
 
@@ -142,9 +143,27 @@ service ParcelsService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // Mutation
+  // Writes. A parcel's facts are on two legal timelines, its attributes and
+  // its geometry, and each write acts on rows of one of them, with that
+  // timeline's etag. Writes follow the pattern of the address writes; see
+  // README.md, "Writes".
 
-  rpc UpdateParcel(UpdateParcelRequest) returns (UpdateParcelResponse) {}
+  // Creates a parcel with one attribute row from `effective_from`,
+  // open-ended, and, when `geometry` is set, one geometry row over the same
+  // range with a new `feature_id`. A `legacy_id` already in use, by a voided
+  // parcel or not, is `ALREADY_EXISTS`. Not safe to retry: a retry creates a
+  // second parcel.
+  rpc CreateParcel(CreateParcelRequest) returns (CreateParcelResponse) {}
+
+  // Corrects, in place, the masked fields of the attribute row containing
+  // `legal_as_of`: "we recorded it wrong". The row's legal bounds don't
+  // change. No row at `legal_as_of` is `FAILED_PRECONDITION`.
+  rpc CorrectParcel(CorrectParcelRequest) returns (CorrectParcelResponse) {}
+
+  // Corrects, in place, the masked fields of the geometry row containing
+  // `legal_as_of`. The row's legal bounds and `feature_id` don't change, and
+  // the parcel's attributes, including its land area, aren't touched.
+  rpc CorrectParcelGeometry(CorrectParcelGeometryRequest) returns (CorrectParcelGeometryResponse) {}
 
   // Returns the parcels whose address, at `legal_as_of`, is this one,
   // ordered by `parcel_id`. Voided parcels are left out, and a parcel with
@@ -515,49 +534,145 @@ message GetParcelsWithImprovementSummaryByFeatureIdResponse {
   map<string, ParcelWithImprovementSummary> parcels = 1 [(gnostic.openapi.v3.property) = {description: "A dictionary of parcels, keyed by their integer feature ID."}];
 }
 
-message UpdateParcelRequest {
-  string parcel_id = 1 [
+// The writable attributes of a parcel, in feet and square feet.
+message ParcelFields {
+  // Required on create, and on a reopening change.
+  optional string address_id = 1 [
     (buf.validate.field).string.uuid = true,
-
-    // Gnostic annotation for example
     (gnostic.openapi.v3.property) = {
-      description: "The unique identifier for the parcel."
+      description: "The parcel's address. It must exist, not be voided, and exist over the whole legal range of the row written."
       example: {yaml: "'d25f625b-4e82-4761-82ca-10dafc5dcf77'"}
     }
   ];
 
-  optional string address_id = 2 [
+  // Required on create, and on a reopening change.
+  optional string land_use_id = 2 [
     (buf.validate.field).string.uuid = true,
-
-    // Gnostic annotation for example
     (gnostic.openapi.v3.property) = {
-      description: "The unique identifier for the parcel's address."
+      description: "The parcel's land use."
       example: {yaml: "'d25f625b-4e82-4761-82ca-10dafc5dcf77'"}
     }
   ];
 
-  optional string land_use_id = 3 [
-    (buf.validate.field).string.uuid = true,
+  // Computed from the parcel's geometry when unset on create, or masked
+  // without a value on a correction.
+  optional double land_area_sq_ft = 3 [(buf.validate.field).double = {
+    gte: 0.0
+    finite: true
+  }];
 
-    // Gnostic annotation for example
-    (gnostic.openapi.v3.property) = {
-      description: "The unique identifier for the parcel's land use."
-      example: {yaml: "'d25f625b-4e82-4761-82ca-10dafc5dcf77'"}
-    }
-  ];
+  optional double frontage_ft = 4 [(buf.validate.field).double = {
+    gte: 0.0
+    finite: true
+  }];
 
-  optional double land_area_sq_ft = 4 [(buf.validate.field).double = {gte: 0.0}];
+  optional double depth_ft = 5 [(buf.validate.field).double = {
+    gte: 0.0
+    finite: true
+  }];
 
-  optional double frontage_ft = 5 [(buf.validate.field).double = {gte: 0.0}];
-
-  optional double depth_ft = 6 [(buf.validate.field).double = {gte: 0.0}];
-
-  optional string properties = 7 [(buf.validate.field).string = {
+  // A JSON object. Replaced whole.
+  optional string properties = 6 [(buf.validate.field).string = {
     max_bytes: 5120 // 5 KB limit (5 * 1024 bytes)
   }];
 }
 
-message UpdateParcelResponse {}
+// The writable geometry of a parcel. Invalid shapes are `INVALID_ARGUMENT`,
+// not repaired.
+message ParcelGeometryFields {
+  // A GeoJSON Polygon or MultiPolygon in EPSG:4326. A Polygon is stored as a
+  // one-part MultiPolygon. Can't be cleared.
+  optional string web_geometry = 1 [(buf.validate.field).string.max_bytes = 1048576];
+
+  // A WKT Polygon or MultiPolygon in local_srid. Set and cleared with
+  // local_srid.
+  optional string legal_geometry = 2 [(buf.validate.field).string.max_bytes = 1048576];
+
+  // An SRID in the database's spatial_ref_sys.
+  optional int32 local_srid = 3 [(buf.validate.field).int32.gt = 0];
+}
+
+message CreateParcelRequest {
+  // The new parcel's attributes. address_id and land_use_id are required.
+  ParcelFields fields = 1;
+
+  // When the parcel starts existing in legal time.
+  google.protobuf.Timestamp effective_from = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The parcel's ID in the system it was imported from. Unique.
+  optional string legacy_id = 3 [(buf.validate.field).string.max_len = 1000];
+
+  // The parcel's shape. Without it, the parcel has no geometry row, and no
+  // feature_id, until ChangeParcelGeometry gives it one.
+  optional ParcelGeometryFields geometry = 4;
+}
+
+message CreateParcelResponse {
+  // The new parcel, as of its one attribute row.
+  ParcelDetails parcel = 1;
+
+  // Its geometry row, when geometry was sent.
+  optional ParcelGeometry geometry = 2;
+}
+
+message CorrectParcelRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  ParcelFields fields = 2;
+
+  // The `ParcelFields` paths to write. A path whose field is unset clears
+  // it, except `land_area_sq_ft`, which is then computed from the geometry
+  // at `legal_as_of`. An unknown path is `INVALID_ARGUMENT`. Required and
+  // non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // A legal time in the row to correct. Defaults to now.
+  optional google.protobuf.Timestamp legal_as_of = 4 [(buf.validate.field).timestamp = {
+    gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+  }];
+
+  // The `ParcelDetails.etag` of the row to correct, as read. The write fails
+  // with `ABORTED` if that row has changed since, and with
+  // `FAILED_PRECONDITION` if it isn't the row at `legal_as_of`. Without it,
+  // the last write wins.
+  optional string etag = 5 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CorrectParcelResponse {
+  // The parcel as of the corrected row.
+  ParcelDetails parcel = 1;
+}
+
+message CorrectParcelGeometryRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  ParcelGeometryFields fields = 2;
+
+  // The `ParcelGeometryFields` paths to write. `web_geometry` can't be
+  // cleared, and `legal_geometry` and `local_srid` are named together.
+  // Required and non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // A legal time in the geometry row to correct. Defaults to now.
+  optional google.protobuf.Timestamp legal_as_of = 4 [(buf.validate.field).timestamp = {
+    gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+  }];
+
+  // The `ParcelGeometry.etag` of the row to correct, as read.
+  optional string etag = 5 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CorrectParcelGeometryResponse {
+  // The corrected geometry row.
+  ParcelGeometry geometry = 1;
+}
 
 enum ParcelAttribute {
   PARCEL_ATTRIBUTE_UNSPECIFIED = 0;

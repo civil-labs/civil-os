@@ -454,47 +454,79 @@ func breakIDs(req *dynamicpb.Message) bool {
 	return broke
 }
 
-func updateParcelMethod(t *testing.T) protoreflect.MethodDescriptor {
+// parcelWrites are the ParcelsService RPCs served by the database writer
+// (docs/parcel-writes/plan.md). Later PRs add rows.
+var parcelWrites = []string{
+	"CreateParcel", "CorrectParcel", "CorrectParcelGeometry",
+}
+
+func parcelMethod(t *testing.T, name string) protoreflect.MethodDescriptor {
+	t.Helper()
 	for _, md := range methods(t, parcelsv1connect.ParcelsServiceName) {
-		if md.Name() == "UpdateParcel" {
+		if string(md.Name()) == name {
 			return md
 		}
 	}
-	t.Fatal("UpdateParcel not found")
+	t.Fatalf("ParcelsService.%s not found", name)
 	return nil
 }
 
-func TestUpdateParcelForwardsTraceparent(t *testing.T) {
-	g := startGateway(t, nil)
-	md := updateParcelMethod(t)
-	req := dynamicpb.NewMessage(md.Input())
-	fillValid(req, 3)
-
-	const tp = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
-	if _, err := g.call(t, md, req, http.Header{"Traceparent": {tp}}); err != nil {
-		t.Fatal(err)
+// Every ParcelsService RPC that isn't a read is in parcelWrites, so the
+// tests below can't miss one. Most parcel reads predate the
+// NO_SIDE_EFFECTS option, so a read is known by its name.
+func TestParcelWritesListed(t *testing.T) {
+	var writes []string
+	for _, md := range methods(t, parcelsv1connect.ParcelsServiceName) {
+		name := string(md.Name())
+		if !strings.HasPrefix(name, "Get") && !strings.HasPrefix(name, "Search") {
+			writes = append(writes, name)
+		}
 	}
-	calls := g.mesh.reset(0)
-	if len(calls) != 1 || !strings.Contains(calls[0].procedure, "ParcelsWriteService") {
-		t.Fatalf("expected one ParcelsWriteService call, got %+v", calls)
-	}
-	if got := calls[0].header.Get("Traceparent"); got != tp {
-		t.Errorf("traceparent = %q, want %q", got, tp)
+	slices.Sort(writes)
+	want := slices.Sorted(slices.Values(parcelWrites))
+	if !slices.Equal(writes, want) {
+		t.Errorf("ParcelsService writes = %v, parcelWrites = %v", writes, want)
 	}
 }
 
-func TestUpdateParcelWithoutWriter(t *testing.T) {
-	g := startGateway(t, func(c *Config) { c.DBWriterHost = "" })
-	md := updateParcelMethod(t)
-	req := dynamicpb.NewMessage(md.Input())
-	fillValid(req, 3)
-
-	_, err := g.call(t, md, req, nil)
-	if code := connect.CodeOf(err); code != connect.CodeUnavailable {
-		t.Errorf("got %v (%v), want Unavailable", code, err)
+func TestParcelWritesForwardTraceparent(t *testing.T) {
+	g := startGateway(t, nil)
+	const tp = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+	for _, name := range parcelWrites {
+		t.Run(name, func(t *testing.T) {
+			md := parcelMethod(t, name)
+			req := dynamicpb.NewMessage(md.Input())
+			fillValid(req, 3)
+			g.mesh.reset(0)
+			if _, err := g.call(t, md, req, http.Header{"Traceparent": {tp}}); err != nil {
+				t.Fatal(err)
+			}
+			calls := g.mesh.reset(0)
+			if len(calls) != 1 || calls[0].procedure != "/civil.mesh.parcels.v1.ParcelsWriteService/"+name {
+				t.Fatalf("expected one ParcelsWriteService/%s call, got %+v", name, calls)
+			}
+			if got := calls[0].header.Get("Traceparent"); got != tp {
+				t.Errorf("traceparent = %q, want %q", got, tp)
+			}
+		})
 	}
-	if calls := g.mesh.reset(0); len(calls) != 0 {
-		t.Errorf("mesh was called %d times", len(calls))
+}
+
+func TestParcelWritesWithoutWriter(t *testing.T) {
+	g := startGateway(t, func(c *Config) { c.DBWriterHost = "" })
+	for _, name := range parcelWrites {
+		t.Run(name, func(t *testing.T) {
+			md := parcelMethod(t, name)
+			req := dynamicpb.NewMessage(md.Input())
+			fillValid(req, 3)
+			_, err := g.call(t, md, req, nil)
+			if code := connect.CodeOf(err); code != connect.CodeUnavailable {
+				t.Errorf("got %v (%v), want Unavailable", code, err)
+			}
+			if calls := g.mesh.reset(0); len(calls) != 0 {
+				t.Errorf("mesh was called %d times", len(calls))
+			}
+		})
 	}
 }
 

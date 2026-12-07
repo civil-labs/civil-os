@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -31,85 +30,18 @@ type ParcelServer struct {
 	logger *slog.Logger
 }
 
-// parcelUpdate is a validated UpdateParcelRequest with values in storage units.
-// A nil field means "leave unchanged".
-type parcelUpdate struct {
-	parcelPublicID  string
-	addressPublicID *string
-	landUsePublicID *string
-	landAreaSqM     *float64
-	frontageM       *float64
-	depthM          *float64
-	properties      *string // a JSON object, stored as jsonb
+// CreateParcel, CorrectParcel and CorrectParcelGeometry are written in the
+// next commit (docs/parcel-writes/plan.md, step 2.3).
+func (s *ParcelServer) CreateParcel(context.Context, *connect.Request[parcelsv1.CreateParcelRequest]) (*connect.Response[parcelsv1.CreateParcelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("CreateParcel is not implemented yet"))
 }
 
-// UpdateParcel corrects the current legal record of a parcel's attributes in
-// place (spec §5.3, decision C1). The row's legal_valid_range is not changed;
-// the database trigger records the previous version in parcel_attributes_history.
-func (s *ParcelServer) UpdateParcel(
-	ctx context.Context,
-	req *connect.Request[parcelsv1.UpdateParcelRequest],
-) (*connect.Response[parcelsv1.UpdateParcelResponse], error) {
-	upd, err := newParcelUpdate(req.Msg)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err)
-	}
-
-	traceID := traceIDFromTraceparent(req.Header().Get("traceparent"))
-	logger := s.logger.With(slog.String("parcel_id", upd.parcelPublicID), slog.String("trace_id", traceID))
-	logger.Debug("received UpdateParcel request")
-
-	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		return applyParcelUpdate(ctx, tx, upd, traceID)
-	})
-	if err != nil {
-		var connectErr *connect.Error
-		if errors.As(err, &connectErr) {
-			return nil, connectErr
-		}
-		if cErr := constraintError(err); cErr != nil {
-			return nil, cErr
-		}
-		logger.Error("UpdateParcel failed", slog.Any("error", err))
-		return nil, connect.NewError(connect.CodeInternal, errors.New("failed to update parcel"))
-	}
-
-	logger.Info("parcel updated")
-	return connect.NewResponse(&parcelsv1.UpdateParcelResponse{}), nil
+func (s *ParcelServer) CorrectParcel(context.Context, *connect.Request[parcelsv1.CorrectParcelRequest]) (*connect.Response[parcelsv1.CorrectParcelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("CorrectParcel is not implemented yet"))
 }
 
-// newParcelUpdate validates the request and converts feet / square feet to
-// the meters / square meters the schema stores.
-func newParcelUpdate(msg *parcelsv1.UpdateParcelRequest) (parcelUpdate, error) {
-	if msg.GetParcelId() == "" {
-		return parcelUpdate{}, errors.New("parcel_id is required")
-	}
-	upd := parcelUpdate{
-		parcelPublicID:  msg.GetParcelId(),
-		addressPublicID: msg.AddressId,
-		landUsePublicID: msg.LandUseId,
-	}
-
-	var err error
-	if upd.landAreaSqM, err = convertNonNegative("land_area_sq_ft", msg.LandAreaSqFt, squareFeetPerSquareMeter); err != nil {
-		return parcelUpdate{}, err
-	}
-	if upd.frontageM, err = convertNonNegative("frontage_ft", msg.FrontageFt, feetPerMeter); err != nil {
-		return parcelUpdate{}, err
-	}
-	if upd.depthM, err = convertNonNegative("depth_ft", msg.DepthFt, feetPerMeter); err != nil {
-		return parcelUpdate{}, err
-	}
-
-	if msg.Properties != nil {
-		var obj map[string]any
-		if err := json.Unmarshal([]byte(*msg.Properties), &obj); err != nil || obj == nil {
-			return parcelUpdate{}, errors.New("properties must be a JSON object")
-		}
-		upd.properties = msg.Properties
-	}
-
-	return upd, nil
+func (s *ParcelServer) CorrectParcelGeometry(context.Context, *connect.Request[parcelsv1.CorrectParcelGeometryRequest]) (*connect.Response[parcelsv1.CorrectParcelGeometryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("CorrectParcelGeometry is not implemented yet"))
 }
 
 func convertNonNegative(field string, value *float64, unitsPerStorageUnit float64) (*float64, error) {
@@ -121,72 +53,6 @@ func convertNonNegative(field string, value *float64, unitsPerStorageUnit float6
 	}
 	converted := *value / unitsPerStorageUnit
 	return &converted, nil
-}
-
-// applyParcelUpdate resolves public IDs and updates the current attributes row
-// inside tx. Expected failures are returned as *connect.Error.
-func applyParcelUpdate(ctx context.Context, tx pgx.Tx, upd parcelUpdate, traceID string) error {
-	var parcelID int64
-	err := tx.QueryRow(ctx,
-		`SELECT parcel_id FROM core.parcels WHERE public_id = $1::uuid AND NOT is_voided FOR UPDATE`,
-		upd.parcelPublicID,
-	).Scan(&parcelID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return connect.NewError(connect.CodeNotFound, fmt.Errorf("parcel %s not found", upd.parcelPublicID))
-	}
-	if err != nil {
-		return err
-	}
-
-	set := []string{}
-	args := []any{parcelID}
-	add := func(column string, value any) {
-		args = append(args, value)
-		set = append(set, fmt.Sprintf("%s = $%d", column, len(args)))
-	}
-
-	if upd.addressPublicID != nil {
-		id, err := lookupID(ctx, tx, `SELECT address_id FROM core.addresses WHERE public_id = $1::uuid AND NOT is_voided`, *upd.addressPublicID, "address_id")
-		if err != nil {
-			return err
-		}
-		add("address_id", id)
-	}
-	if upd.landUsePublicID != nil {
-		id, err := lookupID(ctx, tx, `SELECT land_use_id FROM core.land_uses WHERE public_id = $1::uuid`, *upd.landUsePublicID, "land_use_id")
-		if err != nil {
-			return err
-		}
-		add("land_use_id", id)
-	}
-	if upd.landAreaSqM != nil {
-		add("land_area_sq_m", *upd.landAreaSqM)
-	}
-	if upd.frontageM != nil {
-		add("frontage_m", *upd.frontageM)
-	}
-	if upd.depthM != nil {
-		add("depth_m", *upd.depthM)
-	}
-	if upd.properties != nil {
-		args = append(args, *upd.properties)
-		set = append(set, fmt.Sprintf("properties = $%d::jsonb", len(args)))
-	}
-	add("trace_id", traceID)
-
-	tag, err := tx.Exec(ctx,
-		`UPDATE core.parcel_attributes SET `+strings.Join(set, ", ")+
-			` WHERE parcel_id = $1 AND legal_valid_range @> now()`,
-		args...,
-	)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return connect.NewError(connect.CodeFailedPrecondition,
-			fmt.Errorf("parcel %s has no attributes record valid now", upd.parcelPublicID))
-	}
-	return nil
 }
 
 func lookupID(ctx context.Context, tx pgx.Tx, query, publicID, field string) (int64, error) {

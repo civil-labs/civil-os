@@ -257,7 +257,7 @@ func TestGetParcelsByPartyId(t *testing.T) {
 	}
 	check(3, []holding{{2, "0.5000"}, {3, "1.0000"}, {13, "1.0000"}})
 	check(2, []holding{{2, "0.5000"}, {12, "1.0000"}, {21, "1.0000"}}) // parcel 21 has no geometry, but is visible
-	check(10, []holding{{10, "1.0000"}})               // not voided parcel 20
+	check(10, []holding{{10, "1.0000"}})                               // not voided parcel 20
 	check(tu.VoidedParty, nil)
 }
 

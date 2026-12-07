@@ -543,6 +543,11 @@ description:
   `npm pack ./sdk/js` exports the new messages and the parcels `Keep`.
 - `buf breaking` against the last release passes without `!`.
 
+*Amended in PR 4:* until a release includes PR 2, `buf breaking` against the
+last release (`public-api-v0.7.0`) also reports PR 2's removal of
+`UpdateParcel`, which PR 2's `feat!` already declared. The check is that it
+reports nothing else.
+
 ## PR 5: archive the docs (`docs/archive-parcel-writes`)
 
 Branched from `main` after PR 4 merges and the final verification above

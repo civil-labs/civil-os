@@ -60,6 +60,13 @@ test reads, run `mise run check` yourself.
 - **Writes follow the pattern in `docs/archive/address-writes/spec.md`:** no `Update`
   verbs, a field mask, legal bounds and an etag on the read message, and a
   response message per RPC that holds it.
+- **A proto change and its handlers are one commit.** Every commit must
+  build, and adding or removing an RPC breaks every service that serves it
+  (the gateway's `TestPublicRPCs` also needs a handler for each public RPC).
+  So a plan never makes a `.proto` change a step or commit of its own: the
+  commit that changes a proto also regenerates the code and changes the
+  reader, writer and gateway handlers, with real code rather than stubs, and
+  their tests.
 - **Config:** env vars are `CIVIL_OS_<SERVICE>_<SETTING>`. Services refuse to
   start if a pre-rename `CIVIL_*` variable is set. Update the table in
   `docs/architecture.md` when you add one.

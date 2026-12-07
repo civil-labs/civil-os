@@ -9,7 +9,7 @@
 
 ## Ground rules
 
-- **Branches and PRs.** The work lands in four PRs (PR 1–PR 4 below). Each
+- **Branches and PRs.** The work lands in five PRs (PR 1–PR 5 below). Each
   is branched from `main` **after the previous one has merged**, never from
   another PR's branch. The agent never pushes to `main`. The owner merges each
   PR.
@@ -59,6 +59,7 @@ Before running them, check that nothing else holds port 8080.
 | 2 | `feat/create-correct-parcel` | `feat!: create and correct parcels, replacing UpdateParcel` | public-api **major** and Go module |
 | 3 | `feat/change-retire-void-parcel` | `feat: change, retire and void parcels` | public-api minor and Go module |
 | 4 | `feat/parcel-boundary-corrections` | `feat: move and remove parcel boundaries` | public-api minor and Go module |
+| 5 | `docs/archive-parcel-writes` | `docs: archive the parcel writes docs` | none |
 
 PR 1 is read-only: the two etag kinds, `ParcelDetails`' bounds and etag,
 parcels without geometry becoming readable, and
@@ -69,7 +70,9 @@ computation, the three RPCs that never move a boundary (`CreateParcel`,
 `CorrectParcel`, `CorrectParcelGeometry`), and removes `UpdateParcel`. It is
 the one breaking PR, so the spec's `feat!` lands where the break does. PR 3
 adds the legal-time writes, the cascade and void. PR 4 adds the boundary
-corrections on both timelines, which reuse PR 3's cascade.
+corrections on both timelines, which reuse PR 3's cascade. PR 5 moves the
+feature's docs to the archive once the code has merged, as #148 and #152
+did for the country and administrative area writes.
 
 PR 1, PR 3 and PR 4 are additive. A release cut after PR 2 is the breaking
 release the spec describes; one cut between the others is harmless.
@@ -501,8 +504,37 @@ description:
   `npm pack ./sdk/js` exports the new messages and the parcels `Keep`.
 - `buf breaking` against the last release passes without `!`.
 
-Then the feature's folder moves to `docs/archive/parcel-writes/` in a
-`docs:` PR.
+## PR 5: archive the docs (`docs/archive-parcel-writes`)
+
+Branched from `main` after PR 4 merges and the final verification above
+passes. One commit, `docs: archive the parcel writes docs`:
+
+- `git mv docs/parcel-writes docs/archive/parcel-writes`.
+- Relative links inside the moved spec and plan are fixed: each `../`
+  gains a level (so `../parcel-lineage/intent.md`, which stays where it is,
+  becomes `../../parcel-lineage/intent.md`), and links into `archive/` lose
+  it.
+- Every link and citation of `docs/parcel-writes/` elsewhere points to the
+  archive path, found with
+  `git grep -n 'docs/parcel-writes\|\.\./parcel-writes'`. That includes
+  the public README, `docs/architecture.md`, `CLAUDE.md`,
+  `docs/parcel-lineage/intent.md`, and comments PRs 1–4 add in protos,
+  `internal/etag`, `internal/parcelrow`, the reader, the writer and the
+  gateway.
+- `mise run generate`, so the regenerated code carries the proto comment
+  changes. There's no API change.
+
+**Checks:**
+- `mise run check`, and `buf format --diff --exit-code` in `api/`.
+- Generated-code freshness.
+- `buf breaking` passes.
+- `go vet -tags integration,e2e,perf ./...` passes, since comments moved in
+  tagged files too.
+- Every rewritten link target exists, and the `git grep` above finds
+  nothing outside the archive.
+
+This PR changes proto comments and generated code, so CI runs its full
+jobs, not just the docs-only path.
 
 ## Owner decisions
 

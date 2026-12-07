@@ -171,7 +171,7 @@ func TestDecodeVersionRejects(t *testing.T) {
 	}
 }
 
-var allKinds = []Kind{KindAddress, KindCountry, KindAdministrativeArea}
+var allKinds = []Kind{KindAddress, KindCountry, KindAdministrativeArea, KindParcelAttributes, KindParcelGeometry}
 
 // Every kind round-trips in both forms, and its token is rejected as any
 // other kind's (docs/archive/administrative-area-writes/spec.md, Etag).
@@ -208,6 +208,10 @@ func TestKindsDistinct(t *testing.T) {
 	if EncodeVersion(KindCountry, v) == EncodeVersion(KindAdministrativeArea, v) {
 		t.Error("a country and an area with one version share a token")
 	}
+	from := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	if Encode(KindParcelAttributes, &from, v) == Encode(KindParcelGeometry, &from, v) {
+		t.Error("a parcel's attribute and geometry rows with one start and version share a token")
+	}
 }
 
 func TestRejectsUnknownKindsAndOldTokens(t *testing.T) {
@@ -223,7 +227,7 @@ func TestRejectsUnknownKindsAndOldTokens(t *testing.T) {
 	old := enc(payload[offFlag:])
 	for name, token := range map[string]string{
 		"kind 0":    withKind(0),
-		"kind 4":    withKind(4),
+		"kind 6":    withKind(6),
 		"old token": old,
 	} {
 		t.Run(name, func(t *testing.T) {

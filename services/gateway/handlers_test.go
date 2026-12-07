@@ -30,12 +30,14 @@ import (
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/instance/v1/instancev1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/landuses/v1/landusesv1connect"
 	publicneighborhoodsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1/neighborhoodsv1connect"
+	publicparcelsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/parcels/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/parcels/v1/parcelsv1connect"
 	publicpartiesv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/parties/v1/partiesv1connect"
 	publictransfersv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/transfers/v1/transfersv1connect"
 	publicvaluationsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/valuations/v1/valuationsv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/zoning/v1/zoningv1connect"
 	meshaddressesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1"
+	meshparcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
 	"github.com/civil-labs/civil-os/internal/testutil"
 )
 
@@ -459,6 +461,7 @@ func breakIDs(req *dynamicpb.Message) bool {
 var parcelWrites = []string{
 	"CreateParcel", "CorrectParcel", "CorrectParcelGeometry",
 	"ChangeParcel", "ChangeParcelGeometry", "RetireParcel", "VoidParcel",
+	"MoveParcelBoundary", "RemoveParcelBoundary", "MoveParcelGeometryBoundary", "RemoveParcelGeometryBoundary",
 }
 
 func parcelMethod(t *testing.T, name string) protoreflect.MethodDescriptor {
@@ -570,16 +573,22 @@ func TestAddressWritesListed(t *testing.T) {
 // RemoveAddressBoundary maps Keep by number, so the public and mesh enums
 // must agree on every value.
 func TestKeepValuesMatch(t *testing.T) {
-	pub := publicaddressesv1.Keep(0).Descriptor().Values()
-	mesh := meshaddressesv1.Keep(0).Descriptor().Values()
-	if pub.Len() != mesh.Len() {
-		t.Fatalf("public Keep has %d values, mesh %d", pub.Len(), mesh.Len())
-	}
-	for i := 0; i < pub.Len(); i++ {
-		p := pub.Get(i)
-		m := mesh.ByNumber(p.Number())
-		if m == nil || m.Name() != p.Name() {
-			t.Errorf("public %s = %d, mesh has %v", p.Name(), p.Number(), m)
+	for _, c := range []struct {
+		name      string
+		pub, mesh protoreflect.EnumValueDescriptors
+	}{
+		{"addresses", publicaddressesv1.Keep(0).Descriptor().Values(), meshaddressesv1.Keep(0).Descriptor().Values()},
+		{"parcels", publicparcelsv1.Keep(0).Descriptor().Values(), meshparcelsv1.Keep(0).Descriptor().Values()},
+	} {
+		if c.pub.Len() != c.mesh.Len() {
+			t.Fatalf("%s: public Keep has %d values, mesh %d", c.name, c.pub.Len(), c.mesh.Len())
+		}
+		for i := 0; i < c.pub.Len(); i++ {
+			p := c.pub.Get(i)
+			m := c.mesh.ByNumber(p.Number())
+			if m == nil || m.Name() != p.Name() {
+				t.Errorf("%s: public %s = %d, mesh has %v", c.name, p.Name(), p.Number(), m)
+			}
 		}
 	}
 }

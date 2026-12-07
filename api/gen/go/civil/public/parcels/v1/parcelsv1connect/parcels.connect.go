@@ -165,6 +165,18 @@ const (
 	// ParcelsServiceVoidParcelProcedure is the fully-qualified name of the ParcelsService's VoidParcel
 	// RPC.
 	ParcelsServiceVoidParcelProcedure = "/civil.public.parcels.v1.ParcelsService/VoidParcel"
+	// ParcelsServiceMoveParcelBoundaryProcedure is the fully-qualified name of the ParcelsService's
+	// MoveParcelBoundary RPC.
+	ParcelsServiceMoveParcelBoundaryProcedure = "/civil.public.parcels.v1.ParcelsService/MoveParcelBoundary"
+	// ParcelsServiceRemoveParcelBoundaryProcedure is the fully-qualified name of the ParcelsService's
+	// RemoveParcelBoundary RPC.
+	ParcelsServiceRemoveParcelBoundaryProcedure = "/civil.public.parcels.v1.ParcelsService/RemoveParcelBoundary"
+	// ParcelsServiceMoveParcelGeometryBoundaryProcedure is the fully-qualified name of the
+	// ParcelsService's MoveParcelGeometryBoundary RPC.
+	ParcelsServiceMoveParcelGeometryBoundaryProcedure = "/civil.public.parcels.v1.ParcelsService/MoveParcelGeometryBoundary"
+	// ParcelsServiceRemoveParcelGeometryBoundaryProcedure is the fully-qualified name of the
+	// ParcelsService's RemoveParcelGeometryBoundary RPC.
+	ParcelsServiceRemoveParcelGeometryBoundaryProcedure = "/civil.public.parcels.v1.ParcelsService/RemoveParcelGeometryBoundary"
 	// ParcelsServiceGetParcelsByAddressIdProcedure is the fully-qualified name of the ParcelsService's
 	// GetParcelsByAddressId RPC.
 	ParcelsServiceGetParcelsByAddressIdProcedure = "/civil.public.parcels.v1.ParcelsService/GetParcelsByAddressId"
@@ -269,6 +281,34 @@ type ParcelsServiceClient interface {
 	// it out, and every write is `NOT_FOUND`. Permanent. Its rows are hidden
 	// with it, not changed. `FAILED_PRECONDITION` while a transfer names it.
 	VoidParcel(context.Context, *connect.Request[v1.VoidParcelRequest]) (*connect.Response[v1.VoidParcelResponse], error)
+	// Corrects where a boundary between attribute rows was recorded: it was
+	// really at `move_to`. Every row meeting at `boundary` moves with it, so
+	// the timeline never gains a gap or an overlap. A move that shortens the
+	// parcel's life (its first start later, an end earlier, or a gap wider)
+	// trims the child rows RetireParcel ends, in the time it uncovers.
+	// `FAILED_PRECONDITION`, changing nothing, when no row starts or ends at
+	// `boundary`, when the move would empty a row or pass another boundary,
+	// when a child row would be emptied or split, when a transfer falls in
+	// the uncovered time, or when a row would gain time its address doesn't
+	// cover.
+	MoveParcelBoundary(context.Context, *connect.Request[v1.MoveParcelBoundaryRequest]) (*connect.Response[v1.MoveParcelBoundaryResponse], error)
+	// Corrects an attribute boundary that was never real. Two rows meeting
+	// there merge into one, with the values of the row named by `keep` ("that
+	// change never happened"). A row ending there with no row after it extends
+	// to the next row, or stays open ("it was never retired"); child rows the
+	// retirement ended stay ended. A row starting after a gap extends back to
+	// close it. The parcel's first start can't be removed.
+	RemoveParcelBoundary(context.Context, *connect.Request[v1.RemoveParcelBoundaryRequest]) (*connect.Response[v1.RemoveParcelBoundaryResponse], error)
+	// Corrects where a boundary between geometry rows was recorded, as
+	// MoveParcelBoundary does on the attribute timeline. Nothing is trimmed:
+	// a geometry row that would gain time outside the parcel's attribute rows
+	// is `FAILED_PRECONDITION`.
+	MoveParcelGeometryBoundary(context.Context, *connect.Request[v1.MoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.MoveParcelGeometryBoundaryResponse], error)
+	// Corrects a geometry boundary that was never real, as
+	// RemoveParcelBoundary does on the attribute timeline. A merged row keeps
+	// the kept row's `feature_id`. The geometry's first start can't be
+	// removed, and a row may not grow outside the parcel's attribute rows.
+	RemoveParcelGeometryBoundary(context.Context, *connect.Request[v1.RemoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.RemoveParcelGeometryBoundaryResponse], error)
 	// Returns the parcels whose address, at `legal_as_of`, is this one,
 	// ordered by `parcel_id`. Voided parcels are left out, and a parcel with
 	// no geometry then has no `feature_id`. An unknown or voided address has
@@ -560,6 +600,30 @@ func NewParcelsServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(parcelsServiceMethods.ByName("VoidParcel")),
 			connect.WithClientOptions(opts...),
 		),
+		moveParcelBoundary: connect.NewClient[v1.MoveParcelBoundaryRequest, v1.MoveParcelBoundaryResponse](
+			httpClient,
+			baseURL+ParcelsServiceMoveParcelBoundaryProcedure,
+			connect.WithSchema(parcelsServiceMethods.ByName("MoveParcelBoundary")),
+			connect.WithClientOptions(opts...),
+		),
+		removeParcelBoundary: connect.NewClient[v1.RemoveParcelBoundaryRequest, v1.RemoveParcelBoundaryResponse](
+			httpClient,
+			baseURL+ParcelsServiceRemoveParcelBoundaryProcedure,
+			connect.WithSchema(parcelsServiceMethods.ByName("RemoveParcelBoundary")),
+			connect.WithClientOptions(opts...),
+		),
+		moveParcelGeometryBoundary: connect.NewClient[v1.MoveParcelGeometryBoundaryRequest, v1.MoveParcelGeometryBoundaryResponse](
+			httpClient,
+			baseURL+ParcelsServiceMoveParcelGeometryBoundaryProcedure,
+			connect.WithSchema(parcelsServiceMethods.ByName("MoveParcelGeometryBoundary")),
+			connect.WithClientOptions(opts...),
+		),
+		removeParcelGeometryBoundary: connect.NewClient[v1.RemoveParcelGeometryBoundaryRequest, v1.RemoveParcelGeometryBoundaryResponse](
+			httpClient,
+			baseURL+ParcelsServiceRemoveParcelGeometryBoundaryProcedure,
+			connect.WithSchema(parcelsServiceMethods.ByName("RemoveParcelGeometryBoundary")),
+			connect.WithClientOptions(opts...),
+		),
 		getParcelsByAddressId: connect.NewClient[v1.GetParcelsByAddressIdRequest, v1.GetParcelsByAddressIdResponse](
 			httpClient,
 			baseURL+ParcelsServiceGetParcelsByAddressIdProcedure,
@@ -623,6 +687,10 @@ type parcelsServiceClient struct {
 	changeParcelGeometry                               *connect.Client[v1.ChangeParcelGeometryRequest, v1.ChangeParcelGeometryResponse]
 	retireParcel                                       *connect.Client[v1.RetireParcelRequest, v1.RetireParcelResponse]
 	voidParcel                                         *connect.Client[v1.VoidParcelRequest, v1.VoidParcelResponse]
+	moveParcelBoundary                                 *connect.Client[v1.MoveParcelBoundaryRequest, v1.MoveParcelBoundaryResponse]
+	removeParcelBoundary                               *connect.Client[v1.RemoveParcelBoundaryRequest, v1.RemoveParcelBoundaryResponse]
+	moveParcelGeometryBoundary                         *connect.Client[v1.MoveParcelGeometryBoundaryRequest, v1.MoveParcelGeometryBoundaryResponse]
+	removeParcelGeometryBoundary                       *connect.Client[v1.RemoveParcelGeometryBoundaryRequest, v1.RemoveParcelGeometryBoundaryResponse]
 	getParcelsByAddressId                              *connect.Client[v1.GetParcelsByAddressIdRequest, v1.GetParcelsByAddressIdResponse]
 	getParcelsByPartyId                                *connect.Client[v1.GetParcelsByPartyIdRequest, v1.GetParcelsByPartyIdResponse]
 }
@@ -865,6 +933,28 @@ func (c *parcelsServiceClient) VoidParcel(ctx context.Context, req *connect.Requ
 	return c.voidParcel.CallUnary(ctx, req)
 }
 
+// MoveParcelBoundary calls civil.public.parcels.v1.ParcelsService.MoveParcelBoundary.
+func (c *parcelsServiceClient) MoveParcelBoundary(ctx context.Context, req *connect.Request[v1.MoveParcelBoundaryRequest]) (*connect.Response[v1.MoveParcelBoundaryResponse], error) {
+	return c.moveParcelBoundary.CallUnary(ctx, req)
+}
+
+// RemoveParcelBoundary calls civil.public.parcels.v1.ParcelsService.RemoveParcelBoundary.
+func (c *parcelsServiceClient) RemoveParcelBoundary(ctx context.Context, req *connect.Request[v1.RemoveParcelBoundaryRequest]) (*connect.Response[v1.RemoveParcelBoundaryResponse], error) {
+	return c.removeParcelBoundary.CallUnary(ctx, req)
+}
+
+// MoveParcelGeometryBoundary calls
+// civil.public.parcels.v1.ParcelsService.MoveParcelGeometryBoundary.
+func (c *parcelsServiceClient) MoveParcelGeometryBoundary(ctx context.Context, req *connect.Request[v1.MoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.MoveParcelGeometryBoundaryResponse], error) {
+	return c.moveParcelGeometryBoundary.CallUnary(ctx, req)
+}
+
+// RemoveParcelGeometryBoundary calls
+// civil.public.parcels.v1.ParcelsService.RemoveParcelGeometryBoundary.
+func (c *parcelsServiceClient) RemoveParcelGeometryBoundary(ctx context.Context, req *connect.Request[v1.RemoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.RemoveParcelGeometryBoundaryResponse], error) {
+	return c.removeParcelGeometryBoundary.CallUnary(ctx, req)
+}
+
 // GetParcelsByAddressId calls civil.public.parcels.v1.ParcelsService.GetParcelsByAddressId.
 func (c *parcelsServiceClient) GetParcelsByAddressId(ctx context.Context, req *connect.Request[v1.GetParcelsByAddressIdRequest]) (*connect.Response[v1.GetParcelsByAddressIdResponse], error) {
 	return c.getParcelsByAddressId.CallUnary(ctx, req)
@@ -971,6 +1061,34 @@ type ParcelsServiceHandler interface {
 	// it out, and every write is `NOT_FOUND`. Permanent. Its rows are hidden
 	// with it, not changed. `FAILED_PRECONDITION` while a transfer names it.
 	VoidParcel(context.Context, *connect.Request[v1.VoidParcelRequest]) (*connect.Response[v1.VoidParcelResponse], error)
+	// Corrects where a boundary between attribute rows was recorded: it was
+	// really at `move_to`. Every row meeting at `boundary` moves with it, so
+	// the timeline never gains a gap or an overlap. A move that shortens the
+	// parcel's life (its first start later, an end earlier, or a gap wider)
+	// trims the child rows RetireParcel ends, in the time it uncovers.
+	// `FAILED_PRECONDITION`, changing nothing, when no row starts or ends at
+	// `boundary`, when the move would empty a row or pass another boundary,
+	// when a child row would be emptied or split, when a transfer falls in
+	// the uncovered time, or when a row would gain time its address doesn't
+	// cover.
+	MoveParcelBoundary(context.Context, *connect.Request[v1.MoveParcelBoundaryRequest]) (*connect.Response[v1.MoveParcelBoundaryResponse], error)
+	// Corrects an attribute boundary that was never real. Two rows meeting
+	// there merge into one, with the values of the row named by `keep` ("that
+	// change never happened"). A row ending there with no row after it extends
+	// to the next row, or stays open ("it was never retired"); child rows the
+	// retirement ended stay ended. A row starting after a gap extends back to
+	// close it. The parcel's first start can't be removed.
+	RemoveParcelBoundary(context.Context, *connect.Request[v1.RemoveParcelBoundaryRequest]) (*connect.Response[v1.RemoveParcelBoundaryResponse], error)
+	// Corrects where a boundary between geometry rows was recorded, as
+	// MoveParcelBoundary does on the attribute timeline. Nothing is trimmed:
+	// a geometry row that would gain time outside the parcel's attribute rows
+	// is `FAILED_PRECONDITION`.
+	MoveParcelGeometryBoundary(context.Context, *connect.Request[v1.MoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.MoveParcelGeometryBoundaryResponse], error)
+	// Corrects a geometry boundary that was never real, as
+	// RemoveParcelBoundary does on the attribute timeline. A merged row keeps
+	// the kept row's `feature_id`. The geometry's first start can't be
+	// removed, and a row may not grow outside the parcel's attribute rows.
+	RemoveParcelGeometryBoundary(context.Context, *connect.Request[v1.RemoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.RemoveParcelGeometryBoundaryResponse], error)
 	// Returns the parcels whose address, at `legal_as_of`, is this one,
 	// ordered by `parcel_id`. Voided parcels are left out, and a parcel with
 	// no geometry then has no `feature_id`. An unknown or voided address has
@@ -1258,6 +1376,30 @@ func NewParcelsServiceHandler(svc ParcelsServiceHandler, opts ...connect.Handler
 		connect.WithSchema(parcelsServiceMethods.ByName("VoidParcel")),
 		connect.WithHandlerOptions(opts...),
 	)
+	parcelsServiceMoveParcelBoundaryHandler := connect.NewUnaryHandler(
+		ParcelsServiceMoveParcelBoundaryProcedure,
+		svc.MoveParcelBoundary,
+		connect.WithSchema(parcelsServiceMethods.ByName("MoveParcelBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
+	parcelsServiceRemoveParcelBoundaryHandler := connect.NewUnaryHandler(
+		ParcelsServiceRemoveParcelBoundaryProcedure,
+		svc.RemoveParcelBoundary,
+		connect.WithSchema(parcelsServiceMethods.ByName("RemoveParcelBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
+	parcelsServiceMoveParcelGeometryBoundaryHandler := connect.NewUnaryHandler(
+		ParcelsServiceMoveParcelGeometryBoundaryProcedure,
+		svc.MoveParcelGeometryBoundary,
+		connect.WithSchema(parcelsServiceMethods.ByName("MoveParcelGeometryBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
+	parcelsServiceRemoveParcelGeometryBoundaryHandler := connect.NewUnaryHandler(
+		ParcelsServiceRemoveParcelGeometryBoundaryProcedure,
+		svc.RemoveParcelGeometryBoundary,
+		connect.WithSchema(parcelsServiceMethods.ByName("RemoveParcelGeometryBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
 	parcelsServiceGetParcelsByAddressIdHandler := connect.NewUnaryHandler(
 		ParcelsServiceGetParcelsByAddressIdProcedure,
 		svc.GetParcelsByAddressId,
@@ -1362,6 +1504,14 @@ func NewParcelsServiceHandler(svc ParcelsServiceHandler, opts ...connect.Handler
 			parcelsServiceRetireParcelHandler.ServeHTTP(w, r)
 		case ParcelsServiceVoidParcelProcedure:
 			parcelsServiceVoidParcelHandler.ServeHTTP(w, r)
+		case ParcelsServiceMoveParcelBoundaryProcedure:
+			parcelsServiceMoveParcelBoundaryHandler.ServeHTTP(w, r)
+		case ParcelsServiceRemoveParcelBoundaryProcedure:
+			parcelsServiceRemoveParcelBoundaryHandler.ServeHTTP(w, r)
+		case ParcelsServiceMoveParcelGeometryBoundaryProcedure:
+			parcelsServiceMoveParcelGeometryBoundaryHandler.ServeHTTP(w, r)
+		case ParcelsServiceRemoveParcelGeometryBoundaryProcedure:
+			parcelsServiceRemoveParcelGeometryBoundaryHandler.ServeHTTP(w, r)
 		case ParcelsServiceGetParcelsByAddressIdProcedure:
 			parcelsServiceGetParcelsByAddressIdHandler.ServeHTTP(w, r)
 		case ParcelsServiceGetParcelsByPartyIdProcedure:
@@ -1549,6 +1699,22 @@ func (UnimplementedParcelsServiceHandler) RetireParcel(context.Context, *connect
 
 func (UnimplementedParcelsServiceHandler) VoidParcel(context.Context, *connect.Request[v1.VoidParcelRequest]) (*connect.Response[v1.VoidParcelResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parcels.v1.ParcelsService.VoidParcel is not implemented"))
+}
+
+func (UnimplementedParcelsServiceHandler) MoveParcelBoundary(context.Context, *connect.Request[v1.MoveParcelBoundaryRequest]) (*connect.Response[v1.MoveParcelBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parcels.v1.ParcelsService.MoveParcelBoundary is not implemented"))
+}
+
+func (UnimplementedParcelsServiceHandler) RemoveParcelBoundary(context.Context, *connect.Request[v1.RemoveParcelBoundaryRequest]) (*connect.Response[v1.RemoveParcelBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parcels.v1.ParcelsService.RemoveParcelBoundary is not implemented"))
+}
+
+func (UnimplementedParcelsServiceHandler) MoveParcelGeometryBoundary(context.Context, *connect.Request[v1.MoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.MoveParcelGeometryBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parcels.v1.ParcelsService.MoveParcelGeometryBoundary is not implemented"))
+}
+
+func (UnimplementedParcelsServiceHandler) RemoveParcelGeometryBoundary(context.Context, *connect.Request[v1.RemoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.RemoveParcelGeometryBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parcels.v1.ParcelsService.RemoveParcelGeometryBoundary is not implemented"))
 }
 
 func (UnimplementedParcelsServiceHandler) GetParcelsByAddressId(context.Context, *connect.Request[v1.GetParcelsByAddressIdRequest]) (*connect.Response[v1.GetParcelsByAddressIdResponse], error) {

@@ -482,6 +482,24 @@ func (s *ParcelServer) CorrectParcelGeometry(
 	return connect.NewResponse(&parcelsv1.CorrectParcelGeometryResponse{Geometry: out}), nil
 }
 
+// ChangeParcel, ChangeParcelGeometry, RetireParcel and VoidParcel are
+// written in the next commit (docs/parcel-writes/plan.md, step 3.3).
+func (s *ParcelServer) ChangeParcel(context.Context, *connect.Request[parcelsv1.ChangeParcelRequest]) (*connect.Response[parcelsv1.ChangeParcelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ChangeParcel is not implemented yet"))
+}
+
+func (s *ParcelServer) ChangeParcelGeometry(context.Context, *connect.Request[parcelsv1.ChangeParcelGeometryRequest]) (*connect.Response[parcelsv1.ChangeParcelGeometryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ChangeParcelGeometry is not implemented yet"))
+}
+
+func (s *ParcelServer) RetireParcel(context.Context, *connect.Request[parcelsv1.RetireParcelRequest]) (*connect.Response[parcelsv1.RetireParcelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("RetireParcel is not implemented yet"))
+}
+
+func (s *ParcelServer) VoidParcel(context.Context, *connect.Request[parcelsv1.VoidParcelRequest]) (*connect.Response[parcelsv1.VoidParcelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("VoidParcel is not implemented yet"))
+}
+
 func lookupID(ctx context.Context, tx pgx.Tx, query, publicID, field string) (int64, error) {
 	var id int64
 	err := tx.QueryRow(ctx, query, publicID).Scan(&id)

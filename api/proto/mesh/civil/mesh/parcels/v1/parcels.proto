@@ -100,6 +100,10 @@ service ParcelsWriteService {
   rpc CreateParcel(CreateParcelRequest) returns (CreateParcelResponse) {}
   rpc CorrectParcel(CorrectParcelRequest) returns (CorrectParcelResponse) {}
   rpc CorrectParcelGeometry(CorrectParcelGeometryRequest) returns (CorrectParcelGeometryResponse) {}
+  rpc ChangeParcel(ChangeParcelRequest) returns (ChangeParcelResponse) {}
+  rpc ChangeParcelGeometry(ChangeParcelGeometryRequest) returns (ChangeParcelGeometryResponse) {}
+  rpc RetireParcel(RetireParcelRequest) returns (RetireParcelResponse) {}
+  rpc VoidParcel(VoidParcelRequest) returns (VoidParcelResponse) {}
 }
 
 message ParcelAffordances {
@@ -292,6 +296,47 @@ message CorrectParcelGeometryRequest {
 message CorrectParcelGeometryResponse {
   ParcelGeometry geometry = 1;
 }
+
+message ChangeParcelRequest {
+  string parcel_id = 1;
+  ParcelFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  google.protobuf.Timestamp effective_from = 4;
+  optional string etag = 5;
+}
+
+message ChangeParcelResponse {
+  ParcelDetails parcel = 1;
+}
+
+message ChangeParcelGeometryRequest {
+  string parcel_id = 1;
+  ParcelGeometryFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  google.protobuf.Timestamp effective_from = 4;
+  optional string etag = 5;
+}
+
+message ChangeParcelGeometryResponse {
+  ParcelGeometry geometry = 1;
+}
+
+message RetireParcelRequest {
+  string parcel_id = 1;
+  google.protobuf.Timestamp effective_to = 2;
+  optional string etag = 3;
+}
+
+message RetireParcelResponse {
+  ParcelDetails parcel = 1;
+}
+
+message VoidParcelRequest {
+  string parcel_id = 1;
+  optional string etag = 2;
+}
+
+message VoidParcelResponse {}
 
 enum ParcelAttribute {
   PARCEL_ATTRIBUTE_UNSPECIFIED = 0;

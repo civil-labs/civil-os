@@ -136,6 +136,80 @@ func (s *ParcelServer) CorrectParcelGeometry(
 	return connect.NewResponse(&publicparcelsv1.CorrectParcelGeometryResponse{Geometry: mapParcelGeometry(res.Geometry)}), nil
 }
 
+func (s *ParcelServer) ChangeParcel(
+	ctx context.Context,
+	req *connect.Request[publicparcelsv1.ChangeParcelRequest],
+) (*connect.Response[publicparcelsv1.ChangeParcelResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "ChangeParcel", req, &meshparcelsv1.ChangeParcelRequest{
+		ParcelId:      m.ParcelId,
+		Fields:        mapParcelFields(m.Fields),
+		UpdateMask:    m.UpdateMask,
+		EffectiveFrom: m.EffectiveFrom,
+		Etag:          m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshparcelsv1.ChangeParcelRequest]) (*connect.Response[meshparcelsv1.ChangeParcelResponse], error) {
+		return s.dbWriterClient.ChangeParcel(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicparcelsv1.ChangeParcelResponse{Parcel: mapParcelDetails(res.Parcel)}), nil
+}
+
+func (s *ParcelServer) ChangeParcelGeometry(
+	ctx context.Context,
+	req *connect.Request[publicparcelsv1.ChangeParcelGeometryRequest],
+) (*connect.Response[publicparcelsv1.ChangeParcelGeometryResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "ChangeParcelGeometry", req, &meshparcelsv1.ChangeParcelGeometryRequest{
+		ParcelId:      m.ParcelId,
+		Fields:        mapParcelGeometryFields(m.Fields),
+		UpdateMask:    m.UpdateMask,
+		EffectiveFrom: m.EffectiveFrom,
+		Etag:          m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshparcelsv1.ChangeParcelGeometryRequest]) (*connect.Response[meshparcelsv1.ChangeParcelGeometryResponse], error) {
+		return s.dbWriterClient.ChangeParcelGeometry(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicparcelsv1.ChangeParcelGeometryResponse{Geometry: mapParcelGeometry(res.Geometry)}), nil
+}
+
+func (s *ParcelServer) RetireParcel(
+	ctx context.Context,
+	req *connect.Request[publicparcelsv1.RetireParcelRequest],
+) (*connect.Response[publicparcelsv1.RetireParcelResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "RetireParcel", req, &meshparcelsv1.RetireParcelRequest{
+		ParcelId:    m.ParcelId,
+		EffectiveTo: m.EffectiveTo,
+		Etag:        m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshparcelsv1.RetireParcelRequest]) (*connect.Response[meshparcelsv1.RetireParcelResponse], error) {
+		return s.dbWriterClient.RetireParcel(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicparcelsv1.RetireParcelResponse{Parcel: mapParcelDetails(res.Parcel)}), nil
+}
+
+func (s *ParcelServer) VoidParcel(
+	ctx context.Context,
+	req *connect.Request[publicparcelsv1.VoidParcelRequest],
+) (*connect.Response[publicparcelsv1.VoidParcelResponse], error) {
+	m := req.Msg
+	if _, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "VoidParcel", req, &meshparcelsv1.VoidParcelRequest{
+		ParcelId: m.ParcelId,
+		Etag:     m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshparcelsv1.VoidParcelRequest]) (*connect.Response[meshparcelsv1.VoidParcelResponse], error) {
+		return s.dbWriterClient.VoidParcel(ctx, r)
+	}); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicparcelsv1.VoidParcelResponse{}), nil
+}
+
 func mapParcelFields(f *publicparcelsv1.ParcelFields) *meshparcelsv1.ParcelFields {
 	if f == nil {
 		return nil

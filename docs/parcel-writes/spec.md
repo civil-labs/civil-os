@@ -189,7 +189,7 @@ enum Keep {
 message ParcelGeometry {
   string parcel_id = 1;
   int64 feature_id = 2;
-  string geometry = 3;                 // GeoJSON MultiPolygon, EPSG:4326
+  string web_geometry = 3;             // GeoJSON MultiPolygon, EPSG:4326
   optional string legal_geometry = 4;  // WKT
   optional int32 local_srid = 5;
   optional google.protobuf.Timestamp legal_valid_from = 6; // unset when unbounded below

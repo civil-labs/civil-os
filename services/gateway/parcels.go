@@ -393,29 +393,6 @@ func mapParcelWithImprovementSummary(meshParcels map[string]*meshparcelsv1.Parce
 			continue
 		}
 
-		var publicDetails *publicparcelsv1.ParcelDetails
-		if mp.ParcelDetails != nil {
-			md := mp.ParcelDetails
-			publicDetails = &publicparcelsv1.ParcelDetails{
-				ParcelId:            md.ParcelId,
-				FeatureId:           md.FeatureId,
-				FormattedAddress:    md.FormattedAddress,
-				AddressId:           md.AddressId,
-				PrimaryOwnerName:    md.PrimaryOwnerName,
-				PrimaryOwnerAddress: md.PrimaryOwnerAddress,
-				PartyIds:            md.PartyIds,
-				LandUseId:           md.LandUseId,
-				NeighborhoodId:      md.NeighborhoodId,
-				LandAreaSqFt:        md.LandAreaSqFt,
-				FrontageFt:          md.FrontageFt,
-				DepthFt:             md.DepthFt,
-				ZoningIds:           md.ZoningIds,
-				MarketLandValue:     md.MarketLandValue,
-				AssessedLandValue:   md.AssessedLandValue,
-				Properties:          md.Properties,
-			}
-		}
-
 		var publicSummary *publicparcelsv1.ParcelImprovementsSummary
 		if mp.ImprovementSummary != nil {
 			ms := mp.ImprovementSummary
@@ -437,11 +414,81 @@ func mapParcelWithImprovementSummary(meshParcels map[string]*meshparcelsv1.Parce
 		}
 
 		publicParcels[id] = &publicparcelsv1.ParcelWithImprovementSummary{
-			ParcelDetails:      publicDetails,
+			ParcelDetails:      mapParcelDetails(mp.ParcelDetails),
 			ImprovementSummary: publicSummary,
 		}
 	}
 	return publicParcels
+}
+
+// mapParcelDetails maps one ParcelDetails, for reads and for the writes
+// that return one. A nil message maps to nil.
+func mapParcelDetails(md *meshparcelsv1.ParcelDetails) *publicparcelsv1.ParcelDetails {
+	if md == nil {
+		return nil
+	}
+	return &publicparcelsv1.ParcelDetails{
+		ParcelId:            md.ParcelId,
+		FeatureId:           md.FeatureId,
+		FormattedAddress:    md.FormattedAddress,
+		AddressId:           md.AddressId,
+		PrimaryOwnerName:    md.PrimaryOwnerName,
+		PrimaryOwnerAddress: md.PrimaryOwnerAddress,
+		PartyIds:            md.PartyIds,
+		LandUseId:           md.LandUseId,
+		NeighborhoodId:      md.NeighborhoodId,
+		LandAreaSqFt:        md.LandAreaSqFt,
+		FrontageFt:          md.FrontageFt,
+		DepthFt:             md.DepthFt,
+		ZoningIds:           md.ZoningIds,
+		MarketLandValue:     md.MarketLandValue,
+		AssessedLandValue:   md.AssessedLandValue,
+		Properties:          md.Properties,
+		Etag:                md.Etag,
+		LegalValidFrom:      md.LegalValidFrom,
+		LegalValidTo:        md.LegalValidTo,
+	}
+}
+
+// GetParcelGeometriesByParcelId returns each parcel's geometry row at
+// legal_as_of, with its bounds and etag.
+func (s *ParcelServer) GetParcelGeometriesByParcelId(
+	ctx context.Context,
+	req *connect.Request[publicparcelsv1.GetParcelGeometriesByParcelIdRequest],
+) (*connect.Response[publicparcelsv1.GetParcelGeometriesByParcelIdResponse], error) {
+	s.logger.Debug("received GetParcelGeometriesByParcelId request", slog.Int("ids", len(req.Msg.ParcelIds)))
+
+	meshRes, err := s.dbReaderClient.GetParcelGeometriesByParcelId(ctx, connect.NewRequest(&meshparcelsv1.GetParcelGeometriesByParcelIdRequest{
+		ParcelIds: req.Msg.ParcelIds,
+		LegalAsOf: req.Msg.LegalAsOf,
+	}))
+	if err != nil {
+		s.logger.Error("upstream GetParcelGeometriesByParcelId request failed", slog.Any("error", err))
+		return nil, err // keep the mesh status code
+	}
+	geometries := make(map[string]*publicparcelsv1.ParcelGeometry, len(meshRes.Msg.Geometries))
+	for id, g := range meshRes.Msg.Geometries {
+		geometries[id] = mapParcelGeometry(g)
+	}
+	return connect.NewResponse(&publicparcelsv1.GetParcelGeometriesByParcelIdResponse{Geometries: geometries}), nil
+}
+
+// mapParcelGeometry maps one geometry row, for the read and for the
+// geometry writes. A nil message maps to nil.
+func mapParcelGeometry(m *meshparcelsv1.ParcelGeometry) *publicparcelsv1.ParcelGeometry {
+	if m == nil {
+		return nil
+	}
+	return &publicparcelsv1.ParcelGeometry{
+		ParcelId:       m.ParcelId,
+		FeatureId:      m.FeatureId,
+		WebGeometry:    m.WebGeometry,
+		LegalGeometry:  m.LegalGeometry,
+		LocalSrid:      m.LocalSrid,
+		LegalValidFrom: m.LegalValidFrom,
+		LegalValidTo:   m.LegalValidTo,
+		Etag:           m.Etag,
+	}
 }
 
 func (s *ParcelServer) logParcelIds(method string, parcelIds []string) []string {

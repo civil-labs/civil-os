@@ -69,6 +69,13 @@ service ParcelsService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
+  // Returns each parcel's geometry row at legal_as_of: its web and legal
+  // shapes, its bounds and its etag, to send back on a geometry write.
+  // Parcels that are unknown, voided, or have no geometry then are left out.
+  rpc GetParcelGeometriesByParcelId(GetParcelGeometriesByParcelIdRequest) returns (GetParcelGeometriesByParcelIdResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
   rpc GetLandAreaSqftByParcelId(GetLandAreaSqftByParcelIdRequest) returns (GetLandAreaSqftByParcelIdResponse) {}
 
   rpc GetFrontageFtByParcelId(GetFrontageFtByParcelIdRequest) returns (GetFrontageFtByParcelIdResponse) {}
@@ -140,17 +147,18 @@ service ParcelsService {
   rpc UpdateParcel(UpdateParcelRequest) returns (UpdateParcelResponse) {}
 
   // Returns the parcels whose address, at `legal_as_of`, is this one,
-  // ordered by `parcel_id`. Voided parcels and parcels with no geometry then
-  // are left out. An unknown or voided address has no parcels. Load their
-  // details with `GetParcelsWithImprovementSummaryByParcelId`.
+  // ordered by `parcel_id`. Voided parcels are left out, and a parcel with
+  // no geometry then has no `feature_id`. An unknown or voided address has
+  // no parcels. Load their details with
+  // `GetParcelsWithImprovementSummaryByParcelId`.
   rpc GetParcelsByAddressId(GetParcelsByAddressIdRequest) returns (GetParcelsByAddressIdResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
   // Returns the parcels a party holds at `legal_as_of`, each with its
   // ownership share, ordered by `parcel_id`. Voided parcels and parcels with
-  // no geometry or record then are left out. An unknown or voided party has
-  // no parcels.
+  // no record then are left out, and a parcel with no geometry then has no
+  // `feature_id`. An unknown or voided party has no parcels.
   rpc GetParcelsByPartyId(GetParcelsByPartyIdRequest) returns (GetParcelsByPartyIdResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -398,6 +406,19 @@ message ParcelDetails {
   optional string properties = 16 [(buf.validate.field).string = {
     max_bytes: 5120 // 5 KB limit (5 * 1024 bytes)
   }];
+
+  // The etag of the attribute row this parcel was read from. Send it back on
+  // a write to that row to fail with `ABORTED` if the row has changed since.
+  // Opaque: don't parse it.
+  string etag = 17;
+
+  // When the attribute row this parcel was read from starts. Unset when the
+  // row has no recorded start.
+  optional google.protobuf.Timestamp legal_valid_from = 18;
+
+  // When the attribute row this parcel was read from ends (exclusive). Unset
+  // when the row is open, valid until further notice.
+  optional google.protobuf.Timestamp legal_valid_to = 19;
 }
 
 message ParcelWithImprovementSummary {
@@ -851,6 +872,71 @@ message GetParcelExtentsWGS84ByParcelIdResponse {
   // Keyed by the UUID parcel ID. Parcels that aren't visible at legal_as_of
   // (voided, or no geometry or record then) are absent.
   map<string, ExtentWGS84> extents = 1;
+}
+
+// One geometry row of a parcel. A parcel's geometry is a legal timeline of
+// its own, separate from its attributes.
+message ParcelGeometry {
+  string parcel_id = 1;
+
+  // The tile feature ID of this shape. A parcel keeps one feature ID across
+  // geometry changes.
+  int64 feature_id = 2;
+
+  // GeoJSON MultiPolygon in EPSG:4326.
+  string web_geometry = 3;
+
+  // The legal (surveyed) shape as WKT, in local_srid. Unset when there is
+  // none.
+  optional string legal_geometry = 4;
+
+  // The SRID of legal_geometry. Set with it.
+  optional int32 local_srid = 5;
+
+  // When this geometry row starts. Unset when it has no recorded start.
+  optional google.protobuf.Timestamp legal_valid_from = 6;
+
+  // When this geometry row ends (exclusive). Unset when it is open.
+  optional google.protobuf.Timestamp legal_valid_to = 7;
+
+  // The etag of this geometry row. Send it back on a geometry write to fail
+  // with `ABORTED` if the row has changed since. Opaque: don't parse it.
+  string etag = 8;
+}
+
+message GetParcelGeometriesByParcelIdRequest {
+  repeated string parcel_ids = 1 [
+    (buf.validate.field).repeated = {
+      // Enforce uniqueness at the API edge
+      unique: true
+
+      min_items: 1
+      max_items: 100
+
+      // Apply the uuid rule to the items in the array
+      items: {
+        string: {uuid: true}
+      }
+    },
+    (gnostic.openapi.v3.property) = {
+      description: "A list of unique identifiers for the parcels."
+      example: {yaml: "['d25f625b-4e82-4761-82ca-10dafc5dcf77', 'a11c834a-9f12-4852-9bca-32dabc5def88']"}
+    }
+  ];
+
+  optional google.protobuf.Timestamp legal_as_of = 2 [
+    (buf.validate.field).timestamp = {
+      // Bounded to prevent integer overflow or absurd historical queries
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    },
+    (gnostic.openapi.v3.property) = {description: "The timestamp to read the parcels' geometry at. Defaults to now. A parcel with no geometry at that time is left out."}
+  ];
+}
+
+message GetParcelGeometriesByParcelIdResponse {
+  // Keyed by the UUID parcel ID. A parcel with no geometry row at
+  // legal_as_of, or that is unknown or voided, is absent.
+  map<string, ParcelGeometry> geometries = 1;
 }
 
 // Get single attribute APIs

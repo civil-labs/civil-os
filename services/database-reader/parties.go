@@ -25,10 +25,11 @@ const (
 )
 
 // visibleParcelJoinsSQL joins parcel p to the rows that make it visible at
-// $1 (rule 3: not voided, with geometry and attributes then) and gives pg,
-// its geometry then.
+// $1 (not voided, with attributes then) and gives pg, its geometry then,
+// which it may not have (docs/parcel-writes/spec.md, Reads). A read that
+// needs a shape joins pg itself.
 const visibleParcelJoinsSQL = `
-	JOIN geo.parcel_geometry pg ON pg.parcel_id = p.parcel_id AND pg.legal_valid_range @> $1::timestamptz
+	LEFT JOIN geo.parcel_geometry pg ON pg.parcel_id = p.parcel_id AND pg.legal_valid_range @> $1::timestamptz
 	JOIN core.parcel_attributes pva ON pva.parcel_id = p.parcel_id AND pva.legal_valid_range @> $1::timestamptz`
 
 func scanParties(rows pgx.Rows) ([]*partiesv1.Party, error) {

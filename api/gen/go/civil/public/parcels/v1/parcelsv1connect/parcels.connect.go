@@ -60,6 +60,9 @@ const (
 	// ParcelsServiceGetParcelExtentsWGS84ByParcelIdProcedure is the fully-qualified name of the
 	// ParcelsService's GetParcelExtentsWGS84ByParcelId RPC.
 	ParcelsServiceGetParcelExtentsWGS84ByParcelIdProcedure = "/civil.public.parcels.v1.ParcelsService/GetParcelExtentsWGS84ByParcelId"
+	// ParcelsServiceGetParcelGeometriesByParcelIdProcedure is the fully-qualified name of the
+	// ParcelsService's GetParcelGeometriesByParcelId RPC.
+	ParcelsServiceGetParcelGeometriesByParcelIdProcedure = "/civil.public.parcels.v1.ParcelsService/GetParcelGeometriesByParcelId"
 	// ParcelsServiceGetLandAreaSqftByParcelIdProcedure is the fully-qualified name of the
 	// ParcelsService's GetLandAreaSqftByParcelId RPC.
 	ParcelsServiceGetLandAreaSqftByParcelIdProcedure = "/civil.public.parcels.v1.ParcelsService/GetLandAreaSqftByParcelId"
@@ -168,6 +171,10 @@ type ParcelsServiceClient interface {
 	// for zooming a map to it. Parcels that are unknown, voided, or have no
 	// geometry or record then are left out.
 	GetParcelExtentsWGS84ByParcelId(context.Context, *connect.Request[v1.GetParcelExtentsWGS84ByParcelIdRequest]) (*connect.Response[v1.GetParcelExtentsWGS84ByParcelIdResponse], error)
+	// Returns each parcel's geometry row at legal_as_of: its web and legal
+	// shapes, its bounds and its etag, to send back on a geometry write.
+	// Parcels that are unknown, voided, or have no geometry then are left out.
+	GetParcelGeometriesByParcelId(context.Context, *connect.Request[v1.GetParcelGeometriesByParcelIdRequest]) (*connect.Response[v1.GetParcelGeometriesByParcelIdResponse], error)
 	GetLandAreaSqftByParcelId(context.Context, *connect.Request[v1.GetLandAreaSqftByParcelIdRequest]) (*connect.Response[v1.GetLandAreaSqftByParcelIdResponse], error)
 	GetFrontageFtByParcelId(context.Context, *connect.Request[v1.GetFrontageFtByParcelIdRequest]) (*connect.Response[v1.GetFrontageFtByParcelIdResponse], error)
 	GetDepthFtByParcelId(context.Context, *connect.Request[v1.GetDepthFtByParcelIdRequest]) (*connect.Response[v1.GetDepthFtByParcelIdResponse], error)
@@ -205,14 +212,15 @@ type ParcelsServiceClient interface {
 	SearchParcelsAddresses(context.Context, *connect.Request[v1.SearchParcelsAddressesRequest]) (*connect.Response[v1.SearchParcelsAddressesResponse], error)
 	UpdateParcel(context.Context, *connect.Request[v1.UpdateParcelRequest]) (*connect.Response[v1.UpdateParcelResponse], error)
 	// Returns the parcels whose address, at `legal_as_of`, is this one,
-	// ordered by `parcel_id`. Voided parcels and parcels with no geometry then
-	// are left out. An unknown or voided address has no parcels. Load their
-	// details with `GetParcelsWithImprovementSummaryByParcelId`.
+	// ordered by `parcel_id`. Voided parcels are left out, and a parcel with
+	// no geometry then has no `feature_id`. An unknown or voided address has
+	// no parcels. Load their details with
+	// `GetParcelsWithImprovementSummaryByParcelId`.
 	GetParcelsByAddressId(context.Context, *connect.Request[v1.GetParcelsByAddressIdRequest]) (*connect.Response[v1.GetParcelsByAddressIdResponse], error)
 	// Returns the parcels a party holds at `legal_as_of`, each with its
 	// ownership share, ordered by `parcel_id`. Voided parcels and parcels with
-	// no geometry or record then are left out. An unknown or voided party has
-	// no parcels.
+	// no record then are left out, and a parcel with no geometry then has no
+	// `feature_id`. An unknown or voided party has no parcels.
 	GetParcelsByPartyId(context.Context, *connect.Request[v1.GetParcelsByPartyIdRequest]) (*connect.Response[v1.GetParcelsByPartyIdResponse], error)
 }
 
@@ -279,6 +287,13 @@ func NewParcelsServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			httpClient,
 			baseURL+ParcelsServiceGetParcelExtentsWGS84ByParcelIdProcedure,
 			connect.WithSchema(parcelsServiceMethods.ByName("GetParcelExtentsWGS84ByParcelId")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		getParcelGeometriesByParcelId: connect.NewClient[v1.GetParcelGeometriesByParcelIdRequest, v1.GetParcelGeometriesByParcelIdResponse](
+			httpClient,
+			baseURL+ParcelsServiceGetParcelGeometriesByParcelIdProcedure,
+			connect.WithSchema(parcelsServiceMethods.ByName("GetParcelGeometriesByParcelId")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
@@ -479,6 +494,7 @@ type parcelsServiceClient struct {
 	getParcelIdsByFeatureId                            *connect.Client[v1.GetParcelIdsByFeatureIdRequest, v1.GetParcelIdsByFeatureIdResponse]
 	getEstimatedParcelsExtentWGS84                     *connect.Client[v1.GetEstimatedParcelsExtentWGS84Request, v1.GetEstimatedParcelsExtentWGS84Response]
 	getParcelExtentsWGS84ByParcelId                    *connect.Client[v1.GetParcelExtentsWGS84ByParcelIdRequest, v1.GetParcelExtentsWGS84ByParcelIdResponse]
+	getParcelGeometriesByParcelId                      *connect.Client[v1.GetParcelGeometriesByParcelIdRequest, v1.GetParcelGeometriesByParcelIdResponse]
 	getLandAreaSqftByParcelId                          *connect.Client[v1.GetLandAreaSqftByParcelIdRequest, v1.GetLandAreaSqftByParcelIdResponse]
 	getFrontageFtByParcelId                            *connect.Client[v1.GetFrontageFtByParcelIdRequest, v1.GetFrontageFtByParcelIdResponse]
 	getDepthFtByParcelId                               *connect.Client[v1.GetDepthFtByParcelIdRequest, v1.GetDepthFtByParcelIdResponse]
@@ -560,6 +576,12 @@ func (c *parcelsServiceClient) GetEstimatedParcelsExtentWGS84(ctx context.Contex
 // civil.public.parcels.v1.ParcelsService.GetParcelExtentsWGS84ByParcelId.
 func (c *parcelsServiceClient) GetParcelExtentsWGS84ByParcelId(ctx context.Context, req *connect.Request[v1.GetParcelExtentsWGS84ByParcelIdRequest]) (*connect.Response[v1.GetParcelExtentsWGS84ByParcelIdResponse], error) {
 	return c.getParcelExtentsWGS84ByParcelId.CallUnary(ctx, req)
+}
+
+// GetParcelGeometriesByParcelId calls
+// civil.public.parcels.v1.ParcelsService.GetParcelGeometriesByParcelId.
+func (c *parcelsServiceClient) GetParcelGeometriesByParcelId(ctx context.Context, req *connect.Request[v1.GetParcelGeometriesByParcelIdRequest]) (*connect.Response[v1.GetParcelGeometriesByParcelIdResponse], error) {
+	return c.getParcelGeometriesByParcelId.CallUnary(ctx, req)
 }
 
 // GetLandAreaSqftByParcelId calls civil.public.parcels.v1.ParcelsService.GetLandAreaSqftByParcelId.
@@ -739,6 +761,10 @@ type ParcelsServiceHandler interface {
 	// for zooming a map to it. Parcels that are unknown, voided, or have no
 	// geometry or record then are left out.
 	GetParcelExtentsWGS84ByParcelId(context.Context, *connect.Request[v1.GetParcelExtentsWGS84ByParcelIdRequest]) (*connect.Response[v1.GetParcelExtentsWGS84ByParcelIdResponse], error)
+	// Returns each parcel's geometry row at legal_as_of: its web and legal
+	// shapes, its bounds and its etag, to send back on a geometry write.
+	// Parcels that are unknown, voided, or have no geometry then are left out.
+	GetParcelGeometriesByParcelId(context.Context, *connect.Request[v1.GetParcelGeometriesByParcelIdRequest]) (*connect.Response[v1.GetParcelGeometriesByParcelIdResponse], error)
 	GetLandAreaSqftByParcelId(context.Context, *connect.Request[v1.GetLandAreaSqftByParcelIdRequest]) (*connect.Response[v1.GetLandAreaSqftByParcelIdResponse], error)
 	GetFrontageFtByParcelId(context.Context, *connect.Request[v1.GetFrontageFtByParcelIdRequest]) (*connect.Response[v1.GetFrontageFtByParcelIdResponse], error)
 	GetDepthFtByParcelId(context.Context, *connect.Request[v1.GetDepthFtByParcelIdRequest]) (*connect.Response[v1.GetDepthFtByParcelIdResponse], error)
@@ -776,14 +802,15 @@ type ParcelsServiceHandler interface {
 	SearchParcelsAddresses(context.Context, *connect.Request[v1.SearchParcelsAddressesRequest]) (*connect.Response[v1.SearchParcelsAddressesResponse], error)
 	UpdateParcel(context.Context, *connect.Request[v1.UpdateParcelRequest]) (*connect.Response[v1.UpdateParcelResponse], error)
 	// Returns the parcels whose address, at `legal_as_of`, is this one,
-	// ordered by `parcel_id`. Voided parcels and parcels with no geometry then
-	// are left out. An unknown or voided address has no parcels. Load their
-	// details with `GetParcelsWithImprovementSummaryByParcelId`.
+	// ordered by `parcel_id`. Voided parcels are left out, and a parcel with
+	// no geometry then has no `feature_id`. An unknown or voided address has
+	// no parcels. Load their details with
+	// `GetParcelsWithImprovementSummaryByParcelId`.
 	GetParcelsByAddressId(context.Context, *connect.Request[v1.GetParcelsByAddressIdRequest]) (*connect.Response[v1.GetParcelsByAddressIdResponse], error)
 	// Returns the parcels a party holds at `legal_as_of`, each with its
 	// ownership share, ordered by `parcel_id`. Voided parcels and parcels with
-	// no geometry or record then are left out. An unknown or voided party has
-	// no parcels.
+	// no record then are left out, and a parcel with no geometry then has no
+	// `feature_id`. An unknown or voided party has no parcels.
 	GetParcelsByPartyId(context.Context, *connect.Request[v1.GetParcelsByPartyIdRequest]) (*connect.Response[v1.GetParcelsByPartyIdResponse], error)
 }
 
@@ -846,6 +873,13 @@ func NewParcelsServiceHandler(svc ParcelsServiceHandler, opts ...connect.Handler
 		ParcelsServiceGetParcelExtentsWGS84ByParcelIdProcedure,
 		svc.GetParcelExtentsWGS84ByParcelId,
 		connect.WithSchema(parcelsServiceMethods.ByName("GetParcelExtentsWGS84ByParcelId")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	parcelsServiceGetParcelGeometriesByParcelIdHandler := connect.NewUnaryHandler(
+		ParcelsServiceGetParcelGeometriesByParcelIdProcedure,
+		svc.GetParcelGeometriesByParcelId,
+		connect.WithSchema(parcelsServiceMethods.ByName("GetParcelGeometriesByParcelId")),
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
@@ -1052,6 +1086,8 @@ func NewParcelsServiceHandler(svc ParcelsServiceHandler, opts ...connect.Handler
 			parcelsServiceGetEstimatedParcelsExtentWGS84Handler.ServeHTTP(w, r)
 		case ParcelsServiceGetParcelExtentsWGS84ByParcelIdProcedure:
 			parcelsServiceGetParcelExtentsWGS84ByParcelIdHandler.ServeHTTP(w, r)
+		case ParcelsServiceGetParcelGeometriesByParcelIdProcedure:
+			parcelsServiceGetParcelGeometriesByParcelIdHandler.ServeHTTP(w, r)
 		case ParcelsServiceGetLandAreaSqftByParcelIdProcedure:
 			parcelsServiceGetLandAreaSqftByParcelIdHandler.ServeHTTP(w, r)
 		case ParcelsServiceGetFrontageFtByParcelIdProcedure:
@@ -1155,6 +1191,10 @@ func (UnimplementedParcelsServiceHandler) GetEstimatedParcelsExtentWGS84(context
 
 func (UnimplementedParcelsServiceHandler) GetParcelExtentsWGS84ByParcelId(context.Context, *connect.Request[v1.GetParcelExtentsWGS84ByParcelIdRequest]) (*connect.Response[v1.GetParcelExtentsWGS84ByParcelIdResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parcels.v1.ParcelsService.GetParcelExtentsWGS84ByParcelId is not implemented"))
+}
+
+func (UnimplementedParcelsServiceHandler) GetParcelGeometriesByParcelId(context.Context, *connect.Request[v1.GetParcelGeometriesByParcelIdRequest]) (*connect.Response[v1.GetParcelGeometriesByParcelIdResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parcels.v1.ParcelsService.GetParcelGeometriesByParcelId is not implemented"))
 }
 
 func (UnimplementedParcelsServiceHandler) GetLandAreaSqftByParcelId(context.Context, *connect.Request[v1.GetLandAreaSqftByParcelIdRequest]) (*connect.Response[v1.GetLandAreaSqftByParcelIdResponse], error) {

@@ -89,7 +89,7 @@ WITH ranked AS (
 		FROM core.addresses a
 		JOIN core.parcel_attributes pva ON pva.address_id = a.address_id AND pva.legal_valid_range @> $1::timestamptz
 		JOIN core.parcels p ON p.parcel_id = pva.parcel_id AND NOT p.is_voided
-		JOIN geo.parcel_geometry pg ON pg.parcel_id = p.parcel_id AND pg.legal_valid_range @> $1::timestamptz
+		LEFT JOIN geo.parcel_geometry pg ON pg.parcel_id = p.parcel_id AND pg.legal_valid_range @> $1::timestamptz
 		WHERE a.address_id = m.address_id AND NOT a.is_voided
 	) v
 	ORDER BY m.tier, m.sim DESC, m.address_id, v.parcel_id

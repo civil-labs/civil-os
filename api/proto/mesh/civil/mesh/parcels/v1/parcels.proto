@@ -28,6 +28,8 @@ service ParcelsReadService {
 
   rpc GetParcelExtentsWGS84ByParcelId(GetParcelExtentsWGS84ByParcelIdRequest) returns (GetParcelExtentsWGS84ByParcelIdResponse) {}
 
+  rpc GetParcelGeometriesByParcelId(GetParcelGeometriesByParcelIdRequest) returns (GetParcelGeometriesByParcelIdResponse) {}
+
   rpc GetLandAreaSqftByParcelId(GetLandAreaSqftByParcelIdRequest) returns (GetLandAreaSqftByParcelIdResponse) {}
 
   rpc GetFrontageFtByParcelId(GetFrontageFtByParcelIdRequest) returns (GetFrontageFtByParcelIdResponse) {}
@@ -179,6 +181,12 @@ message ParcelDetails {
   optional string assessed_land_value = 15;
 
   optional string properties = 16;
+
+  string etag = 17;
+
+  optional google.protobuf.Timestamp legal_valid_from = 18;
+
+  optional google.protobuf.Timestamp legal_valid_to = 19;
 }
 
 message ParcelWithImprovementSummary {
@@ -409,6 +417,26 @@ message GetParcelExtentsWGS84ByParcelIdRequest {
 
 message GetParcelExtentsWGS84ByParcelIdResponse {
   map<string, ExtentWGS84> extents = 1;
+}
+
+message ParcelGeometry {
+  string parcel_id = 1;
+  int64 feature_id = 2;
+  string web_geometry = 3;
+  optional string legal_geometry = 4;
+  optional int32 local_srid = 5;
+  optional google.protobuf.Timestamp legal_valid_from = 6;
+  optional google.protobuf.Timestamp legal_valid_to = 7;
+  string etag = 8;
+}
+
+message GetParcelGeometriesByParcelIdRequest {
+  repeated string parcel_ids = 1;
+  optional google.protobuf.Timestamp legal_as_of = 2;
+}
+
+message GetParcelGeometriesByParcelIdResponse {
+  map<string, ParcelGeometry> geometries = 1;
 }
 
 // Get single attribute APIs

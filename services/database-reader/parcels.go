@@ -9,6 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 	parcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
+	"github.com/civil-labs/civil-os/internal/parcelrow"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -119,7 +120,7 @@ func (s *APIServer) getParcelsWithImprovementSummary(
 		WITH matched_parcels AS (
 			SELECT p.parcel_id, p.public_id, pg.feature_id
 			FROM core.parcels p
-			JOIN geo.parcel_geometry pg ON p.parcel_id = pg.parcel_id AND pg.legal_valid_range @> $1::timestamptz
+			LEFT JOIN geo.parcel_geometry pg ON p.parcel_id = pg.parcel_id AND pg.legal_valid_range @> $1::timestamptz
 			JOIN core.parcel_attributes pa ON p.parcel_id = pa.parcel_id AND pa.legal_valid_range @> $1::timestamptz
 			WHERE NOT p.is_voided AND %s
 		),
@@ -169,31 +170,7 @@ func (s *APIServer) getParcelsWithImprovementSummary(
 				AND cond.is_voided = false
 			WHERE imp.is_voided = false
 		)
-		SELECT 
-			p.public_id::text,
-			LEFT(aa.formatted_address, 1024) AS safe_address,
-			-- Only an address with attributes at the legal time is readable.
-			CASE WHEN aa.address_id IS NOT NULL THEN a.public_id::text END,
-			LEFT(parties_agg.primary_owner_name, 128) AS safe_primary_owner_name,
-			LEFT(parties_agg.primary_owner_address, 256) AS safe_primary_owner_address,
-			parties_agg.party_ids,
-			pa.land_area_sq_m,
-			pa.frontage_m,
-			pa.depth_m,
-			lu.public_id::text,
-			n.public_id::text,
-
-			aff.zoning_public_ids,
-			aff.affordance_ids,
-			aff.strict_max_far,
-			aff.strict_min_lot_size_sq_m,
-			aff.strict_max_height_m,
-			aff.strict_max_dwelling_units_per_hectare,
-			aff.strict_max_lot_coverage_pct,
-
-			pv_agg.market_land_value,
-			pv_agg.assessed_land_value,
-
+		SELECT `+parcelrow.DetailsColumns+`,
 			COALESCE(imp_totals.improvement_ids, '{}'::text[]) AS improvement_ids,
 			pid.primary_improvement_public_id AS primary_improvement_id,
 			COALESCE(imp_totals.total_area_sq_m, 0.0) AS total_area_sq_m,
@@ -205,76 +182,9 @@ func (s *APIServer) getParcelsWithImprovementSummary(
 			pid.primary_effective_year_built,
 			pid.primary_condition_id,
 			imp_totals.total_market_improvement_value,
-			imp_totals.total_assessed_improvement_value,
-
-			pa.properties::text,
-			COALESCE(pg.feature_id, 0)
+			imp_totals.total_assessed_improvement_value
 		FROM matched_parcels mp
-		JOIN core.parcels p ON mp.parcel_id = p.parcel_id
-		JOIN geo.parcel_geometry pg ON p.parcel_id = pg.parcel_id AND pg.legal_valid_range @> $1::timestamptz
-		JOIN core.parcel_attributes pa ON p.parcel_id = pa.parcel_id AND pa.legal_valid_range @> $1::timestamptz
-		LEFT JOIN core.addresses a ON pa.address_id = a.address_id AND NOT a.is_voided
-		LEFT JOIN core.address_attributes aa ON a.address_id = aa.address_id AND aa.legal_valid_range @> $1::timestamptz
-		LEFT JOIN core.land_uses lu ON pa.land_use_id = lu.land_use_id
-
-		LEFT JOIN (
-			SELECT 
-				pp.parcel_id,
-				array_agg(pty.public_id::text ORDER BY pp.ownership_share DESC, pty.party_id ASC) AS party_ids,
-				(array_agg(pa_attr.name ORDER BY pp.ownership_share DESC, pty.party_id ASC))[1] AS primary_owner_name,
-				(array_agg(p_aa.formatted_address ORDER BY pp.ownership_share DESC, pty.party_id ASC))[1] AS primary_owner_address
-			FROM core.parcel_parties pp
-			-- Only parties visible at the legal time: not voided, with
-			-- attributes then (one row each, by the exclusion constraint).
-			JOIN core.parties pty ON pp.party_id = pty.party_id AND NOT pty.is_voided
-			JOIN core.party_attributes pa_attr ON pty.party_id = pa_attr.party_id AND pa_attr.legal_valid_range @> $1::timestamptz
-			LEFT JOIN core.addresses p_a ON pa_attr.address_id = p_a.address_id AND NOT p_a.is_voided
-			LEFT JOIN core.address_attributes p_aa ON p_a.address_id = p_aa.address_id AND p_aa.legal_valid_range @> $1::timestamptz
-			WHERE pp.parcel_id = ANY(ARRAY(SELECT parcel_id FROM matched_parcels))
-				AND pp.legal_valid_range @> $1::timestamptz
-			GROUP BY pp.parcel_id
-		) parties_agg ON p.parcel_id = parties_agg.parcel_id
-
-		-- Neighborhood Definition Joins
-		LEFT JOIN core.neighborhood_definitions nd 
-			ON nd.public_id = $3::uuid
-		LEFT JOIN core.parcel_neighborhood_definitions pnd 
-			ON p.parcel_id = pnd.parcel_id 
-			AND pnd.neighborhood_definition_id = nd.neighborhood_definition_id
-			AND (pnd.legal_valid_range @> $1::timestamptz OR pnd.legal_valid_range IS NULL)
-		LEFT JOIN core.neighborhoods n 
-			ON pnd.neighborhood_id = n.neighborhood_id
-
-		-- Aggregated Affordances Subquery
-		LEFT JOIN (
-			SELECT 
-				pa.parcel_id,
-				array_remove(array_agg(DISTINCT z.public_id::text), NULL) AS zoning_public_ids,
-				array_remove(array_agg(DISTINCT pa.public_id::text), NULL) AS affordance_ids,
-				MIN(max_far) AS strict_max_far,
-				MAX(min_lot_size_sq_m) AS strict_min_lot_size_sq_m,
-				MIN(max_height_m) AS strict_max_height_m,
-				MIN(max_dwelling_units_per_hectare) AS strict_max_dwelling_units_per_hectare,
-				MIN(max_lot_coverage_pct) AS strict_max_lot_coverage_pct
-			FROM core.parcel_affordances pa
-			LEFT JOIN core.zoning z ON pa.zoning_id = z.zoning_id
-			WHERE pa.parcel_id = ANY(ARRAY(SELECT parcel_id FROM matched_parcels))
-				AND pa.legal_valid_range @> $1::timestamptz
-			GROUP BY pa.parcel_id
-		) aff ON p.parcel_id = aff.parcel_id
-
-		-- Aggregated Parcel Valuations Subquery
-		LEFT JOIN (
-			SELECT 
-				pv.parcel_id,
-				pv.market_value::numeric(19,4)::text AS market_land_value,
-				pv.assessed_value::numeric(19,4)::text AS assessed_land_value
-			FROM core.parcel_valuations pv
-			JOIN core.valuations v ON pv.valuation_id = v.valuation_id
-			WHERE $2::uuid IS NOT NULL 
-				AND v.public_id = $2::uuid
-				AND pv.legal_valid_range @> $1::timestamptz
-		) pv_agg ON p.parcel_id = pv_agg.parcel_id
+		JOIN core.parcels p ON mp.parcel_id = p.parcel_id`+parcelrow.DetailsJoins+`
 
 		-- Improvements Joins
 		LEFT JOIN imp_totals ON p.parcel_id = imp_totals.parcel_id
@@ -291,152 +201,15 @@ func (s *APIServer) getParcelsWithImprovementSummary(
 	parcels := make(map[string]*parcelsv1.ParcelWithImprovementSummary)
 
 	for rows.Next() {
-		var (
-			parcelID            string
-			address             *string
-			addressID           *string
-			primaryOwnerName    *string
-			primaryOwnerAddress *string
-			partyIDs            []string
-			landAreaSqM         *float64
-			frontageM           *float64
-			depthM              *float64
-			landUseID           *string
-			neighborhoodID      *string
-
-			zoningIDs               []string
-			affordanceIDs           []string
-			maxFar                  *float64
-			minLotSizeSqM           *float64
-			maxHeightM              *float64
-			maxDwellingUnitsPerHect *float64
-			maxLotCoveragePct       *float64
-
-			marketLandValue   *string
-			assessedLandValue *string
-
-			improvementIDs            []string
-			primaryImpID              *string
-			totalAreaSqM              float64
-			totalFullBathrooms        int32
-			totalHalfBathrooms        int32
-			totalBedrooms             int32
-			totalUnits                int32
-			primaryYearBuilt          *int32
-			primaryEffectiveYearBuilt *int32
-			primaryCondID             *string
-			marketImpValue            *string
-			assessedImpValue          *string
-
-			properties *string
-			featureID  int64
-		)
-
-		err := rows.Scan(
-			&parcelID,
-			&address,
-			&addressID,
-			&primaryOwnerName,
-			&primaryOwnerAddress,
-			&partyIDs,
-			&landAreaSqM,
-			&frontageM,
-			&depthM,
-			&landUseID,
-			&neighborhoodID,
-
-			&zoningIDs,
-			&affordanceIDs,
-			&maxFar,
-			&minLotSizeSqM,
-			&maxHeightM,
-			&maxDwellingUnitsPerHect,
-			&maxLotCoveragePct,
-
-			&marketLandValue,
-			&assessedLandValue,
-
-			&improvementIDs,
-			&primaryImpID,
-			&totalAreaSqM,
-			&totalFullBathrooms,
-			&totalHalfBathrooms,
-			&totalBedrooms,
-			&totalUnits,
-			&primaryYearBuilt,
-			&primaryEffectiveYearBuilt,
-			&primaryCondID,
-			&marketImpValue,
-			&assessedImpValue,
-
-			&properties,
-			&featureID,
-		)
-		if err != nil {
+		var details parcelrow.Details
+		var sum summaryRow
+		if err := rows.Scan(append(details.Dest(), sum.dest()...)...); err != nil {
 			s.logger.Error("failed to scan parcel row", slog.Any("error", err))
 			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("data unmarshaling error"))
 		}
-
-		var landAreaSqFt, frontageFt, depthFt *float64
-		if landAreaSqM != nil {
-			val := *landAreaSqM * 10.7639
-			landAreaSqFt = &val
-		}
-		if frontageM != nil {
-			val := *frontageM * 3.28084
-			frontageFt = &val
-		}
-		if depthM != nil {
-			val := *depthM * 3.28084
-			depthFt = &val
-		}
-
-		totalAreaSqFt := totalAreaSqM * 10.7639
-
-		if zoningIDs == nil {
-			zoningIDs = []string{}
-		}
-		if partyIDs == nil {
-			partyIDs = []string{}
-		}
-		if improvementIDs == nil {
-			improvementIDs = []string{}
-		}
-
-		parcels[parcelID] = &parcelsv1.ParcelWithImprovementSummary{
-			ParcelDetails: &parcelsv1.ParcelDetails{
-				ParcelId:            parcelID,
-				FeatureId:           &featureID,
-				FormattedAddress:    address,
-				AddressId:           addressID,
-				PrimaryOwnerName:    primaryOwnerName,
-				PrimaryOwnerAddress: primaryOwnerAddress,
-				PartyIds:            partyIDs,
-				LandUseId:           landUseID,
-				NeighborhoodId:      neighborhoodID,
-				LandAreaSqFt:        landAreaSqFt,
-				FrontageFt:          frontageFt,
-				DepthFt:             depthFt,
-				ZoningIds:           zoningIDs,
-				MarketLandValue:     marketLandValue,
-				AssessedLandValue:   assessedLandValue,
-				Properties:          properties,
-			},
-			ImprovementSummary: &parcelsv1.ParcelImprovementsSummary{
-				ImprovementIds:                improvementIDs,
-				PrimaryImprovementId:          primaryImpID,
-				TotalAreaSqFt:                 totalAreaSqFt,
-				TotalBathrooms:                bathroomTotal(totalFullBathrooms, totalHalfBathrooms),
-				TotalFullBathrooms:            totalFullBathrooms,
-				TotalHalfBathrooms:            totalHalfBathrooms,
-				TotalBedrooms:                 totalBedrooms,
-				TotalUnits:                    totalUnits,
-				PrimaryYearBuilt:              primaryYearBuilt,
-				PrimaryEffectiveYearBuilt:     primaryEffectiveYearBuilt,
-				PrimaryConditionId:            primaryCondID,
-				TotalMarketImprovementValue:   marketImpValue,
-				TotalAssessedImprovementValue: assessedImpValue,
-			},
+		parcels[details.ParcelID()] = &parcelsv1.ParcelWithImprovementSummary{
+			ParcelDetails:      details.Build(),
+			ImprovementSummary: sum.build(),
 		}
 	}
 
@@ -446,6 +219,51 @@ func (s *APIServer) getParcelsWithImprovementSummary(
 	}
 
 	return parcels, nil
+}
+
+// summaryRow is the improvement summary selected after
+// parcelrow.DetailsColumns in getParcelsWithImprovementSummary.
+type summaryRow struct {
+	improvementIDs            []string
+	primaryImpID              *string
+	totalAreaSqM              float64
+	totalFullBathrooms        int32
+	totalHalfBathrooms        int32
+	totalBedrooms             int32
+	totalUnits                int32
+	primaryYearBuilt          *int32
+	primaryEffectiveYearBuilt *int32
+	primaryCondID             *string
+	marketImpValue            *string
+	assessedImpValue          *string
+}
+
+func (r *summaryRow) dest() []any {
+	return []any{&r.improvementIDs, &r.primaryImpID, &r.totalAreaSqM, &r.totalFullBathrooms,
+		&r.totalHalfBathrooms, &r.totalBedrooms, &r.totalUnits, &r.primaryYearBuilt,
+		&r.primaryEffectiveYearBuilt, &r.primaryCondID, &r.marketImpValue, &r.assessedImpValue}
+}
+
+func (r *summaryRow) build() *parcelsv1.ParcelImprovementsSummary {
+	improvementIDs := r.improvementIDs
+	if improvementIDs == nil {
+		improvementIDs = []string{}
+	}
+	return &parcelsv1.ParcelImprovementsSummary{
+		ImprovementIds:                improvementIDs,
+		PrimaryImprovementId:          r.primaryImpID,
+		TotalAreaSqFt:                 r.totalAreaSqM * parcelrow.SquareFeetPerSquareMeter,
+		TotalBathrooms:                bathroomTotal(r.totalFullBathrooms, r.totalHalfBathrooms),
+		TotalFullBathrooms:            r.totalFullBathrooms,
+		TotalHalfBathrooms:            r.totalHalfBathrooms,
+		TotalBedrooms:                 r.totalBedrooms,
+		TotalUnits:                    r.totalUnits,
+		PrimaryYearBuilt:              r.primaryYearBuilt,
+		PrimaryEffectiveYearBuilt:     r.primaryEffectiveYearBuilt,
+		PrimaryConditionId:            r.primaryCondID,
+		TotalMarketImprovementValue:   r.marketImpValue,
+		TotalAssessedImprovementValue: r.assessedImpValue,
+	}
 }
 
 func (s *APIServer) GetCategoricalParcelStatsById(
@@ -2455,7 +2273,8 @@ func (s *APIServer) GetParcelExtentsWGS84ByParcelId(
 		SELECT p.public_id::text,
 		       ST_XMin(pg.geom_web), ST_YMin(pg.geom_web), ST_XMax(pg.geom_web), ST_YMax(pg.geom_web)
 		FROM core.parcels p`+visibleParcelJoinsSQL+`
-		WHERE NOT p.is_voided AND p.public_id = ANY($2::uuid[])`,
+		WHERE NOT p.is_voided AND p.public_id = ANY($2::uuid[])
+		  AND pg.parcel_id IS NOT NULL -- an extent needs a shape`,
 		getTargetTime(req.Msg.LegalAsOf), req.Msg.ParcelIds)
 	if err != nil {
 		return nil, s.dbError("parcel extents", err)
@@ -2471,6 +2290,43 @@ func (s *APIServer) GetParcelExtentsWGS84ByParcelId(
 	}
 	if err := rows.Err(); err != nil {
 		return nil, s.dbError("parcel extents", err)
+	}
+	return connect.NewResponse(res), nil
+}
+
+// GetParcelGeometriesByParcelId returns each listed parcel's geometry row at
+// legal_as_of (default now), with its bounds and etag
+// (docs/parcel-writes/spec.md, Reads). Unknown and voided parcels, and those
+// with no geometry then, are left out.
+func (s *APIServer) GetParcelGeometriesByParcelId(
+	ctx context.Context,
+	req *connect.Request[parcelsv1.GetParcelGeometriesByParcelIdRequest],
+) (*connect.Response[parcelsv1.GetParcelGeometriesByParcelIdResponse], error) {
+	s.logger.Debug("received GetParcelGeometriesByParcelId request", slog.Int("ids", len(req.Msg.ParcelIds)))
+
+	res := &parcelsv1.GetParcelGeometriesByParcelIdResponse{Geometries: map[string]*parcelsv1.ParcelGeometry{}}
+	if len(req.Msg.ParcelIds) == 0 {
+		return connect.NewResponse(res), nil
+	}
+	rows, err := s.db.Query(ctx, `
+		SELECT `+parcelrow.GeometryColumns+`
+		FROM core.parcels p
+		JOIN geo.parcel_geometry pg ON pg.parcel_id = p.parcel_id AND pg.legal_valid_range @> $1::timestamptz
+		WHERE NOT p.is_voided AND p.public_id = ANY($2::uuid[])`,
+		getTargetTime(req.Msg.LegalAsOf), req.Msg.ParcelIds)
+	if err != nil {
+		return nil, s.dbError("parcel geometries", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		g, err := parcelrow.ScanGeometry(rows)
+		if err != nil {
+			return nil, s.dbError("parcel geometries", err)
+		}
+		res.Geometries[g.ParcelId] = g
+	}
+	if err := rows.Err(); err != nil {
+		return nil, s.dbError("parcel geometries", err)
 	}
 	return connect.NewResponse(res), nil
 }

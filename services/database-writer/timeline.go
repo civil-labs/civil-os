@@ -272,3 +272,140 @@ func uncovered(rows []legalRow, from, to *time.Time) *interval {
 	}
 	return &interval{cursor, to}
 }
+
+// checkMoveTo refuses a move of the boundary at to that would empty a row
+// or pass the boundary either side (prev and next in at).
+func checkMoveTo(at boundaryAt, to time.Time) error {
+	var passed *time.Time
+	switch {
+	case at.prev != nil && !to.After(*at.prev):
+		passed = at.prev
+	case at.next != nil && !to.Before(*at.next):
+		passed = at.next
+	default:
+		return nil
+	}
+	return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+		"moving to %s would empty a row or pass the boundary at %s: remove that boundary first",
+		describeStart(&to), describeStart(passed)))
+}
+
+// moveEffects says what moving boundary b to `to` does to the record's
+// life: lost is the legal time no row covers any more (nil: none), and
+// gainer is the row that covers time it didn't, gained (nil: none). A move
+// of a boundary between two rows only shifts time between them.
+func moveEffects(at boundaryAt, b, to time.Time) (lost *interval, gainer *legalRow, gained *interval) {
+	switch {
+	case at.e == nil && to.After(b): // a start moves later
+		lost = &interval{&b, &to}
+	case at.l == nil && to.Before(b): // an end moves earlier
+		lost = &interval{&to, &b}
+	}
+	switch {
+	case to.Before(b) && at.l != nil:
+		gainer, gained = at.l, &interval{&to, &b}
+	case to.After(b) && at.e != nil:
+		gainer, gained = at.e, &interval{&b, &to}
+	}
+	return lost, gainer, gained
+}
+
+// moveBoundary moves the rows meeting at a boundary to `to`: the row that
+// loses time first, so the rows never overlap. It returns the moved rows in
+// legal-time order, with their new bounds.
+func (tl timeline) moveBoundary(ctx context.Context, tx pgx.Tx, at boundaryAt, b, to time.Time, traceID string) ([]legalRow, error) {
+	var moved []legalRow
+	var e, l legalRow
+	moveE := func() error { e = *at.e; e.to = &to; return tl.setRange(ctx, tx, e.id, e.from, e.to, traceID) }
+	moveL := func() error { l = *at.l; l.from = &to; return tl.setRange(ctx, tx, l.id, l.from, l.to, traceID) }
+	var steps []func() error
+	switch {
+	case at.e != nil && at.l != nil && to.Before(b):
+		steps = []func() error{moveE, moveL}
+	case at.e != nil && at.l != nil:
+		steps = []func() error{moveL, moveE}
+	case at.e != nil:
+		steps = []func() error{moveE}
+	default:
+		steps = []func() error{moveL}
+	}
+	for _, step := range steps {
+		if err := step(); err != nil {
+			return nil, err
+		}
+	}
+	if at.e != nil {
+		moved = append(moved, e)
+	}
+	if at.l != nil {
+		moved = append(moved, l)
+	}
+	return moved, nil
+}
+
+// keepChoice is a Keep value of any service's enum.
+type keepChoice int
+
+const (
+	keepUnspecified keepChoice = iota
+	keepEarlier
+	keepLater
+)
+
+// asKeep checks a Keep enum value's number, the same in every service.
+func asKeep(n int32) (keepChoice, error) {
+	if n < 0 || n > int32(keepLater) {
+		return 0, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("keep %d is not a Keep value", n))
+	}
+	return keepChoice(n), nil
+}
+
+// removal is what removing a boundary does: kept spans [from, until), after
+// dropped (nil unless two rows merge) is deleted. kept gains gained.
+type removal struct {
+	kept, dropped *legalRow
+	from, until   *time.Time
+	gained        interval
+}
+
+// planRemoval works out a boundary removal from what meets there.
+// firstStart is the message refusing to remove the record's first start.
+func planRemoval(at boundaryAt, b time.Time, keep keepChoice, firstStart string) (removal, error) {
+	merging := at.e != nil && at.l != nil
+	switch {
+	case merging && keep == keepUnspecified:
+		return removal{}, connect.NewError(connect.CodeInvalidArgument, errors.New(
+			"two rows meet at the boundary: keep must say whose values span the merged range"))
+	case !merging && keep != keepUnspecified:
+		return removal{}, connect.NewError(connect.CodeInvalidArgument, errors.New(
+			"only one row meets at the boundary: keep must be unspecified"))
+	case at.e == nil && !at.afterRow:
+		return removal{}, connect.NewError(connect.CodeFailedPrecondition, errors.New(firstStart))
+	}
+	var r removal
+	switch {
+	case merging && keep == keepEarlier:
+		r = removal{kept: at.e, dropped: at.l, from: at.e.from, until: at.l.to, gained: interval{&b, at.l.to}}
+	case merging:
+		r = removal{kept: at.l, dropped: at.e, from: at.e.from, until: at.l.to, gained: interval{at.e.from, &b}}
+	case at.e != nil:
+		r = removal{kept: at.e, from: at.e.from, until: at.next, gained: interval{&b, at.next}}
+	default:
+		r = removal{kept: at.l, from: at.prev, until: at.l.to, gained: interval{at.prev, &b}}
+	}
+	return r, nil
+}
+
+// remove carries out a removal: the dropped row is deleted before the kept
+// one extends, and the history trigger keeps both old versions. It returns
+// the kept row with its new bounds.
+func (tl timeline) remove(ctx context.Context, tx pgx.Tx, r removal, traceID string) (legalRow, error) {
+	if r.dropped != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM `+tl.table+` WHERE `+tl.rowID+` = $1`, r.dropped.id); err != nil {
+			return legalRow{}, err
+		}
+	}
+	kept := *r.kept
+	kept.from, kept.to = r.from, r.until
+	return kept, tl.setRange(ctx, tx, kept.id, kept.from, kept.to, traceID)
+}

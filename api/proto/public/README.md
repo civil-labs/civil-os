@@ -6,7 +6,7 @@ one port.
 
 | Package | Service | What it serves |
 |---|---|---|
-| `civil.public.parcels.v1` | `ParcelsService` | Parcel details, each with the legal bounds and `etag` of the attribute row it was read from; parcel geometry rows (`GetParcelGeometriesByParcelId`), each with its shapes, bounds and `etag`; attribute lookups by parcel or map feature, parcel extents (bounding boxes), stats, comparables, address search (`SearchParcelsAddresses`, paginated), the parcels at an address or held by a party (paginated). Writes: `CreateParcel`, `CorrectParcel`, `ChangeParcel`, `RetireParcel`, `VoidParcel`, `CorrectParcelGeometry`, `ChangeParcelGeometry` (see [Writes](#writes)). See [Parcels without geometry](#parcels-without-geometry). |
+| `civil.public.parcels.v1` | `ParcelsService` | Parcel details, each with the legal bounds and `etag` of the attribute row it was read from; parcel geometry rows (`GetParcelGeometriesByParcelId`), each with its shapes, bounds and `etag`; attribute lookups by parcel or map feature, parcel extents (bounding boxes), stats, comparables, address search (`SearchParcelsAddresses`, paginated), the parcels at an address or held by a party (paginated). Writes: `CreateParcel`, `CorrectParcel`, `ChangeParcel`, `RetireParcel`, `VoidParcel`, `MoveParcelBoundary`, `RemoveParcelBoundary`, `CorrectParcelGeometry`, `ChangeParcelGeometry`, `MoveParcelGeometryBoundary`, `RemoveParcelGeometryBoundary` (see [Writes](#writes)). See [Parcels without geometry](#parcels-without-geometry). |
 | `civil.public.improvements.v1` | `ImprovementsService` | Improvements by ID, with their parcels, owners and values; improvement types, conditions and qualities; and the improvements at an address or held by a party (paginated) |
 | `civil.public.landuses.v1` | `LandUsesService` | Land uses and land-use types |
 | `civil.public.zoning.v1` | `ZoningService` | Zoning designations |
@@ -141,6 +141,16 @@ Writes need a database writer: without one, they return `Unavailable`.
   up to 10. A later `ChangeParcel` reopens the parcel, but those rows stay
   ended. `VoidParcel` changes no rows, and is refused while any transfer
   names the parcel.
+- **Parcel boundary corrections** work on each timeline as the address ones
+  do, with `MoveParcelBoundary` and `RemoveParcelBoundary` on the attribute
+  rows and `MoveParcelGeometryBoundary` and `RemoveParcelGeometryBoundary`
+  on the geometry rows. An attribute move that shortens the parcel's life
+  (its first start later, an end earlier, or a gap wider) trims the same
+  child rows a retirement ends, in the time it uncovers, and is refused in
+  the same cases. A row that gains time must have its address over that
+  time; a geometry row that gains time must stay inside the attribute rows.
+  Removing a parcel's first start, or its first shape's start, is refused:
+  move it instead.
 - **Every etag names the type of row it came from.** Sending a country's
   etag to an area write, or any other mix, is `InvalidArgument`.
 

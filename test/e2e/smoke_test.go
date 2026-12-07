@@ -221,8 +221,8 @@ func TestSmoke(t *testing.T) {
 
 	t.Run("parcel writes", func(t *testing.T) {
 		// docs/parcel-writes/spec.md, acceptance criterion 13 (in part):
-		// create a parcel with geometry, correct, change and retire it, and
-		// void another. The parcel has no legacy_id, so the stack can be reused:
+		// create a parcel with geometry; correct, change, move and remove a
+		// boundary on each timeline; retire it; and void another. The parcel has no legacy_id, so the stack can be reused:
 		// each run makes its own. Its shape is outside the fixture tile.
 		const square = `{"type":"Polygon","coordinates":[[[-139.5,-39.5],[-139.4996,-39.5],[-139.4996,-39.4996],[-139.5,-39.4996],[-139.5,-39.5]]]}`
 		const half = `{"type":"Polygon","coordinates":[[[-139.5,-39.5],[-139.4998,-39.5],[-139.4998,-39.4996],[-139.5,-39.4996],[-139.5,-39.5]]]}`
@@ -308,10 +308,74 @@ func TestSmoke(t *testing.T) {
 		if reshaped.Msg.GetGeometry().GetFeatureId() != g.GetFeatureId() {
 			t.Errorf("the changed shape has feature %d, want %d", reshaped.Msg.GetGeometry().GetFeatureId(), g.GetFeatureId())
 		}
+		// Boundary corrections on each timeline: the 2024 change was really in
+		// 2023, and then it never happened at all.
+		y2023 := time.Date(2023, 1, 1, 0, 0, 0, 0, time.UTC)
+		readAt := func(at time.Time) *parcelsv1.ParcelDetails {
+			t.Helper()
+			res, err := parcels.GetParcelsWithImprovementSummaryByParcelId(ctx, authed(token, &parcelsv1.GetParcelsWithImprovementSummaryByParcelIdRequest{
+				ParcelIds: []string{id},
+				LegalAsOf: timestamppb.New(at),
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return res.Msg.Parcels[id].GetParcelDetails()
+		}
+		moved, err := parcels.MoveParcelBoundary(ctx, authed(token, &parcelsv1.MoveParcelBoundaryRequest{
+			ParcelId: id,
+			Boundary: timestamppb.New(y2024),
+			MoveTo:   timestamppb.New(y2023),
+			Etag:     new(changed.Msg.GetParcel().GetEtag()),
+		}))
+		if err != nil {
+			t.Fatalf("MoveParcelBoundary: %v", err)
+		}
+		if len(moved.Msg.GetParcels()) != 2 {
+			t.Errorf("MoveParcelBoundary returned %v", moved.Msg.GetParcels())
+		}
+		if got := readAt(y2023.AddDate(0, 6, 0)); got.GetFrontageFt() != 55 || !got.GetLegalValidFrom().AsTime().Equal(y2023) {
+			t.Errorf("read in mid-2023 after the move: %v", got)
+		}
+		removed, err := parcels.RemoveParcelBoundary(ctx, authed(token, &parcelsv1.RemoveParcelBoundaryRequest{
+			ParcelId: id,
+			Boundary: timestamppb.New(y2023),
+			Keep:     parcelsv1.Keep_KEEP_EARLIER,
+			Etag:     new(moved.Msg.GetParcels()[0].GetEtag()),
+		}))
+		if err != nil {
+			t.Fatalf("RemoveParcelBoundary: %v", err)
+		}
+		if got := readAt(y2024); got.GetFrontageFt() == 55 || !got.GetLegalValidFrom().AsTime().Equal(from) {
+			t.Errorf("read in 2024 after the remove: %v", got)
+		}
+		geomMoved, err := parcels.MoveParcelGeometryBoundary(ctx, authed(token, &parcelsv1.MoveParcelGeometryBoundaryRequest{
+			ParcelId: id,
+			Boundary: timestamppb.New(y2024),
+			MoveTo:   timestamppb.New(y2023),
+			Etag:     new(reshaped.Msg.GetGeometry().GetEtag()),
+		}))
+		if err != nil {
+			t.Fatalf("MoveParcelGeometryBoundary: %v", err)
+		}
+		if gs := geomMoved.Msg.GetGeometries(); len(gs) != 2 || !gs[1].GetLegalValidFrom().AsTime().Equal(y2023) {
+			t.Errorf("MoveParcelGeometryBoundary returned %v", gs)
+		}
+		if _, err := parcels.RemoveParcelGeometryBoundary(ctx, authed(token, &parcelsv1.RemoveParcelGeometryBoundaryRequest{
+			ParcelId: id,
+			Boundary: timestamppb.New(y2023),
+			Keep:     parcelsv1.Keep_KEEP_LATER,
+		})); err != nil {
+			t.Fatalf("RemoveParcelGeometryBoundary: %v", err)
+		}
+		if back := read(); !back.GetLegalValidFrom().AsTime().Equal(from) || back.GetFeatureId() != g.GetFeatureId() {
+			t.Errorf("shape read back after the remove: %v", back)
+		}
+
 		retired, err := parcels.RetireParcel(ctx, authed(token, &parcelsv1.RetireParcelRequest{
 			ParcelId:    id,
 			EffectiveTo: timestamppb.New(y2026),
-			Etag:        new(changed.Msg.GetParcel().GetEtag()),
+			Etag:        new(removed.Msg.GetParcel().GetEtag()),
 		}))
 		if err != nil {
 			t.Fatalf("RetireParcel: %v", err)

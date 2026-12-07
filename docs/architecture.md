@@ -99,7 +99,10 @@ extensions, all in the `extensions` schema.
   never existed: `VoidAddress` and `VoidParcel`.
   *Boundary corrections* say a recorded boundary between rows was really
   elsewhere, or never real: `MoveAddressBoundary` and
-  `RemoveAddressBoundary`, which move every row meeting there together. In
+  `RemoveAddressBoundary`, and for parcels `MoveParcelBoundary`,
+  `RemoveParcelBoundary` and their `…ParcelGeometry…` twins, which move
+  every row meeting there together. A parcel move that shortens its life
+  trims its child rows as a retirement does. In
   every case the history trigger keeps what was there before.
 
 Migrations are plain SQL. CI applies them in order to an empty PostGIS

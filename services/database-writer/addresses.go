@@ -32,32 +32,12 @@ type AddressServer struct {
 // Postgres SQLSTATE for unique_violation.
 const pgUniqueViolation = "23505"
 
-// attrRow is one legal row of an address: its bounds and version. from is nil
-// when the row is unbounded below, and to is nil when it's open.
-type attrRow struct {
-	id       int64
-	from, to *time.Time
-	version  time.Time
-}
-
-// contains reports whether t falls in the row's [from, to).
-func (r attrRow) contains(t time.Time) bool {
-	return (r.from == nil || !t.Before(*r.from)) && (r.to == nil || t.Before(*r.to))
-}
-
-// startsAt reports whether the row starts at from (nil: unbounded below).
-func (r attrRow) startsAt(from *time.Time) bool {
-	if r.from == nil || from == nil {
-		return r.from == nil && from == nil
-	}
-	return r.from.Equal(*from)
-}
-
-func describeStart(from *time.Time) string {
-	if from == nil {
-		return "an unbounded start"
-	}
-	return from.UTC().Format(time.RFC3339Nano)
+// addressTimeline is an address's attribute rows.
+var addressTimeline = timeline{
+	table: "core.address_attributes",
+	rowID: "address_attribute_id",
+	owner: "address_id",
+	kind:  etag.KindAddress,
 }
 
 // addressAttrs are the stored values of one attribute row. areaCode isn't
@@ -133,77 +113,6 @@ func lockAddress(ctx context.Context, tx pgx.Tx, publicID string) (int64, error)
 		return 0, connect.NewError(connect.CodeNotFound, fmt.Errorf("address %s not found", publicID))
 	}
 	return id, err
-}
-
-// loadRows returns every legal row of an address in legal-time order.
-// Addresses have few rows, so each write works on this slice.
-func loadRows(ctx context.Context, tx pgx.Tx, addressID int64) ([]attrRow, error) {
-	rows, err := tx.Query(ctx, `
-		SELECT address_attribute_id, lower(legal_valid_range), upper(legal_valid_range), system_updated_at
-		FROM core.address_attributes
-		WHERE address_id = $1
-		ORDER BY lower(legal_valid_range) NULLS FIRST`, addressID)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (attrRow, error) {
-		var a attrRow
-		return a, r.Scan(&a.id, &a.from, &a.to, &a.version)
-	})
-}
-
-// rowAt returns the row containing t, or nil.
-func rowAt(rows []attrRow, t time.Time) *attrRow {
-	for i := range rows {
-		if rows[i].contains(t) {
-			return &rows[i]
-		}
-	}
-	return nil
-}
-
-// checkEtag checks an optional etag against the rows the write may act on
-// (docs/archive/address-writes/spec.md, Concurrency). A malformed token is
-// InvalidArgument. When the row it names is gone or has changed, the write
-// is Aborted. When that row is current but isn't one of acceptable, or the
-// write acts on no row, it's FailedPrecondition.
-func checkEtag(rows []attrRow, token *string, acceptable ...*attrRow) error {
-	if token == nil {
-		return nil
-	}
-	from, version, err := etag.Decode(etag.KindAddress, *token)
-	if err != nil {
-		return connect.NewError(connect.CodeInvalidArgument, errors.New("etag is malformed"))
-	}
-	var named *attrRow
-	for i := range rows {
-		if rows[i].startsAt(from) {
-			named = &rows[i]
-			break
-		}
-	}
-	if named == nil || !named.version.Equal(version) {
-		return connect.NewError(connect.CodeAborted,
-			fmt.Errorf("the row starting at %s has changed since it was read", describeStart(from)))
-	}
-	var starts []string
-	for _, r := range acceptable {
-		if r == nil {
-			continue
-		}
-		if r.id == named.id {
-			return nil
-		}
-		starts = append(starts, describeStart(r.from))
-	}
-	if len(starts) == 0 {
-		return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
-			"the etag names the row starting at %s, but this write acts on no existing row: send no etag",
-			describeStart(named.from)))
-	}
-	return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
-		"the etag names the row starting at %s, but this write acts on the row starting at %s: read at the write's legal time and send that row's etag",
-		describeStart(named.from), strings.Join(starts, " or ")))
 }
 
 // loadAttrs reads the stored values of one attribute row, with its
@@ -517,7 +426,7 @@ func (s *AddressServer) CorrectAddress(
 		if err != nil {
 			return nil, err
 		}
-		rows, err := loadRows(ctx, tx, addressID)
+		rows, err := addressTimeline.load(ctx, tx, addressID)
 		if err != nil {
 			return nil, err
 		}
@@ -526,7 +435,7 @@ func (s *AddressServer) CorrectAddress(
 			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
 				"address %s has no legal row at %s", m.GetAddressId(), at.UTC().Format(time.RFC3339Nano)))
 		}
-		if err := checkEtag(rows, m.Etag, target); err != nil {
+		if err := addressTimeline.checkEtag(rows, m.Etag, target); err != nil {
 			return nil, err
 		}
 		base, err := loadAttrs(ctx, tx, target.id)
@@ -553,15 +462,6 @@ func (s *AddressServer) CorrectAddress(
 		return nil, err
 	}
 	return connect.NewResponse(&addressesv1.CorrectAddressResponse{Address: out}), nil
-}
-
-// setRange moves an attribute row's legal bounds to [from, to) (nil from:
-// unbounded below; nil to: open). The history trigger keeps the old range.
-func setRange(ctx context.Context, tx pgx.Tx, rowID int64, from, to *time.Time, traceID string) error {
-	_, err := tx.Exec(ctx, `
-		UPDATE core.address_attributes SET legal_valid_range = tstzrange($2, $3, '[)'), trace_id = $4
-		WHERE address_attribute_id = $1`, rowID, from, to, traceID)
-	return err
 }
 
 // maxReferrers is how many referrers an error names.
@@ -633,12 +533,12 @@ func (s *AddressServer) ChangeAddress(
 		if err != nil {
 			return nil, err
 		}
-		rows, err := loadRows(ctx, tx, addressID)
+		rows, err := addressTimeline.load(ctx, tx, addressID)
 		if err != nil {
 			return nil, err
 		}
 		r := rowAt(rows, at)
-		if err := checkEtag(rows, m.Etag, r); err != nil {
+		if err := addressTimeline.checkEtag(rows, m.Etag, r); err != nil {
 			return nil, err
 		}
 
@@ -656,7 +556,7 @@ func (s *AddressServer) ChangeAddress(
 			}
 			to = r.to
 			// Shrink R before inserting, so the rows never overlap.
-			if err := setRange(ctx, tx, r.id, r.from, &at, traceID); err != nil {
+			if err := addressTimeline.setRange(ctx, tx, r.id, r.from, &at, traceID); err != nil {
 				return nil, err
 			}
 		} else {
@@ -708,7 +608,7 @@ func (s *AddressServer) RetireAddress(
 		if err != nil {
 			return nil, err
 		}
-		rows, err := loadRows(ctx, tx, addressID)
+		rows, err := addressTimeline.load(ctx, tx, addressID)
 		if err != nil {
 			return nil, err
 		}
@@ -718,7 +618,7 @@ func (s *AddressServer) RetireAddress(
 				"address %s has no legal row at %s: it is already retired, or hasn't begun",
 				m.GetAddressId(), describeStart(&at)))
 		}
-		if err := checkEtag(rows, m.Etag, r); err != nil {
+		if err := addressTimeline.checkEtag(rows, m.Etag, r); err != nil {
 			return nil, err
 		}
 		if r.startsAt(&at) {
@@ -734,7 +634,7 @@ func (s *AddressServer) RetireAddress(
 		if err := referrers(ctx, tx, addressID, &at, nil, "retire the address"); err != nil {
 			return nil, err
 		}
-		if err := setRange(ctx, tx, r.id, r.from, &at, traceID); err != nil {
+		if err := addressTimeline.setRange(ctx, tx, r.id, r.from, &at, traceID); err != nil {
 			return nil, err
 		}
 		return readAddress(ctx, tx, r.id)
@@ -772,81 +672,6 @@ func (s *AddressServer) VoidAddress(
 	return connect.NewResponse(&addressesv1.VoidAddressResponse{}), nil
 }
 
-// boundaryAt is what meets at a boundary B (docs/archive/address-writes/spec.md,
-// MoveAddressBoundary): e is the row ending at B and l the row starting
-// there, either of which may be nil. prev and next are the boundaries either
-// side of B (nil: unbounded). afterRow is true when prev is the end of a row
-// before a gap, rather than e's start or nothing.
-type boundaryAt struct {
-	e, l       *attrRow
-	prev, next *time.Time
-	afterRow   bool
-}
-
-// classify finds what meets at b. No row starting or ending there is
-// FailedPrecondition, naming the nearest boundaries.
-func classify(rows []attrRow, b time.Time) (boundaryAt, error) {
-	var at boundaryAt
-	for i := range rows {
-		r := &rows[i]
-		if r.to != nil && r.to.Equal(b) {
-			at.e = r
-		}
-		if r.from != nil && r.from.Equal(b) {
-			at.l = r
-		}
-	}
-	if at.e == nil && at.l == nil {
-		var before, after *time.Time
-		for _, r := range rows {
-			for _, t := range []*time.Time{r.from, r.to} {
-				if t == nil {
-					continue
-				}
-				if t.Before(b) && (before == nil || t.After(*before)) {
-					before = t
-				}
-				if t.After(b) && (after == nil || t.Before(*after)) {
-					after = t
-				}
-			}
-		}
-		near := []string{}
-		for _, t := range []*time.Time{before, after} {
-			if t != nil {
-				near = append(near, describeStart(t))
-			}
-		}
-		msg := fmt.Sprintf("no row starts or ends at %s", describeStart(&b))
-		if len(near) > 0 {
-			msg += "; the nearest boundaries are " + strings.Join(near, " and ")
-		}
-		return at, connect.NewError(connect.CodeFailedPrecondition, errors.New(msg))
-	}
-
-	if at.e != nil {
-		at.prev = at.e.from
-	} else {
-		// Only l: the end of the last row before the gap, if any.
-		for _, r := range rows {
-			if r.to != nil && !r.to.After(b) && (at.prev == nil || r.to.After(*at.prev)) {
-				at.prev, at.afterRow = r.to, true
-			}
-		}
-	}
-	if at.l != nil {
-		at.next = at.l.to
-	} else {
-		// Only e: the start of the first row after the gap, if any.
-		for _, r := range rows {
-			if r.from != nil && r.from.After(b) && (at.next == nil || r.from.Before(*at.next)) {
-				at.next = r.from
-			}
-		}
-	}
-	return at, nil
-}
-
 // MoveAddressBoundary corrects where a boundary was recorded: every row
 // meeting at it moves to move_to (docs/archive/address-writes/spec.md,
 // MoveAddressBoundary).
@@ -868,7 +693,7 @@ func (s *AddressServer) MoveAddressBoundary(
 		if err != nil {
 			return nil, err
 		}
-		rows, err := loadRows(ctx, tx, addressID)
+		rows, err := addressTimeline.load(ctx, tx, addressID)
 		if err != nil {
 			return nil, err
 		}
@@ -886,7 +711,7 @@ func (s *AddressServer) MoveAddressBoundary(
 				"moving to %s would empty a row or pass the boundary at %s: remove that boundary first",
 				describeStart(&to), describeStart(at.next)))
 		}
-		if err := checkEtag(rows, m.Etag, at.e, at.l); err != nil {
+		if err := addressTimeline.checkEtag(rows, m.Etag, at.e, at.l); err != nil {
 			return nil, err
 		}
 
@@ -902,8 +727,8 @@ func (s *AddressServer) MoveAddressBoundary(
 		}
 
 		// The row that loses time moves first, so the rows never overlap.
-		moveE := func() error { return setRange(ctx, tx, at.e.id, at.e.from, &to, traceID) }
-		moveL := func() error { return setRange(ctx, tx, at.l.id, &to, at.l.to, traceID) }
+		moveE := func() error { return addressTimeline.setRange(ctx, tx, at.e.id, at.e.from, &to, traceID) }
+		moveL := func() error { return addressTimeline.setRange(ctx, tx, at.l.id, &to, at.l.to, traceID) }
 		var steps []func() error
 		switch {
 		case at.e != nil && at.l != nil && to.Before(b):
@@ -920,7 +745,7 @@ func (s *AddressServer) MoveAddressBoundary(
 				return nil, err
 			}
 		}
-		for _, r := range []*attrRow{at.e, at.l} {
+		for _, r := range []*legalRow{at.e, at.l} {
 			if r == nil {
 				continue
 			}
@@ -959,7 +784,7 @@ func (s *AddressServer) RemoveAddressBoundary(
 		if err != nil {
 			return nil, err
 		}
-		rows, err := loadRows(ctx, tx, addressID)
+		rows, err := addressTimeline.load(ctx, tx, addressID)
 		if err != nil {
 			return nil, err
 		}
@@ -980,7 +805,7 @@ func (s *AddressServer) RemoveAddressBoundary(
 				"the boundary is the address's first start, and an address needs a start: move it instead"))
 		}
 
-		var kept *attrRow
+		var kept *legalRow
 		var from, until *time.Time
 		switch {
 		case merging:
@@ -993,7 +818,7 @@ func (s *AddressServer) RemoveAddressBoundary(
 		default:
 			kept, from, until = at.l, at.prev, at.l.to
 		}
-		if err := checkEtag(rows, m.Etag, kept); err != nil {
+		if err := addressTimeline.checkEtag(rows, m.Etag, kept); err != nil {
 			return nil, err
 		}
 		if merging {
@@ -1007,7 +832,7 @@ func (s *AddressServer) RemoveAddressBoundary(
 				return nil, err
 			}
 		}
-		if err := setRange(ctx, tx, kept.id, from, until, traceID); err != nil {
+		if err := addressTimeline.setRange(ctx, tx, kept.id, from, until, traceID); err != nil {
 			return nil, err
 		}
 		return readAddress(ctx, tx, kept.id)

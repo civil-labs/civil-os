@@ -221,8 +221,8 @@ func TestSmoke(t *testing.T) {
 
 	t.Run("parcel writes", func(t *testing.T) {
 		// docs/parcel-writes/spec.md, acceptance criterion 13 (in part):
-		// create a parcel with geometry, read it back, and correct its
-		// geometry. The parcel has no legacy_id, so the stack can be reused:
+		// create a parcel with geometry, correct, change and retire it, and
+		// void another. The parcel has no legacy_id, so the stack can be reused:
 		// each run makes its own. Its shape is outside the fixture tile.
 		const square = `{"type":"Polygon","coordinates":[[[-139.5,-39.5],[-139.4996,-39.5],[-139.4996,-39.4996],[-139.5,-39.4996],[-139.5,-39.5]]]}`
 		const half = `{"type":"Polygon","coordinates":[[[-139.5,-39.5],[-139.4998,-39.5],[-139.4998,-39.4996],[-139.5,-39.4996],[-139.5,-39.5]]]}`
@@ -279,6 +279,88 @@ func TestSmoke(t *testing.T) {
 		}))
 		if code := connect.CodeOf(err); code != connect.CodeAborted {
 			t.Errorf("stale etag: got %v (%v), want Aborted", code, err)
+		}
+
+		// Change its attributes and its shape in 2024, then retire it in 2026.
+		y2024, y2026 := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		changed, err := parcels.ChangeParcel(ctx, authed(token, &parcelsv1.ChangeParcelRequest{
+			ParcelId:      id,
+			Fields:        &parcelsv1.ParcelFields{FrontageFt: new(55.0)},
+			UpdateMask:    &fieldmaskpb.FieldMask{Paths: []string{"frontage_ft"}},
+			EffectiveFrom: timestamppb.New(y2024),
+			Etag:          new(created.Msg.GetParcel().GetEtag()),
+		}))
+		if err != nil {
+			t.Fatalf("ChangeParcel: %v", err)
+		}
+		if p := changed.Msg.GetParcel(); p.GetFrontageFt() != 55 || !p.GetLegalValidFrom().AsTime().Equal(y2024) {
+			t.Errorf("ChangeParcel returned %v", p)
+		}
+		reshaped, err := parcels.ChangeParcelGeometry(ctx, authed(token, &parcelsv1.ChangeParcelGeometryRequest{
+			ParcelId:      id,
+			Fields:        &parcelsv1.ParcelGeometryFields{WebGeometry: new(square)},
+			UpdateMask:    &fieldmaskpb.FieldMask{Paths: []string{"web_geometry"}},
+			EffectiveFrom: timestamppb.New(y2024),
+		}))
+		if err != nil {
+			t.Fatalf("ChangeParcelGeometry: %v", err)
+		}
+		if reshaped.Msg.GetGeometry().GetFeatureId() != g.GetFeatureId() {
+			t.Errorf("the changed shape has feature %d, want %d", reshaped.Msg.GetGeometry().GetFeatureId(), g.GetFeatureId())
+		}
+		retired, err := parcels.RetireParcel(ctx, authed(token, &parcelsv1.RetireParcelRequest{
+			ParcelId:    id,
+			EffectiveTo: timestamppb.New(y2026),
+			Etag:        new(changed.Msg.GetParcel().GetEtag()),
+		}))
+		if err != nil {
+			t.Fatalf("RetireParcel: %v", err)
+		}
+		if !retired.Msg.GetParcel().GetLegalValidTo().AsTime().Equal(y2026) {
+			t.Errorf("RetireParcel returned %v", retired.Msg.GetParcel())
+		}
+		if back := read(); back != nil {
+			t.Errorf("a retired parcel's shape is read now: %v", back)
+		}
+		// Read in 2025, before the retirement.
+		before, err := parcels.GetParcelGeometriesByParcelId(ctx, authed(token, &parcelsv1.GetParcelGeometriesByParcelIdRequest{
+			ParcelIds: []string{id},
+			LegalAsOf: timestamppb.New(y2026.AddDate(-1, 0, 0)),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if gb := before.Msg.GetGeometries()[id]; gb == nil || !gb.GetLegalValidTo().AsTime().Equal(y2026) {
+			t.Errorf("the shape in 2025 = %v, want one ending in 2026", gb)
+		}
+
+		// Void another parcel, created to be voided.
+		other, err := parcels.CreateParcel(ctx, authed(token, &parcelsv1.CreateParcelRequest{
+			Fields: &parcelsv1.ParcelFields{
+				AddressId: new(tu.AddressID(1)),
+				LandUseId: new(tu.FixtureID(tu.LandUsePrefix, 1)),
+			},
+			EffectiveFrom: timestamppb.New(from),
+		}))
+		if err != nil {
+			t.Fatalf("CreateParcel: %v", err)
+		}
+		otherID := other.Msg.GetParcel().GetParcelId()
+		if _, err := parcels.VoidParcel(ctx, authed(token, &parcelsv1.VoidParcelRequest{ParcelId: otherID})); err != nil {
+			t.Fatalf("VoidParcel: %v", err)
+		}
+		gone, err := parcels.GetParcelsWithImprovementSummaryByParcelId(ctx, authed(token, &parcelsv1.GetParcelsWithImprovementSummaryByParcelIdRequest{
+			ParcelIds: []string{otherID},
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := gone.Msg.GetParcels()[otherID]; ok {
+			t.Error("a voided parcel is still read")
+		}
+		_, err = parcels.VoidParcel(ctx, authed(token, &parcelsv1.VoidParcelRequest{ParcelId: otherID}))
+		if code := connect.CodeOf(err); code != connect.CodeNotFound {
+			t.Errorf("voiding twice: got %v (%v), want NotFound", code, err)
 		}
 	})
 

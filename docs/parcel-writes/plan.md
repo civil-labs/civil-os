@@ -77,8 +77,8 @@ release the spec describes; one cut between the others is harmless.
 ## Findings from planning
 
 These were checked against the code. (1)–(8) fill in what the spec leaves
-to the plan or confirm what it assumes. (9) narrows a rule and (10) corrects
-the spec's wording; both need the owner's agreement (see
+to the plan or confirm what it assumes. (9) narrows a rule, which the owner
+decided, and (10) corrects the spec's wording (see
 [Owner decisions](#owner-decisions)).
 
 1. **The parcel reads that hide parcels without geometry.** The spec names
@@ -371,7 +371,7 @@ land-area and validation cases:
   `UpdateParcel`.
 - `docs/browser-trace-propagation/intent.md`: `UpdateParcel` becomes
   `CorrectParcel`.
-- `spec.md`: the reference-check rule of finding 9, if the owner agrees.
+- `spec.md`: the reference-check rule of finding 9, as the owner decided.
 - The PR description lists the grants (finding 7) and carries a
   `BEGIN_COMMIT_OVERRIDE` block with the title and a
   `BREAKING CHANGE: UpdateParcel is removed; use CorrectParcel.` footer.
@@ -506,10 +506,10 @@ Then the feature's folder moves to `docs/archive/parcel-writes/` in a
 
 ## Owner decisions
 
-1. **The reference check** (finding 9). The plan checks a row when the
-   write sets its `address_id`, and over legal time a row gains, rather
-   than on every row whose values or range change. PR 2 records the rule in
-   the spec.
+1. **The reference check** (finding 9). **Decided** by the owner on
+   2026-12-07: a row is checked when the write sets its `address_id`, and
+   over legal time it gains, rather than on every row whose values or range
+   change. PR 2 records the rule in the spec.
 2. **The spec's geometry bullet** (finding 10). Reworded in this PR.
 
 ## Risks

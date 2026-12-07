@@ -9,107 +9,176 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"slices"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/civil-labs/civil-os/internal/etag"
 	parcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
+	"github.com/civil-labs/civil-os/internal/parcelrow"
 )
 
-// Unit conversions are the exact inverses of the reader's (services/database-reader/parcels.go),
-// so a value written in feet reads back unchanged.
-const (
-	feetPerMeter             = 3.28084
-	squareFeetPerSquareMeter = 10.7639
-)
-
-// ParcelServer implements ParcelsWriteService.
+// ParcelServer implements ParcelsWriteService (docs/parcel-writes/spec.md).
+// Every write runs in one transaction that first locks the parcel's
+// identity row, so writes to one parcel are serialized, and sets trace_id on
+// every row it writes.
 type ParcelServer struct {
 	db     *pgxpool.Pool
 	logger *slog.Logger
 }
 
-// parcelUpdate is a validated UpdateParcelRequest with values in storage units.
-// A nil field means "leave unchanged".
-type parcelUpdate struct {
-	parcelPublicID  string
-	addressPublicID *string
-	landUsePublicID *string
-	landAreaSqM     *float64
-	frontageM       *float64
-	depthM          *float64
-	properties      *string // a JSON object, stored as jsonb
-}
+// A parcel's facts are on two legal timelines, each with its own etag.
+var (
+	parcelAttributes = timeline{
+		table: "core.parcel_attributes",
+		rowID: "parcel_attribute_id",
+		owner: "parcel_id",
+		kind:  etag.KindParcelAttributes,
+	}
+	parcelGeometry = timeline{
+		table: "geo.parcel_geometry",
+		rowID: "parcel_geometry_id",
+		owner: "parcel_id",
+		kind:  etag.KindParcelGeometry,
+	}
+)
 
-// UpdateParcel corrects the current legal record of a parcel's attributes in
-// place (spec §5.3, decision C1). The row's legal_valid_range is not changed;
-// the database trigger records the previous version in parcel_attributes_history.
-func (s *ParcelServer) UpdateParcel(
+// parcelWrite runs fn in a transaction for one parcel write, through inTx.
+func parcelWrite[T any](
 	ctx context.Context,
-	req *connect.Request[parcelsv1.UpdateParcelRequest],
-) (*connect.Response[parcelsv1.UpdateParcelResponse], error) {
-	upd, err := newParcelUpdate(req.Msg)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err)
-	}
-
-	traceID := traceIDFromTraceparent(req.Header().Get("traceparent"))
-	logger := s.logger.With(slog.String("parcel_id", upd.parcelPublicID), slog.String("trace_id", traceID))
-	logger.Debug("received UpdateParcel request")
-
-	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		return applyParcelUpdate(ctx, tx, upd, traceID)
-	})
-	if err != nil {
-		var connectErr *connect.Error
-		if errors.As(err, &connectErr) {
-			return nil, connectErr
-		}
-		if cErr := constraintError(err); cErr != nil {
-			return nil, cErr
-		}
-		logger.Error("UpdateParcel failed", slog.Any("error", err))
-		return nil, connect.NewError(connect.CodeInternal, errors.New("failed to update parcel"))
-	}
-
-	logger.Info("parcel updated")
-	return connect.NewResponse(&parcelsv1.UpdateParcelResponse{}), nil
+	s *ParcelServer,
+	rpc string,
+	header interface{ Get(string) string },
+	parcelID string,
+	fn func(tx pgx.Tx, traceID string) (T, error),
+) (T, error) {
+	return inTx(ctx, s.db, s.logger, "parcel", rpc, header, "parcel_id", parcelID, fn)
 }
 
-// newParcelUpdate validates the request and converts feet / square feet to
-// the meters / square meters the schema stores.
-func newParcelUpdate(msg *parcelsv1.UpdateParcelRequest) (parcelUpdate, error) {
-	if msg.GetParcelId() == "" {
-		return parcelUpdate{}, errors.New("parcel_id is required")
+// lockParcel locks the identity row of a non-voided parcel and returns its
+// internal ID. An unknown or voided parcel is NotFound.
+func lockParcel(ctx context.Context, tx pgx.Tx, publicID string) (int64, error) {
+	var id int64
+	err := tx.QueryRow(ctx,
+		`SELECT parcel_id FROM core.parcels WHERE public_id = $1::uuid AND NOT is_voided FOR UPDATE`,
+		publicID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, connect.NewError(connect.CodeNotFound, fmt.Errorf("parcel %s not found", publicID))
 	}
-	upd := parcelUpdate{
-		parcelPublicID:  msg.GetParcelId(),
-		addressPublicID: msg.AddressId,
-		landUsePublicID: msg.LandUseId,
-	}
+	return id, err
+}
 
-	var err error
-	if upd.landAreaSqM, err = convertNonNegative("land_area_sq_ft", msg.LandAreaSqFt, squareFeetPerSquareMeter); err != nil {
-		return parcelUpdate{}, err
-	}
-	if upd.frontageM, err = convertNonNegative("frontage_ft", msg.FrontageFt, feetPerMeter); err != nil {
-		return parcelUpdate{}, err
-	}
-	if upd.depthM, err = convertNonNegative("depth_ft", msg.DepthFt, feetPerMeter); err != nil {
-		return parcelUpdate{}, err
-	}
+// parcelAttrs are the stored values of one attribute row, in metres.
+// addressPublicID is kept for messages.
+type parcelAttrs struct {
+	addressID, landUseID       *int64
+	addressPublicID            string
+	areaSqM, frontageM, depthM *float64
+	properties                 *string
+}
 
-	if msg.Properties != nil {
-		var obj map[string]any
-		if err := json.Unmarshal([]byte(*msg.Properties), &obj); err != nil || obj == nil {
-			return parcelUpdate{}, errors.New("properties must be a JSON object")
+// parcelPaths are the ParcelFields paths a mask may name.
+var parcelPaths = []string{"address_id", "land_use_id", "land_area_sq_ft", "frontage_ft", "depth_ft", "properties"}
+
+// checkMaskPaths validates an update mask: required, non-empty, and naming
+// only paths in writable, of the message what.
+func checkMaskPaths(paths, writable []string, what string) error {
+	if len(paths) == 0 {
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("update_mask must name at least one field"))
+	}
+	for _, p := range paths {
+		if !slices.Contains(writable, p) {
+			return connect.NewError(connect.CodeInvalidArgument,
+				fmt.Errorf("update_mask path %q is not a %s field", p, what))
 		}
-		upd.properties = msg.Properties
 	}
+	return nil
+}
 
-	return upd, nil
+// loadParcelAttrs reads the stored values of one attribute row.
+func loadParcelAttrs(ctx context.Context, tx pgx.Tx, rowID int64) (parcelAttrs, error) {
+	var a parcelAttrs
+	var addressID, landUseID int64
+	err := tx.QueryRow(ctx, `
+		SELECT pa.address_id, a.public_id::text, pa.land_use_id, pa.land_area_sq_m, pa.frontage_m, pa.depth_m, pa.properties::text
+		FROM core.parcel_attributes pa
+		JOIN core.addresses a ON a.address_id = pa.address_id
+		WHERE pa.parcel_attribute_id = $1`, rowID).Scan(
+		&addressID, &a.addressPublicID, &landUseID, &a.areaSqM, &a.frontageM, &a.depthM, &a.properties)
+	a.addressID, a.landUseID = &addressID, &landUseID
+	return a, err
+}
+
+// applyParcelFields returns base with each path set from f, in storage
+// units. A masked, unset field clears, except address_id and land_use_id,
+// which can't be null (InvalidArgument), and land_area_sq_ft, which is then
+// to be computed (computeArea). The address is locked FOR KEY SHARE, so it
+// can't be retired or voided while this write runs
+// (docs/parcel-writes/plan.md, finding 5).
+func applyParcelFields(ctx context.Context, tx pgx.Tx, base parcelAttrs, f *parcelsv1.ParcelFields, paths []string) (a parcelAttrs, computeArea bool, err error) {
+	a = base
+	for _, p := range paths {
+		switch p {
+		case "address_id":
+			if f.AddressId == nil {
+				return a, false, connect.NewError(connect.CodeInvalidArgument, errors.New("address_id is required"))
+			}
+			var id int64
+			err := tx.QueryRow(ctx,
+				`SELECT address_id FROM core.addresses WHERE public_id = $1::uuid AND NOT is_voided FOR KEY SHARE`,
+				*f.AddressId).Scan(&id)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return a, false, connect.NewError(connect.CodeInvalidArgument,
+					fmt.Errorf("address_id %s not found, or voided", *f.AddressId))
+			}
+			if err != nil {
+				return a, false, err
+			}
+			a.addressID, a.addressPublicID = &id, *f.AddressId
+		case "land_use_id":
+			if f.LandUseId == nil {
+				return a, false, connect.NewError(connect.CodeInvalidArgument, errors.New("land_use_id is required"))
+			}
+			id, err := lookupID(ctx, tx, `SELECT land_use_id FROM core.land_uses WHERE public_id = $1::uuid`, *f.LandUseId, "land_use_id")
+			if err != nil {
+				return a, false, err
+			}
+			a.landUseID = &id
+		case "land_area_sq_ft":
+			if f.LandAreaSqFt == nil {
+				computeArea = true
+				a.areaSqM = nil
+				continue
+			}
+			if a.areaSqM, err = convertNonNegative("land_area_sq_ft", f.LandAreaSqFt, parcelrow.SquareFeetPerSquareMeter); err != nil {
+				return a, false, connect.NewError(connect.CodeInvalidArgument, err)
+			}
+		case "frontage_ft":
+			if a.frontageM, err = convertNonNegative("frontage_ft", f.FrontageFt, parcelrow.FeetPerMeter); err != nil {
+				return a, false, connect.NewError(connect.CodeInvalidArgument, err)
+			}
+		case "depth_ft":
+			if a.depthM, err = convertNonNegative("depth_ft", f.DepthFt, parcelrow.FeetPerMeter); err != nil {
+				return a, false, connect.NewError(connect.CodeInvalidArgument, err)
+			}
+		case "properties":
+			if f.Properties != nil && !isJSONObject(*f.Properties) {
+				return a, false, connect.NewError(connect.CodeInvalidArgument, errors.New("properties must be a JSON object"))
+			}
+			a.properties = f.Properties
+		}
+	}
+	return a, computeArea, nil
+}
+
+func isJSONObject(s string) bool {
+	var obj map[string]any
+	return json.Unmarshal([]byte(s), &obj) == nil && obj != nil
 }
 
 func convertNonNegative(field string, value *float64, unitsPerStorageUnit float64) (*float64, error) {
@@ -123,70 +192,294 @@ func convertNonNegative(field string, value *float64, unitsPerStorageUnit float6
 	return &converted, nil
 }
 
-// applyParcelUpdate resolves public IDs and updates the current attributes row
-// inside tx. Expected failures are returned as *connect.Error.
-func applyParcelUpdate(ctx context.Context, tx pgx.Tx, upd parcelUpdate, traceID string) error {
-	var parcelID int64
-	err := tx.QueryRow(ctx,
-		`SELECT parcel_id FROM core.parcels WHERE public_id = $1::uuid AND NOT is_voided FOR UPDATE`,
-		upd.parcelPublicID,
-	).Scan(&parcelID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return connect.NewError(connect.CodeNotFound, fmt.Errorf("parcel %s not found", upd.parcelPublicID))
-	}
+// checkAddressCovers fails a write that would have the parcel refer to its
+// address at a legal time the address doesn't exist: the address's rows
+// must cover [from, to) with no gap (docs/parcel-writes/spec.md, References).
+// The plan's finding 9 says when it runs.
+func checkAddressCovers(ctx context.Context, tx pgx.Tx, a parcelAttrs, from, to *time.Time) error {
+	rows, err := addressTimeline.load(ctx, tx, *a.addressID)
 	if err != nil {
 		return err
 	}
-
-	set := []string{}
-	args := []any{parcelID}
-	add := func(column string, value any) {
-		args = append(args, value)
-		set = append(set, fmt.Sprintf("%s = $%d", column, len(args)))
-	}
-
-	if upd.addressPublicID != nil {
-		id, err := lookupID(ctx, tx, `SELECT address_id FROM core.addresses WHERE public_id = $1::uuid AND NOT is_voided`, *upd.addressPublicID, "address_id")
-		if err != nil {
-			return err
-		}
-		add("address_id", id)
-	}
-	if upd.landUsePublicID != nil {
-		id, err := lookupID(ctx, tx, `SELECT land_use_id FROM core.land_uses WHERE public_id = $1::uuid`, *upd.landUsePublicID, "land_use_id")
-		if err != nil {
-			return err
-		}
-		add("land_use_id", id)
-	}
-	if upd.landAreaSqM != nil {
-		add("land_area_sq_m", *upd.landAreaSqM)
-	}
-	if upd.frontageM != nil {
-		add("frontage_m", *upd.frontageM)
-	}
-	if upd.depthM != nil {
-		add("depth_m", *upd.depthM)
-	}
-	if upd.properties != nil {
-		args = append(args, *upd.properties)
-		set = append(set, fmt.Sprintf("properties = $%d::jsonb", len(args)))
-	}
-	add("trace_id", traceID)
-
-	tag, err := tx.Exec(ctx,
-		`UPDATE core.parcel_attributes SET `+strings.Join(set, ", ")+
-			` WHERE parcel_id = $1 AND legal_valid_range @> now()`,
-		args...,
-	)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return connect.NewError(connect.CodeFailedPrecondition,
-			fmt.Errorf("parcel %s has no attributes record valid now", upd.parcelPublicID))
+	if gap := uncovered(rows, from, to); gap != nil {
+		return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+			"address %s doesn't exist over %s, which the parcel's row would refer to it for", a.addressPublicID, gap))
 	}
 	return nil
+}
+
+// landArea is the spheroidal area, in square metres, of the parcel's
+// geometry row containing at, or nil when there is none
+// (docs/parcel-writes/spec.md, Land area).
+func landArea(ctx context.Context, tx pgx.Tx, parcelID int64, at time.Time) (*float64, error) {
+	var area float64
+	err := tx.QueryRow(ctx, `
+		SELECT extensions.ST_Area(geom_web::extensions.geography)
+		FROM geo.parcel_geometry
+		WHERE parcel_id = $1 AND legal_valid_range @> $2::timestamptz`, parcelID, at).Scan(&area)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &area, nil
+}
+
+const parcelAttrColumns = `address_id, land_use_id, land_area_sq_m, frontage_m, depth_m, properties, trace_id`
+
+func parcelAttrValues(a parcelAttrs, traceID string) []any {
+	return []any{a.addressID, a.landUseID, a.areaSqM, a.frontageM, a.depthM, a.properties, traceID}
+}
+
+// insertParcelAttrs inserts an attribute row over [from, to) (to nil: open)
+// and returns its ID.
+func insertParcelAttrs(ctx context.Context, tx pgx.Tx, parcelID int64, a parcelAttrs, from time.Time, to *time.Time, traceID string) (int64, error) {
+	var id int64
+	err := tx.QueryRow(ctx, `
+		INSERT INTO core.parcel_attributes (parcel_id, legal_valid_range, `+parcelAttrColumns+`)
+		VALUES ($1, tstzrange($2, $3, '[)'), $4, $5, $6, $7, $8, $9::jsonb, $10)
+		RETURNING parcel_attribute_id`,
+		append([]any{parcelID, from, to}, parcelAttrValues(a, traceID)...)...).Scan(&id)
+	return id, err
+}
+
+// updateParcelAttrs rewrites an attribute row's values in place. Its legal
+// range is untouched; the history trigger keeps the old version.
+func updateParcelAttrs(ctx context.Context, tx pgx.Tx, rowID int64, a parcelAttrs, traceID string) error {
+	_, err := tx.Exec(ctx, `
+		UPDATE core.parcel_attributes
+		SET address_id = $2, land_use_id = $3, land_area_sq_m = $4, frontage_m = $5, depth_m = $6,
+		    properties = $7::jsonb, trace_id = $8
+		WHERE parcel_attribute_id = $1`,
+		append([]any{rowID}, parcelAttrValues(a, traceID)...)...)
+	return err
+}
+
+// readParcel reads parcel parcelID as of legal time at, as a read would
+// return it. A write's ParcelDetails has no valuation or neighborhood
+// (docs/parcel-writes/spec.md, Messages).
+func readParcel(ctx context.Context, tx pgx.Tx, parcelID int64, at time.Time) (*parcelsv1.ParcelDetails, error) {
+	var d parcelrow.Details
+	err := tx.QueryRow(ctx, `
+		WITH matched_parcels AS (SELECT $4::bigint AS parcel_id)
+		SELECT `+parcelrow.DetailsColumns+`
+		FROM matched_parcels mp
+		JOIN core.parcels p ON mp.parcel_id = p.parcel_id`+parcelrow.DetailsJoins,
+		at, (*string)(nil), (*string)(nil), parcelID).Scan(d.Dest()...)
+	if err != nil {
+		return nil, err
+	}
+	return d.Build(), nil
+}
+
+// readTime is a time inside a written row: its start, or for a row
+// unbounded below, the request's legal time.
+func readTime(r legalRow, requested time.Time) time.Time {
+	if r.from != nil {
+		return *r.from
+	}
+	return requested
+}
+
+// readGeometry reads one geometry row back as a read would return it.
+func readGeometry(ctx context.Context, tx pgx.Tx, rowID int64) (*parcelsv1.ParcelGeometry, error) {
+	return parcelrow.ScanGeometry(tx.QueryRow(ctx, `
+		SELECT `+parcelrow.GeometryColumns+`
+		FROM geo.parcel_geometry pg
+		JOIN core.parcels p ON p.parcel_id = pg.parcel_id
+		WHERE pg.parcel_geometry_id = $1`, rowID))
+}
+
+// CreateParcel inserts a parcel with one open attribute row from
+// effective_from and, when geometry is sent, one geometry row over the same
+// range with a new feature_id.
+func (s *ParcelServer) CreateParcel(
+	ctx context.Context,
+	req *connect.Request[parcelsv1.CreateParcelRequest],
+) (*connect.Response[parcelsv1.CreateParcelResponse], error) {
+	m := req.Msg
+	if m.EffectiveFrom == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("effective_from is required"))
+	}
+	f := m.GetFields()
+	if f == nil {
+		f = &parcelsv1.ParcelFields{}
+	}
+	g := m.GetGeometry()
+	if g != nil {
+		// A create sets every path: web_geometry is required, and the legal
+		// shape and its SRID come together.
+		if err := checkGeometryMask(geometryPaths, g); err != nil {
+			return nil, err
+		}
+		if err := validateGeometry(ctx, s.db, g, geometryPaths); err != nil {
+			return nil, err
+		}
+	}
+	from := m.EffectiveFrom.AsTime()
+	res := &parcelsv1.CreateParcelResponse{}
+	_, err := parcelWrite(ctx, s, "CreateParcel", req.Header(), "", func(tx pgx.Tx, traceID string) (any, error) {
+		a, computeArea, err := applyParcelFields(ctx, tx, parcelAttrs{}, f, parcelPaths)
+		if err != nil {
+			return nil, err
+		}
+		if err := checkAddressCovers(ctx, tx, a, &from, nil); err != nil {
+			return nil, err
+		}
+
+		var parcelID int64
+		err = tx.QueryRow(ctx,
+			`INSERT INTO core.parcels (legacy_id, trace_id) VALUES ($1, $2) RETURNING parcel_id`,
+			m.LegacyId, traceID).Scan(&parcelID)
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation && pgErr.ConstraintName == "idx_parcels_legacy_id" {
+			return nil, connect.NewError(connect.CodeAlreadyExists,
+				fmt.Errorf("legacy_id %q is already in use", m.GetLegacyId()))
+		}
+		if err != nil {
+			return nil, err
+		}
+
+		var geomRowID int64
+		if g != nil {
+			if geomRowID, err = insertGeometry(ctx, tx, parcelID, g, nil, from, nil, traceID); err != nil {
+				return nil, err
+			}
+			if computeArea {
+				if a.areaSqM, err = landArea(ctx, tx, parcelID, from); err != nil {
+					return nil, err
+				}
+			}
+		}
+		if _, err := insertParcelAttrs(ctx, tx, parcelID, a, from, nil, traceID); err != nil {
+			return nil, err
+		}
+		if res.Parcel, err = readParcel(ctx, tx, parcelID, from); err != nil {
+			return nil, err
+		}
+		if g != nil {
+			if res.Geometry, err = readGeometry(ctx, tx, geomRowID); err != nil {
+				return nil, err
+			}
+		}
+		return nil, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(res), nil
+}
+
+// CorrectParcel rewrites, in place, the masked fields of the attribute row
+// containing legal_as_of (default now). Its legal bounds don't change.
+func (s *ParcelServer) CorrectParcel(
+	ctx context.Context,
+	req *connect.Request[parcelsv1.CorrectParcelRequest],
+) (*connect.Response[parcelsv1.CorrectParcelResponse], error) {
+	m := req.Msg
+	paths := m.GetUpdateMask().GetPaths()
+	if err := checkMaskPaths(paths, parcelPaths, "ParcelFields"); err != nil {
+		return nil, err
+	}
+	f := m.GetFields()
+	if f == nil {
+		f = &parcelsv1.ParcelFields{}
+	}
+	at := legalTime(m.LegalAsOf, time.Now())
+	out, err := parcelWrite(ctx, s, "CorrectParcel", req.Header(), m.GetParcelId(), func(tx pgx.Tx, traceID string) (*parcelsv1.ParcelDetails, error) {
+		parcelID, err := lockParcel(ctx, tx, m.GetParcelId())
+		if err != nil {
+			return nil, err
+		}
+		rows, err := parcelAttributes.load(ctx, tx, parcelID)
+		if err != nil {
+			return nil, err
+		}
+		target := rowAt(rows, at)
+		if target == nil {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+				"parcel %s has no attribute row at %s", m.GetParcelId(), describeStart(&at)))
+		}
+		if err := parcelAttributes.checkEtag(rows, m.Etag, target); err != nil {
+			return nil, err
+		}
+		base, err := loadParcelAttrs(ctx, tx, target.id)
+		if err != nil {
+			return nil, err
+		}
+		a, computeArea, err := applyParcelFields(ctx, tx, base, f, paths)
+		if err != nil {
+			return nil, err
+		}
+		// A new address must exist over the whole row (finding 9).
+		if slices.Contains(paths, "address_id") {
+			if err := checkAddressCovers(ctx, tx, a, target.from, target.to); err != nil {
+				return nil, err
+			}
+		}
+		if computeArea {
+			if a.areaSqM, err = landArea(ctx, tx, parcelID, at); err != nil {
+				return nil, err
+			}
+		}
+		if err := updateParcelAttrs(ctx, tx, target.id, a, traceID); err != nil {
+			return nil, err
+		}
+		return readParcel(ctx, tx, parcelID, readTime(*target, at))
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&parcelsv1.CorrectParcelResponse{Parcel: out}), nil
+}
+
+// CorrectParcelGeometry rewrites, in place, the masked fields of the
+// geometry row containing legal_as_of (default now). Its legal bounds and
+// feature_id don't change, and the parcel's attributes aren't touched.
+func (s *ParcelServer) CorrectParcelGeometry(
+	ctx context.Context,
+	req *connect.Request[parcelsv1.CorrectParcelGeometryRequest],
+) (*connect.Response[parcelsv1.CorrectParcelGeometryResponse], error) {
+	m := req.Msg
+	paths := m.GetUpdateMask().GetPaths()
+	g := m.GetFields()
+	if g == nil {
+		g = &parcelsv1.ParcelGeometryFields{}
+	}
+	if err := checkGeometryMask(paths, g); err != nil {
+		return nil, err
+	}
+	if err := validateGeometry(ctx, s.db, g, paths); err != nil {
+		return nil, err
+	}
+	at := legalTime(m.LegalAsOf, time.Now())
+	out, err := parcelWrite(ctx, s, "CorrectParcelGeometry", req.Header(), m.GetParcelId(), func(tx pgx.Tx, traceID string) (*parcelsv1.ParcelGeometry, error) {
+		parcelID, err := lockParcel(ctx, tx, m.GetParcelId())
+		if err != nil {
+			return nil, err
+		}
+		rows, err := parcelGeometry.load(ctx, tx, parcelID)
+		if err != nil {
+			return nil, err
+		}
+		target := rowAt(rows, at)
+		if target == nil {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+				"parcel %s has no geometry row at %s", m.GetParcelId(), describeStart(&at)))
+		}
+		if err := parcelGeometry.checkEtag(rows, m.Etag, target); err != nil {
+			return nil, err
+		}
+		if err := updateGeometry(ctx, tx, target.id, g, paths, traceID); err != nil {
+			return nil, err
+		}
+		return readGeometry(ctx, tx, target.id)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&parcelsv1.CorrectParcelGeometryResponse{Geometry: out}), nil
 }
 
 func lookupID(ctx context.Context, tx pgx.Tx, query, publicID, field string) (int64, error) {

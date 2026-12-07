@@ -12,7 +12,7 @@
 Monorepo decision C2 makes the database-writer record a `trace_id` on every edit.
 It takes the ID from the W3C `traceparent` header, so a change in the history
 tables can be traced back to the request that made it. The gateway forwards
-`traceparent` to the writer on `UpdateParcel`.
+`traceparent` to the writer on every write, such as `CorrectParcel`.
 
 Browser clients can't use this:
 
@@ -49,7 +49,7 @@ The planned frontend apps are the main users. Anyone who audits edits through
 
 - A CORS test: a preflight that asks for `traceparent` and `tracestate` succeeds,
   and the real request goes through.
-- An end-to-end test: an `UpdateParcel` sent with a `traceparent` from a
+- An end-to-end test: a `CorrectParcel` sent with a `traceparent` from a
   browser-style cross-origin request writes that trace ID to
   `parcel_attributes_history` / `parcel_attributes`.
 

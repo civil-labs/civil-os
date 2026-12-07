@@ -174,7 +174,7 @@ func TestSmoke(t *testing.T) {
 		}
 	})
 
-	t.Run("read, update, read back", func(t *testing.T) {
+	t.Run("read, correct, read back", func(t *testing.T) {
 		const n = 2
 		id := tu.ParcelID(n)
 
@@ -194,12 +194,18 @@ func TestSmoke(t *testing.T) {
 		if math.Abs(details.GetFrontageFt()-want) < 1e-6 {
 			want += 1
 		}
-		_, err = parcels.UpdateParcel(ctx, authed(token, &parcelsv1.UpdateParcelRequest{
+		// Correct the row read, with its etag (docs/parcel-writes/spec.md).
+		corrected, err := parcels.CorrectParcel(ctx, authed(token, &parcelsv1.CorrectParcelRequest{
 			ParcelId:   id,
-			FrontageFt: &want,
+			Fields:     &parcelsv1.ParcelFields{FrontageFt: &want},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"frontage_ft"}},
+			Etag:       new(details.GetEtag()),
 		}))
 		if err != nil {
-			t.Fatalf("UpdateParcel: %v", err)
+			t.Fatalf("CorrectParcel: %v", err)
+		}
+		if got := corrected.Msg.GetParcel(); math.Abs(got.GetFrontageFt()-want) > 1e-6 || got.GetEtag() == details.GetEtag() {
+			t.Errorf("CorrectParcel returned frontage %v and etag %q, want %v and a new etag", got.GetFrontageFt(), got.GetEtag(), want)
 		}
 
 		back, err := parcels.GetFrontageFtByParcelId(ctx, authed(token, &parcelsv1.GetFrontageFtByParcelIdRequest{
@@ -210,6 +216,69 @@ func TestSmoke(t *testing.T) {
 		}
 		if got := back.Msg.Values[id]; math.Abs(got-want) > 1e-6 {
 			t.Errorf("frontage read back %v, want %v", got, want)
+		}
+	})
+
+	t.Run("parcel writes", func(t *testing.T) {
+		// docs/parcel-writes/spec.md, acceptance criterion 13 (in part):
+		// create a parcel with geometry, read it back, and correct its
+		// geometry. The parcel has no legacy_id, so the stack can be reused:
+		// each run makes its own. Its shape is outside the fixture tile.
+		const square = `{"type":"Polygon","coordinates":[[[-139.5,-39.5],[-139.4996,-39.5],[-139.4996,-39.4996],[-139.5,-39.4996],[-139.5,-39.5]]]}`
+		const half = `{"type":"Polygon","coordinates":[[[-139.5,-39.5],[-139.4998,-39.5],[-139.4998,-39.4996],[-139.5,-39.4996],[-139.5,-39.5]]]}`
+		from := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+		created, err := parcels.CreateParcel(ctx, authed(token, &parcelsv1.CreateParcelRequest{
+			Fields: &parcelsv1.ParcelFields{
+				AddressId: new(tu.AddressID(1)),
+				LandUseId: new(tu.FixtureID(tu.LandUsePrefix, 1)),
+			},
+			EffectiveFrom: timestamppb.New(from),
+			Geometry:      &parcelsv1.ParcelGeometryFields{WebGeometry: new(square)},
+		}))
+		if err != nil {
+			t.Fatalf("CreateParcel: %v", err)
+		}
+		id := created.Msg.GetParcel().GetParcelId()
+		if created.Msg.GetGeometry().GetFeatureId() == 0 || created.Msg.GetParcel().GetLandAreaSqFt() <= 0 {
+			t.Errorf("CreateParcel returned %v", created.Msg)
+		}
+
+		read := func() *parcelsv1.ParcelGeometry {
+			t.Helper()
+			res, err := parcels.GetParcelGeometriesByParcelId(ctx, authed(token, &parcelsv1.GetParcelGeometriesByParcelIdRequest{ParcelIds: []string{id}}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return res.Msg.GetGeometries()[id]
+		}
+		g := read()
+		if g.GetFeatureId() != created.Msg.GetGeometry().GetFeatureId() || g.GetEtag() != created.Msg.GetGeometry().GetEtag() {
+			t.Fatalf("read back %v, want %v", g, created.Msg.GetGeometry())
+		}
+
+		corrected, err := parcels.CorrectParcelGeometry(ctx, authed(token, &parcelsv1.CorrectParcelGeometryRequest{
+			ParcelId:   id,
+			Fields:     &parcelsv1.ParcelGeometryFields{WebGeometry: new(half)},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"web_geometry"}},
+			Etag:       new(g.GetEtag()),
+		}))
+		if err != nil {
+			t.Fatalf("CorrectParcelGeometry: %v", err)
+		}
+		if back := read(); back.GetEtag() != corrected.Msg.GetGeometry().GetEtag() || back.GetFeatureId() != g.GetFeatureId() ||
+			!strings.Contains(back.GetWebGeometry(), "-139.4998") {
+			t.Errorf("read back %v after the correction", back)
+		}
+
+		// The old etag is stale now.
+		_, err = parcels.CorrectParcelGeometry(ctx, authed(token, &parcelsv1.CorrectParcelGeometryRequest{
+			ParcelId:   id,
+			Fields:     &parcelsv1.ParcelGeometryFields{WebGeometry: new(square)},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"web_geometry"}},
+			Etag:       new(g.GetEtag()),
+		}))
+		if code := connect.CodeOf(err); code != connect.CodeAborted {
+			t.Errorf("stale etag: got %v (%v), want Aborted", code, err)
 		}
 	})
 
@@ -380,9 +449,13 @@ func TestSmoke(t *testing.T) {
 		}
 	})
 
-	t.Run("update of unknown parcel is NotFound", func(t *testing.T) {
+	t.Run("correcting an unknown parcel is NotFound", func(t *testing.T) {
 		v := 10.0
-		_, err := parcels.UpdateParcel(ctx, authed(token, &parcelsv1.UpdateParcelRequest{ParcelId: tu.MissingID, FrontageFt: &v}))
+		_, err := parcels.CorrectParcel(ctx, authed(token, &parcelsv1.CorrectParcelRequest{
+			ParcelId:   tu.MissingID,
+			Fields:     &parcelsv1.ParcelFields{FrontageFt: &v},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"frontage_ft"}},
+		}))
 		if code := connect.CodeOf(err); code != connect.CodeNotFound {
 			t.Errorf("got %v (%v), want NotFound", code, err)
 		}

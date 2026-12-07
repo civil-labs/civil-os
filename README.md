@@ -68,12 +68,14 @@ curl -s http://localhost:8080/civil.public.parcels.v1.ParcelsService/GetParcelsW
   -d '{"parcelIds": ["a0000000-0000-4000-8000-000000000002"]}'
 ```
 
-Update its frontage, then read it back. `UpdateParcel` returns an empty `{}`:
+Correct its frontage, then read it back. `CorrectParcel` returns the parcel
+as of the row it corrected, with a new `etag`; send the `etag` you read to
+make the write fail if the row changed since:
 
 ```sh
-curl -s http://localhost:8080/civil.public.parcels.v1.ParcelsService/UpdateParcel \
+curl -s http://localhost:8080/civil.public.parcels.v1.ParcelsService/CorrectParcel \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"parcelId": "a0000000-0000-4000-8000-000000000002", "frontageFt": 72.5}'
+  -d '{"parcelId": "a0000000-0000-4000-8000-000000000002", "fields": {"frontageFt": 72.5}, "updateMask": "frontage_ft"}'
 
 curl -s http://localhost:8080/civil.public.parcels.v1.ParcelsService/GetFrontageFtByParcelId \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \

@@ -19,7 +19,7 @@ type Config struct {
 	AuthServer        string
 	IDPHost           string // Use local address here. Its where the gateway will make requests for JWKS
 	DBReaderHost      string
-	DBWriterHost      string // Optional. Empty disables parcel writes (UpdateParcel returns Unavailable).
+	DBWriterHost      string // Optional. Empty disables writes: every write RPC returns Unavailable.
 	TileServerHost    string
 	Audience          string   // civil-os's audience: a token's aud must contain it
 	AllowedClientsIds []string // Optional. When set, a token's azp (or client_id) must be in it.

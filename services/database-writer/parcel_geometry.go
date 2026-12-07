@@ -1,0 +1,181 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	parcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
+)
+
+// geometryPaths are the ParcelGeometryFields paths a mask may name.
+var geometryPaths = []string{"web_geometry", "legal_geometry", "local_srid"}
+
+// checkGeometryMask validates a geometry write's mask and values
+// (docs/parcel-writes/spec.md, Validation): web_geometry can't be cleared,
+// and legal_geometry and local_srid are named, set and cleared together.
+func checkGeometryMask(paths []string, g *parcelsv1.ParcelGeometryFields) error {
+	if err := checkMaskPaths(paths, geometryPaths, "ParcelGeometryFields"); err != nil {
+		return err
+	}
+	if slices.Contains(paths, "web_geometry") && g.WebGeometry == nil {
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("web_geometry can't be cleared: a geometry row needs a web shape"))
+	}
+	if slices.Contains(paths, "legal_geometry") != slices.Contains(paths, "local_srid") {
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("update_mask must name legal_geometry and local_srid together"))
+	}
+	if slices.Contains(paths, "legal_geometry") && (g.LegalGeometry == nil) != (g.LocalSrid == nil) {
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("legal_geometry and local_srid must be set together, or both unset"))
+	}
+	return nil
+}
+
+// shapeFacts are what PostGIS reports about a parsed shape.
+type shapeFacts struct {
+	geomType               string
+	empty                  bool
+	dims, srid             int
+	valid                  bool
+	reason                 string
+	xmin, ymin, xmax, ymax *float64
+	sridKnown              bool
+}
+
+// checkShape applies the spec's rules to a parsed shape. web is true for
+// web_geometry, which must be in WGS 84 and inside its bounds; the legal
+// shape must be in local_srid, wantSRID, which must be known
+// (docs/parcel-writes/plan.md, finding 3).
+func checkShape(field string, s shapeFacts, web bool, wantSRID int) error {
+	bad := func(format string, args ...any) error {
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf(field+" "+format, args...))
+	}
+	switch {
+	case !web && !s.sridKnown:
+		return bad("is in SRID %d, which the database doesn't know", wantSRID)
+	case s.geomType != "ST_Polygon" && s.geomType != "ST_MultiPolygon":
+		return bad("must be a Polygon or MultiPolygon, not %s", strings.TrimPrefix(s.geomType, "ST_"))
+	case s.empty:
+		return bad("is empty")
+	case s.dims != 2:
+		return bad("must have two dimensions, not %d", s.dims)
+	case web && s.srid != 4326:
+		return bad("must be in EPSG:4326, not SRID %d", s.srid)
+	case !web && s.srid != wantSRID:
+		return bad("is in SRID %d, not local_srid %d", s.srid, wantSRID)
+	case !s.valid:
+		return bad("is invalid: %s", s.reason)
+	case web && (s.xmin == nil || *s.xmin < -180 || *s.xmax > 180 || *s.ymin < -90 || *s.ymax > 90):
+		return bad("has coordinates outside WGS 84's bounds")
+	}
+	return nil
+}
+
+// validateGeometry checks the masked shapes of g in the database, before the
+// write's transaction: a shape that doesn't parse raises a PostGIS error
+// that would abort a transaction (docs/parcel-writes/plan.md, finding 3).
+func validateGeometry(ctx context.Context, db *pgxpool.Pool, g *parcelsv1.ParcelGeometryFields, paths []string) error {
+	if slices.Contains(paths, "web_geometry") && g.WebGeometry != nil {
+		if err := validateShape(ctx, db, "web_geometry", "GeoJSON",
+			`extensions.ST_GeomFromGeoJSON($1::text)`, true, 4326, *g.WebGeometry); err != nil {
+			return err
+		}
+	}
+	if slices.Contains(paths, "legal_geometry") && g.LegalGeometry != nil {
+		// PostGIS reads an EWKT SRID prefix and then overrides it with the
+		// SRID it's given, so a shape in another SRID would be stored as if
+		// in local_srid.
+		if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(*g.LegalGeometry)), "SRID=") {
+			return connect.NewError(connect.CodeInvalidArgument, errors.New("legal_geometry must be WKT, not EWKT: give its SRID in local_srid"))
+		}
+		srid := int(g.GetLocalSrid())
+		if err := validateShape(ctx, db, "legal_geometry", "WKT",
+			`extensions.ST_GeomFromText($1::text, $2::int)`, false, srid, *g.LegalGeometry, srid); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateShape(ctx context.Context, db *pgxpool.Pool, field, format, parse string, web bool, wantSRID int, args ...any) error {
+	if !web {
+		var known bool
+		if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM extensions.spatial_ref_sys WHERE srid = $1)`, wantSRID).Scan(&known); err != nil {
+			return err
+		}
+		if !known {
+			return checkShape(field, shapeFacts{}, web, wantSRID)
+		}
+	}
+	var s shapeFacts
+	s.sridKnown = true
+	query := `
+		SELECT extensions.ST_GeometryType(g), extensions.ST_IsEmpty(g), extensions.ST_NDims(g), extensions.ST_SRID(g),
+		       extensions.ST_IsValid(g), extensions.ST_IsValidReason(g),
+		       extensions.ST_XMin(g), extensions.ST_YMin(g), extensions.ST_XMax(g), extensions.ST_YMax(g)
+		FROM (SELECT ` + parse + ` AS g) shape`
+	if !web {
+		// The bounds only matter in WGS 84; extents of an empty shape are null.
+		query = strings.Replace(query, "extensions.ST_XMin(g), extensions.ST_YMin(g), extensions.ST_XMax(g), extensions.ST_YMax(g)",
+			"NULL::float8, NULL::float8, NULL::float8, NULL::float8", 1)
+	}
+	err := db.QueryRow(ctx, query, args...).Scan(&s.geomType, &s.empty, &s.dims, &s.srid, &s.valid, &s.reason,
+		&s.xmin, &s.ymin, &s.xmax, &s.ymax)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "XX000" {
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("%s isn't valid %s: %s", field, format, pgErr.Message))
+	}
+	if err != nil {
+		return err
+	}
+	return checkShape(field, s, web, wantSRID)
+}
+
+// webExpr and legalExpr turn validated input, as parameters $web and
+// $legal, $srid, into stored shapes. A Polygon is stored as a one-part
+// MultiPolygon.
+func webExpr(web int) string {
+	return fmt.Sprintf(`extensions.ST_Multi(extensions.ST_SetSRID(extensions.ST_GeomFromGeoJSON($%d::text), 4326))`, web)
+}
+
+func legalExpr(legal, srid int) string {
+	return fmt.Sprintf(`CASE WHEN $%[1]d::text IS NULL THEN NULL ELSE extensions.ST_Multi(extensions.ST_GeomFromText($%[1]d::text, $%[2]d::int)) END`, legal, srid)
+}
+
+// insertGeometry inserts a geometry row over [from, to) (to nil: open) and
+// returns its ID. featureID nil gives the row a new feature ID.
+func insertGeometry(ctx context.Context, tx pgx.Tx, parcelID int64, g *parcelsv1.ParcelGeometryFields, featureID *int64, from time.Time, to *time.Time, traceID string) (int64, error) {
+	var id int64
+	err := tx.QueryRow(ctx, `
+		INSERT INTO geo.parcel_geometry (parcel_id, feature_id, geom_web, geom_legal, local_srid, legal_valid_range, trace_id)
+		VALUES ($1, COALESCE($2::bigint, geo.generate_secure_mvt_id()), `+webExpr(3)+`, `+legalExpr(4, 5)+`, $5,
+		        tstzrange($6, $7, '[)'), $8)
+		RETURNING parcel_geometry_id`,
+		parcelID, featureID, g.WebGeometry, g.LegalGeometry, g.LocalSrid, from, to, traceID).Scan(&id)
+	return id, err
+}
+
+// updateGeometry rewrites the masked fields of a geometry row in place. Its
+// legal range and feature ID are untouched; the history trigger keeps the
+// old version.
+func updateGeometry(ctx context.Context, tx pgx.Tx, rowID int64, g *parcelsv1.ParcelGeometryFields, paths []string, traceID string) error {
+	set := []string{"trace_id = $2"}
+	args := []any{rowID, traceID}
+	if slices.Contains(paths, "web_geometry") {
+		args = append(args, g.WebGeometry)
+		set = append(set, "geom_web = "+webExpr(len(args)))
+	}
+	if slices.Contains(paths, "legal_geometry") {
+		args = append(args, g.LegalGeometry, g.LocalSrid)
+		set = append(set, "geom_legal = "+legalExpr(len(args)-1, len(args)), fmt.Sprintf("local_srid = $%d", len(args)))
+	}
+	_, err := tx.Exec(ctx, `UPDATE geo.parcel_geometry SET `+strings.Join(set, ", ")+` WHERE parcel_geometry_id = $1`, args...)
+	return err
+}

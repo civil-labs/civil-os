@@ -64,19 +64,21 @@ func mapAddress(m *meshaddressesv1.Address) *publicaddressesv1.Address {
 	return a
 }
 
-// forwardWrite sends an address or country write to the database writer, forwarding the
+// forwardWrite sends a write to the database writer, forwarding the
 // caller's W3C trace context so the writer records it as trace_id. Without a
-// writer it's Unavailable. The writer's error code passes through unchanged.
+// writer (enabled false) it's Unavailable. The writer's error code passes
+// through unchanged.
 func forwardWrite[Req, Res any](
 	ctx context.Context,
-	s *AddressServer,
+	logger *slog.Logger,
+	enabled bool,
 	rpc string,
 	public interface{ Header() http.Header },
 	msg *Req,
 	call func(context.Context, *connect.Request[Req]) (*connect.Response[Res], error),
 ) (*Res, error) {
-	s.logger.Debug("received " + rpc + " request")
-	if s.dbWriterClient == nil {
+	logger.Debug("received " + rpc + " request")
+	if !enabled {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("writes are not enabled on this instance"))
 	}
 	meshReq := connect.NewRequest(msg)
@@ -85,7 +87,7 @@ func forwardWrite[Req, Res any](
 	}
 	res, err := call(ctx, meshReq)
 	if err != nil {
-		s.logger.Warn("upstream "+rpc+" request failed", slog.Any("error", err))
+		logger.Warn("upstream "+rpc+" request failed", slog.Any("error", err))
 		return nil, err
 	}
 	return res.Msg, nil
@@ -122,7 +124,7 @@ func (s *AddressServer) CreateAddress(
 	req *connect.Request[publicaddressesv1.CreateAddressRequest],
 ) (*connect.Response[publicaddressesv1.CreateAddressResponse], error) {
 	m := req.Msg
-	res, err := forwardWrite(ctx, s, "CreateAddress", req, &meshaddressesv1.CreateAddressRequest{
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CreateAddress", req, &meshaddressesv1.CreateAddressRequest{
 		Fields:        mapAddressFields(m.Fields),
 		EffectiveFrom: m.EffectiveFrom,
 		LegacyId:      m.LegacyId,
@@ -140,7 +142,7 @@ func (s *AddressServer) CorrectAddress(
 	req *connect.Request[publicaddressesv1.CorrectAddressRequest],
 ) (*connect.Response[publicaddressesv1.CorrectAddressResponse], error) {
 	m := req.Msg
-	res, err := forwardWrite(ctx, s, "CorrectAddress", req, &meshaddressesv1.CorrectAddressRequest{
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CorrectAddress", req, &meshaddressesv1.CorrectAddressRequest{
 		AddressId:  m.AddressId,
 		Fields:     mapAddressFields(m.Fields),
 		UpdateMask: m.UpdateMask,
@@ -160,7 +162,7 @@ func (s *AddressServer) ChangeAddress(
 	req *connect.Request[publicaddressesv1.ChangeAddressRequest],
 ) (*connect.Response[publicaddressesv1.ChangeAddressResponse], error) {
 	m := req.Msg
-	res, err := forwardWrite(ctx, s, "ChangeAddress", req, &meshaddressesv1.ChangeAddressRequest{
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "ChangeAddress", req, &meshaddressesv1.ChangeAddressRequest{
 		AddressId:     m.AddressId,
 		Fields:        mapAddressFields(m.Fields),
 		UpdateMask:    m.UpdateMask,
@@ -180,7 +182,7 @@ func (s *AddressServer) RetireAddress(
 	req *connect.Request[publicaddressesv1.RetireAddressRequest],
 ) (*connect.Response[publicaddressesv1.RetireAddressResponse], error) {
 	m := req.Msg
-	res, err := forwardWrite(ctx, s, "RetireAddress", req, &meshaddressesv1.RetireAddressRequest{
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "RetireAddress", req, &meshaddressesv1.RetireAddressRequest{
 		AddressId:   m.AddressId,
 		EffectiveTo: m.EffectiveTo,
 		Etag:        m.Etag,
@@ -198,7 +200,7 @@ func (s *AddressServer) VoidAddress(
 	req *connect.Request[publicaddressesv1.VoidAddressRequest],
 ) (*connect.Response[publicaddressesv1.VoidAddressResponse], error) {
 	m := req.Msg
-	if _, err := forwardWrite(ctx, s, "VoidAddress", req, &meshaddressesv1.VoidAddressRequest{
+	if _, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "VoidAddress", req, &meshaddressesv1.VoidAddressRequest{
 		AddressId: m.AddressId,
 		Etag:      m.Etag,
 	}, func(ctx context.Context, r *connect.Request[meshaddressesv1.VoidAddressRequest]) (*connect.Response[meshaddressesv1.VoidAddressResponse], error) {
@@ -214,7 +216,7 @@ func (s *AddressServer) MoveAddressBoundary(
 	req *connect.Request[publicaddressesv1.MoveAddressBoundaryRequest],
 ) (*connect.Response[publicaddressesv1.MoveAddressBoundaryResponse], error) {
 	m := req.Msg
-	res, err := forwardWrite(ctx, s, "MoveAddressBoundary", req, &meshaddressesv1.MoveAddressBoundaryRequest{
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "MoveAddressBoundary", req, &meshaddressesv1.MoveAddressBoundaryRequest{
 		AddressId: m.AddressId,
 		Boundary:  m.Boundary,
 		MoveTo:    m.MoveTo,
@@ -237,7 +239,7 @@ func (s *AddressServer) RemoveAddressBoundary(
 	req *connect.Request[publicaddressesv1.RemoveAddressBoundaryRequest],
 ) (*connect.Response[publicaddressesv1.RemoveAddressBoundaryResponse], error) {
 	m := req.Msg
-	res, err := forwardWrite(ctx, s, "RemoveAddressBoundary", req, &meshaddressesv1.RemoveAddressBoundaryRequest{
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "RemoveAddressBoundary", req, &meshaddressesv1.RemoveAddressBoundaryRequest{
 		AddressId: m.AddressId,
 		Boundary:  m.Boundary,
 		Keep:      meshaddressesv1.Keep(m.Keep), // the same values on both sides

@@ -119,7 +119,7 @@ message ParcelFields {
 // The writable geometry of a parcel.
 message ParcelGeometryFields {
   // GeoJSON Polygon or MultiPolygon in EPSG:4326. Can't be cleared.
-  optional string geometry = 1;
+  optional string web_geometry = 1;
   // WKT Polygon or MultiPolygon in local_srid. Set and cleared with local_srid.
   optional string legal_geometry = 2;
   optional int32 local_srid = 3;
@@ -240,14 +240,14 @@ does for addresses.
 
 protovalidate: UUIDs on every ID; legal times bounded as in the reads;
 `land_area_sq_ft`, `frontage_ft` and `depth_ft` finite and `>= 0`;
-`properties` at most 5,120 bytes, as on `ParcelDetails`; `geometry` and
+`properties` at most 5,120 bytes, as on `ParcelDetails`; `web_geometry` and
 `legal_geometry` at most 1 MiB each; `local_srid > 0`.
 
 In the writer:
 
 - `properties` must parse as a JSON object, and fit the database's
   5,000-byte check after conversion to `jsonb`. Otherwise `InvalidArgument`.
-- `geometry` must parse as GeoJSON (`ST_GeomFromGeoJSON`) to a non-empty
+- `web_geometry` must parse as GeoJSON (`ST_GeomFromGeoJSON`) to a non-empty
   `Polygon` or `MultiPolygon` with every coordinate inside WGS 84 bounds, and
   be valid (`ST_IsValid`). A `Polygon` is stored as a one-part
   `MultiPolygon`. Otherwise `InvalidArgument`, with `ST_IsValidReason` in
@@ -256,7 +256,7 @@ In the writer:
   and `local_srid` must exist in `spatial_ref_sys`. The two are set
   together or unset together, and a mask names both or neither. Otherwise
   `InvalidArgument`.
-- A mask that names `geometry` without a value is `InvalidArgument`:
+- A mask that names `web_geometry` without a value is `InvalidArgument`:
   `geom_web` can't be null.
 
 ## Parcel rules
@@ -284,7 +284,7 @@ address counterparts do on `address_attributes`, with these differences:
 geometry timeline as the address RPCs do on theirs, with these differences:
 
 - **`ChangeParcelGeometry` copies unmasked fields** from the row it splits.
-  A reopening change copies nothing, so it must name `geometry`, or it's
+  A reopening change copies nothing, so it must name `web_geometry`, or it's
   `InvalidArgument`. It takes the `feature_id` of the parcel's latest
   geometry row before T, or of its earliest after T if there is none
   before, or a new one if the parcel has never had geometry.
@@ -420,7 +420,7 @@ As in the template. `CreateParcel` isn't safe to retry, and `legacy_id`
 
 | Code | When |
 |---|---|
-| `InvalidArgument` | Validation fails; a bad mask; an etag of the wrong kind; an unknown land use, or an unknown or voided address; `properties` isn't a JSON object or is too large; invalid geometry; `legal_geometry` and `local_srid` not set together; `geometry` masked without a value; a reopening change missing its required fields; `move_to` equals `boundary`; `keep` missing where required or given where not allowed. |
+| `InvalidArgument` | Validation fails; a bad mask; an etag of the wrong kind; an unknown land use, or an unknown or voided address; `properties` isn't a JSON object or is too large; invalid geometry; `legal_geometry` and `local_srid` not set together; `web_geometry` masked without a value; a reopening change missing its required fields; `move_to` equals `boundary`; `keep` missing where required or given where not allowed. |
 | `NotFound` | The parcel is unknown or voided (every RPC but `Create`). |
 | `AlreadyExists` | `Create` with a `legacy_id` in use. |
 | `Aborted` | The row the `etag` names is gone or has changed. |
@@ -495,7 +495,7 @@ history rows written:
    `[2025, ∞)`, both feature 1009. `CorrectParcelGeometry` at 2021 changes
    only the earlier shape. Moving 2024 to 2023 moves both rows.
    `ChangeParcelGeometry` on parcel 21 at 2021 reopens its geometry with a
-   new `feature_id`. Without `geometry` in the mask it's `InvalidArgument`.
+   new `feature_id`. Without `web_geometry` in the mask it's `InvalidArgument`.
    A geometry row reaching outside the attribute timeline is
    `FailedPrecondition`.
 8. Invalid input is `InvalidArgument`: a self-intersecting polygon, a

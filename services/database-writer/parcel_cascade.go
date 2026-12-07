@@ -141,35 +141,16 @@ func cascade(ctx context.Context, tx pgx.Tx, parcelID int64, u interval, traceID
 		}
 	}
 
-	rows, err := tx.Query(ctx, `
-		SELECT DISTINCT t.public_id::text, t.transfer_timestamp
-		FROM core.real_property_transfer_party_parcels tp
-		JOIN core.real_property_transfers t ON t.real_property_transfer_id = tp.real_property_transfer_id
-		WHERE tp.parcel_id = $1 AND t.transfer_timestamp <@ tstzrange($2, $3, '[)')
-		ORDER BY t.transfer_timestamp, t.public_id::text
-		LIMIT $4`, parcelID, u.from, u.to, maxBlockers+1)
-	if err != nil {
-		return err
-	}
-	transfers, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (string, error) {
-		var id string
-		var at time.Time
-		err := r.Scan(&id, &at)
-		return "transfer " + id + " on " + describeStart(&at), err
-	})
+	transfers, err := transfersIn(ctx, tx, parcelID, u)
 	if err != nil {
 		return err
 	}
 	blockers = append(blockers, transfers...)
 
 	if len(blockers) > 0 {
-		more := ""
-		if len(blockers) > maxBlockers {
-			blockers, more = blockers[:maxBlockers], ", and more"
-		}
 		return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
-			"cannot %s: the parcel wouldn't exist over %s, but %s%s. Change those rows first",
-			what, u, strings.Join(blockers, "; "), more))
+			"cannot %s: the parcel wouldn't exist over %s, but %s. Change those first",
+			what, u, listBlockers(blockers)))
 	}
 	for _, t := range trims {
 		if _, err := tx.Exec(ctx, `
@@ -179,4 +160,33 @@ func cascade(ctx context.Context, tx pgx.Tx, parcelID int64, u interval, traceID
 		}
 	}
 	return nil
+}
+
+// transfersIn names up to maxBlockers+1 transfers that name the parcel with
+// a transfer_timestamp in u, in time order.
+func transfersIn(ctx context.Context, tx pgx.Tx, parcelID int64, u interval) ([]string, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT t.public_id::text, t.transfer_timestamp
+		FROM core.real_property_transfer_party_parcels tp
+		JOIN core.real_property_transfers t ON t.real_property_transfer_id = tp.real_property_transfer_id
+		WHERE tp.parcel_id = $1 AND t.transfer_timestamp <@ tstzrange($2, $3, '[)')
+		ORDER BY t.transfer_timestamp, t.public_id::text
+		LIMIT $4`, parcelID, u.from, u.to, maxBlockers+1)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (string, error) {
+		var id string
+		var at time.Time
+		err := r.Scan(&id, &at)
+		return "transfer " + id + " on " + describeStart(&at), err
+	})
+}
+
+// listBlockers joins up to maxBlockers of found, noting any more.
+func listBlockers(found []string) string {
+	if len(found) > maxBlockers {
+		return strings.Join(found[:maxBlockers], "; ") + ", and more"
+	}
+	return strings.Join(found, "; ")
 }

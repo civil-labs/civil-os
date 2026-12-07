@@ -283,11 +283,15 @@ address counterparts do on `address_attributes`, with these differences:
 `MoveParcelGeometryBoundary` and `RemoveParcelGeometryBoundary` work on the
 geometry timeline as the address RPCs do on theirs, with these differences:
 
-- **`ChangeParcelGeometry` copies unmasked fields** from the row it splits.
-  A reopening change copies nothing, so it must name `web_geometry`, or it's
-  `InvalidArgument`. It takes the `feature_id` of the parcel's latest
-  geometry row before T, or of its earliest after T if there is none
-  before, or a new one if the parcel has never had geometry.
+- **A reopening `ChangeParcelGeometry` must name `web_geometry`.** Like
+  `ChangeAddress`, a change copies unmasked fields from the row it splits,
+  and a reopening change copies nothing. Unmasked fields of an address are
+  then null, but `geom_web` can't be, so the mask must name `web_geometry`,
+  or it's `InvalidArgument`.
+- **A reopening change keeps the parcel's `feature_id`.** It takes the
+  `feature_id` of the parcel's latest geometry row before T, or of its
+  earliest after T if there is none before, or a new one if the parcel has
+  never had geometry.
 - **There is no geometry first start to protect.** Removing the boundary at
   the geometry's first start is `FailedPrecondition`, as for an address. A
   parcel loses its shape only by retiring.

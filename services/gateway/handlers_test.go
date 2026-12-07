@@ -458,6 +458,7 @@ func breakIDs(req *dynamicpb.Message) bool {
 // (docs/parcel-writes/plan.md). Later PRs add rows.
 var parcelWrites = []string{
 	"CreateParcel", "CorrectParcel", "CorrectParcelGeometry",
+	"ChangeParcel", "ChangeParcelGeometry", "RetireParcel", "VoidParcel",
 }
 
 func parcelMethod(t *testing.T, name string) protoreflect.MethodDescriptor {

@@ -431,6 +431,10 @@ request and response messages of `ChangeParcel`, `ChangeParcelGeometry`,
 `RetireParcel` and `VoidParcel`, and the four RPCs on both services.
 `mise run generate`.
 
+*Amended in PR 3:* as in PR 2, so that the commit builds, it also adds
+3.5's gateway handlers and `parcelWrites` rows, and stubs the writer's four
+RPCs as `Unimplemented` until 3.3.
+
 **3.3 Writer** (`feat: change, retire and void parcels in the database writer`):
 
 - **ChangeParcel:** as `ChangeAddress`. A reopening change must name

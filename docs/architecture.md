@@ -92,8 +92,11 @@ extensions, all in the `extensions` schema.
   write API). A *correction* ("we recorded it wrong") rewrites one legal row in
   place, and its bounds don't move: `CorrectAddress`, `CorrectParcel` and
   `CorrectParcelGeometry`. A *change* ("the world changed on date T") splits the
-  row containing T: `ChangeAddress`. A *retirement* ends the record in legal
-  time: `RetireAddress`. *Voiding* says it never existed: `VoidAddress`.
+  row containing T: `ChangeAddress`, `ChangeParcel` and
+  `ChangeParcelGeometry`. A *retirement* ends the record in legal time:
+  `RetireAddress`, and `RetireParcel`, which also ends the parcel's child
+  rows (ownership, geometry, valuations and so on) at T. *Voiding* says it
+  never existed: `VoidAddress` and `VoidParcel`.
   *Boundary corrections* say a recorded boundary between rows was really
   elsewhere, or never real: `MoveAddressBoundary` and
   `RemoveAddressBoundary`, which move every row meeting there together. In

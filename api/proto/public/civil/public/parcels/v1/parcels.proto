@@ -165,6 +165,37 @@ service ParcelsService {
   // the parcel's attributes, including its land area, aren't touched.
   rpc CorrectParcelGeometry(CorrectParcelGeometryRequest) returns (CorrectParcelGeometryResponse) {}
 
+  // Records that the masked fields took new values at `effective_from`: "the
+  // world changed". The attribute row containing it is split there, and the
+  // new row copies its unmasked fields and runs to where it ended. A change
+  // dated at the start of a row is `FAILED_PRECONDITION`: correct that row
+  // instead. A change where no row exists (after a retirement, in a gap, or
+  // before the first row) reopens the parcel with a row up to the next one,
+  // copying nothing, so its mask must name `address_id` and `land_use_id`.
+  // Child rows a retirement ended stay ended.
+  rpc ChangeParcel(ChangeParcelRequest) returns (ChangeParcelResponse) {}
+
+  // Records that the parcel's shape changed at `effective_from`, as
+  // ChangeParcel does on the geometry timeline. The new row keeps the
+  // parcel's `feature_id`. A change where no geometry row exists reopens the
+  // shape, and must name `web_geometry`; it must lie inside the parcel's
+  // attribute rows. Land area isn't recomputed.
+  rpc ChangeParcelGeometry(ChangeParcelGeometryRequest) returns (ChangeParcelGeometryResponse) {}
+
+  // Records that the parcel stopped existing at `effective_to`, by ending
+  // the attribute row containing it there. Its geometry, ownership,
+  // affordance, legal neighborhood, improvement and valuation rows that
+  // contain it end there too. `FAILED_PRECONDITION`, changing nothing, when
+  // no row contains it, when it's a row's start, when a later row exists,
+  // when one of those child rows starts at or after it, or when a transfer
+  // names the parcel at or after it.
+  rpc RetireParcel(RetireParcelRequest) returns (RetireParcelResponse) {}
+
+  // Voids the parcel: a statement that it never existed. Reads then leave
+  // it out, and every write is `NOT_FOUND`. Permanent. Its rows are hidden
+  // with it, not changed. `FAILED_PRECONDITION` while a transfer names it.
+  rpc VoidParcel(VoidParcelRequest) returns (VoidParcelResponse) {}
+
   // Returns the parcels whose address, at `legal_as_of`, is this one,
   // ordered by `parcel_id`. Voided parcels are left out, and a parcel with
   // no geometry then has no `feature_id`. An unknown or voided address has
@@ -673,6 +704,92 @@ message CorrectParcelGeometryResponse {
   // The corrected geometry row.
   ParcelGeometry geometry = 1;
 }
+
+message ChangeParcelRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  ParcelFields fields = 2;
+
+  // The `ParcelFields` paths to write; as in CorrectParcel. Required and
+  // non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // When the change took effect in legal time.
+  google.protobuf.Timestamp effective_from = 4 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The `ParcelDetails.etag` of the row containing `effective_from`, as
+  // read. Must be left out when no row contains it.
+  optional string etag = 5 [(buf.validate.field).string.max_len = 1000];
+}
+
+message ChangeParcelResponse {
+  // The parcel as of the new row from `effective_from`.
+  ParcelDetails parcel = 1;
+}
+
+message ChangeParcelGeometryRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  ParcelGeometryFields fields = 2;
+
+  // The `ParcelGeometryFields` paths to write; as in CorrectParcelGeometry.
+  // Required and non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // When the shape changed in legal time.
+  google.protobuf.Timestamp effective_from = 4 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The `ParcelGeometry.etag` of the geometry row containing
+  // `effective_from`, as read. Must be left out when no row contains it.
+  optional string etag = 5 [(buf.validate.field).string.max_len = 1000];
+}
+
+message ChangeParcelGeometryResponse {
+  // The new geometry row from `effective_from`.
+  ParcelGeometry geometry = 1;
+}
+
+message RetireParcelRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // When the parcel stopped existing in legal time (exclusive).
+  google.protobuf.Timestamp effective_to = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The `ParcelDetails.etag` of the row containing `effective_to`, as read.
+  optional string etag = 3 [(buf.validate.field).string.max_len = 1000];
+}
+
+message RetireParcelResponse {
+  // The parcel as of the row that now ends at `effective_to`.
+  ParcelDetails parcel = 1;
+}
+
+message VoidParcelRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // A `ParcelDetails.etag`. Accepted for symmetry with the other writes,
+  // but not checked against a row: voiding acts on the whole parcel.
+  optional string etag = 2 [(buf.validate.field).string.max_len = 1000];
+}
+
+message VoidParcelResponse {}
 
 enum ParcelAttribute {
   PARCEL_ATTRIBUTE_UNSPECIFIED = 0;

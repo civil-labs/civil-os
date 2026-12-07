@@ -6,7 +6,7 @@ one port.
 
 | Package | Service | What it serves |
 |---|---|---|
-| `civil.public.parcels.v1` | `ParcelsService` | Parcel details, each with the legal bounds and `etag` of the attribute row it was read from; parcel geometry rows (`GetParcelGeometriesByParcelId`), each with its shapes, bounds and `etag`; attribute lookups by parcel or map feature, parcel extents (bounding boxes), stats, comparables, address search (`SearchParcelsAddresses`, paginated), the parcels at an address or held by a party (paginated). Writes: `CreateParcel`, `CorrectParcel`, `CorrectParcelGeometry` (see [Writes](#writes)). See [Parcels without geometry](#parcels-without-geometry). |
+| `civil.public.parcels.v1` | `ParcelsService` | Parcel details, each with the legal bounds and `etag` of the attribute row it was read from; parcel geometry rows (`GetParcelGeometriesByParcelId`), each with its shapes, bounds and `etag`; attribute lookups by parcel or map feature, parcel extents (bounding boxes), stats, comparables, address search (`SearchParcelsAddresses`, paginated), the parcels at an address or held by a party (paginated). Writes: `CreateParcel`, `CorrectParcel`, `ChangeParcel`, `RetireParcel`, `VoidParcel`, `CorrectParcelGeometry`, `ChangeParcelGeometry` (see [Writes](#writes)). See [Parcels without geometry](#parcels-without-geometry). |
 | `civil.public.improvements.v1` | `ImprovementsService` | Improvements by ID, with their parcels, owners and values; improvement types, conditions and qualities; and the improvements at an address or held by a party (paginated) |
 | `civil.public.landuses.v1` | `LandUsesService` | Land uses and land-use types |
 | `civil.public.zoning.v1` | `ZoningService` | Zoning designations |
@@ -129,6 +129,18 @@ Writes need a database writer: without one, they return `Unavailable`.
   are `InvalidArgument`, not repaired. When an attribute write leaves
   `land_area_sq_ft` unset (on create) or masks it without a value, it's
   computed from the parcel's shape; geometry writes don't recompute it.
+  A reopening `ChangeParcel` must name `address_id` and `land_use_id`, and
+  a reopening `ChangeParcelGeometry` must name `web_geometry` and lie inside
+  the parcel's attribute rows. A parcel's shape keeps its `feature_id`
+  across changes, so a map feature follows the parcel.
+- **Retiring a parcel ends its child rows.** `RetireParcel` at T also ends,
+  at T, the parcel's geometry, ownership, affordance, legal neighborhood,
+  improvement and valuation rows that contain T. It's refused, changing
+  nothing, when one of those rows starts at or after T (it would be
+  emptied), or a transfer names the parcel at or after T; the message names
+  up to 10. A later `ChangeParcel` reopens the parcel, but those rows stay
+  ended. `VoidParcel` changes no rows, and is refused while any transfer
+  names the parcel.
 - **Every etag names the type of row it came from.** Sending a country's
   etag to an area write, or any other mix, is `InvalidArgument`.
 

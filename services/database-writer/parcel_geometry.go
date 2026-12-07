@@ -179,3 +179,137 @@ func updateGeometry(ctx context.Context, tx pgx.Tx, rowID int64, g *parcelsv1.Pa
 	_, err := tx.Exec(ctx, `UPDATE geo.parcel_geometry SET `+strings.Join(set, ", ")+` WHERE parcel_geometry_id = $1`, args...)
 	return err
 }
+
+// copyGeometry inserts a geometry row over [from, to) (to nil: open) with
+// the values of row srcID, the masked fields of g overriding them, and
+// returns its ID. It keeps srcID's feature_id.
+func copyGeometry(ctx context.Context, tx pgx.Tx, srcID int64, g *parcelsv1.ParcelGeometryFields, paths []string, from time.Time, to *time.Time, traceID string) (int64, error) {
+	args := []any{srcID, from, to, traceID}
+	web, legal, srid := "s.geom_web", "s.geom_legal", "s.local_srid"
+	if slices.Contains(paths, "web_geometry") {
+		args = append(args, g.WebGeometry)
+		web = webExpr(len(args))
+	}
+	if slices.Contains(paths, "legal_geometry") {
+		args = append(args, g.LegalGeometry, g.LocalSrid)
+		legal, srid = legalExpr(len(args)-1, len(args)), fmt.Sprintf("$%d::int", len(args))
+	}
+	var id int64
+	err := tx.QueryRow(ctx, `
+		INSERT INTO geo.parcel_geometry (parcel_id, feature_id, geom_web, geom_legal, local_srid, legal_valid_range, trace_id)
+		SELECT s.parcel_id, s.feature_id, `+web+`, `+legal+`, `+srid+`, tstzrange($2, $3, '[)'), $4
+		FROM geo.parcel_geometry s WHERE s.parcel_geometry_id = $1
+		RETURNING parcel_geometry_id`, args...).Scan(&id)
+	return id, err
+}
+
+// reopenFeature is the feature_id a reopening geometry row at t takes: that
+// of the parcel's latest row before t, or of its earliest after t, or nil
+// (a new one) when it has none (docs/parcel-writes/spec.md, Geometry writes).
+// No row contains t.
+func reopenFeature(ctx context.Context, tx pgx.Tx, rows []legalRow, t time.Time) (*int64, error) {
+	var pick *legalRow
+	for i := range rows {
+		if startBefore(rows[i].from, &t) {
+			pick = &rows[i] // rows are in order: the last one before t wins
+		} else if pick == nil {
+			pick = &rows[i]
+			break
+		}
+	}
+	if pick == nil {
+		return nil, nil
+	}
+	var feature int64
+	err := tx.QueryRow(ctx, `SELECT feature_id FROM geo.parcel_geometry WHERE parcel_geometry_id = $1`, pick.id).Scan(&feature)
+	return &feature, err
+}
+
+// ChangeParcelGeometry records that the parcel's shape changed at
+// effective_from. It splits the geometry row containing it, or reopens the
+// geometry where no row does, inside the parcel's attribute rows.
+func (s *ParcelServer) ChangeParcelGeometry(
+	ctx context.Context,
+	req *connect.Request[parcelsv1.ChangeParcelGeometryRequest],
+) (*connect.Response[parcelsv1.ChangeParcelGeometryResponse], error) {
+	m := req.Msg
+	paths := m.GetUpdateMask().GetPaths()
+	g := m.GetFields()
+	if g == nil {
+		g = &parcelsv1.ParcelGeometryFields{}
+	}
+	if err := checkGeometryMask(paths, g); err != nil {
+		return nil, err
+	}
+	if m.EffectiveFrom == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("effective_from is required"))
+	}
+	if err := validateGeometry(ctx, s.db, g, paths); err != nil {
+		return nil, err
+	}
+	at := m.EffectiveFrom.AsTime()
+	out, err := parcelWrite(ctx, s, "ChangeParcelGeometry", req.Header(), m.GetParcelId(), func(tx pgx.Tx, traceID string) (*parcelsv1.ParcelGeometry, error) {
+		parcelID, err := lockParcel(ctx, tx, m.GetParcelId())
+		if err != nil {
+			return nil, err
+		}
+		rows, err := parcelGeometry.load(ctx, tx, parcelID)
+		if err != nil {
+			return nil, err
+		}
+		r := rowAt(rows, at)
+		if err := parcelGeometry.checkEtag(rows, m.Etag, r); err != nil {
+			return nil, err
+		}
+
+		var rowID int64
+		if r != nil {
+			if r.startsAt(&at) {
+				return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+					"a geometry row starts at %s, so nothing would be split: use CorrectParcelGeometry to rewrite it",
+					describeStart(&at)))
+			}
+			// Shrink R before inserting, so the rows never overlap.
+			if err := parcelGeometry.setRange(ctx, tx, r.id, r.from, &at, traceID); err != nil {
+				return nil, err
+			}
+			if rowID, err = copyGeometry(ctx, tx, r.id, g, paths, at, r.to, traceID); err != nil {
+				return nil, err
+			}
+			return readGeometry(ctx, tx, rowID)
+		}
+
+		// Reopen: a row up to the next one's start, copying nothing.
+		if !slices.Contains(paths, "web_geometry") {
+			return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf(
+				"no geometry row contains %s, so this change reopens the parcel's shape and copies nothing: update_mask must name web_geometry",
+				describeStart(&at)))
+		}
+		to := nextStart(rows, at)
+		attrs, err := parcelAttributes.load(ctx, tx, parcelID)
+		if err != nil {
+			return nil, err
+		}
+		if gap := uncovered(attrs, &at, to); gap != nil {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+				"the new geometry row %s would lie outside the parcel's life: it has no attribute row over %s",
+				interval{&at, to}, gap))
+		}
+		feature, err := reopenFeature(ctx, tx, rows, at)
+		if err != nil {
+			return nil, err
+		}
+		masked := &parcelsv1.ParcelGeometryFields{WebGeometry: g.WebGeometry}
+		if slices.Contains(paths, "legal_geometry") {
+			masked.LegalGeometry, masked.LocalSrid = g.LegalGeometry, g.LocalSrid
+		}
+		if rowID, err = insertGeometry(ctx, tx, parcelID, masked, feature, at, to, traceID); err != nil {
+			return nil, err
+		}
+		return readGeometry(ctx, tx, rowID)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&parcelsv1.ChangeParcelGeometryResponse{Geometry: out}), nil
+}

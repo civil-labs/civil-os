@@ -482,6 +482,197 @@ func (s *ParcelServer) CorrectParcelGeometry(
 	return connect.NewResponse(&parcelsv1.CorrectParcelGeometryResponse{Geometry: out}), nil
 }
 
+// nextStart is the start of the first row starting after t, or nil.
+func nextStart(rows []legalRow, t time.Time) *time.Time {
+	for i := range rows {
+		if rows[i].from != nil && rows[i].from.After(t) {
+			return rows[i].from
+		}
+	}
+	return nil
+}
+
+// ChangeParcel records that the masked fields took new values at
+// effective_from. It splits the attribute row containing it, or reopens the
+// parcel where no row does (docs/parcel-writes/spec.md, Attribute writes).
+func (s *ParcelServer) ChangeParcel(
+	ctx context.Context,
+	req *connect.Request[parcelsv1.ChangeParcelRequest],
+) (*connect.Response[parcelsv1.ChangeParcelResponse], error) {
+	m := req.Msg
+	paths := m.GetUpdateMask().GetPaths()
+	if err := checkMaskPaths(paths, parcelPaths, "ParcelFields"); err != nil {
+		return nil, err
+	}
+	if m.EffectiveFrom == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("effective_from is required"))
+	}
+	f := m.GetFields()
+	if f == nil {
+		f = &parcelsv1.ParcelFields{}
+	}
+	at := m.EffectiveFrom.AsTime()
+	out, err := parcelWrite(ctx, s, "ChangeParcel", req.Header(), m.GetParcelId(), func(tx pgx.Tx, traceID string) (*parcelsv1.ParcelDetails, error) {
+		parcelID, err := lockParcel(ctx, tx, m.GetParcelId())
+		if err != nil {
+			return nil, err
+		}
+		rows, err := parcelAttributes.load(ctx, tx, parcelID)
+		if err != nil {
+			return nil, err
+		}
+		r := rowAt(rows, at)
+		if err := parcelAttributes.checkEtag(rows, m.Etag, r); err != nil {
+			return nil, err
+		}
+
+		var base parcelAttrs
+		var to *time.Time
+		if r != nil {
+			if r.startsAt(&at) {
+				return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+					"a row starts at %s, so nothing would be split: use CorrectParcel to rewrite it",
+					describeStart(&at)))
+			}
+			if base, err = loadParcelAttrs(ctx, tx, r.id); err != nil {
+				return nil, err
+			}
+			to = r.to
+			// Shrink R before inserting, so the rows never overlap.
+			if err := parcelAttributes.setRange(ctx, tx, r.id, r.from, &at, traceID); err != nil {
+				return nil, err
+			}
+		} else {
+			// Reopen: a row up to the next one's start, copying nothing.
+			if !slices.Contains(paths, "address_id") || !slices.Contains(paths, "land_use_id") {
+				return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf(
+					"no row contains %s, so this change reopens the parcel and copies nothing: update_mask must name address_id and land_use_id",
+					describeStart(&at)))
+			}
+			to = nextStart(rows, at)
+		}
+		a, computeArea, err := applyParcelFields(ctx, tx, base, f, paths)
+		if err != nil {
+			return nil, err
+		}
+		// A new address must exist over the whole new row. A reopening
+		// change, the only one that adds legal time, always sets one
+		// (docs/parcel-writes/plan.md, finding 9).
+		if slices.Contains(paths, "address_id") {
+			if err := checkAddressCovers(ctx, tx, a, &at, to); err != nil {
+				return nil, err
+			}
+		}
+		if computeArea {
+			if a.areaSqM, err = landArea(ctx, tx, parcelID, at); err != nil {
+				return nil, err
+			}
+		}
+		if _, err := insertParcelAttrs(ctx, tx, parcelID, a, at, to, traceID); err != nil {
+			return nil, err
+		}
+		return readParcel(ctx, tx, parcelID, at)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&parcelsv1.ChangeParcelResponse{Parcel: out}), nil
+}
+
+// RetireParcel records that the parcel stopped existing at effective_to:
+// its child rows are trimmed to end there (cascade), then the attribute row
+// containing it ends there (docs/parcel-writes/spec.md, Retire and void).
+func (s *ParcelServer) RetireParcel(
+	ctx context.Context,
+	req *connect.Request[parcelsv1.RetireParcelRequest],
+) (*connect.Response[parcelsv1.RetireParcelResponse], error) {
+	m := req.Msg
+	if m.EffectiveTo == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("effective_to is required"))
+	}
+	at := m.EffectiveTo.AsTime()
+	out, err := parcelWrite(ctx, s, "RetireParcel", req.Header(), m.GetParcelId(), func(tx pgx.Tx, traceID string) (*parcelsv1.ParcelDetails, error) {
+		parcelID, err := lockParcel(ctx, tx, m.GetParcelId())
+		if err != nil {
+			return nil, err
+		}
+		rows, err := parcelAttributes.load(ctx, tx, parcelID)
+		if err != nil {
+			return nil, err
+		}
+		r := rowAt(rows, at)
+		if r == nil {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+				"parcel %s has no attribute row at %s: it is already retired, or hasn't begun",
+				m.GetParcelId(), describeStart(&at)))
+		}
+		if err := parcelAttributes.checkEtag(rows, m.Etag, r); err != nil {
+			return nil, err
+		}
+		if r.startsAt(&at) {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+				"the row starting at %s would be empty: retire later, or remove that boundary", describeStart(&at)))
+		}
+		if later := nextStart(rows, at); later != nil {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+				"a later row starts at %s: retire after it, or correct it first", describeStart(later)))
+		}
+		if err := cascade(ctx, tx, parcelID, interval{from: &at}, traceID, "retire the parcel"); err != nil {
+			return nil, err
+		}
+		if err := parcelAttributes.setRange(ctx, tx, r.id, r.from, &at, traceID); err != nil {
+			return nil, err
+		}
+		// Read inside the row, which now ends at effective_to.
+		readAt := at.Add(-time.Microsecond)
+		if r.from != nil {
+			readAt = *r.from
+		}
+		return readParcel(ctx, tx, parcelID, readAt)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&parcelsv1.RetireParcelResponse{Parcel: out}), nil
+}
+
+// VoidParcel marks the parcel voided: it never existed. Its rows, and its
+// child rows, stay as they are and are hidden with it. The etag's kind is
+// checked, but not its row, since voiding acts on the whole parcel.
+func (s *ParcelServer) VoidParcel(
+	ctx context.Context,
+	req *connect.Request[parcelsv1.VoidParcelRequest],
+) (*connect.Response[parcelsv1.VoidParcelResponse], error) {
+	m := req.Msg
+	if m.Etag != nil {
+		if _, _, err := etag.Decode(etag.KindParcelAttributes, *m.Etag); err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("etag is malformed, or is the etag of another kind of row"))
+		}
+	}
+	_, err := parcelWrite(ctx, s, "VoidParcel", req.Header(), m.GetParcelId(), func(tx pgx.Tx, traceID string) (any, error) {
+		parcelID, err := lockParcel(ctx, tx, m.GetParcelId())
+		if err != nil {
+			return nil, err
+		}
+		transfers, err := transfersIn(ctx, tx, parcelID, interval{})
+		if err != nil {
+			return nil, err
+		}
+		if len(transfers) > 0 {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+				"cannot void the parcel: it was sold, so it existed: %s", listBlockers(transfers)))
+		}
+		_, err = tx.Exec(ctx, `
+			UPDATE core.parcels SET is_voided = true, voided_at = now(), trace_id = $2
+			WHERE parcel_id = $1`, parcelID, traceID)
+		return nil, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&parcelsv1.VoidParcelResponse{}), nil
+}
+
 func lookupID(ctx context.Context, tx pgx.Tx, query, publicID, field string) (int64, error) {
 	var id int64
 	err := tx.QueryRow(ctx, query, publicID).Scan(&id)

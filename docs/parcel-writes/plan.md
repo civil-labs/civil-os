@@ -342,6 +342,11 @@ one commit. `parcels.go` is rewritten:
 - `UpdateParcel`, `newParcelUpdate` and `parcels_unit_test.go`'s cases for
   them go; the conversion and JSON-object cases move to the new functions.
 
+*Amended in PR 2:* `legal_geometry` sent as EWKT (`SRID=…;POLYGON…`) is
+`InvalidArgument`. PostGIS reads the prefix and then overrides it with the
+SRID it's given, so without the check a shape in another SRID would be
+stored as if in `local_srid`.
+
 **2.4 Unit and integration tests** (`test: create and correct parcels`).
 Acceptance criteria 1, 2, 8, the Correct parts of 7 and 9, and 11's
 land-area and validation cases:
@@ -364,6 +369,10 @@ land-area and validation cases:
   template's stale and wrong-row cases on each timeline.
 - `integration_test.go`'s `UpdateParcel` tests are replaced by these.
   `trace_id` comes from `traceparent`.
+
+*Amended in PR 2:* the tests are in `parcels_integration_test.go`, and
+`integration_test.go`, which held only the `UpdateParcel` tests and their
+helpers, is removed.
 
 **2.5 Gateway** (`feat!: create and correct parcels through the gateway`):
 
@@ -393,6 +402,9 @@ land-area and validation cases:
 - The PR description lists the grants (finding 7) and carries a
   `BEGIN_COMMIT_OVERRIDE` block with the title and a
   `BREAKING CHANGE: UpdateParcel is removed; use CorrectParcel.` footer.
+
+*Amended in PR 2:* `docs/request-ids/intent.md` also named `UpdateParcel`,
+and now says "the parcel writes".
 
 **Checks:** as PR 1, except that `buf breaking` reports only the removal
 of `UpdateParcel` and its two messages. Also, `npm pack ./sdk/js` exports

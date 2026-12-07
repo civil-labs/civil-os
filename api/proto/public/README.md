@@ -6,7 +6,7 @@ one port.
 
 | Package | Service | What it serves |
 |---|---|---|
-| `civil.public.parcels.v1` | `ParcelsService` | Parcel details, each with the legal bounds and `etag` of the attribute row it was read from; parcel geometry rows (`GetParcelGeometriesByParcelId`), each with its shapes, bounds and `etag`; attribute lookups by parcel or map feature, parcel extents (bounding boxes), stats, comparables, address search (`SearchParcelsAddresses`, paginated), the parcels at an address or held by a party (paginated), `UpdateParcel`. See [Parcels without geometry](#parcels-without-geometry). |
+| `civil.public.parcels.v1` | `ParcelsService` | Parcel details, each with the legal bounds and `etag` of the attribute row it was read from; parcel geometry rows (`GetParcelGeometriesByParcelId`), each with its shapes, bounds and `etag`; attribute lookups by parcel or map feature, parcel extents (bounding boxes), stats, comparables, address search (`SearchParcelsAddresses`, paginated), the parcels at an address or held by a party (paginated). Writes: `CreateParcel`, `CorrectParcel`, `CorrectParcelGeometry` (see [Writes](#writes)). See [Parcels without geometry](#parcels-without-geometry). |
 | `civil.public.improvements.v1` | `ImprovementsService` | Improvements by ID, with their parcels, owners and values; improvement types, conditions and qualities; and the improvements at an address or held by a party (paginated) |
 | `civil.public.landuses.v1` | `LandUsesService` | Land uses and land-use types |
 | `civil.public.zoning.v1` | `ZoningService` | Zoning designations |
@@ -47,8 +47,9 @@ declared in the protos. For example, every parcel ID must be a UUID.
 ## Writes
 
 Address writes follow [`docs/archive/address-writes/spec.md`](../../../docs/archive/address-writes/spec.md),
-the pattern later write APIs will use. They need a database writer: without
-one, they return `Unavailable`.
+the pattern every write API uses, and parcel writes follow it too
+([`docs/parcel-writes/spec.md`](../../../docs/parcel-writes/spec.md)).
+Writes need a database writer: without one, they return `Unavailable`.
 
 - **Legal rows.** A record's facts are kept as rows, each valid over a range
   of legal time. A read returns the row at `legal_as_of`, with its
@@ -118,6 +119,16 @@ one, they return `Unavailable`.
   `name` can always be corrected, but `code` and `country_id` only while no
   version of any address uses the area, since stored formatted addresses
   hold the code; `DeleteAdministrativeArea` has the same condition.
+- **A parcel has two timelines.** Its attributes (`ParcelDetails`) and its
+  shape (`ParcelGeometry`) are separate legal rows with separate bounds and
+  etags: `CorrectParcel` acts on an attribute row, `CorrectParcelGeometry`
+  on a geometry row. `CreateParcel` writes one of each from
+  `effective_from`, or only the attribute row when it has no `geometry`.
+  `web_geometry` is GeoJSON in EPSG:4326; `legal_geometry` is WKT in
+  `local_srid`, and the two are set and cleared together. Invalid shapes
+  are `InvalidArgument`, not repaired. When an attribute write leaves
+  `land_area_sq_ft` unset (on create) or masks it without a value, it's
+  computed from the parcel's shape; geometry writes don't recompute it.
 - **Every etag names the type of row it came from.** Sending a country's
   etag to an area write, or any other mix, is `InvalidArgument`.
 

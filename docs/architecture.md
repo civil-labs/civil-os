@@ -31,7 +31,7 @@ serves one jurisdiction.
 |---|---|---|---|
 | gateway | `services/gateway` | 8080 | The only public entry point. Validates OAuth 2.0 access tokens for civil-os's audience, applies CORS, serves the public API, maps public requests to mesh calls, and proxies `/tiles/` to the tile server. |
 | database-reader | `services/database-reader` | 50051 | Serves every mesh `*ReadService` with read-only SQL: parcels, improvements, land uses, zoning, valuations, neighborhoods, real property transfers, addresses and parties. |
-| database-writer | `services/database-writer` | 50052 | Serves `ParcelsWriteService` (`UpdateParcel`) and `AddressesWriteService` (the address, country and administrative area writes). Optional: without it, the gateway answers writes with `Unavailable`. |
+| database-writer | `services/database-writer` | 50052 | Serves `ParcelsWriteService` (the parcel writes) and `AddressesWriteService` (the address, country and administrative area writes). Optional: without it, the gateway answers writes with `Unavailable`. |
 | tile-server | `services/tile-server` | 3000 | [Martin](https://maplibre.org/martin/), serving vector tiles from the database's `core.get_parcel_tiles` function. |
 
 ## Public and mesh APIs
@@ -59,7 +59,7 @@ plural domain name unless the noun has none (`ZoningService`), so going from
 a public service to its mesh service only swaps the suffix
 (`docs/archive/mesh-plural-service-names/spec.md`). The write services are
 `ParcelsWriteService` and `AddressesWriteService`. The public API keeps one
-service for both reads and writes: the gateway sends `UpdateParcel` and the
+service for both reads and writes: the gateway sends the parcel,
 address, country and administrative area writes to the writer, and every
 other RPC to the reader.
 
@@ -86,12 +86,12 @@ extensions, all in the `extensions` schema.
   carries a `trace_id`. The writer takes it from the request's W3C
   `traceparent` header, or generates one.
 - **Voiding.** A parcel recorded in error is marked `is_voided`. Every current
-  read hides voided parcels, and `UpdateParcel` treats them as not found.
+  read hides voided parcels, and parcel writes treat them as not found.
 - **Writes say which time they act in**
   ([`archive/address-writes/spec.md`](archive/address-writes/spec.md), the pattern for every
   write API). A *correction* ("we recorded it wrong") rewrites one legal row in
-  place, and its bounds don't move: `CorrectAddress`, and `UpdateParcel`, which
-  predates the pattern. A *change* ("the world changed on date T") splits the
+  place, and its bounds don't move: `CorrectAddress`, `CorrectParcel` and
+  `CorrectParcelGeometry`. A *change* ("the world changed on date T") splits the
   row containing T: `ChangeAddress`. A *retirement* ends the record in legal
   time: `RetireAddress`. *Voiding* says it never existed: `VoidAddress`.
   *Boundary corrections* say a recorded boundary between rows was really

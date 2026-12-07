@@ -18,7 +18,7 @@ the original result.
 ## Proposed outcome
 
 Implement [AIP-155](https://google.aip.dev/155) in full for every public
-write RPC: the address writes, `UpdateParcel` (or `CorrectParcel`), and every
+write RPC: the address writes, the parcel writes, and every
 later write.
 
 - Every write request gains an optional `string request_id`, a UUID chosen

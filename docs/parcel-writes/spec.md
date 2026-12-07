@@ -274,8 +274,11 @@ address counterparts do on `address_attributes`, with these differences:
   cascades to child rows ([Cascade](#cascade)) instead of being rejected for
   them. Moves that lengthen it, and every `RemoveParcelBoundary`, never
   shorten it.
-- **The reference check** ([References](#references)) runs on every row
-  whose values or range the write changes.
+- **The reference check** ([References](#references)) runs where a write
+  could break it (owner, 2026-12-07; plan finding 9): on a row whose
+  `address_id` the write sets, over the row's whole range, and on a row
+  that gains legal time, over the time it gains. A row loaded before this
+  spec whose address ended early can still have its other fields corrected.
 
 ### Geometry writes
 
@@ -318,7 +321,7 @@ An attribute row's `address_id` and `land_use_id` are sent as `public_id`s.
   legal time or voiding.
 - An address that doesn't exist or is voided is `InvalidArgument`.
 - The address's attribute rows must cover the attribute row's whole legal
-  range with no gap. Otherwise `FailedPrecondition`, naming the first
+  range with no gap, checked as [Attribute writes](#attribute-writes) says. Otherwise `FailedPrecondition`, naming the first
   uncovered interval. This is the address writes' retire check seen from
   the parcel's side: a parcel may never point at an address that doesn't
   exist at that time.

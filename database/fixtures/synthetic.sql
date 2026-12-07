@@ -19,8 +19,9 @@
 --
 -- Shape of the data (tests rely on it):
 --   * Parcels 1-19 and 21 are active; parcel 20 is voided. Parcel 21 has no
---     geometry, so parcel reads never return it (address 2, land use 1,
---     owned by party 2 at 1.0; no improvement, affordance, neighborhood or
+--     geometry, so parcel reads return it with no feature_id, and it has no
+--     extent, tile or feature-ID lookup (address 2, land use 1, owned by
+--     party 2 at 1.0; no improvement, affordance, neighborhood or
 --     valuation).
 --   * Parcel n: land use ((n-1) % 3) + 1, land area 400 + 10n m2,
 --     frontage 15 + 0.5n m, depth 25 + n m, properties {"fixture": true, "n": n}.

@@ -78,7 +78,8 @@ func (s *APIServer) GetParcelsByAddressId(
 			FROM addr
 			JOIN core.parcel_attributes pca ON pca.address_id = addr.address_id AND pca.legal_valid_range @> $1::timestamptz
 			JOIN core.parcels p ON p.parcel_id = pca.parcel_id AND NOT p.is_voided
-			JOIN geo.parcel_geometry pg ON pg.parcel_id = p.parcel_id AND pg.legal_valid_range @> $1::timestamptz
+			-- A parcel may have no geometry: it is returned without a feature ID.
+			LEFT JOIN geo.parcel_geometry pg ON pg.parcel_id = p.parcel_id AND pg.legal_valid_range @> $1::timestamptz
 			WHERE ($3::uuid IS NULL OR p.public_id > $3::uuid)
 			ORDER BY p.public_id
 			LIMIT $4`, at, m.AddressId, afterID, limit)

@@ -199,7 +199,9 @@ decided, and (10) corrects the spec's wording (see
 `internal/etag`, and round-trip and wrong-kind cases in its tests.
 
 **1.2 Protos** (`feat: parcel bounds and etags, and GetParcelGeometriesByParcelId`),
-one commit:
+one commit. *Amended in PR 1:* committed with 1.3, under 1.3's message,
+since the reader and the gateway don't build without the new RPC's
+handlers:
 
 - Public and mesh `ParcelDetails` gain `string etag = 17`,
   `optional google.protobuf.Timestamp legal_valid_from = 18` and
@@ -216,7 +218,10 @@ one commit:
 
 - The package of finding 2, moved out of `getParcelsWithImprovementSummary`
   without changing its SQL beyond the new columns: `lower(pa.legal_valid_range)`,
-  `upper(pa.legal_valid_range)`, `pa.system_updated_at`.
+  `upper(pa.legal_valid_range)`, `pa.system_updated_at`. *Amended in PR 1:*
+  the affordance subquery's five strictest-limit columns, and
+  `affordance_ids`, which the reader scanned and never returned, are no
+  longer selected.
 - `Build` sets `etag` (`KindParcelAttributes`), the bounds, and
   `feature_id` only when there is one. Unit conversion stays in one place
   (`parcelrow`), with the constants the writer uses.

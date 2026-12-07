@@ -62,6 +62,9 @@ const (
 	// ParcelsReadServiceGetParcelExtentsWGS84ByParcelIdProcedure is the fully-qualified name of the
 	// ParcelsReadService's GetParcelExtentsWGS84ByParcelId RPC.
 	ParcelsReadServiceGetParcelExtentsWGS84ByParcelIdProcedure = "/civil.mesh.parcels.v1.ParcelsReadService/GetParcelExtentsWGS84ByParcelId"
+	// ParcelsReadServiceGetParcelGeometriesByParcelIdProcedure is the fully-qualified name of the
+	// ParcelsReadService's GetParcelGeometriesByParcelId RPC.
+	ParcelsReadServiceGetParcelGeometriesByParcelIdProcedure = "/civil.mesh.parcels.v1.ParcelsReadService/GetParcelGeometriesByParcelId"
 	// ParcelsReadServiceGetLandAreaSqftByParcelIdProcedure is the fully-qualified name of the
 	// ParcelsReadService's GetLandAreaSqftByParcelId RPC.
 	ParcelsReadServiceGetLandAreaSqftByParcelIdProcedure = "/civil.mesh.parcels.v1.ParcelsReadService/GetLandAreaSqftByParcelId"
@@ -170,6 +173,7 @@ type ParcelsReadServiceClient interface {
 	GetParcelIdsByFeatureId(context.Context, *connect.Request[v1.GetParcelIdsByFeatureIdRequest]) (*connect.Response[v1.GetParcelIdsByFeatureIdResponse], error)
 	GetEstimatedParcelsExtentWGS84(context.Context, *connect.Request[v1.GetEstimatedParcelsExtentWGS84Request]) (*connect.Response[v1.GetEstimatedParcelsExtentWGS84Response], error)
 	GetParcelExtentsWGS84ByParcelId(context.Context, *connect.Request[v1.GetParcelExtentsWGS84ByParcelIdRequest]) (*connect.Response[v1.GetParcelExtentsWGS84ByParcelIdResponse], error)
+	GetParcelGeometriesByParcelId(context.Context, *connect.Request[v1.GetParcelGeometriesByParcelIdRequest]) (*connect.Response[v1.GetParcelGeometriesByParcelIdResponse], error)
 	GetLandAreaSqftByParcelId(context.Context, *connect.Request[v1.GetLandAreaSqftByParcelIdRequest]) (*connect.Response[v1.GetLandAreaSqftByParcelIdResponse], error)
 	GetFrontageFtByParcelId(context.Context, *connect.Request[v1.GetFrontageFtByParcelIdRequest]) (*connect.Response[v1.GetFrontageFtByParcelIdResponse], error)
 	GetDepthFtByParcelId(context.Context, *connect.Request[v1.GetDepthFtByParcelIdRequest]) (*connect.Response[v1.GetDepthFtByParcelIdResponse], error)
@@ -266,6 +270,12 @@ func NewParcelsReadServiceClient(httpClient connect.HTTPClient, baseURL string, 
 			httpClient,
 			baseURL+ParcelsReadServiceGetParcelExtentsWGS84ByParcelIdProcedure,
 			connect.WithSchema(parcelsReadServiceMethods.ByName("GetParcelExtentsWGS84ByParcelId")),
+			connect.WithClientOptions(opts...),
+		),
+		getParcelGeometriesByParcelId: connect.NewClient[v1.GetParcelGeometriesByParcelIdRequest, v1.GetParcelGeometriesByParcelIdResponse](
+			httpClient,
+			baseURL+ParcelsReadServiceGetParcelGeometriesByParcelIdProcedure,
+			connect.WithSchema(parcelsReadServiceMethods.ByName("GetParcelGeometriesByParcelId")),
 			connect.WithClientOptions(opts...),
 		),
 		getLandAreaSqftByParcelId: connect.NewClient[v1.GetLandAreaSqftByParcelIdRequest, v1.GetLandAreaSqftByParcelIdResponse](
@@ -457,6 +467,7 @@ type parcelsReadServiceClient struct {
 	getParcelIdsByFeatureId                            *connect.Client[v1.GetParcelIdsByFeatureIdRequest, v1.GetParcelIdsByFeatureIdResponse]
 	getEstimatedParcelsExtentWGS84                     *connect.Client[v1.GetEstimatedParcelsExtentWGS84Request, v1.GetEstimatedParcelsExtentWGS84Response]
 	getParcelExtentsWGS84ByParcelId                    *connect.Client[v1.GetParcelExtentsWGS84ByParcelIdRequest, v1.GetParcelExtentsWGS84ByParcelIdResponse]
+	getParcelGeometriesByParcelId                      *connect.Client[v1.GetParcelGeometriesByParcelIdRequest, v1.GetParcelGeometriesByParcelIdResponse]
 	getLandAreaSqftByParcelId                          *connect.Client[v1.GetLandAreaSqftByParcelIdRequest, v1.GetLandAreaSqftByParcelIdResponse]
 	getFrontageFtByParcelId                            *connect.Client[v1.GetFrontageFtByParcelIdRequest, v1.GetFrontageFtByParcelIdResponse]
 	getDepthFtByParcelId                               *connect.Client[v1.GetDepthFtByParcelIdRequest, v1.GetDepthFtByParcelIdResponse]
@@ -537,6 +548,12 @@ func (c *parcelsReadServiceClient) GetEstimatedParcelsExtentWGS84(ctx context.Co
 // civil.mesh.parcels.v1.ParcelsReadService.GetParcelExtentsWGS84ByParcelId.
 func (c *parcelsReadServiceClient) GetParcelExtentsWGS84ByParcelId(ctx context.Context, req *connect.Request[v1.GetParcelExtentsWGS84ByParcelIdRequest]) (*connect.Response[v1.GetParcelExtentsWGS84ByParcelIdResponse], error) {
 	return c.getParcelExtentsWGS84ByParcelId.CallUnary(ctx, req)
+}
+
+// GetParcelGeometriesByParcelId calls
+// civil.mesh.parcels.v1.ParcelsReadService.GetParcelGeometriesByParcelId.
+func (c *parcelsReadServiceClient) GetParcelGeometriesByParcelId(ctx context.Context, req *connect.Request[v1.GetParcelGeometriesByParcelIdRequest]) (*connect.Response[v1.GetParcelGeometriesByParcelIdResponse], error) {
+	return c.getParcelGeometriesByParcelId.CallUnary(ctx, req)
 }
 
 // GetLandAreaSqftByParcelId calls
@@ -711,6 +728,7 @@ type ParcelsReadServiceHandler interface {
 	GetParcelIdsByFeatureId(context.Context, *connect.Request[v1.GetParcelIdsByFeatureIdRequest]) (*connect.Response[v1.GetParcelIdsByFeatureIdResponse], error)
 	GetEstimatedParcelsExtentWGS84(context.Context, *connect.Request[v1.GetEstimatedParcelsExtentWGS84Request]) (*connect.Response[v1.GetEstimatedParcelsExtentWGS84Response], error)
 	GetParcelExtentsWGS84ByParcelId(context.Context, *connect.Request[v1.GetParcelExtentsWGS84ByParcelIdRequest]) (*connect.Response[v1.GetParcelExtentsWGS84ByParcelIdResponse], error)
+	GetParcelGeometriesByParcelId(context.Context, *connect.Request[v1.GetParcelGeometriesByParcelIdRequest]) (*connect.Response[v1.GetParcelGeometriesByParcelIdResponse], error)
 	GetLandAreaSqftByParcelId(context.Context, *connect.Request[v1.GetLandAreaSqftByParcelIdRequest]) (*connect.Response[v1.GetLandAreaSqftByParcelIdResponse], error)
 	GetFrontageFtByParcelId(context.Context, *connect.Request[v1.GetFrontageFtByParcelIdRequest]) (*connect.Response[v1.GetFrontageFtByParcelIdResponse], error)
 	GetDepthFtByParcelId(context.Context, *connect.Request[v1.GetDepthFtByParcelIdRequest]) (*connect.Response[v1.GetDepthFtByParcelIdResponse], error)
@@ -803,6 +821,12 @@ func NewParcelsReadServiceHandler(svc ParcelsReadServiceHandler, opts ...connect
 		ParcelsReadServiceGetParcelExtentsWGS84ByParcelIdProcedure,
 		svc.GetParcelExtentsWGS84ByParcelId,
 		connect.WithSchema(parcelsReadServiceMethods.ByName("GetParcelExtentsWGS84ByParcelId")),
+		connect.WithHandlerOptions(opts...),
+	)
+	parcelsReadServiceGetParcelGeometriesByParcelIdHandler := connect.NewUnaryHandler(
+		ParcelsReadServiceGetParcelGeometriesByParcelIdProcedure,
+		svc.GetParcelGeometriesByParcelId,
+		connect.WithSchema(parcelsReadServiceMethods.ByName("GetParcelGeometriesByParcelId")),
 		connect.WithHandlerOptions(opts...),
 	)
 	parcelsReadServiceGetLandAreaSqftByParcelIdHandler := connect.NewUnaryHandler(
@@ -1000,6 +1024,8 @@ func NewParcelsReadServiceHandler(svc ParcelsReadServiceHandler, opts ...connect
 			parcelsReadServiceGetEstimatedParcelsExtentWGS84Handler.ServeHTTP(w, r)
 		case ParcelsReadServiceGetParcelExtentsWGS84ByParcelIdProcedure:
 			parcelsReadServiceGetParcelExtentsWGS84ByParcelIdHandler.ServeHTTP(w, r)
+		case ParcelsReadServiceGetParcelGeometriesByParcelIdProcedure:
+			parcelsReadServiceGetParcelGeometriesByParcelIdHandler.ServeHTTP(w, r)
 		case ParcelsReadServiceGetLandAreaSqftByParcelIdProcedure:
 			parcelsReadServiceGetLandAreaSqftByParcelIdHandler.ServeHTTP(w, r)
 		case ParcelsReadServiceGetFrontageFtByParcelIdProcedure:
@@ -1101,6 +1127,10 @@ func (UnimplementedParcelsReadServiceHandler) GetEstimatedParcelsExtentWGS84(con
 
 func (UnimplementedParcelsReadServiceHandler) GetParcelExtentsWGS84ByParcelId(context.Context, *connect.Request[v1.GetParcelExtentsWGS84ByParcelIdRequest]) (*connect.Response[v1.GetParcelExtentsWGS84ByParcelIdResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parcels.v1.ParcelsReadService.GetParcelExtentsWGS84ByParcelId is not implemented"))
+}
+
+func (UnimplementedParcelsReadServiceHandler) GetParcelGeometriesByParcelId(context.Context, *connect.Request[v1.GetParcelGeometriesByParcelIdRequest]) (*connect.Response[v1.GetParcelGeometriesByParcelIdResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parcels.v1.ParcelsReadService.GetParcelGeometriesByParcelId is not implemented"))
 }
 
 func (UnimplementedParcelsReadServiceHandler) GetLandAreaSqftByParcelId(context.Context, *connect.Request[v1.GetLandAreaSqftByParcelIdRequest]) (*connect.Response[v1.GetLandAreaSqftByParcelIdResponse], error) {

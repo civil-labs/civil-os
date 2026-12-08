@@ -47,8 +47,9 @@ The table today:
    accept one, and a stale one is `ABORTED`.
 5. **Names are unique regardless of case and surrounding whitespace**,
    using the name key shared by the three lookup write features:
-   lower-cased and trimmed, with accents and punctuation kept, because
-   names can differ only by special characters. A clash is `ALREADY_EXISTS`, naming the type that
+   lower-cased, with whitespace trimmed from its ends. Inner spaces,
+   accents and punctuation are kept, because names can differ only by
+   special characters. A clash is `ALREADY_EXISTS`, naming the type that
    holds the name. The schema's unique index on `name` becomes a unique
    index on the key.
 6. **`code` stays non-unique.**

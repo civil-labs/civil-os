@@ -634,6 +634,78 @@ func TestAddressWritesWithoutWriter(t *testing.T) {
 	}
 }
 
+// landUseWrites are the LandUsesService RPCs served by the database writer
+// (docs/land-use-writes/spec.md).
+var landUseWrites = []string{
+	"CreateLandUse", "CorrectLandUse", "DeleteLandUse",
+	"CreateLandUseType", "CorrectLandUseType", "DeleteLandUseType",
+}
+
+func landUseMethod(t *testing.T, name string) protoreflect.MethodDescriptor {
+	t.Helper()
+	for _, md := range methods(t, landusesv1connect.LandUsesServiceName) {
+		if string(md.Name()) == name {
+			return md
+		}
+	}
+	t.Fatalf("LandUsesService.%s not found", name)
+	return nil
+}
+
+// Every LandUsesService RPC that isn't a read is in landUseWrites.
+func TestLandUseWritesListed(t *testing.T) {
+	var writes []string
+	for _, md := range methods(t, landusesv1connect.LandUsesServiceName) {
+		if opts, ok := md.Options().(*descriptorpb.MethodOptions); !ok || opts.GetIdempotencyLevel() != descriptorpb.MethodOptions_NO_SIDE_EFFECTS {
+			writes = append(writes, string(md.Name()))
+		}
+	}
+	if !slices.Equal(writes, landUseWrites) {
+		t.Errorf("LandUsesService writes = %v, landUseWrites = %v", writes, landUseWrites)
+	}
+}
+
+func TestLandUseWritesForwardTraceparent(t *testing.T) {
+	g := startGateway(t, nil)
+	const tp = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+	for _, name := range landUseWrites {
+		t.Run(name, func(t *testing.T) {
+			md := landUseMethod(t, name)
+			req := dynamicpb.NewMessage(md.Input())
+			fillValid(req, 3)
+			g.mesh.reset(0)
+			if _, err := g.call(t, md, req, http.Header{"Traceparent": {tp}}); err != nil {
+				t.Fatal(err)
+			}
+			calls := g.mesh.reset(0)
+			if len(calls) != 1 || calls[0].procedure != "/civil.mesh.landuses.v1.LandUsesWriteService/"+name {
+				t.Fatalf("expected one LandUsesWriteService/%s call, got %+v", name, calls)
+			}
+			if got := calls[0].header.Get("Traceparent"); got != tp {
+				t.Errorf("traceparent = %q, want %q", got, tp)
+			}
+		})
+	}
+}
+
+func TestLandUseWritesWithoutWriter(t *testing.T) {
+	g := startGateway(t, func(c *Config) { c.DBWriterHost = "" })
+	for _, name := range landUseWrites {
+		t.Run(name, func(t *testing.T) {
+			md := landUseMethod(t, name)
+			req := dynamicpb.NewMessage(md.Input())
+			fillValid(req, 3)
+			_, err := g.call(t, md, req, nil)
+			if code := connect.CodeOf(err); code != connect.CodeUnavailable {
+				t.Errorf("got %v (%v), want Unavailable", code, err)
+			}
+			if calls := g.mesh.reset(0); len(calls) != 0 {
+				t.Errorf("mesh was called %d times", len(calls))
+			}
+		})
+	}
+}
+
 func TestInstanceMetadata(t *testing.T) {
 	g := startGateway(t, nil)
 	md := methods(t, instancev1connect.InstanceServiceName)[0]

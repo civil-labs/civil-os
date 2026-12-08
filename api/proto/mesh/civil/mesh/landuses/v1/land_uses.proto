@@ -2,10 +2,23 @@ syntax = "proto3";
 
 package civil.mesh.landuses.v1;
 
+import "google/protobuf/field_mask.proto";
+
 service LandUsesReadService {
   rpc GetLandUses(GetLandUsesRequest) returns (GetLandUsesResponse) {}
 
   rpc GetLandUseTypes(GetLandUseTypesRequest) returns (GetLandUseTypesResponse) {}
+}
+
+// Served by the database writer. The mesh has no protovalidate: the writer
+// checks requests itself.
+service LandUsesWriteService {
+  rpc CreateLandUse(CreateLandUseRequest) returns (CreateLandUseResponse) {}
+  rpc CorrectLandUse(CorrectLandUseRequest) returns (CorrectLandUseResponse) {}
+  rpc DeleteLandUse(DeleteLandUseRequest) returns (DeleteLandUseResponse) {}
+  rpc CreateLandUseType(CreateLandUseTypeRequest) returns (CreateLandUseTypeResponse) {}
+  rpc CorrectLandUseType(CorrectLandUseTypeRequest) returns (CorrectLandUseTypeResponse) {}
+  rpc DeleteLandUseType(DeleteLandUseTypeRequest) returns (DeleteLandUseTypeResponse) {}
 }
 
 message LandUse {
@@ -37,3 +50,70 @@ message GetLandUseTypesRequest {}
 message GetLandUseTypesResponse {
   map<string, LandUseType> land_use_types = 1;
 }
+
+message LandUseFields {
+  optional string name = 1;
+  optional string code = 2;
+  optional string description = 3;
+  optional string land_use_type_id = 4;
+}
+
+message CreateLandUseRequest {
+  LandUseFields fields = 1;
+  optional string legacy_id = 2;
+}
+
+message CreateLandUseResponse {
+  LandUse land_use = 1;
+}
+
+message CorrectLandUseRequest {
+  string land_use_id = 1;
+  LandUseFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  optional string etag = 4;
+}
+
+message CorrectLandUseResponse {
+  LandUse land_use = 1;
+}
+
+message DeleteLandUseRequest {
+  string land_use_id = 1;
+  optional string etag = 2;
+}
+
+message DeleteLandUseResponse {}
+
+message LandUseTypeFields {
+  optional string name = 1;
+  optional string code = 2;
+  optional string description = 3;
+}
+
+message CreateLandUseTypeRequest {
+  LandUseTypeFields fields = 1;
+  optional string legacy_id = 2;
+}
+
+message CreateLandUseTypeResponse {
+  LandUseType land_use_type = 1;
+}
+
+message CorrectLandUseTypeRequest {
+  string land_use_type_id = 1;
+  LandUseTypeFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  optional string etag = 4;
+}
+
+message CorrectLandUseTypeResponse {
+  LandUseType land_use_type = 1;
+}
+
+message DeleteLandUseTypeRequest {
+  string land_use_type_id = 1;
+  optional string etag = 2;
+}
+
+message DeleteLandUseTypeResponse {}

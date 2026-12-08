@@ -18,6 +18,7 @@ import (
 	"connectrpc.com/grpchealth"
 
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1/addressesv1connect"
+	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/landuses/v1/landusesv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1/parcelsv1connect"
 )
 
@@ -119,12 +120,15 @@ func newHandler(pool *pgxpool.Pool, logger *slog.Logger) http.Handler {
 	mux.Handle(path, handler)
 	path, handler = addressesv1connect.NewAddressesWriteServiceHandler(&AddressServer{db: pool, logger: logger})
 	mux.Handle(path, handler)
+	path, handler = landusesv1connect.NewLandUsesWriteServiceHandler(&LandUseServer{db: pool, logger: logger})
+	mux.Handle(path, handler)
 
 	// Pass the fully qualified name of the service so the health check
 	// can report on this specific service, as well as the global server status.
 	checker := grpchealth.NewStaticChecker(
 		parcelsv1connect.ParcelsWriteServiceName,
 		addressesv1connect.AddressesWriteServiceName,
+		landusesv1connect.LandUsesWriteServiceName,
 	)
 
 	healthPath, healthHandler := grpchealth.NewHandler(checker)

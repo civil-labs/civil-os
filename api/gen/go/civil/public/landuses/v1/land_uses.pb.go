@@ -7,8 +7,10 @@
 package landusesv1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -353,11 +355,758 @@ func (x *GetLandUseTypesResponse) GetLandUseTypes() map[string]*LandUseType {
 	return nil
 }
 
+// The writable fields of a land use.
+type LandUseFields struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Trimmed of whitespace at either end before it's stored. Must not be only
+	// whitespace.
+	Name        *string `protobuf:"bytes,1,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Code        *string `protobuf:"bytes,2,opt,name=code,proto3,oneof" json:"code,omitempty"`
+	Description *string `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	// The ID of an existing land use type.
+	LandUseTypeId *string `protobuf:"bytes,4,opt,name=land_use_type_id,json=landUseTypeId,proto3,oneof" json:"land_use_type_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LandUseFields) Reset() {
+	*x = LandUseFields{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LandUseFields) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LandUseFields) ProtoMessage() {}
+
+func (x *LandUseFields) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LandUseFields.ProtoReflect.Descriptor instead.
+func (*LandUseFields) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *LandUseFields) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+func (x *LandUseFields) GetCode() string {
+	if x != nil && x.Code != nil {
+		return *x.Code
+	}
+	return ""
+}
+
+func (x *LandUseFields) GetDescription() string {
+	if x != nil && x.Description != nil {
+		return *x.Description
+	}
+	return ""
+}
+
+func (x *LandUseFields) GetLandUseTypeId() string {
+	if x != nil && x.LandUseTypeId != nil {
+		return *x.LandUseTypeId
+	}
+	return ""
+}
+
+type CreateLandUseRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// `name` is required. Unset fields stay empty.
+	Fields *LandUseFields `protobuf:"bytes,1,opt,name=fields,proto3" json:"fields,omitempty"`
+	// An ID from the system the land use came from. Unique.
+	LegacyId      *string `protobuf:"bytes,2,opt,name=legacy_id,json=legacyId,proto3,oneof" json:"legacy_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateLandUseRequest) Reset() {
+	*x = CreateLandUseRequest{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateLandUseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateLandUseRequest) ProtoMessage() {}
+
+func (x *CreateLandUseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateLandUseRequest.ProtoReflect.Descriptor instead.
+func (*CreateLandUseRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CreateLandUseRequest) GetFields() *LandUseFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CreateLandUseRequest) GetLegacyId() string {
+	if x != nil && x.LegacyId != nil {
+		return *x.LegacyId
+	}
+	return ""
+}
+
+type CreateLandUseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LandUse       *LandUse               `protobuf:"bytes,1,opt,name=land_use,json=landUse,proto3" json:"land_use,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateLandUseResponse) Reset() {
+	*x = CreateLandUseResponse{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateLandUseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateLandUseResponse) ProtoMessage() {}
+
+func (x *CreateLandUseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateLandUseResponse.ProtoReflect.Descriptor instead.
+func (*CreateLandUseResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CreateLandUseResponse) GetLandUse() *LandUse {
+	if x != nil {
+		return x.LandUse
+	}
+	return nil
+}
+
+type CorrectLandUseRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	LandUseId string                 `protobuf:"bytes,1,opt,name=land_use_id,json=landUseId,proto3" json:"land_use_id,omitempty"`
+	// The new values of the fields named in `update_mask`.
+	Fields *LandUseFields `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	// Paths of `LandUseFields`, each once. A named field left unset is
+	// cleared, except `name`, which is required, so leaving it unset is
+	// `INVALID_ARGUMENT`. Required and non-empty.
+	UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	// The land use's `etag`, as read. The write fails with `ABORTED` if the
+	// land use has changed since. Without it, the last write wins.
+	Etag          *string `protobuf:"bytes,4,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectLandUseRequest) Reset() {
+	*x = CorrectLandUseRequest{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectLandUseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectLandUseRequest) ProtoMessage() {}
+
+func (x *CorrectLandUseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectLandUseRequest.ProtoReflect.Descriptor instead.
+func (*CorrectLandUseRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *CorrectLandUseRequest) GetLandUseId() string {
+	if x != nil {
+		return x.LandUseId
+	}
+	return ""
+}
+
+func (x *CorrectLandUseRequest) GetFields() *LandUseFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CorrectLandUseRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+func (x *CorrectLandUseRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type CorrectLandUseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LandUse       *LandUse               `protobuf:"bytes,1,opt,name=land_use,json=landUse,proto3" json:"land_use,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectLandUseResponse) Reset() {
+	*x = CorrectLandUseResponse{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectLandUseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectLandUseResponse) ProtoMessage() {}
+
+func (x *CorrectLandUseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectLandUseResponse.ProtoReflect.Descriptor instead.
+func (*CorrectLandUseResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *CorrectLandUseResponse) GetLandUse() *LandUse {
+	if x != nil {
+		return x.LandUse
+	}
+	return nil
+}
+
+type DeleteLandUseRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	LandUseId string                 `protobuf:"bytes,1,opt,name=land_use_id,json=landUseId,proto3" json:"land_use_id,omitempty"`
+	// The land use's `etag`, as read. The delete fails with `ABORTED` if the
+	// land use has changed since.
+	Etag          *string `protobuf:"bytes,2,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteLandUseRequest) Reset() {
+	*x = DeleteLandUseRequest{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteLandUseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteLandUseRequest) ProtoMessage() {}
+
+func (x *DeleteLandUseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteLandUseRequest.ProtoReflect.Descriptor instead.
+func (*DeleteLandUseRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *DeleteLandUseRequest) GetLandUseId() string {
+	if x != nil {
+		return x.LandUseId
+	}
+	return ""
+}
+
+func (x *DeleteLandUseRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type DeleteLandUseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteLandUseResponse) Reset() {
+	*x = DeleteLandUseResponse{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteLandUseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteLandUseResponse) ProtoMessage() {}
+
+func (x *DeleteLandUseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteLandUseResponse.ProtoReflect.Descriptor instead.
+func (*DeleteLandUseResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{12}
+}
+
+// The writable fields of a land use type.
+type LandUseTypeFields struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Trimmed of whitespace at either end before it's stored. Must not be only
+	// whitespace.
+	Name          *string `protobuf:"bytes,1,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Code          *string `protobuf:"bytes,2,opt,name=code,proto3,oneof" json:"code,omitempty"`
+	Description   *string `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LandUseTypeFields) Reset() {
+	*x = LandUseTypeFields{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LandUseTypeFields) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LandUseTypeFields) ProtoMessage() {}
+
+func (x *LandUseTypeFields) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LandUseTypeFields.ProtoReflect.Descriptor instead.
+func (*LandUseTypeFields) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *LandUseTypeFields) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+func (x *LandUseTypeFields) GetCode() string {
+	if x != nil && x.Code != nil {
+		return *x.Code
+	}
+	return ""
+}
+
+func (x *LandUseTypeFields) GetDescription() string {
+	if x != nil && x.Description != nil {
+		return *x.Description
+	}
+	return ""
+}
+
+type CreateLandUseTypeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// `name` is required. Unset fields stay empty.
+	Fields *LandUseTypeFields `protobuf:"bytes,1,opt,name=fields,proto3" json:"fields,omitempty"`
+	// An ID from the system the type came from. Unique.
+	LegacyId      *string `protobuf:"bytes,2,opt,name=legacy_id,json=legacyId,proto3,oneof" json:"legacy_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateLandUseTypeRequest) Reset() {
+	*x = CreateLandUseTypeRequest{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateLandUseTypeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateLandUseTypeRequest) ProtoMessage() {}
+
+func (x *CreateLandUseTypeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateLandUseTypeRequest.ProtoReflect.Descriptor instead.
+func (*CreateLandUseTypeRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *CreateLandUseTypeRequest) GetFields() *LandUseTypeFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CreateLandUseTypeRequest) GetLegacyId() string {
+	if x != nil && x.LegacyId != nil {
+		return *x.LegacyId
+	}
+	return ""
+}
+
+type CreateLandUseTypeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LandUseType   *LandUseType           `protobuf:"bytes,1,opt,name=land_use_type,json=landUseType,proto3" json:"land_use_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateLandUseTypeResponse) Reset() {
+	*x = CreateLandUseTypeResponse{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateLandUseTypeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateLandUseTypeResponse) ProtoMessage() {}
+
+func (x *CreateLandUseTypeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateLandUseTypeResponse.ProtoReflect.Descriptor instead.
+func (*CreateLandUseTypeResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *CreateLandUseTypeResponse) GetLandUseType() *LandUseType {
+	if x != nil {
+		return x.LandUseType
+	}
+	return nil
+}
+
+type CorrectLandUseTypeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LandUseTypeId string                 `protobuf:"bytes,1,opt,name=land_use_type_id,json=landUseTypeId,proto3" json:"land_use_type_id,omitempty"`
+	// The new values of the fields named in `update_mask`.
+	Fields *LandUseTypeFields `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	// Paths of `LandUseTypeFields`, each once. A named field left unset is
+	// cleared, except `name`, which is required, so leaving it unset is
+	// `INVALID_ARGUMENT`. Required and non-empty.
+	UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	// The type's `etag`, as read. The write fails with `ABORTED` if the type
+	// has changed since. Without it, the last write wins.
+	Etag          *string `protobuf:"bytes,4,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectLandUseTypeRequest) Reset() {
+	*x = CorrectLandUseTypeRequest{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectLandUseTypeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectLandUseTypeRequest) ProtoMessage() {}
+
+func (x *CorrectLandUseTypeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectLandUseTypeRequest.ProtoReflect.Descriptor instead.
+func (*CorrectLandUseTypeRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *CorrectLandUseTypeRequest) GetLandUseTypeId() string {
+	if x != nil {
+		return x.LandUseTypeId
+	}
+	return ""
+}
+
+func (x *CorrectLandUseTypeRequest) GetFields() *LandUseTypeFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CorrectLandUseTypeRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+func (x *CorrectLandUseTypeRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type CorrectLandUseTypeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LandUseType   *LandUseType           `protobuf:"bytes,1,opt,name=land_use_type,json=landUseType,proto3" json:"land_use_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectLandUseTypeResponse) Reset() {
+	*x = CorrectLandUseTypeResponse{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectLandUseTypeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectLandUseTypeResponse) ProtoMessage() {}
+
+func (x *CorrectLandUseTypeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectLandUseTypeResponse.ProtoReflect.Descriptor instead.
+func (*CorrectLandUseTypeResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *CorrectLandUseTypeResponse) GetLandUseType() *LandUseType {
+	if x != nil {
+		return x.LandUseType
+	}
+	return nil
+}
+
+type DeleteLandUseTypeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LandUseTypeId string                 `protobuf:"bytes,1,opt,name=land_use_type_id,json=landUseTypeId,proto3" json:"land_use_type_id,omitempty"`
+	// The type's `etag`, as read. The delete fails with `ABORTED` if the type
+	// has changed since.
+	Etag          *string `protobuf:"bytes,2,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteLandUseTypeRequest) Reset() {
+	*x = DeleteLandUseTypeRequest{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteLandUseTypeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteLandUseTypeRequest) ProtoMessage() {}
+
+func (x *DeleteLandUseTypeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteLandUseTypeRequest.ProtoReflect.Descriptor instead.
+func (*DeleteLandUseTypeRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *DeleteLandUseTypeRequest) GetLandUseTypeId() string {
+	if x != nil {
+		return x.LandUseTypeId
+	}
+	return ""
+}
+
+func (x *DeleteLandUseTypeRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type DeleteLandUseTypeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteLandUseTypeResponse) Reset() {
+	*x = DeleteLandUseTypeResponse{}
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteLandUseTypeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteLandUseTypeResponse) ProtoMessage() {}
+
+func (x *DeleteLandUseTypeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_landuses_v1_land_uses_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteLandUseTypeResponse.ProtoReflect.Descriptor instead.
+func (*DeleteLandUseTypeResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP(), []int{19}
+}
+
 var File_civil_public_landuses_v1_land_uses_proto protoreflect.FileDescriptor
 
 const file_civil_public_landuses_v1_land_uses_proto_rawDesc = "" +
 	"\n" +
-	"(civil/public/landuses/v1/land_uses.proto\x12\x18civil.public.landuses.v1\"\xcd\x01\n" +
+	"(civil/public/landuses/v1/land_uses.proto\x12\x18civil.public.landuses.v1\x1a\x1bbuf/validate/validate.proto\x1a google/protobuf/field_mask.proto\"\xcd\x01\n" +
 	"\aLandUse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -383,10 +1132,80 @@ const file_civil_public_landuses_v1_land_uses_proto_rawDesc = "" +
 	"\x0eland_use_types\x18\x01 \x03(\v2C.civil.public.landuses.v1.GetLandUseTypesResponse.LandUseTypesEntryR\flandUseTypes\x1af\n" +
 	"\x11LandUseTypesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12;\n" +
-	"\x05value\x18\x02 \x01(\v2%.civil.public.landuses.v1.LandUseTypeR\x05value:\x028\x012\xff\x01\n" +
+	"\x05value\x18\x02 \x01(\v2%.civil.public.landuses.v1.LandUseTypeR\x05value:\x028\x01\"\xfa\x01\n" +
+	"\rLandUseFields\x12#\n" +
+	"\x04name\x18\x01 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xc8\x01H\x00R\x04name\x88\x01\x01\x12\"\n" +
+	"\x04code\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x182H\x01R\x04code\x88\x01\x01\x121\n" +
+	"\vdescription\x18\x03 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xd0\x0fH\x02R\vdescription\x88\x01\x01\x126\n" +
+	"\x10land_use_type_id\x18\x04 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01H\x03R\rlandUseTypeId\x88\x01\x01B\a\n" +
+	"\x05_nameB\a\n" +
+	"\x05_codeB\x0e\n" +
+	"\f_descriptionB\x13\n" +
+	"\x11_land_use_type_id\"\x9b\x01\n" +
+	"\x14CreateLandUseRequest\x12G\n" +
+	"\x06fields\x18\x01 \x01(\v2'.civil.public.landuses.v1.LandUseFieldsB\x06\xbaH\x03\xc8\x01\x01R\x06fields\x12,\n" +
+	"\tlegacy_id\x18\x02 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xe8\aH\x00R\blegacyId\x88\x01\x01B\f\n" +
+	"\n" +
+	"_legacy_id\"U\n" +
+	"\x15CreateLandUseResponse\x12<\n" +
+	"\bland_use\x18\x01 \x01(\v2!.civil.public.landuses.v1.LandUseR\alandUse\"\xf3\x01\n" +
+	"\x15CorrectLandUseRequest\x12(\n" +
+	"\vland_use_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\tlandUseId\x12?\n" +
+	"\x06fields\x18\x02 \x01(\v2'.civil.public.landuses.v1.LandUseFieldsR\x06fields\x12C\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
+	"updateMask\x12!\n" +
+	"\x04etag\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"V\n" +
+	"\x16CorrectLandUseResponse\x12<\n" +
+	"\bland_use\x18\x01 \x01(\v2!.civil.public.landuses.v1.LandUseR\alandUse\"l\n" +
+	"\x14DeleteLandUseRequest\x12(\n" +
+	"\vland_use_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\tlandUseId\x12!\n" +
+	"\x04etag\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"\x17\n" +
+	"\x15DeleteLandUseResponse\"\xb1\x01\n" +
+	"\x11LandUseTypeFields\x12#\n" +
+	"\x04name\x18\x01 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xc8\x01H\x00R\x04name\x88\x01\x01\x12\"\n" +
+	"\x04code\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x182H\x01R\x04code\x88\x01\x01\x121\n" +
+	"\vdescription\x18\x03 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xd0\x0fH\x02R\vdescription\x88\x01\x01B\a\n" +
+	"\x05_nameB\a\n" +
+	"\x05_codeB\x0e\n" +
+	"\f_description\"\xa3\x01\n" +
+	"\x18CreateLandUseTypeRequest\x12K\n" +
+	"\x06fields\x18\x01 \x01(\v2+.civil.public.landuses.v1.LandUseTypeFieldsB\x06\xbaH\x03\xc8\x01\x01R\x06fields\x12,\n" +
+	"\tlegacy_id\x18\x02 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xe8\aH\x00R\blegacyId\x88\x01\x01B\f\n" +
+	"\n" +
+	"_legacy_id\"f\n" +
+	"\x19CreateLandUseTypeResponse\x12I\n" +
+	"\rland_use_type\x18\x01 \x01(\v2%.civil.public.landuses.v1.LandUseTypeR\vlandUseType\"\x84\x02\n" +
+	"\x19CorrectLandUseTypeRequest\x121\n" +
+	"\x10land_use_type_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\rlandUseTypeId\x12C\n" +
+	"\x06fields\x18\x02 \x01(\v2+.civil.public.landuses.v1.LandUseTypeFieldsR\x06fields\x12C\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
+	"updateMask\x12!\n" +
+	"\x04etag\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"g\n" +
+	"\x1aCorrectLandUseTypeResponse\x12I\n" +
+	"\rland_use_type\x18\x01 \x01(\v2%.civil.public.landuses.v1.LandUseTypeR\vlandUseType\"y\n" +
+	"\x18DeleteLandUseTypeRequest\x121\n" +
+	"\x10land_use_type_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\rlandUseTypeId\x12!\n" +
+	"\x04etag\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"\x1b\n" +
+	"\x19DeleteLandUseTypeResponse2\xe2\a\n" +
 	"\x0fLandUsesService\x12o\n" +
 	"\vGetLandUses\x12,.civil.public.landuses.v1.GetLandUsesRequest\x1a-.civil.public.landuses.v1.GetLandUsesResponse\"\x03\x90\x02\x01\x12{\n" +
-	"\x0fGetLandUseTypes\x120.civil.public.landuses.v1.GetLandUseTypesRequest\x1a1.civil.public.landuses.v1.GetLandUseTypesResponse\"\x03\x90\x02\x01B\x81\x02\n" +
+	"\x0fGetLandUseTypes\x120.civil.public.landuses.v1.GetLandUseTypesRequest\x1a1.civil.public.landuses.v1.GetLandUseTypesResponse\"\x03\x90\x02\x01\x12r\n" +
+	"\rCreateLandUse\x12..civil.public.landuses.v1.CreateLandUseRequest\x1a/.civil.public.landuses.v1.CreateLandUseResponse\"\x00\x12u\n" +
+	"\x0eCorrectLandUse\x12/.civil.public.landuses.v1.CorrectLandUseRequest\x1a0.civil.public.landuses.v1.CorrectLandUseResponse\"\x00\x12r\n" +
+	"\rDeleteLandUse\x12..civil.public.landuses.v1.DeleteLandUseRequest\x1a/.civil.public.landuses.v1.DeleteLandUseResponse\"\x00\x12~\n" +
+	"\x11CreateLandUseType\x122.civil.public.landuses.v1.CreateLandUseTypeRequest\x1a3.civil.public.landuses.v1.CreateLandUseTypeResponse\"\x00\x12\x81\x01\n" +
+	"\x12CorrectLandUseType\x123.civil.public.landuses.v1.CorrectLandUseTypeRequest\x1a4.civil.public.landuses.v1.CorrectLandUseTypeResponse\"\x00\x12~\n" +
+	"\x11DeleteLandUseType\x122.civil.public.landuses.v1.DeleteLandUseTypeRequest\x1a3.civil.public.landuses.v1.DeleteLandUseTypeResponse\"\x00B\x81\x02\n" +
 	"\x1ccom.civil.public.landuses.v1B\rLandUsesProtoP\x01ZMgithub.com/civil-labs/civil-os/api/gen/go/civil/public/landuses/v1;landusesv1\xa2\x02\x03CPL\xaa\x02\x18Civil.Public.Landuses.V1\xca\x02\x19Civil\\Public_\\Landuses\\V1\xe2\x02%Civil\\Public_\\Landuses\\V1\\GPBMetadata\xea\x02\x1bCivil::Public::Landuses::V1b\x06proto3"
 
 var (
@@ -401,31 +1220,68 @@ func file_civil_public_landuses_v1_land_uses_proto_rawDescGZIP() []byte {
 	return file_civil_public_landuses_v1_land_uses_proto_rawDescData
 }
 
-var file_civil_public_landuses_v1_land_uses_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_civil_public_landuses_v1_land_uses_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_civil_public_landuses_v1_land_uses_proto_goTypes = []any{
-	(*LandUse)(nil),                 // 0: civil.public.landuses.v1.LandUse
-	(*GetLandUsesRequest)(nil),      // 1: civil.public.landuses.v1.GetLandUsesRequest
-	(*GetLandUsesResponse)(nil),     // 2: civil.public.landuses.v1.GetLandUsesResponse
-	(*LandUseType)(nil),             // 3: civil.public.landuses.v1.LandUseType
-	(*GetLandUseTypesRequest)(nil),  // 4: civil.public.landuses.v1.GetLandUseTypesRequest
-	(*GetLandUseTypesResponse)(nil), // 5: civil.public.landuses.v1.GetLandUseTypesResponse
-	nil,                             // 6: civil.public.landuses.v1.GetLandUsesResponse.LandUsesEntry
-	nil,                             // 7: civil.public.landuses.v1.GetLandUseTypesResponse.LandUseTypesEntry
+	(*LandUse)(nil),                    // 0: civil.public.landuses.v1.LandUse
+	(*GetLandUsesRequest)(nil),         // 1: civil.public.landuses.v1.GetLandUsesRequest
+	(*GetLandUsesResponse)(nil),        // 2: civil.public.landuses.v1.GetLandUsesResponse
+	(*LandUseType)(nil),                // 3: civil.public.landuses.v1.LandUseType
+	(*GetLandUseTypesRequest)(nil),     // 4: civil.public.landuses.v1.GetLandUseTypesRequest
+	(*GetLandUseTypesResponse)(nil),    // 5: civil.public.landuses.v1.GetLandUseTypesResponse
+	(*LandUseFields)(nil),              // 6: civil.public.landuses.v1.LandUseFields
+	(*CreateLandUseRequest)(nil),       // 7: civil.public.landuses.v1.CreateLandUseRequest
+	(*CreateLandUseResponse)(nil),      // 8: civil.public.landuses.v1.CreateLandUseResponse
+	(*CorrectLandUseRequest)(nil),      // 9: civil.public.landuses.v1.CorrectLandUseRequest
+	(*CorrectLandUseResponse)(nil),     // 10: civil.public.landuses.v1.CorrectLandUseResponse
+	(*DeleteLandUseRequest)(nil),       // 11: civil.public.landuses.v1.DeleteLandUseRequest
+	(*DeleteLandUseResponse)(nil),      // 12: civil.public.landuses.v1.DeleteLandUseResponse
+	(*LandUseTypeFields)(nil),          // 13: civil.public.landuses.v1.LandUseTypeFields
+	(*CreateLandUseTypeRequest)(nil),   // 14: civil.public.landuses.v1.CreateLandUseTypeRequest
+	(*CreateLandUseTypeResponse)(nil),  // 15: civil.public.landuses.v1.CreateLandUseTypeResponse
+	(*CorrectLandUseTypeRequest)(nil),  // 16: civil.public.landuses.v1.CorrectLandUseTypeRequest
+	(*CorrectLandUseTypeResponse)(nil), // 17: civil.public.landuses.v1.CorrectLandUseTypeResponse
+	(*DeleteLandUseTypeRequest)(nil),   // 18: civil.public.landuses.v1.DeleteLandUseTypeRequest
+	(*DeleteLandUseTypeResponse)(nil),  // 19: civil.public.landuses.v1.DeleteLandUseTypeResponse
+	nil,                                // 20: civil.public.landuses.v1.GetLandUsesResponse.LandUsesEntry
+	nil,                                // 21: civil.public.landuses.v1.GetLandUseTypesResponse.LandUseTypesEntry
+	(*fieldmaskpb.FieldMask)(nil),      // 22: google.protobuf.FieldMask
 }
 var file_civil_public_landuses_v1_land_uses_proto_depIdxs = []int32{
-	6, // 0: civil.public.landuses.v1.GetLandUsesResponse.land_uses:type_name -> civil.public.landuses.v1.GetLandUsesResponse.LandUsesEntry
-	7, // 1: civil.public.landuses.v1.GetLandUseTypesResponse.land_use_types:type_name -> civil.public.landuses.v1.GetLandUseTypesResponse.LandUseTypesEntry
-	0, // 2: civil.public.landuses.v1.GetLandUsesResponse.LandUsesEntry.value:type_name -> civil.public.landuses.v1.LandUse
-	3, // 3: civil.public.landuses.v1.GetLandUseTypesResponse.LandUseTypesEntry.value:type_name -> civil.public.landuses.v1.LandUseType
-	1, // 4: civil.public.landuses.v1.LandUsesService.GetLandUses:input_type -> civil.public.landuses.v1.GetLandUsesRequest
-	4, // 5: civil.public.landuses.v1.LandUsesService.GetLandUseTypes:input_type -> civil.public.landuses.v1.GetLandUseTypesRequest
-	2, // 6: civil.public.landuses.v1.LandUsesService.GetLandUses:output_type -> civil.public.landuses.v1.GetLandUsesResponse
-	5, // 7: civil.public.landuses.v1.LandUsesService.GetLandUseTypes:output_type -> civil.public.landuses.v1.GetLandUseTypesResponse
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	20, // 0: civil.public.landuses.v1.GetLandUsesResponse.land_uses:type_name -> civil.public.landuses.v1.GetLandUsesResponse.LandUsesEntry
+	21, // 1: civil.public.landuses.v1.GetLandUseTypesResponse.land_use_types:type_name -> civil.public.landuses.v1.GetLandUseTypesResponse.LandUseTypesEntry
+	6,  // 2: civil.public.landuses.v1.CreateLandUseRequest.fields:type_name -> civil.public.landuses.v1.LandUseFields
+	0,  // 3: civil.public.landuses.v1.CreateLandUseResponse.land_use:type_name -> civil.public.landuses.v1.LandUse
+	6,  // 4: civil.public.landuses.v1.CorrectLandUseRequest.fields:type_name -> civil.public.landuses.v1.LandUseFields
+	22, // 5: civil.public.landuses.v1.CorrectLandUseRequest.update_mask:type_name -> google.protobuf.FieldMask
+	0,  // 6: civil.public.landuses.v1.CorrectLandUseResponse.land_use:type_name -> civil.public.landuses.v1.LandUse
+	13, // 7: civil.public.landuses.v1.CreateLandUseTypeRequest.fields:type_name -> civil.public.landuses.v1.LandUseTypeFields
+	3,  // 8: civil.public.landuses.v1.CreateLandUseTypeResponse.land_use_type:type_name -> civil.public.landuses.v1.LandUseType
+	13, // 9: civil.public.landuses.v1.CorrectLandUseTypeRequest.fields:type_name -> civil.public.landuses.v1.LandUseTypeFields
+	22, // 10: civil.public.landuses.v1.CorrectLandUseTypeRequest.update_mask:type_name -> google.protobuf.FieldMask
+	3,  // 11: civil.public.landuses.v1.CorrectLandUseTypeResponse.land_use_type:type_name -> civil.public.landuses.v1.LandUseType
+	0,  // 12: civil.public.landuses.v1.GetLandUsesResponse.LandUsesEntry.value:type_name -> civil.public.landuses.v1.LandUse
+	3,  // 13: civil.public.landuses.v1.GetLandUseTypesResponse.LandUseTypesEntry.value:type_name -> civil.public.landuses.v1.LandUseType
+	1,  // 14: civil.public.landuses.v1.LandUsesService.GetLandUses:input_type -> civil.public.landuses.v1.GetLandUsesRequest
+	4,  // 15: civil.public.landuses.v1.LandUsesService.GetLandUseTypes:input_type -> civil.public.landuses.v1.GetLandUseTypesRequest
+	7,  // 16: civil.public.landuses.v1.LandUsesService.CreateLandUse:input_type -> civil.public.landuses.v1.CreateLandUseRequest
+	9,  // 17: civil.public.landuses.v1.LandUsesService.CorrectLandUse:input_type -> civil.public.landuses.v1.CorrectLandUseRequest
+	11, // 18: civil.public.landuses.v1.LandUsesService.DeleteLandUse:input_type -> civil.public.landuses.v1.DeleteLandUseRequest
+	14, // 19: civil.public.landuses.v1.LandUsesService.CreateLandUseType:input_type -> civil.public.landuses.v1.CreateLandUseTypeRequest
+	16, // 20: civil.public.landuses.v1.LandUsesService.CorrectLandUseType:input_type -> civil.public.landuses.v1.CorrectLandUseTypeRequest
+	18, // 21: civil.public.landuses.v1.LandUsesService.DeleteLandUseType:input_type -> civil.public.landuses.v1.DeleteLandUseTypeRequest
+	2,  // 22: civil.public.landuses.v1.LandUsesService.GetLandUses:output_type -> civil.public.landuses.v1.GetLandUsesResponse
+	5,  // 23: civil.public.landuses.v1.LandUsesService.GetLandUseTypes:output_type -> civil.public.landuses.v1.GetLandUseTypesResponse
+	8,  // 24: civil.public.landuses.v1.LandUsesService.CreateLandUse:output_type -> civil.public.landuses.v1.CreateLandUseResponse
+	10, // 25: civil.public.landuses.v1.LandUsesService.CorrectLandUse:output_type -> civil.public.landuses.v1.CorrectLandUseResponse
+	12, // 26: civil.public.landuses.v1.LandUsesService.DeleteLandUse:output_type -> civil.public.landuses.v1.DeleteLandUseResponse
+	15, // 27: civil.public.landuses.v1.LandUsesService.CreateLandUseType:output_type -> civil.public.landuses.v1.CreateLandUseTypeResponse
+	17, // 28: civil.public.landuses.v1.LandUsesService.CorrectLandUseType:output_type -> civil.public.landuses.v1.CorrectLandUseTypeResponse
+	19, // 29: civil.public.landuses.v1.LandUsesService.DeleteLandUseType:output_type -> civil.public.landuses.v1.DeleteLandUseTypeResponse
+	22, // [22:30] is the sub-list for method output_type
+	14, // [14:22] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_civil_public_landuses_v1_land_uses_proto_init() }
@@ -433,13 +1289,21 @@ func file_civil_public_landuses_v1_land_uses_proto_init() {
 	if File_civil_public_landuses_v1_land_uses_proto != nil {
 		return
 	}
+	file_civil_public_landuses_v1_land_uses_proto_msgTypes[6].OneofWrappers = []any{}
+	file_civil_public_landuses_v1_land_uses_proto_msgTypes[7].OneofWrappers = []any{}
+	file_civil_public_landuses_v1_land_uses_proto_msgTypes[9].OneofWrappers = []any{}
+	file_civil_public_landuses_v1_land_uses_proto_msgTypes[11].OneofWrappers = []any{}
+	file_civil_public_landuses_v1_land_uses_proto_msgTypes[13].OneofWrappers = []any{}
+	file_civil_public_landuses_v1_land_uses_proto_msgTypes[14].OneofWrappers = []any{}
+	file_civil_public_landuses_v1_land_uses_proto_msgTypes[16].OneofWrappers = []any{}
+	file_civil_public_landuses_v1_land_uses_proto_msgTypes[18].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_civil_public_landuses_v1_land_uses_proto_rawDesc), len(file_civil_public_landuses_v1_land_uses_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

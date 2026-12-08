@@ -9,7 +9,7 @@
 | **Template** | [`../archive/country-writes/spec.md`](../archive/country-writes/spec.md) |
 
 This spec adds APIs that create, correct and delete land uses and land use
-types. It also adds `core.name_key` and `core.trim_space`, the name key and trim that the improvement type
+types. It also adds `core.normalize_name` and `core.trim_space`, the name normalization and trim that the improvement type
 and affordance type writes will reuse
 ([`../improvement-type-writes/intent.md`](../improvement-type-writes/intent.md),
 [`../affordance-type-writes/intent.md`](../affordance-type-writes/intent.md)).
@@ -51,8 +51,8 @@ The order of the work goes in `plan.md`.
 | Placement | **`LandUsesService`**, by the RPC placement rule. The writes go on a new mesh `LandUsesWriteService`, served by the writer. |
 | Verbs | **`Create…`, `Correct…`, `Delete…`** for each table. With no legal time, only the system-time verbs apply. |
 | History | **None.** The schema gains no history tables. A correction overwrites; `trace_id` and the gateway's request log say who made the last write. |
-| Names | **Unique within each table by `core.name_key(name)`**: Unicode whitespace trimmed from both ends, then Unicode case folding (`casefold`) under the built-in `pg_unicode_fast` collation, with canonical normalization so composed and decomposed accents match. Inner whitespace, accents and punctuation are kept (owner, 2026-12-07). See [Name key](#name-key). |
-| Stored names | **Trimmed on write.** The API stores a name with whitespace trimmed from both ends by `core.trim_space`, the key's own trim; case and everything else are kept as sent (owner, 2026-12-07). Country names, by contrast, are stored as sent. |
+| Names | **Unique within each table by `core.normalize_name(name)`**: Unicode whitespace trimmed from both ends, then Unicode case folding (`casefold`) under the built-in `pg_unicode_fast` collation, with canonical normalization so composed and decomposed accents match. Inner whitespace, accents and punctuation are kept (owner, 2026-12-07). See [Normalized names](#normalized-names). |
+| Stored names | **Trimmed on write.** The API stores a name with whitespace trimmed from both ends by `core.trim_space`, the same trim `normalize_name` uses; case and everything else are kept as sent (owner, 2026-12-07). Country names, by contrast, are stored as sent. |
 | Codes | **Not unique** (owner, 2026-12-07). |
 | `legacy_id` | **Set on create only**, and not returned by the reads. |
 | Clearing | **A masked, unset `code`, `description` or `land_use_type_id` clears it.** `name` can't be cleared. A set field must not be empty. |
@@ -60,7 +60,7 @@ The order of the work goes in `plan.md`.
 | Deletes | **Refused while anything refers to the row**, naming up to 10 referrers per kind, history rows included. |
 | Authorization | **No change** (owner, 2026-12-07). The default policy allows any authenticated caller; a deployment can restrict these methods in its own policy. |
 
-## Name key
+## Normalized names
 
 Two new SQL functions, in `schema.pg.hcl` next to `core.search_normalize`:
 
@@ -81,9 +81,9 @@ function "trim_space" {
   as         = "SELECT pg_catalog.regexp_replace(input COLLATE pg_catalog.pg_unicode_fast, '^[[:space:]]+|[[:space:]]+$', '', 'g')"
 }
 
-// The key that decides when two names are the same name: trimmed, then
+// Decides when two names are the same name: trimmed, then
 // Unicode canonical caseless matching (NFD, case fold, then NFC).
-function "name_key" {
+function "normalize_name" {
   schema     = schema.core
   lang       = "sql"
   arg "input" {
@@ -101,13 +101,13 @@ Why each part:
 
 - **`casefold`, not `lower`.** `lower` follows the database's collation:
   in a database created with the `C` locale, `lower('É')` is `'É'`, so the
-  key would differ between deployments. `casefold` under the built-in
+  normalized name would differ between deployments. `casefold` under the built-in
   `pg_unicode_fast` collation is full Unicode case folding, the same in
-  every database: `"STRAßE"` and `"Strasse"` share a key, and so do
+  every database: `"STRAßE"` and `"Strasse"` normalize alike, and so do
   `"ΟΔΟΣ"` and `"οδος"`, which `lower` keeps apart.
 - **Normalization.** `"Café"` written with `é` and with `e` plus a
   combining accent look the same but compare unequal. Normalizing makes
-  them one key. It doesn't fold accents: `"Café"` and `"Cafe"` stay
+  them alike. It doesn't fold accents: `"Café"` and `"Cafe"` stay
   distinct.
 - **Unicode whitespace.** Under the database's locale, `[[:space:]]` misses
   the no-break space (U+00A0), common in pasted text. Under
@@ -115,32 +115,34 @@ Why each part:
   such as U+200B aren't whitespace and are kept.
 - **`IMMUTABLE` is honest.** The built-in collation provider's tables
   change only with a Postgres major version. After a major upgrade, the
-  owner reindexes the two key indexes, which are tiny.
+  owner reindexes the two `name_unique` indexes, which are tiny.
 
 Examples, checked on `postgis/postgis:18-3.6`: `"  RETAIL\t"`,
-`"Retail"` followed by a no-break space, and `"retail"` share the key
+`"Retail"` followed by a no-break space, and `"retail"` all normalize to
 `retail`. `"Retail."`, `"Single  family"` (two spaces) and `"Café"` each
-keep their own key. A name of only whitespace keys to `""`.
+normalize to something different. A name of only whitespace normalizes
+to `""`.
 
 ### Schema change
 
 In each of `land_uses` and `land_use_types`, the unique index on `name` is
-replaced by a unique expression index on the key:
+replaced by a unique index on the normalized name. No column is added:
+Postgres computes the expression when it writes the index.
 
 ```hcl
-index "idx_land_uses_name_key" {
+index "idx_land_uses_name_unique" {
   unique = true
   on {
-    expr = "core.name_key(name)"
+    expr = "core.normalize_name(name)"
   }
 }
 ```
 
 `idx_land_uses_name` and `idx_land_use_types_name` are dropped. The new
-indexes are `idx_land_uses_name_key` and `idx_land_use_types_name_key`.
+indexes are `idx_land_uses_name_unique` and `idx_land_use_types_name_unique`.
 
 Atlas can't see the functions inside `expr`, so both functions get their
-own earlier migration, `trim_space` before `name_key`, as `core.search_normalize` did
+own earlier migration, `trim_space` before `normalize_name`, as `core.search_normalize` did
 (`docs/archive/parcel-search/plan.md`, step 1.2). The agent changes the HCL;
 the owner runs `mise run db:diff` and `db:validate`.
 
@@ -148,23 +150,23 @@ the owner runs `mise run db:diff` and `db:validate`.
 Compose runs `postgis/postgis:18-3.6`; every deployment must run 18 before
 the function migration, or it fails.
 
-**Existing clashes.** A deployment whose names already share a key fails
+**Existing clashes.** A deployment whose names already normalize alike fails
 the index migration. This query lists them; an operator renames one of
 each pair by SQL first:
 
 ```sql
 -- Run after the function migration, before the index migration.
-SELECT 'land_uses' AS tbl, core.name_key(name) AS key,
+SELECT 'land_uses' AS tbl, core.normalize_name(name) AS normalized,
        array_agg(public_id::text || ' ' || quote_literal(name)) AS rows
 FROM core.land_uses GROUP BY 2 HAVING count(*) > 1
 UNION ALL
-SELECT 'land_use_types', core.name_key(name),
+SELECT 'land_use_types', core.normalize_name(name),
        array_agg(public_id::text || ' ' || quote_literal(name))
 FROM core.land_use_types GROUP BY 2 HAVING count(*) > 1;
 ```
 
 The implementation PR's body carries the query, and the release notes say
-loaders that insert a name clashing by key now fail with a unique
+loaders that insert a name that normalizes like an existing one now fail with a unique
 violation, as they already did for an exact match.
 
 ## RPCs
@@ -305,7 +307,7 @@ Correcting a land use type doesn't change its land uses'
 
 Inserts a `land_uses` row and returns it, with its type's name.
 - `land_use_type_id` that names no type: `InvalidArgument`, naming it.
-- A name whose key matches another land use's: `AlreadyExists`, naming
+- A name that normalizes like another land use's: `AlreadyExists`, naming
   that land use's `id` and name.
 - A `legacy_id` in use: `AlreadyExists`.
 
@@ -317,7 +319,7 @@ name, which the caller can treat as success.
 Rewrites the masked fields and returns the land use.
 - Unknown land use: `NotFound`.
 - The same errors as create for the type and the name. Changing only a
-  name's case is allowed: the key is unchanged, and the row doesn't clash
+  name's case is allowed: the normalized name is unchanged, and the row doesn't clash
   with itself.
 - Nothing stores a copy of the name, code or type, so nothing else is
   rewritten. Parcels read the new values at once.
@@ -351,16 +353,16 @@ the `RESTRICT` foreign key covers one created after the check.
 
 | Code | When |
 |---|---|
-| `InvalidArgument` | Validation fails; the mask is missing, empty, repeats a path or names an unknown one; a masked `name` is unset or keys to `""`; the type doesn't exist; an etag of the wrong kind. |
+| `InvalidArgument` | Validation fails; the mask is missing, empty, repeats a path or names an unknown one; a masked `name` is unset or normalizes to `""`; the type doesn't exist; an etag of the wrong kind. |
 | `NotFound` | The land use or type is unknown. |
-| `AlreadyExists` | A name whose key is in use; a `legacy_id` in use. |
+| `AlreadyExists` | A name that normalizes like one in use; a `legacy_id` in use. |
 | `Aborted` | The `etag` doesn't match the row's current version. |
 | `FailedPrecondition` | Deleting a row something refers to. |
 | `Unavailable` | The gateway has no writer configured. |
 | `Internal` | Anything else. The cause is logged, not returned. |
 
 The writer maps unique violations by constraint name
-(`idx_land_uses_name_key`, `idx_land_uses_legacy_id` and the type
+(`idx_land_uses_name_unique`, `idx_land_uses_legacy_id` and the type
 equivalents) to `AlreadyExists`, and foreign-key violations on delete to
 `FailedPrecondition`, as the country writes do.
 
@@ -385,10 +387,10 @@ equivalents) to `AlreadyExists`, and foreign-key violations on delete to
 
 - `api/proto/public/README.md`: the six writes in the services table, and
   land uses in the "Writes" line on reference data with only system-time
-  verbs. It explains the name key.
+  verbs. It explains how names are normalized.
 - `docs/architecture.md`: the writer also writes land uses.
-- The improvement type and affordance type intents name `core.name_key` as
-  the key they reuse once this spec merges; their specs cite this one.
+- The improvement type and affordance type specs reuse
+  `core.normalize_name` and `core.trim_space`, and cite this one.
 
 ## Release
 
@@ -424,7 +426,7 @@ Retail (`C200`) and Vacant lot (`V000`), which the fixture parcels use:
    corrected away again, so that only a history row refers to it, is
    `FailedPrecondition` naming that parcel. A land use nothing refers to is
    deleted, and a repeat is `NotFound`.
-7. The same for types: create, name-key clash, correction, etag, and
+7. The same for types: create, normalized-name clash, correction, etag, and
    delete. Deleting Residential is `FailedPrecondition`, naming Single
    family. A type nothing refers to is deleted.
 8. Correcting Commercial's name changes the `land_use_type_name` that
@@ -434,11 +436,11 @@ Retail (`C200`) and Vacant lot (`V000`), which the fixture parcels use:
 
 And:
 
-10. Migration test: after the migrations, `core.name_key` gives one key
+10. Migration test: after the migrations, `core.normalize_name` gives one result
     for `"  Retail\t"` and `"RETAIL"`, for `"STRAßE"` and `"strasse"`, and
-    for `"Café"` composed and decomposed, and different keys for `"Café"`
+    for `"Café"` composed and decomposed, and different results for `"Café"`
     and `"Cafe"`. `core.trim_space` trims a no-break space. Inserting a land
-    use named `"RETAIL"` by SQL fails on `idx_land_uses_name_key`.
+    use named `"RETAIL"` by SQL fails on `idx_land_uses_name_unique`.
 11. Reader integration tests: every `LandUse` and `LandUseType` carries an
     etag that matches the writer's.
 12. Gateway handler tests map each RPC, return `Unavailable` without a
@@ -450,7 +452,7 @@ And:
 ## Out of scope
 
 - Writes to improvement types and affordance types: their own specs, on
-  this pattern and key.
+  this pattern and `core.normalize_name`.
 - Merging land uses or repointing parcels from one to another.
 - History, voiding and undeleting.
 - Unique codes.

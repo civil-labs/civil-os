@@ -42,6 +42,10 @@ const (
 	// timelines, each with its own etag (docs/archive/parcel-writes/spec.md, Etags).
 	KindParcelAttributes Kind = 4
 	KindParcelGeometry   Kind = 5
+	// Land uses and their types have no legal time
+	// (docs/land-use-writes/spec.md, Etag).
+	KindLandUse     Kind = 6
+	KindLandUseType Kind = 7
 )
 
 // Flag byte values: whether the row's legal range is bounded below, or the

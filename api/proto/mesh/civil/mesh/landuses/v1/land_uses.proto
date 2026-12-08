@@ -15,6 +15,7 @@ message LandUse {
   string description = 4;
   string land_use_type_id = 5;
   string land_use_type_name = 6;
+  string etag = 7;
 }
 
 message GetLandUsesRequest {}
@@ -28,6 +29,7 @@ message LandUseType {
   string name = 2;
   string code = 3;
   string description = 4;
+  string etag = 5;
 }
 
 message GetLandUseTypesRequest {}

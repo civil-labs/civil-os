@@ -4,8 +4,11 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"connectrpc.com/connect"
+
+	"github.com/civil-labs/civil-os/internal/etag"
 	landusesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/landuses/v1"
 )
 
@@ -22,7 +25,8 @@ func (s *APIServer) GetLandUses(
 			COALESCE(lu.code, ''), 
 			COALESCE(lu.description, ''), 
 			COALESCE(lut.public_id::text, ''), 
-			COALESCE(lut.name, '')
+			COALESCE(lut.name, ''),
+			lu.system_updated_at
 		FROM land_uses lu
 		LEFT JOIN land_use_types lut ON lu.land_use_type_id = lut.land_use_type_id
 	`)
@@ -35,7 +39,8 @@ func (s *APIServer) GetLandUses(
 	landUses := make(map[string]*landusesv1.LandUse)
 	for rows.Next() {
 		var publicID, name, code, description, typeID, typeName string
-		if err := rows.Scan(&publicID, &name, &code, &description, &typeID, &typeName); err != nil {
+		var version time.Time
+		if err := rows.Scan(&publicID, &name, &code, &description, &typeID, &typeName, &version); err != nil {
 			s.logger.Error("failed to scan land use row", slog.Any("error", err))
 			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("data scanning error"))
 		}
@@ -46,6 +51,7 @@ func (s *APIServer) GetLandUses(
 			Description:     description,
 			LandUseTypeId:   typeID,
 			LandUseTypeName: typeName,
+			Etag:            etag.EncodeVersion(etag.KindLandUse, version),
 		}
 	}
 
@@ -69,7 +75,8 @@ func (s *APIServer) GetLandUseTypes(
 			public_id::text, 
 			name, 
 			COALESCE(code, ''), 
-			COALESCE(description, '') 
+			COALESCE(description, ''),
+			system_updated_at
 		FROM land_use_types
 	`)
 	if err != nil {
@@ -81,7 +88,8 @@ func (s *APIServer) GetLandUseTypes(
 	types := make(map[string]*landusesv1.LandUseType)
 	for rows.Next() {
 		var publicID, name, code, description string
-		if err := rows.Scan(&publicID, &name, &code, &description); err != nil {
+		var version time.Time
+		if err := rows.Scan(&publicID, &name, &code, &description, &version); err != nil {
 			s.logger.Error("failed to scan land use type row", slog.Any("error", err))
 			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("data scanning error"))
 		}
@@ -90,6 +98,7 @@ func (s *APIServer) GetLandUseTypes(
 			Name:        name,
 			Code:        code,
 			Description: description,
+			Etag:        etag.EncodeVersion(etag.KindLandUseType, version),
 		}
 	}
 

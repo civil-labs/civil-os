@@ -73,7 +73,7 @@ the implementation.
    needs the functions to exist before the indexes do, so that an operator
    can run the clash query between them. Two migrations in one release
    would be applied together. So the functions ship in PR 1 and the index
-   swap in PR 2, and the owner cuts a release between them (decision 1).
+   swap in PR 2, in separate releases ([owner decision](#owner-decisions) 1).
 2. **The etag package already has the form these rows need.**
    `internal/etag` has `EncodeVersion(kind, version)` and
    `DecodeVersion(kind, token)` for rows without legal time, used by
@@ -251,13 +251,12 @@ description:
 
 ## Owner decisions
 
-1. **A release between PR 1 and PR 2.** The spec's clash query needs
-   `core.normalize_name` in the database before the indexes are swapped.
-   If PR 1 and PR 2 ship in one release, both migrations apply together and
-   a clash only shows up as a failed migration. The plan asks the owner to
-   cut a release after PR 1, so deployments can run the query on it before
-   upgrading. The alternative is to accept failed-migration discovery and
-   give operators the query with the inline expression instead.
+1. **A release between PR 1 and PR 2.** **Decided** by the owner on
+   2026-12-08: PR 1 and PR 2 ship in separate releases. The spec's clash
+   query needs `core.normalize_name` in the database before the indexes are
+   swapped, so the owner cuts a release after PR 1 merges, and deployments
+   run the query on it before upgrading to the release with PR 2. PR 2 is
+   branched only after that release is cut.
 
 ## Risks
 

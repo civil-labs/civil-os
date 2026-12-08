@@ -9,7 +9,7 @@
 | **Template** | [`../archive/country-writes/spec.md`](../archive/country-writes/spec.md) |
 
 This spec adds APIs that create, correct and delete land uses and land use
-types. It also adds `core.name_key`, the name key that the improvement type
+types. It also adds `core.name_key` and `core.trim_space`, the name key and trim that the improvement type
 and affordance type writes will reuse
 ([`../improvement-type-writes/intent.md`](../improvement-type-writes/intent.md),
 [`../affordance-type-writes/intent.md`](../affordance-type-writes/intent.md)).
@@ -51,8 +51,8 @@ The order of the work goes in `plan.md`.
 | Placement | **`LandUsesService`**, by the RPC placement rule. The writes go on a new mesh `LandUsesWriteService`, served by the writer. |
 | Verbs | **`Create…`, `Correct…`, `Delete…`** for each table. With no legal time, only the system-time verbs apply. |
 | History | **None.** The schema gains no history tables. A correction overwrites; `trace_id` and the gateway's request log say who made the last write. |
-| Names | **Unique within each table by `core.name_key(name)`**: lower-cased, with whitespace trimmed from both ends. Inner whitespace, accents and punctuation are kept (owner, 2026-12-07). See [Name key](#name-key). |
-| Stored names | **As sent**, like country names. The key decides uniqueness; it doesn't rewrite what's stored. |
+| Names | **Unique within each table by `core.name_key(name)`**: Unicode whitespace trimmed from both ends, then Unicode case folding (`casefold`) under the built-in `pg_unicode_fast` collation, with canonical normalization so composed and decomposed accents match. Inner whitespace, accents and punctuation are kept (owner, 2026-12-07). See [Name key](#name-key). |
+| Stored names | **Trimmed on write.** The API stores a name with whitespace trimmed from both ends by `core.trim_space`, the key's own trim; case and everything else are kept as sent (owner, 2026-12-07). Country names, by contrast, are stored as sent. |
 | Codes | **Not unique** (owner, 2026-12-07). |
 | `legacy_id` | **Set on create only**, and not returned by the reads. |
 | Clearing | **A masked, unset `code`, `description` or `land_use_type_id` clears it.** `name` can't be cleared. A set field must not be empty. |
@@ -62,9 +62,27 @@ The order of the work goes in `plan.md`.
 
 ## Name key
 
-A new SQL function, in `schema.pg.hcl` next to `core.search_normalize`:
+Two new SQL functions, in `schema.pg.hcl` next to `core.search_normalize`:
 
 ```hcl
+// Trims Unicode whitespace (spaces, tabs, line breaks, no-break and
+// ideographic spaces) from both ends. pg_unicode_fast makes [[:space:]] the
+// Unicode White_Space property, whatever the database's locale.
+function "trim_space" {
+  schema     = schema.core
+  lang       = "sql"
+  arg "input" {
+    type = text
+  }
+  return     = text
+  volatility = IMMUTABLE
+  strict     = true
+  parallel   = SAFE
+  as         = "SELECT pg_catalog.regexp_replace(input COLLATE pg_catalog.pg_unicode_fast, '^[[:space:]]+|[[:space:]]+$', '', 'g')"
+}
+
+// The key that decides when two names are the same name: trimmed, then
+// Unicode canonical caseless matching (NFD, case fold, then NFC).
 function "name_key" {
   schema     = schema.core
   lang       = "sql"
@@ -75,17 +93,34 @@ function "name_key" {
   volatility = IMMUTABLE
   strict     = true
   parallel   = SAFE
-  as         = "SELECT pg_catalog.lower(pg_catalog.regexp_replace(input, '^[[:space:]]+|[[:space:]]+$', '', 'g'))"
+  as         = "SELECT pg_catalog.normalize(pg_catalog.casefold(pg_catalog.normalize(core.trim_space(input), 'NFD') COLLATE pg_catalog.pg_unicode_fast), 'NFC')"
 }
 ```
 
-- "Whitespace" is `[[:space:]]`: spaces, tabs and line breaks, not just
-  the spaces `btrim` removes by default.
-- `"Retail"`, `"retail"` and `"  RETAIL\t"` share a key. `"Retail"` and
-  `"Retail."`, `"Café"` and `"Cafe"`, and `"Single family"` and
-  `"Single  family"` don't.
-- Unlike `core.search_normalize`, it's not for searching. It only decides
-  when two names are the same name.
+Why each part:
+
+- **`casefold`, not `lower`.** `lower` follows the database's collation:
+  in a database created with the `C` locale, `lower('É')` is `'É'`, so the
+  key would differ between deployments. `casefold` under the built-in
+  `pg_unicode_fast` collation is full Unicode case folding, the same in
+  every database: `"STRAßE"` and `"Strasse"` share a key, and so do
+  `"ΟΔΟΣ"` and `"οδος"`, which `lower` keeps apart.
+- **Normalization.** `"Café"` written with `é` and with `e` plus a
+  combining accent look the same but compare unequal. Normalizing makes
+  them one key. It doesn't fold accents: `"Café"` and `"Cafe"` stay
+  distinct.
+- **Unicode whitespace.** Under the database's locale, `[[:space:]]` misses
+  the no-break space (U+00A0), common in pasted text. Under
+  `pg_unicode_fast` it's the Unicode White_Space set. Zero-width characters
+  such as U+200B aren't whitespace and are kept.
+- **`IMMUTABLE` is honest.** The built-in collation provider's tables
+  change only with a Postgres major version. After a major upgrade, the
+  owner reindexes the two key indexes, which are tiny.
+
+Examples, checked on `postgis/postgis:18-3.6`: `"  RETAIL\t"`,
+`"Retail"` followed by a no-break space, and `"retail"` share the key
+`retail`. `"Retail."`, `"Single  family"` (two spaces) and `"Café"` each
+keep their own key. A name of only whitespace keys to `""`.
 
 ### Schema change
 
@@ -104,21 +139,26 @@ index "idx_land_uses_name_key" {
 `idx_land_uses_name` and `idx_land_use_types_name` are dropped. The new
 indexes are `idx_land_uses_name_key` and `idx_land_use_types_name_key`.
 
-Atlas can't see the function inside `expr`, so the function gets its own
-earlier migration, as `core.search_normalize` did
+Atlas can't see the functions inside `expr`, so both functions get their
+own earlier migration, `trim_space` before `name_key`, as `core.search_normalize` did
 (`docs/archive/parcel-search/plan.md`, step 1.2). The agent changes the HCL;
 the owner runs `mise run db:diff` and `db:validate`.
 
+**Postgres 18.** `casefold` and `pg_unicode_fast` are new in Postgres 18.
+Compose runs `postgis/postgis:18-3.6`; every deployment must run 18 before
+the function migration, or it fails.
+
 **Existing clashes.** A deployment whose names already share a key fails
-the index migration. Before it's applied, this query lists them; an
-operator renames one of each pair by SQL first:
+the index migration. This query lists them; an operator renames one of
+each pair by SQL first:
 
 ```sql
-SELECT 'land_uses' AS tbl, lower(regexp_replace(name, '^[[:space:]]+|[[:space:]]+$', '', 'g')) AS key,
+-- Run after the function migration, before the index migration.
+SELECT 'land_uses' AS tbl, core.name_key(name) AS key,
        array_agg(public_id::text || ' ' || quote_literal(name)) AS rows
 FROM core.land_uses GROUP BY 2 HAVING count(*) > 1
 UNION ALL
-SELECT 'land_use_types', lower(regexp_replace(name, '^[[:space:]]+|[[:space:]]+$', '', 'g')),
+SELECT 'land_use_types', core.name_key(name),
        array_agg(public_id::text || ' ' || quote_literal(name))
 FROM core.land_use_types GROUP BY 2 HAVING count(*) > 1;
 ```
@@ -243,8 +283,10 @@ messages mirror the public ones without validation rules.
 - A mask may name only the paths of its `Fields` message, each once.
   A masked `name` left unset is `InvalidArgument`; any other masked path
   left unset clears the column.
-- A `name` whose key is `""` (only whitespace) is `InvalidArgument`. The
-  length rules count the name as sent.
+- The writer trims a `name` with `core.trim_space` before storing it. A
+  name that trims to `""` (only whitespace) is `InvalidArgument`. The
+  length rules count the trimmed name. `code` and `description` are stored
+  as sent.
 - On create, unset fields stay null.
 
 ### Etag
@@ -275,8 +317,8 @@ name, which the caller can treat as success.
 Rewrites the masked fields and returns the land use.
 - Unknown land use: `NotFound`.
 - The same errors as create for the type and the name. Changing only a
-  name's case or surrounding whitespace is allowed: the key is unchanged,
-  and the row doesn't clash with itself.
+  name's case is allowed: the key is unchanged, and the row doesn't clash
+  with itself.
 - Nothing stores a copy of the name, code or type, so nothing else is
   rewritten. Parcels read the new values at once.
 
@@ -333,7 +375,8 @@ equivalents) to `AlreadyExists`, and foreign-key violations on delete to
   queries gain `system_updated_at`; nothing else changes.
 - **Gateway:** the six handlers in `land_uses.go`, which need the writer
   client and return `Unavailable` without one, as the other writes do.
-- **Deployments** must grant the writer's database role `INSERT`, `UPDATE`
+- **Deployments** must run Postgres 18 (see [Schema change](#schema-change)),
+  and must grant the writer's database role `INSERT`, `UPDATE`
   and `DELETE` on `land_uses` and `land_use_types`, and `SELECT` on
   `parcel_attributes_history` if it lacks it. The reader needs nothing new.
   The implementation PR's body says so.
@@ -362,10 +405,11 @@ Retail (`C200`) and Vacant lot (`V000`), which the fixture parcels use:
 1. `CreateLandUse` "Mixed use" with type Commercial and code `M300` returns
    it with an ID, the type's name and an etag, and `GetLandUses` lists it.
    Without a type or code, those read as `""`.
-2. Names `"retail"`, `" Retail "` and `"RETAIL\n"` are `AlreadyExists`,
-   naming Retail. `"Retail."` and `"Retail  store"` are created. A name of
-   `"   "`, or a missing name, is `InvalidArgument`, and so is a set but
-   empty `code`.
+2. Names `"retail"`, `" Retail "`, `"RETAIL\n"` and `"Retail"` followed by
+   a no-break space are `AlreadyExists`, naming Retail. `"Retail."` and
+   `"Retail  store"` are created. `"  Garden centre\t"` is stored as
+   `"Garden centre"`. A name of `"   "`, or a missing name, is
+   `InvalidArgument`, and so is a set but empty `code`.
 3. An unknown `land_use_type_id` is `InvalidArgument`. A repeated
    `legacy_id` is `AlreadyExists`.
 4. `CorrectLandUse` of Retail's name to `"RETAIL"` succeeds. Its name to
@@ -390,9 +434,11 @@ Retail (`C200`) and Vacant lot (`V000`), which the fixture parcels use:
 
 And:
 
-10. Migration test: after the migrations, `core.name_key` returns
-    `"retail"` for `"  Retail\t"`, and inserting a land use named `"RETAIL"`
-    by SQL fails on `idx_land_uses_name_key`.
+10. Migration test: after the migrations, `core.name_key` gives one key
+    for `"  Retail\t"` and `"RETAIL"`, for `"STRAßE"` and `"strasse"`, and
+    for `"Café"` composed and decomposed, and different keys for `"Café"`
+    and `"Cafe"`. `core.trim_space` trims a no-break space. Inserting a land
+    use named `"RETAIL"` by SQL fails on `idx_land_uses_name_key`.
 11. Reader integration tests: every `LandUse` and `LandUseType` carries an
     etag that matches the writer's.
 12. Gateway handler tests map each RPC, return `Unavailable` without a
@@ -423,5 +469,3 @@ And:
    descriptions, and 1000 for `legacy_id` (as parcels use). The columns are
    `text`, so these limit only the API. Loader data longer than a limit
    still reads, but a correction must shorten it if the mask names it.
-3. **Names stored as sent.** `" Retail "` is stored with its spaces. The
-   alternative is trimming on write, which changes what the caller sent.

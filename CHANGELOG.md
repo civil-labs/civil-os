@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.10.0](https://github.com/civil-labs/civil-os/compare/v0.9.0...v0.10.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* UpdateParcel is removed; use CorrectParcel.
+
+### Features
+
+* add administrative area write APIs ([#151](https://github.com/civil-labs/civil-os/issues/151)) ([a50c1ae](https://github.com/civil-labs/civil-os/commit/a50c1ae21fc8266081f2ac90c9d71f830ddf68cc))
+* add country write APIs ([#147](https://github.com/civil-labs/civil-os/issues/147)) ([7369dd4](https://github.com/civil-labs/civil-os/commit/7369dd4321f24b69762d0e6f8e31ce23c603efd5))
+* change, retire and void parcels ([#157](https://github.com/civil-labs/civil-os/issues/157)) ([25dd7f3](https://github.com/civil-labs/civil-os/commit/25dd7f34a0c9268bb43768cae1efb8dc377ca66e))
+* country etags and GetCountryNames ([#145](https://github.com/civil-labs/civil-os/issues/145)) ([f99ed22](https://github.com/civil-labs/civil-os/commit/f99ed22636d2339cfd83e8ef29427b42a9cead6f))
+* create and correct parcels, replacing UpdateParcel ([35d0fdf](https://github.com/civil-labs/civil-os/commit/35d0fdf11e652a3fc804915aeb928082603960a3))
+* land use etags and name normalization functions ([#169](https://github.com/civil-labs/civil-os/issues/169)) ([1b69507](https://github.com/civil-labs/civil-os/commit/1b69507d0bbe4c8c035e3c3afcc97ab85e3c87b2))
+* move and remove parcel boundaries ([#160](https://github.com/civil-labs/civil-os/issues/160)) ([70721d6](https://github.com/civil-labs/civil-os/commit/70721d6e4ca821631cac314bf6a80d830e155ccd))
+* parcel bounds, etags and geometry reads ([#155](https://github.com/civil-labs/civil-os/issues/155)) ([b6f6f7a](https://github.com/civil-labs/civil-os/commit/b6f6f7a3c0a551f557700fb2cd27d9cddefd79ef))
+
 ## [0.9.0](https://github.com/civil-labs/civil-os/compare/v0.8.0...v0.9.0) (2026-12-02)
 
 

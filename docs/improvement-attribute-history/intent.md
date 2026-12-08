@@ -6,7 +6,7 @@
 | **Date** | 2026-12-08 |
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **Found in** | #177, the improvement type writes (`docs/improvement-type-writes/plan.md`, finding 9, amended) |
+| **Found in** | #177, the improvement type writes ([`../archive/improvement-type-writes/plan.md`](../archive/improvement-type-writes/plan.md), finding 9, amended) |
 
 ## Problem
 
@@ -73,8 +73,10 @@ group.
   `improvement_attributes_history`.
 - The new test covers every table with a history trigger and passes. It
   fails if a history table lacks a column its trigger copies.
-- #177's history-only delete test can create its history row through the
-  trigger, and the plan's amendment is resolved, if #177 has merged by then.
+- `TestDeleteImprovementType`'s history-only case
+  (`services/database-writer/improvement_types_integration_test.go`)
+  creates its history row through the trigger, by an `UPDATE` and back, as
+  the archived plan first intended, instead of inserting it directly.
 
 ## Open questions (carry into spec)
 

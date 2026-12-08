@@ -635,7 +635,7 @@ func TestAddressWritesWithoutWriter(t *testing.T) {
 }
 
 // landUseWrites are the LandUsesService RPCs served by the database writer
-// (docs/land-use-writes/spec.md).
+// (docs/archive/land-use-writes/spec.md).
 var landUseWrites = []string{
 	"CreateLandUse", "CorrectLandUse", "DeleteLandUse",
 	"CreateLandUseType", "CorrectLandUseType", "DeleteLandUseType",

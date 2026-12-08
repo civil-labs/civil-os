@@ -25,7 +25,7 @@ func landUsesClient(g *gateway) landusesv1connect.LandUsesServiceClient {
 }
 
 // TestLandUseWriteValidation checks the protovalidate rules on the land use
-// writes (docs/land-use-writes/spec.md, Messages): each invalid request is
+// writes (docs/archive/land-use-writes/spec.md, Messages): each invalid request is
 // InvalidArgument and never reaches the mesh, and the limits themselves pass.
 func TestLandUseWriteValidation(t *testing.T) {
 	g := startGateway(t, nil)

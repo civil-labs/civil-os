@@ -22,7 +22,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for the land use writes (docs/land-use-writes/spec.md, acceptance
+// Tests for the land use writes (docs/archive/land-use-writes/spec.md, acceptance
 // criteria 1-9), on the fixture types Residential (1), Commercial (2) and
 // Vacant (3), and land uses Single family (1), Retail (2) and Vacant lot (3),
 // each of the type with its number. Fixture parcel n has land use

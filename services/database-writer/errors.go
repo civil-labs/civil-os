@@ -40,7 +40,7 @@ func constraintError(err error) *connect.Error {
 	return nil
 }
 
-// Land use constraints (docs/land-use-writes/spec.md, Errors).
+// Land use constraints (docs/archive/land-use-writes/spec.md, Errors).
 const (
 	idxLandUsesNameUnique     = "idx_land_uses_name_unique"
 	idxLandUsesLegacyID       = "idx_land_uses_legacy_id"

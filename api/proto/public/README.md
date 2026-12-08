@@ -120,7 +120,7 @@ Writes need a database writer: without one, they return `Unavailable`.
   version of any address uses the area, since stored formatted addresses
   hold the code; `DeleteAdministrativeArea` has the same condition.
 - **Land uses and land use types follow it too**
-  ([`docs/land-use-writes/spec.md`](../../../docs/land-use-writes/spec.md)).
+  ([`docs/archive/land-use-writes/spec.md`](../../../docs/archive/land-use-writes/spec.md)).
   Their names are unique after normalization: case, whitespace at either
   end, and composed or decomposed accents don't make a new name, but inner
   spaces and punctuation do, so `"retail"` clashes with `"Retail"` and

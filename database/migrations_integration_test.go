@@ -121,7 +121,7 @@ func TestSearchNormalize(t *testing.T) {
 
 // TestNormalizeName checks core.normalize_name and core.trim_space, which
 // decide when two lookup names are the same name
-// (docs/land-use-writes/spec.md, Normalized names).
+// (docs/archive/land-use-writes/spec.md, Normalized names).
 func TestNormalizeName(t *testing.T) {
 	ctx := context.Background()
 	pool := testutil.FixtureDatabase(t).Pool(t)

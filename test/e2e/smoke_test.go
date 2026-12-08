@@ -780,7 +780,7 @@ func TestSmoke(t *testing.T) {
 	})
 
 	t.Run("land use writes", func(t *testing.T) {
-		// docs/land-use-writes/spec.md, acceptance criterion 13: create a type
+		// docs/archive/land-use-writes/spec.md, acceptance criterion 13: create a type
 		// and a land use under it, correct both, read them back, and delete
 		// the land use and then the type. A run that failed part way may have
 		// left them behind, so they're deleted first.

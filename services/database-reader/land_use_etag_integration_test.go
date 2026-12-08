@@ -14,7 +14,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// docs/land-use-writes/spec.md, Etag and criterion 11: every LandUse and
+// docs/archive/land-use-writes/spec.md, Etag and criterion 11: every LandUse and
 // LandUseType read carries an etag of its own kind, encoding the row's
 // system_updated_at.
 func TestLandUseEtags(t *testing.T) {

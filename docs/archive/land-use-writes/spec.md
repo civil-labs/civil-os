@@ -6,13 +6,13 @@
 | **Date** | 2026-12-07 |
 | **Status** | Draft. Follows the owner's decisions on the intent (#162). Accepted when merged. |
 | **Intent** | [`intent.md`](intent.md) |
-| **Template** | [`../archive/country-writes/spec.md`](../archive/country-writes/spec.md) |
+| **Template** | [`../archive/country-writes/spec.md`](../country-writes/spec.md) |
 
 This spec adds APIs that create, correct and delete land uses and land use
 types. It also adds `core.normalize_name` and `core.trim_space`, the name normalization and trim that the improvement type
 and affordance type writes will reuse
-([`../improvement-type-writes/intent.md`](../improvement-type-writes/intent.md),
-[`../affordance-type-writes/intent.md`](../affordance-type-writes/intent.md)).
+([`../improvement-type-writes/intent.md`](../../improvement-type-writes/intent.md),
+[`../affordance-type-writes/intent.md`](../../affordance-type-writes/intent.md)).
 The order of the work goes in `plan.md`.
 
 ## Background
@@ -459,7 +459,7 @@ And:
 - Returning `legacy_id` from the reads, pagination, and single-item reads.
 - Batch writes, and moving loaders onto the API.
 - A default policy that restricts these writes.
-- Request IDs for safe retries ([`../request-ids/intent.md`](../request-ids/intent.md)).
+- Request IDs for safe retries ([`../request-ids/intent.md`](../../request-ids/intent.md)).
 
 ## Owner decisions
 

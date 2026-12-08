@@ -135,7 +135,7 @@ func mapLandUseTypeFields(f *publiclandusesv1.LandUseTypeFields) *meshlandusesv1
 	}
 }
 
-// Land use writes (docs/land-use-writes/spec.md) go to the database writer
+// Land use writes (docs/archive/land-use-writes/spec.md) go to the database writer
 // through forwardWrite: Unavailable without one, traceparent forwarded.
 
 func (s *LandUseServer) CreateLandUse(

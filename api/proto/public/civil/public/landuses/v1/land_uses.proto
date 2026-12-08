@@ -7,7 +7,7 @@ import "google/protobuf/field_mask.proto";
 
 // Reads and writes land uses and land use types.
 //
-// Writes follow docs/land-use-writes/spec.md. Land uses and their types have
+// Writes follow docs/archive/land-use-writes/spec.md. Land uses and their types have
 // no legal time and no history, so the writes are system-time: a correction
 // overwrites, and a delete removes the row.
 //

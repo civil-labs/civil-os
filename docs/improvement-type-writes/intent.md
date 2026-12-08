@@ -7,7 +7,7 @@
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Template** | [`../archive/country-writes/spec.md`](../archive/country-writes/spec.md), the write pattern for reference tables without history |
-| **Sibling** | [`../land-use-writes/intent.md`](../land-use-writes/intent.md), the same pattern for land uses |
+| **Sibling** | [`../archive/land-use-writes/intent.md`](../archive/land-use-writes/intent.md), the same pattern for land uses |
 
 ## Problem
 

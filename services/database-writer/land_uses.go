@@ -17,7 +17,7 @@ import (
 	landusesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/landuses/v1"
 )
 
-// Land use and land use type writes (docs/land-use-writes/spec.md). Neither
+// Land use and land use type writes (docs/archive/land-use-writes/spec.md). Neither
 // table has legal time or history, so these are system-time writes, as the
 // country writes are. Every correct and delete locks its row first, with or
 // without an etag, so the name check and the write see the same row (plan,

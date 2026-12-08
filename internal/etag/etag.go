@@ -43,7 +43,7 @@ const (
 	KindParcelAttributes Kind = 4
 	KindParcelGeometry   Kind = 5
 	// Land uses and their types have no legal time
-	// (docs/land-use-writes/spec.md, Etag).
+	// (docs/archive/land-use-writes/spec.md, Etag).
 	KindLandUse     Kind = 6
 	KindLandUseType Kind = 7
 )

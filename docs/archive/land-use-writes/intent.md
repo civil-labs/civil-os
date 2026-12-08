@@ -6,7 +6,7 @@
 | **Date** | 2026-12-07 |
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **Template** | [`../archive/country-writes/spec.md`](../archive/country-writes/spec.md), the write pattern for reference tables without history |
+| **Template** | [`../archive/country-writes/spec.md`](../country-writes/spec.md), the write pattern for reference tables without history |
 
 ## Problem
 
@@ -25,7 +25,7 @@ The tables today:
 - `core.land_use_types` has the same columns, without the type link.
 - Neither table has legal time, voiding or a history twin. A `BEFORE
   UPDATE` trigger keeps `system_updated_at` current
-  ([`../archive/lookup-system-updated-at/intent.md`](../archive/lookup-system-updated-at/intent.md)).
+  ([`../archive/lookup-system-updated-at/intent.md`](../lookup-system-updated-at/intent.md)).
 - `parcel_attributes.land_use_id` refers to `land_uses` with `ON DELETE
   RESTRICT`, and so does `land_uses.land_use_type_id` to
   `land_use_types`. `parcel_attributes_history.land_use_id` has no foreign
@@ -77,7 +77,7 @@ The tables today:
 
 - **The write pattern.** No `Update` verbs, a field mask, an etag on the
   read message, and a response message per RPC
-  ([`../archive/address-writes/spec.md`](../archive/address-writes/spec.md)).
+  ([`../archive/address-writes/spec.md`](../address-writes/spec.md)).
 - **The read messages don't change shape.** Making `LandUse.code` and the
   like `optional` fails `buf breaking`. The reads keep returning `""` for
   unset values; only the new `Fields` messages have presence.

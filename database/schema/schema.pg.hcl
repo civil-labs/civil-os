@@ -5432,7 +5432,7 @@ table "land_uses" {
 
   // Names are unique by core.normalize_name: case, surrounding whitespace
   // and composed or decomposed accents don't make a new name
-  // (docs/land-use-writes/spec.md, Normalized names)
+  // (docs/archive/land-use-writes/spec.md, Normalized names)
   index "idx_land_uses_name_unique" {
     unique = true
     on {
@@ -5506,7 +5506,7 @@ table "land_use_types" {
 
   // Names are unique by core.normalize_name: case, surrounding whitespace
   // and composed or decomposed accents don't make a new name
-  // (docs/land-use-writes/spec.md, Normalized names)
+  // (docs/archive/land-use-writes/spec.md, Normalized names)
   index "idx_land_use_types_name_unique" {
     unique = true
     on {
@@ -5614,7 +5614,7 @@ function "search_normalize" {
 // ideographic spaces) from both ends of a name. pg_unicode_fast makes
 // [[:space:]] the Unicode White_Space property, whatever the database's
 // locale. The writer trims names with it before storing them
-// (docs/land-use-writes/spec.md, Normalized names).
+// (docs/archive/land-use-writes/spec.md, Normalized names).
 function "trim_space" {
   schema = schema.core
   lang   = "sql"
@@ -5634,7 +5634,7 @@ function "trim_space" {
 // accents, punctuation and inner spaces. The built-in pg_unicode_fast
 // collation makes it the same in every database, so it's honestly
 // IMMUTABLE; after a Postgres major upgrade, reindex the indexes that use it
-// (docs/land-use-writes/spec.md, Normalized names). Its body calls
+// (docs/archive/land-use-writes/spec.md, Normalized names). Its body calls
 // core.trim_space, which must exist first.
 function "normalize_name" {
   schema = schema.core

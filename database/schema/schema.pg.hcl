@@ -5579,7 +5579,7 @@ table "improvement_types" {
   }
 
   // Names are unique by core.normalize_name, as land use names are
-  // (docs/improvement-type-writes/spec.md, Schema change)
+  // (docs/archive/improvement-type-writes/spec.md, Schema change)
   index "idx_improvement_types_name_unique" {
     unique = true
     on {

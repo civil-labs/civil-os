@@ -883,7 +883,7 @@ func TestSmoke(t *testing.T) {
 	})
 
 	t.Run("improvement type writes", func(t *testing.T) {
-		// docs/improvement-type-writes/spec.md, acceptance criterion 11:
+		// docs/archive/improvement-type-writes/spec.md, acceptance criterion 11:
 		// create an improvement type, correct it, read it back, and delete
 		// it. A run that failed part way may have left it behind, so it's
 		// deleted first.

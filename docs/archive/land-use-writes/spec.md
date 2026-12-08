@@ -11,7 +11,7 @@
 This spec adds APIs that create, correct and delete land uses and land use
 types. It also adds `core.normalize_name` and `core.trim_space`, the name normalization and trim that the improvement type
 and affordance type writes will reuse
-([`../improvement-type-writes/intent.md`](../../improvement-type-writes/intent.md),
+([`../improvement-type-writes/intent.md`](../improvement-type-writes/intent.md),
 [`../affordance-type-writes/intent.md`](../../affordance-type-writes/intent.md)).
 The order of the work goes in `plan.md`.
 

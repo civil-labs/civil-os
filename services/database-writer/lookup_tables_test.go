@@ -111,3 +111,23 @@ func TestLookupConstraintError(t *testing.T) {
 		t.Error("nil error mapped")
 	}
 }
+
+func TestImprovementTypeConstraintRules(t *testing.T) {
+	for _, tc := range []struct {
+		err  *pgconn.PgError
+		want connect.Code
+	}{
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_improvement_types_name_unique"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_improvement_types_legacy_id"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "improvement_attributes", ConstraintName: "fk_improvement_type_id"}, connect.CodeFailedPrecondition},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "improvement_attributes_history", ConstraintName: "fk_improvement_type_id"}, 0},
+	} {
+		got := lookupConstraintError(tc.err)
+		if tc.want == 0 && got != nil || tc.want != 0 && (got == nil || got.Code() != tc.want) {
+			t.Errorf("%s %s.%s: got %v, want %v", tc.err.Code, tc.err.TableName, tc.err.ConstraintName, got, tc.want)
+		}
+	}
+	if _, err := checkPaths([]string{"land_use_type_id"}, improvementTypePaths); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("a land use path on an improvement type: %v", err)
+	}
+}

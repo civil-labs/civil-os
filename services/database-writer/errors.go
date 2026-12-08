@@ -66,6 +66,11 @@ var lookupConstraintRules = []constraintRule{
 	{pgForeignKeyViolation, "parcel_attributes", "fk_land_use_id", connect.CodeFailedPrecondition, "a parcel began referring to the land use during the delete"},
 	// A land use has the type.
 	{pgForeignKeyViolation, "land_uses", "fk_land_use_type_id", connect.CodeFailedPrecondition, "the land use type was deleted, or a land use began referring to it, during the write"},
+	// Improvement types (docs/improvement-type-writes/spec.md, Errors).
+	{pgUniqueViolation, "", "idx_improvement_types_name_unique", connect.CodeAlreadyExists, "the name normalizes like one already in use"},
+	{pgUniqueViolation, "", "idx_improvement_types_legacy_id", connect.CodeAlreadyExists, "legacy_id is already in use"},
+	// An improvement has the type.
+	{pgForeignKeyViolation, "improvement_attributes", "fk_improvement_type_id", connect.CodeFailedPrecondition, "an improvement began referring to the improvement type during the delete"},
 }
 
 // lookupConstraintError maps a reference table write's constraint

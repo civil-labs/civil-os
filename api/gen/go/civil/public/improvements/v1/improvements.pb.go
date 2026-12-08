@@ -11,6 +11,7 @@ import (
 	v1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/pagination/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -1290,11 +1291,380 @@ func (x *GetImprovementsByPartyIdResponse) GetPageInfo() *v1.PageInfo {
 	return nil
 }
 
+// The writable fields of an improvement type.
+type ImprovementTypeFields struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Trimmed of whitespace at either end before it's stored. Must not be only
+	// whitespace.
+	Name          *string `protobuf:"bytes,1,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Code          *string `protobuf:"bytes,2,opt,name=code,proto3,oneof" json:"code,omitempty"`
+	Description   *string `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImprovementTypeFields) Reset() {
+	*x = ImprovementTypeFields{}
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImprovementTypeFields) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImprovementTypeFields) ProtoMessage() {}
+
+func (x *ImprovementTypeFields) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImprovementTypeFields.ProtoReflect.Descriptor instead.
+func (*ImprovementTypeFields) Descriptor() ([]byte, []int) {
+	return file_civil_public_improvements_v1_improvements_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ImprovementTypeFields) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+func (x *ImprovementTypeFields) GetCode() string {
+	if x != nil && x.Code != nil {
+		return *x.Code
+	}
+	return ""
+}
+
+func (x *ImprovementTypeFields) GetDescription() string {
+	if x != nil && x.Description != nil {
+		return *x.Description
+	}
+	return ""
+}
+
+type CreateImprovementTypeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// `name` is required. Unset fields stay empty.
+	Fields *ImprovementTypeFields `protobuf:"bytes,1,opt,name=fields,proto3" json:"fields,omitempty"`
+	// An ID from the system the type came from. Unique.
+	LegacyId      *string `protobuf:"bytes,2,opt,name=legacy_id,json=legacyId,proto3,oneof" json:"legacy_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateImprovementTypeRequest) Reset() {
+	*x = CreateImprovementTypeRequest{}
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateImprovementTypeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateImprovementTypeRequest) ProtoMessage() {}
+
+func (x *CreateImprovementTypeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateImprovementTypeRequest.ProtoReflect.Descriptor instead.
+func (*CreateImprovementTypeRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_improvements_v1_improvements_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *CreateImprovementTypeRequest) GetFields() *ImprovementTypeFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CreateImprovementTypeRequest) GetLegacyId() string {
+	if x != nil && x.LegacyId != nil {
+		return *x.LegacyId
+	}
+	return ""
+}
+
+type CreateImprovementTypeResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ImprovementType *ImprovementType       `protobuf:"bytes,1,opt,name=improvement_type,json=improvementType,proto3" json:"improvement_type,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CreateImprovementTypeResponse) Reset() {
+	*x = CreateImprovementTypeResponse{}
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateImprovementTypeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateImprovementTypeResponse) ProtoMessage() {}
+
+func (x *CreateImprovementTypeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateImprovementTypeResponse.ProtoReflect.Descriptor instead.
+func (*CreateImprovementTypeResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_improvements_v1_improvements_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *CreateImprovementTypeResponse) GetImprovementType() *ImprovementType {
+	if x != nil {
+		return x.ImprovementType
+	}
+	return nil
+}
+
+type CorrectImprovementTypeRequest struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	ImprovementTypeId string                 `protobuf:"bytes,1,opt,name=improvement_type_id,json=improvementTypeId,proto3" json:"improvement_type_id,omitempty"`
+	// The new values of the fields named in `update_mask`.
+	Fields *ImprovementTypeFields `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	// Paths of `ImprovementTypeFields`, each once. A named field left unset is
+	// cleared, except `name`, which is required, so leaving it unset is
+	// `INVALID_ARGUMENT`. Required and non-empty.
+	UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	// The type's `etag`, as read. The write fails with `ABORTED` if the type
+	// has changed since. Without it, the last write wins.
+	Etag          *string `protobuf:"bytes,4,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectImprovementTypeRequest) Reset() {
+	*x = CorrectImprovementTypeRequest{}
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectImprovementTypeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectImprovementTypeRequest) ProtoMessage() {}
+
+func (x *CorrectImprovementTypeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectImprovementTypeRequest.ProtoReflect.Descriptor instead.
+func (*CorrectImprovementTypeRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_improvements_v1_improvements_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *CorrectImprovementTypeRequest) GetImprovementTypeId() string {
+	if x != nil {
+		return x.ImprovementTypeId
+	}
+	return ""
+}
+
+func (x *CorrectImprovementTypeRequest) GetFields() *ImprovementTypeFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CorrectImprovementTypeRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+func (x *CorrectImprovementTypeRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type CorrectImprovementTypeResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ImprovementType *ImprovementType       `protobuf:"bytes,1,opt,name=improvement_type,json=improvementType,proto3" json:"improvement_type,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CorrectImprovementTypeResponse) Reset() {
+	*x = CorrectImprovementTypeResponse{}
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectImprovementTypeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectImprovementTypeResponse) ProtoMessage() {}
+
+func (x *CorrectImprovementTypeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectImprovementTypeResponse.ProtoReflect.Descriptor instead.
+func (*CorrectImprovementTypeResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_improvements_v1_improvements_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *CorrectImprovementTypeResponse) GetImprovementType() *ImprovementType {
+	if x != nil {
+		return x.ImprovementType
+	}
+	return nil
+}
+
+type DeleteImprovementTypeRequest struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	ImprovementTypeId string                 `protobuf:"bytes,1,opt,name=improvement_type_id,json=improvementTypeId,proto3" json:"improvement_type_id,omitempty"`
+	// The type's `etag`, as read. The delete fails with `ABORTED` if the type
+	// has changed since.
+	Etag          *string `protobuf:"bytes,2,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteImprovementTypeRequest) Reset() {
+	*x = DeleteImprovementTypeRequest{}
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteImprovementTypeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteImprovementTypeRequest) ProtoMessage() {}
+
+func (x *DeleteImprovementTypeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteImprovementTypeRequest.ProtoReflect.Descriptor instead.
+func (*DeleteImprovementTypeRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_improvements_v1_improvements_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *DeleteImprovementTypeRequest) GetImprovementTypeId() string {
+	if x != nil {
+		return x.ImprovementTypeId
+	}
+	return ""
+}
+
+func (x *DeleteImprovementTypeRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type DeleteImprovementTypeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteImprovementTypeResponse) Reset() {
+	*x = DeleteImprovementTypeResponse{}
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteImprovementTypeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteImprovementTypeResponse) ProtoMessage() {}
+
+func (x *DeleteImprovementTypeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_improvements_v1_improvements_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteImprovementTypeResponse.ProtoReflect.Descriptor instead.
+func (*DeleteImprovementTypeResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_improvements_v1_improvements_proto_rawDescGZIP(), []int{26}
+}
+
 var File_civil_public_improvements_v1_improvements_proto protoreflect.FileDescriptor
 
 const file_civil_public_improvements_v1_improvements_proto_rawDesc = "" +
 	"\n" +
-	"/civil/public/improvements/v1/improvements.proto\x12\x1ccivil.public.improvements.v1\x1a\x1bbuf/validate/validate.proto\x1a+civil/public/pagination/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x7f\n" +
+	"/civil/public/improvements/v1/improvements.proto\x12\x1ccivil.public.improvements.v1\x1a\x1bbuf/validate/validate.proto\x1a+civil/public/pagination/v1/pagination.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x7f\n" +
 	"\x0fImprovementType\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -1425,14 +1795,48 @@ const file_civil_public_improvements_v1_improvements_proto_rawDesc = "" +
 	"\x06_after\"\xb9\x01\n" +
 	" GetImprovementsByPartyIdResponse\x12R\n" +
 	"\fimprovements\x18\x01 \x03(\v2..civil.public.improvements.v1.PartyImprovementR\fimprovements\x12A\n" +
-	"\tpage_info\x18\x02 \x01(\v2$.civil.public.pagination.v1.PageInfoR\bpageInfo2\xc0\a\n" +
+	"\tpage_info\x18\x02 \x01(\v2$.civil.public.pagination.v1.PageInfoR\bpageInfo\"\xb5\x01\n" +
+	"\x15ImprovementTypeFields\x12#\n" +
+	"\x04name\x18\x01 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xc8\x01H\x00R\x04name\x88\x01\x01\x12\"\n" +
+	"\x04code\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x182H\x01R\x04code\x88\x01\x01\x121\n" +
+	"\vdescription\x18\x03 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xd0\x0fH\x02R\vdescription\x88\x01\x01B\a\n" +
+	"\x05_nameB\a\n" +
+	"\x05_codeB\x0e\n" +
+	"\f_description\"\xaf\x01\n" +
+	"\x1cCreateImprovementTypeRequest\x12S\n" +
+	"\x06fields\x18\x01 \x01(\v23.civil.public.improvements.v1.ImprovementTypeFieldsB\x06\xbaH\x03\xc8\x01\x01R\x06fields\x12,\n" +
+	"\tlegacy_id\x18\x02 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xe8\aH\x00R\blegacyId\x88\x01\x01B\f\n" +
+	"\n" +
+	"_legacy_id\"y\n" +
+	"\x1dCreateImprovementTypeResponse\x12X\n" +
+	"\x10improvement_type\x18\x01 \x01(\v2-.civil.public.improvements.v1.ImprovementTypeR\x0fimprovementType\"\x97\x02\n" +
+	"\x1dCorrectImprovementTypeRequest\x128\n" +
+	"\x13improvement_type_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x11improvementTypeId\x12K\n" +
+	"\x06fields\x18\x02 \x01(\v23.civil.public.improvements.v1.ImprovementTypeFieldsR\x06fields\x12C\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
+	"updateMask\x12!\n" +
+	"\x04etag\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"z\n" +
+	"\x1eCorrectImprovementTypeResponse\x12X\n" +
+	"\x10improvement_type\x18\x01 \x01(\v2-.civil.public.improvements.v1.ImprovementTypeR\x0fimprovementType\"\x84\x01\n" +
+	"\x1cDeleteImprovementTypeRequest\x128\n" +
+	"\x13improvement_type_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x11improvementTypeId\x12!\n" +
+	"\x04etag\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"\x1f\n" +
+	"\x1dDeleteImprovementTypeResponse2\x82\v\n" +
 	"\x13ImprovementsService\x12\x8f\x01\n" +
 	"\x13GetImprovementTypes\x128.civil.public.improvements.v1.GetImprovementTypesRequest\x1a9.civil.public.improvements.v1.GetImprovementTypesResponse\"\x03\x90\x02\x01\x12\x9e\x01\n" +
 	"\x18GetImprovementConditions\x12=.civil.public.improvements.v1.GetImprovementConditionsRequest\x1a>.civil.public.improvements.v1.GetImprovementConditionsResponse\"\x03\x90\x02\x01\x12\xa4\x01\n" +
 	"\x1aGetImprovementsByAddressId\x12?.civil.public.improvements.v1.GetImprovementsByAddressIdRequest\x1a@.civil.public.improvements.v1.GetImprovementsByAddressIdResponse\"\x03\x90\x02\x01\x12\x9b\x01\n" +
 	"\x17GetImprovementQualities\x12<.civil.public.improvements.v1.GetImprovementQualitiesRequest\x1a=.civil.public.improvements.v1.GetImprovementQualitiesResponse\"\x03\x90\x02\x01\x12\x8f\x01\n" +
 	"\x13GetImprovementsById\x128.civil.public.improvements.v1.GetImprovementsByIdRequest\x1a9.civil.public.improvements.v1.GetImprovementsByIdResponse\"\x03\x90\x02\x01\x12\x9e\x01\n" +
-	"\x18GetImprovementsByPartyId\x12=.civil.public.improvements.v1.GetImprovementsByPartyIdRequest\x1a>.civil.public.improvements.v1.GetImprovementsByPartyIdResponse\"\x03\x90\x02\x01B\xa1\x02\n" +
+	"\x18GetImprovementsByPartyId\x12=.civil.public.improvements.v1.GetImprovementsByPartyIdRequest\x1a>.civil.public.improvements.v1.GetImprovementsByPartyIdResponse\"\x03\x90\x02\x01\x12\x92\x01\n" +
+	"\x15CreateImprovementType\x12:.civil.public.improvements.v1.CreateImprovementTypeRequest\x1a;.civil.public.improvements.v1.CreateImprovementTypeResponse\"\x00\x12\x95\x01\n" +
+	"\x16CorrectImprovementType\x12;.civil.public.improvements.v1.CorrectImprovementTypeRequest\x1a<.civil.public.improvements.v1.CorrectImprovementTypeResponse\"\x00\x12\x92\x01\n" +
+	"\x15DeleteImprovementType\x12:.civil.public.improvements.v1.DeleteImprovementTypeRequest\x1a;.civil.public.improvements.v1.DeleteImprovementTypeResponse\"\x00B\xa1\x02\n" +
 	" com.civil.public.improvements.v1B\x11ImprovementsProtoP\x01ZUgithub.com/civil-labs/civil-os/api/gen/go/civil/public/improvements/v1;improvementsv1\xa2\x02\x03CPI\xaa\x02\x1cCivil.Public.Improvements.V1\xca\x02\x1dCivil\\Public_\\Improvements\\V1\xe2\x02)Civil\\Public_\\Improvements\\V1\\GPBMetadata\xea\x02\x1fCivil::Public::Improvements::V1b\x06proto3"
 
 var (
@@ -1447,7 +1851,7 @@ func file_civil_public_improvements_v1_improvements_proto_rawDescGZIP() []byte {
 	return file_civil_public_improvements_v1_improvements_proto_rawDescData
 }
 
-var file_civil_public_improvements_v1_improvements_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_civil_public_improvements_v1_improvements_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_civil_public_improvements_v1_improvements_proto_goTypes = []any{
 	(*ImprovementType)(nil),                    // 0: civil.public.improvements.v1.ImprovementType
 	(*GetImprovementTypesRequest)(nil),         // 1: civil.public.improvements.v1.GetImprovementTypesRequest
@@ -1469,48 +1873,67 @@ var file_civil_public_improvements_v1_improvements_proto_goTypes = []any{
 	(*PartyImprovement)(nil),                   // 17: civil.public.improvements.v1.PartyImprovement
 	(*GetImprovementsByPartyIdRequest)(nil),    // 18: civil.public.improvements.v1.GetImprovementsByPartyIdRequest
 	(*GetImprovementsByPartyIdResponse)(nil),   // 19: civil.public.improvements.v1.GetImprovementsByPartyIdResponse
-	nil,                                        // 20: civil.public.improvements.v1.GetImprovementTypesResponse.ImprovementTypesEntry
-	nil,                                        // 21: civil.public.improvements.v1.GetImprovementConditionsResponse.ImprovementConditionsEntry
-	nil,                                        // 22: civil.public.improvements.v1.GetImprovementQualitiesResponse.ImprovementQualitiesEntry
-	nil,                                        // 23: civil.public.improvements.v1.GetImprovementsByIdResponse.ImprovementsEntry
-	(*timestamppb.Timestamp)(nil),              // 24: google.protobuf.Timestamp
-	(*v1.PageInfo)(nil),                        // 25: civil.public.pagination.v1.PageInfo
+	(*ImprovementTypeFields)(nil),              // 20: civil.public.improvements.v1.ImprovementTypeFields
+	(*CreateImprovementTypeRequest)(nil),       // 21: civil.public.improvements.v1.CreateImprovementTypeRequest
+	(*CreateImprovementTypeResponse)(nil),      // 22: civil.public.improvements.v1.CreateImprovementTypeResponse
+	(*CorrectImprovementTypeRequest)(nil),      // 23: civil.public.improvements.v1.CorrectImprovementTypeRequest
+	(*CorrectImprovementTypeResponse)(nil),     // 24: civil.public.improvements.v1.CorrectImprovementTypeResponse
+	(*DeleteImprovementTypeRequest)(nil),       // 25: civil.public.improvements.v1.DeleteImprovementTypeRequest
+	(*DeleteImprovementTypeResponse)(nil),      // 26: civil.public.improvements.v1.DeleteImprovementTypeResponse
+	nil,                                        // 27: civil.public.improvements.v1.GetImprovementTypesResponse.ImprovementTypesEntry
+	nil,                                        // 28: civil.public.improvements.v1.GetImprovementConditionsResponse.ImprovementConditionsEntry
+	nil,                                        // 29: civil.public.improvements.v1.GetImprovementQualitiesResponse.ImprovementQualitiesEntry
+	nil,                                        // 30: civil.public.improvements.v1.GetImprovementsByIdResponse.ImprovementsEntry
+	(*timestamppb.Timestamp)(nil),              // 31: google.protobuf.Timestamp
+	(*v1.PageInfo)(nil),                        // 32: civil.public.pagination.v1.PageInfo
+	(*fieldmaskpb.FieldMask)(nil),              // 33: google.protobuf.FieldMask
 }
 var file_civil_public_improvements_v1_improvements_proto_depIdxs = []int32{
-	20, // 0: civil.public.improvements.v1.GetImprovementTypesResponse.improvement_types:type_name -> civil.public.improvements.v1.GetImprovementTypesResponse.ImprovementTypesEntry
-	21, // 1: civil.public.improvements.v1.GetImprovementConditionsResponse.improvement_conditions:type_name -> civil.public.improvements.v1.GetImprovementConditionsResponse.ImprovementConditionsEntry
-	24, // 2: civil.public.improvements.v1.GetImprovementsByAddressIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	27, // 0: civil.public.improvements.v1.GetImprovementTypesResponse.improvement_types:type_name -> civil.public.improvements.v1.GetImprovementTypesResponse.ImprovementTypesEntry
+	28, // 1: civil.public.improvements.v1.GetImprovementConditionsResponse.improvement_conditions:type_name -> civil.public.improvements.v1.GetImprovementConditionsResponse.ImprovementConditionsEntry
+	31, // 2: civil.public.improvements.v1.GetImprovementsByAddressIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
 	6,  // 3: civil.public.improvements.v1.GetImprovementsByAddressIdResponse.improvements:type_name -> civil.public.improvements.v1.AddressImprovement
-	25, // 4: civil.public.improvements.v1.GetImprovementsByAddressIdResponse.page_info:type_name -> civil.public.pagination.v1.PageInfo
-	22, // 5: civil.public.improvements.v1.GetImprovementQualitiesResponse.improvement_qualities:type_name -> civil.public.improvements.v1.GetImprovementQualitiesResponse.ImprovementQualitiesEntry
+	32, // 4: civil.public.improvements.v1.GetImprovementsByAddressIdResponse.page_info:type_name -> civil.public.pagination.v1.PageInfo
+	29, // 5: civil.public.improvements.v1.GetImprovementQualitiesResponse.improvement_qualities:type_name -> civil.public.improvements.v1.GetImprovementQualitiesResponse.ImprovementQualitiesEntry
 	13, // 6: civil.public.improvements.v1.Improvement.parcels:type_name -> civil.public.improvements.v1.ImprovementParcel
 	14, // 7: civil.public.improvements.v1.Improvement.parties:type_name -> civil.public.improvements.v1.ImprovementShare
-	24, // 8: civil.public.improvements.v1.GetImprovementsByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	23, // 9: civil.public.improvements.v1.GetImprovementsByIdResponse.improvements:type_name -> civil.public.improvements.v1.GetImprovementsByIdResponse.ImprovementsEntry
-	24, // 10: civil.public.improvements.v1.GetImprovementsByPartyIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	31, // 8: civil.public.improvements.v1.GetImprovementsByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	30, // 9: civil.public.improvements.v1.GetImprovementsByIdResponse.improvements:type_name -> civil.public.improvements.v1.GetImprovementsByIdResponse.ImprovementsEntry
+	31, // 10: civil.public.improvements.v1.GetImprovementsByPartyIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
 	17, // 11: civil.public.improvements.v1.GetImprovementsByPartyIdResponse.improvements:type_name -> civil.public.improvements.v1.PartyImprovement
-	25, // 12: civil.public.improvements.v1.GetImprovementsByPartyIdResponse.page_info:type_name -> civil.public.pagination.v1.PageInfo
-	0,  // 13: civil.public.improvements.v1.GetImprovementTypesResponse.ImprovementTypesEntry.value:type_name -> civil.public.improvements.v1.ImprovementType
-	3,  // 14: civil.public.improvements.v1.GetImprovementConditionsResponse.ImprovementConditionsEntry.value:type_name -> civil.public.improvements.v1.ImprovementCondition
-	9,  // 15: civil.public.improvements.v1.GetImprovementQualitiesResponse.ImprovementQualitiesEntry.value:type_name -> civil.public.improvements.v1.ImprovementQuality
-	12, // 16: civil.public.improvements.v1.GetImprovementsByIdResponse.ImprovementsEntry.value:type_name -> civil.public.improvements.v1.Improvement
-	1,  // 17: civil.public.improvements.v1.ImprovementsService.GetImprovementTypes:input_type -> civil.public.improvements.v1.GetImprovementTypesRequest
-	4,  // 18: civil.public.improvements.v1.ImprovementsService.GetImprovementConditions:input_type -> civil.public.improvements.v1.GetImprovementConditionsRequest
-	7,  // 19: civil.public.improvements.v1.ImprovementsService.GetImprovementsByAddressId:input_type -> civil.public.improvements.v1.GetImprovementsByAddressIdRequest
-	10, // 20: civil.public.improvements.v1.ImprovementsService.GetImprovementQualities:input_type -> civil.public.improvements.v1.GetImprovementQualitiesRequest
-	15, // 21: civil.public.improvements.v1.ImprovementsService.GetImprovementsById:input_type -> civil.public.improvements.v1.GetImprovementsByIdRequest
-	18, // 22: civil.public.improvements.v1.ImprovementsService.GetImprovementsByPartyId:input_type -> civil.public.improvements.v1.GetImprovementsByPartyIdRequest
-	2,  // 23: civil.public.improvements.v1.ImprovementsService.GetImprovementTypes:output_type -> civil.public.improvements.v1.GetImprovementTypesResponse
-	5,  // 24: civil.public.improvements.v1.ImprovementsService.GetImprovementConditions:output_type -> civil.public.improvements.v1.GetImprovementConditionsResponse
-	8,  // 25: civil.public.improvements.v1.ImprovementsService.GetImprovementsByAddressId:output_type -> civil.public.improvements.v1.GetImprovementsByAddressIdResponse
-	11, // 26: civil.public.improvements.v1.ImprovementsService.GetImprovementQualities:output_type -> civil.public.improvements.v1.GetImprovementQualitiesResponse
-	16, // 27: civil.public.improvements.v1.ImprovementsService.GetImprovementsById:output_type -> civil.public.improvements.v1.GetImprovementsByIdResponse
-	19, // 28: civil.public.improvements.v1.ImprovementsService.GetImprovementsByPartyId:output_type -> civil.public.improvements.v1.GetImprovementsByPartyIdResponse
-	23, // [23:29] is the sub-list for method output_type
-	17, // [17:23] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	32, // 12: civil.public.improvements.v1.GetImprovementsByPartyIdResponse.page_info:type_name -> civil.public.pagination.v1.PageInfo
+	20, // 13: civil.public.improvements.v1.CreateImprovementTypeRequest.fields:type_name -> civil.public.improvements.v1.ImprovementTypeFields
+	0,  // 14: civil.public.improvements.v1.CreateImprovementTypeResponse.improvement_type:type_name -> civil.public.improvements.v1.ImprovementType
+	20, // 15: civil.public.improvements.v1.CorrectImprovementTypeRequest.fields:type_name -> civil.public.improvements.v1.ImprovementTypeFields
+	33, // 16: civil.public.improvements.v1.CorrectImprovementTypeRequest.update_mask:type_name -> google.protobuf.FieldMask
+	0,  // 17: civil.public.improvements.v1.CorrectImprovementTypeResponse.improvement_type:type_name -> civil.public.improvements.v1.ImprovementType
+	0,  // 18: civil.public.improvements.v1.GetImprovementTypesResponse.ImprovementTypesEntry.value:type_name -> civil.public.improvements.v1.ImprovementType
+	3,  // 19: civil.public.improvements.v1.GetImprovementConditionsResponse.ImprovementConditionsEntry.value:type_name -> civil.public.improvements.v1.ImprovementCondition
+	9,  // 20: civil.public.improvements.v1.GetImprovementQualitiesResponse.ImprovementQualitiesEntry.value:type_name -> civil.public.improvements.v1.ImprovementQuality
+	12, // 21: civil.public.improvements.v1.GetImprovementsByIdResponse.ImprovementsEntry.value:type_name -> civil.public.improvements.v1.Improvement
+	1,  // 22: civil.public.improvements.v1.ImprovementsService.GetImprovementTypes:input_type -> civil.public.improvements.v1.GetImprovementTypesRequest
+	4,  // 23: civil.public.improvements.v1.ImprovementsService.GetImprovementConditions:input_type -> civil.public.improvements.v1.GetImprovementConditionsRequest
+	7,  // 24: civil.public.improvements.v1.ImprovementsService.GetImprovementsByAddressId:input_type -> civil.public.improvements.v1.GetImprovementsByAddressIdRequest
+	10, // 25: civil.public.improvements.v1.ImprovementsService.GetImprovementQualities:input_type -> civil.public.improvements.v1.GetImprovementQualitiesRequest
+	15, // 26: civil.public.improvements.v1.ImprovementsService.GetImprovementsById:input_type -> civil.public.improvements.v1.GetImprovementsByIdRequest
+	18, // 27: civil.public.improvements.v1.ImprovementsService.GetImprovementsByPartyId:input_type -> civil.public.improvements.v1.GetImprovementsByPartyIdRequest
+	21, // 28: civil.public.improvements.v1.ImprovementsService.CreateImprovementType:input_type -> civil.public.improvements.v1.CreateImprovementTypeRequest
+	23, // 29: civil.public.improvements.v1.ImprovementsService.CorrectImprovementType:input_type -> civil.public.improvements.v1.CorrectImprovementTypeRequest
+	25, // 30: civil.public.improvements.v1.ImprovementsService.DeleteImprovementType:input_type -> civil.public.improvements.v1.DeleteImprovementTypeRequest
+	2,  // 31: civil.public.improvements.v1.ImprovementsService.GetImprovementTypes:output_type -> civil.public.improvements.v1.GetImprovementTypesResponse
+	5,  // 32: civil.public.improvements.v1.ImprovementsService.GetImprovementConditions:output_type -> civil.public.improvements.v1.GetImprovementConditionsResponse
+	8,  // 33: civil.public.improvements.v1.ImprovementsService.GetImprovementsByAddressId:output_type -> civil.public.improvements.v1.GetImprovementsByAddressIdResponse
+	11, // 34: civil.public.improvements.v1.ImprovementsService.GetImprovementQualities:output_type -> civil.public.improvements.v1.GetImprovementQualitiesResponse
+	16, // 35: civil.public.improvements.v1.ImprovementsService.GetImprovementsById:output_type -> civil.public.improvements.v1.GetImprovementsByIdResponse
+	19, // 36: civil.public.improvements.v1.ImprovementsService.GetImprovementsByPartyId:output_type -> civil.public.improvements.v1.GetImprovementsByPartyIdResponse
+	22, // 37: civil.public.improvements.v1.ImprovementsService.CreateImprovementType:output_type -> civil.public.improvements.v1.CreateImprovementTypeResponse
+	24, // 38: civil.public.improvements.v1.ImprovementsService.CorrectImprovementType:output_type -> civil.public.improvements.v1.CorrectImprovementTypeResponse
+	26, // 39: civil.public.improvements.v1.ImprovementsService.DeleteImprovementType:output_type -> civil.public.improvements.v1.DeleteImprovementTypeResponse
+	31, // [31:40] is the sub-list for method output_type
+	22, // [22:31] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_civil_public_improvements_v1_improvements_proto_init() }
@@ -1524,13 +1947,17 @@ func file_civil_public_improvements_v1_improvements_proto_init() {
 	file_civil_public_improvements_v1_improvements_proto_msgTypes[13].OneofWrappers = []any{}
 	file_civil_public_improvements_v1_improvements_proto_msgTypes[15].OneofWrappers = []any{}
 	file_civil_public_improvements_v1_improvements_proto_msgTypes[18].OneofWrappers = []any{}
+	file_civil_public_improvements_v1_improvements_proto_msgTypes[20].OneofWrappers = []any{}
+	file_civil_public_improvements_v1_improvements_proto_msgTypes[21].OneofWrappers = []any{}
+	file_civil_public_improvements_v1_improvements_proto_msgTypes[23].OneofWrappers = []any{}
+	file_civil_public_improvements_v1_improvements_proto_msgTypes[25].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_civil_public_improvements_v1_improvements_proto_rawDesc), len(file_civil_public_improvements_v1_improvements_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   24,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

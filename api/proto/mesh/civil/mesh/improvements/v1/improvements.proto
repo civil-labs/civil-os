@@ -3,6 +3,7 @@ syntax = "proto3";
 package civil.mesh.improvements.v1;
 
 import "civil/mesh/pagination/v1/pagination.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
 service ImprovementsReadService {
@@ -17,6 +18,14 @@ service ImprovementsReadService {
   rpc GetImprovementsById(GetImprovementsByIdRequest) returns (GetImprovementsByIdResponse) {}
 
   rpc GetImprovementsByPartyId(GetImprovementsByPartyIdRequest) returns (GetImprovementsByPartyIdResponse) {}
+}
+
+// Served by the database writer. The mesh has no protovalidate: the writer
+// checks requests itself.
+service ImprovementsWriteService {
+  rpc CreateImprovementType(CreateImprovementTypeRequest) returns (CreateImprovementTypeResponse) {}
+  rpc CorrectImprovementType(CorrectImprovementTypeRequest) returns (CorrectImprovementTypeResponse) {}
+  rpc DeleteImprovementType(DeleteImprovementTypeRequest) returns (DeleteImprovementTypeResponse) {}
 }
 
 message ImprovementType {
@@ -134,3 +143,36 @@ message GetImprovementsByPartyIdResponse {
   repeated PartyImprovement improvements = 1;
   civil.mesh.pagination.v1.PageInfo page_info = 2;
 }
+
+message ImprovementTypeFields {
+  optional string name = 1;
+  optional string code = 2;
+  optional string description = 3;
+}
+
+message CreateImprovementTypeRequest {
+  ImprovementTypeFields fields = 1;
+  optional string legacy_id = 2;
+}
+
+message CreateImprovementTypeResponse {
+  ImprovementType improvement_type = 1;
+}
+
+message CorrectImprovementTypeRequest {
+  string improvement_type_id = 1;
+  ImprovementTypeFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  optional string etag = 4;
+}
+
+message CorrectImprovementTypeResponse {
+  ImprovementType improvement_type = 1;
+}
+
+message DeleteImprovementTypeRequest {
+  string improvement_type_id = 1;
+  optional string etag = 2;
+}
+
+message DeleteImprovementTypeResponse {}

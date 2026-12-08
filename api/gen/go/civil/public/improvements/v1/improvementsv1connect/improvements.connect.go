@@ -51,6 +51,15 @@ const (
 	// ImprovementsServiceGetImprovementsByPartyIdProcedure is the fully-qualified name of the
 	// ImprovementsService's GetImprovementsByPartyId RPC.
 	ImprovementsServiceGetImprovementsByPartyIdProcedure = "/civil.public.improvements.v1.ImprovementsService/GetImprovementsByPartyId"
+	// ImprovementsServiceCreateImprovementTypeProcedure is the fully-qualified name of the
+	// ImprovementsService's CreateImprovementType RPC.
+	ImprovementsServiceCreateImprovementTypeProcedure = "/civil.public.improvements.v1.ImprovementsService/CreateImprovementType"
+	// ImprovementsServiceCorrectImprovementTypeProcedure is the fully-qualified name of the
+	// ImprovementsService's CorrectImprovementType RPC.
+	ImprovementsServiceCorrectImprovementTypeProcedure = "/civil.public.improvements.v1.ImprovementsService/CorrectImprovementType"
+	// ImprovementsServiceDeleteImprovementTypeProcedure is the fully-qualified name of the
+	// ImprovementsService's DeleteImprovementType RPC.
+	ImprovementsServiceDeleteImprovementTypeProcedure = "/civil.public.improvements.v1.ImprovementsService/DeleteImprovementType"
 )
 
 // ImprovementsServiceClient is a client for the civil.public.improvements.v1.ImprovementsService
@@ -80,6 +89,17 @@ type ImprovementsServiceClient interface {
 	// improvements on no visible parcel, are left out. An unknown or voided
 	// party has no improvements.
 	GetImprovementsByPartyId(context.Context, *connect.Request[v1.GetImprovementsByPartyIdRequest]) (*connect.Response[v1.GetImprovementsByPartyIdResponse], error)
+	// Creates an improvement type. A name that normalizes like another type's,
+	// or a `legacy_id` in use, is `ALREADY_EXISTS`. Not safe to retry blindly,
+	// but a repeat fails with `ALREADY_EXISTS` on the name.
+	CreateImprovementType(context.Context, *connect.Request[v1.CreateImprovementTypeRequest]) (*connect.Response[v1.CreateImprovementTypeResponse], error)
+	// Overwrites the masked fields of an improvement type. Changing only a
+	// name's case is allowed. An unknown type is `NOT_FOUND`.
+	CorrectImprovementType(context.Context, *connect.Request[v1.CorrectImprovementTypeRequest]) (*connect.Response[v1.CorrectImprovementTypeResponse], error)
+	// Deletes an improvement type. `FAILED_PRECONDITION` while any improvement,
+	// current or in an old version, has it, naming up to 10 of them. An
+	// unknown type is `NOT_FOUND`.
+	DeleteImprovementType(context.Context, *connect.Request[v1.DeleteImprovementTypeRequest]) (*connect.Response[v1.DeleteImprovementTypeResponse], error)
 }
 
 // NewImprovementsServiceClient constructs a client for the
@@ -136,6 +156,24 @@ func NewImprovementsServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		createImprovementType: connect.NewClient[v1.CreateImprovementTypeRequest, v1.CreateImprovementTypeResponse](
+			httpClient,
+			baseURL+ImprovementsServiceCreateImprovementTypeProcedure,
+			connect.WithSchema(improvementsServiceMethods.ByName("CreateImprovementType")),
+			connect.WithClientOptions(opts...),
+		),
+		correctImprovementType: connect.NewClient[v1.CorrectImprovementTypeRequest, v1.CorrectImprovementTypeResponse](
+			httpClient,
+			baseURL+ImprovementsServiceCorrectImprovementTypeProcedure,
+			connect.WithSchema(improvementsServiceMethods.ByName("CorrectImprovementType")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteImprovementType: connect.NewClient[v1.DeleteImprovementTypeRequest, v1.DeleteImprovementTypeResponse](
+			httpClient,
+			baseURL+ImprovementsServiceDeleteImprovementTypeProcedure,
+			connect.WithSchema(improvementsServiceMethods.ByName("DeleteImprovementType")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -147,6 +185,9 @@ type improvementsServiceClient struct {
 	getImprovementQualities    *connect.Client[v1.GetImprovementQualitiesRequest, v1.GetImprovementQualitiesResponse]
 	getImprovementsById        *connect.Client[v1.GetImprovementsByIdRequest, v1.GetImprovementsByIdResponse]
 	getImprovementsByPartyId   *connect.Client[v1.GetImprovementsByPartyIdRequest, v1.GetImprovementsByPartyIdResponse]
+	createImprovementType      *connect.Client[v1.CreateImprovementTypeRequest, v1.CreateImprovementTypeResponse]
+	correctImprovementType     *connect.Client[v1.CorrectImprovementTypeRequest, v1.CorrectImprovementTypeResponse]
+	deleteImprovementType      *connect.Client[v1.DeleteImprovementTypeRequest, v1.DeleteImprovementTypeResponse]
 }
 
 // GetImprovementTypes calls civil.public.improvements.v1.ImprovementsService.GetImprovementTypes.
@@ -183,6 +224,24 @@ func (c *improvementsServiceClient) GetImprovementsByPartyId(ctx context.Context
 	return c.getImprovementsByPartyId.CallUnary(ctx, req)
 }
 
+// CreateImprovementType calls
+// civil.public.improvements.v1.ImprovementsService.CreateImprovementType.
+func (c *improvementsServiceClient) CreateImprovementType(ctx context.Context, req *connect.Request[v1.CreateImprovementTypeRequest]) (*connect.Response[v1.CreateImprovementTypeResponse], error) {
+	return c.createImprovementType.CallUnary(ctx, req)
+}
+
+// CorrectImprovementType calls
+// civil.public.improvements.v1.ImprovementsService.CorrectImprovementType.
+func (c *improvementsServiceClient) CorrectImprovementType(ctx context.Context, req *connect.Request[v1.CorrectImprovementTypeRequest]) (*connect.Response[v1.CorrectImprovementTypeResponse], error) {
+	return c.correctImprovementType.CallUnary(ctx, req)
+}
+
+// DeleteImprovementType calls
+// civil.public.improvements.v1.ImprovementsService.DeleteImprovementType.
+func (c *improvementsServiceClient) DeleteImprovementType(ctx context.Context, req *connect.Request[v1.DeleteImprovementTypeRequest]) (*connect.Response[v1.DeleteImprovementTypeResponse], error) {
+	return c.deleteImprovementType.CallUnary(ctx, req)
+}
+
 // ImprovementsServiceHandler is an implementation of the
 // civil.public.improvements.v1.ImprovementsService service.
 type ImprovementsServiceHandler interface {
@@ -210,6 +269,17 @@ type ImprovementsServiceHandler interface {
 	// improvements on no visible parcel, are left out. An unknown or voided
 	// party has no improvements.
 	GetImprovementsByPartyId(context.Context, *connect.Request[v1.GetImprovementsByPartyIdRequest]) (*connect.Response[v1.GetImprovementsByPartyIdResponse], error)
+	// Creates an improvement type. A name that normalizes like another type's,
+	// or a `legacy_id` in use, is `ALREADY_EXISTS`. Not safe to retry blindly,
+	// but a repeat fails with `ALREADY_EXISTS` on the name.
+	CreateImprovementType(context.Context, *connect.Request[v1.CreateImprovementTypeRequest]) (*connect.Response[v1.CreateImprovementTypeResponse], error)
+	// Overwrites the masked fields of an improvement type. Changing only a
+	// name's case is allowed. An unknown type is `NOT_FOUND`.
+	CorrectImprovementType(context.Context, *connect.Request[v1.CorrectImprovementTypeRequest]) (*connect.Response[v1.CorrectImprovementTypeResponse], error)
+	// Deletes an improvement type. `FAILED_PRECONDITION` while any improvement,
+	// current or in an old version, has it, naming up to 10 of them. An
+	// unknown type is `NOT_FOUND`.
+	DeleteImprovementType(context.Context, *connect.Request[v1.DeleteImprovementTypeRequest]) (*connect.Response[v1.DeleteImprovementTypeResponse], error)
 }
 
 // NewImprovementsServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -261,6 +331,24 @@ func NewImprovementsServiceHandler(svc ImprovementsServiceHandler, opts ...conne
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	improvementsServiceCreateImprovementTypeHandler := connect.NewUnaryHandler(
+		ImprovementsServiceCreateImprovementTypeProcedure,
+		svc.CreateImprovementType,
+		connect.WithSchema(improvementsServiceMethods.ByName("CreateImprovementType")),
+		connect.WithHandlerOptions(opts...),
+	)
+	improvementsServiceCorrectImprovementTypeHandler := connect.NewUnaryHandler(
+		ImprovementsServiceCorrectImprovementTypeProcedure,
+		svc.CorrectImprovementType,
+		connect.WithSchema(improvementsServiceMethods.ByName("CorrectImprovementType")),
+		connect.WithHandlerOptions(opts...),
+	)
+	improvementsServiceDeleteImprovementTypeHandler := connect.NewUnaryHandler(
+		ImprovementsServiceDeleteImprovementTypeProcedure,
+		svc.DeleteImprovementType,
+		connect.WithSchema(improvementsServiceMethods.ByName("DeleteImprovementType")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.public.improvements.v1.ImprovementsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ImprovementsServiceGetImprovementTypesProcedure:
@@ -275,6 +363,12 @@ func NewImprovementsServiceHandler(svc ImprovementsServiceHandler, opts ...conne
 			improvementsServiceGetImprovementsByIdHandler.ServeHTTP(w, r)
 		case ImprovementsServiceGetImprovementsByPartyIdProcedure:
 			improvementsServiceGetImprovementsByPartyIdHandler.ServeHTTP(w, r)
+		case ImprovementsServiceCreateImprovementTypeProcedure:
+			improvementsServiceCreateImprovementTypeHandler.ServeHTTP(w, r)
+		case ImprovementsServiceCorrectImprovementTypeProcedure:
+			improvementsServiceCorrectImprovementTypeHandler.ServeHTTP(w, r)
+		case ImprovementsServiceDeleteImprovementTypeProcedure:
+			improvementsServiceDeleteImprovementTypeHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -306,4 +400,16 @@ func (UnimplementedImprovementsServiceHandler) GetImprovementsById(context.Conte
 
 func (UnimplementedImprovementsServiceHandler) GetImprovementsByPartyId(context.Context, *connect.Request[v1.GetImprovementsByPartyIdRequest]) (*connect.Response[v1.GetImprovementsByPartyIdResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.improvements.v1.ImprovementsService.GetImprovementsByPartyId is not implemented"))
+}
+
+func (UnimplementedImprovementsServiceHandler) CreateImprovementType(context.Context, *connect.Request[v1.CreateImprovementTypeRequest]) (*connect.Response[v1.CreateImprovementTypeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.improvements.v1.ImprovementsService.CreateImprovementType is not implemented"))
+}
+
+func (UnimplementedImprovementsServiceHandler) CorrectImprovementType(context.Context, *connect.Request[v1.CorrectImprovementTypeRequest]) (*connect.Response[v1.CorrectImprovementTypeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.improvements.v1.ImprovementsService.CorrectImprovementType is not implemented"))
+}
+
+func (UnimplementedImprovementsServiceHandler) DeleteImprovementType(context.Context, *connect.Request[v1.DeleteImprovementTypeRequest]) (*connect.Response[v1.DeleteImprovementTypeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.improvements.v1.ImprovementsService.DeleteImprovementType is not implemented"))
 }

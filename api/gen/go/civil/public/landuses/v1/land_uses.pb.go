@@ -29,8 +29,11 @@ type LandUse struct {
 	Description     string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
 	LandUseTypeId   string                 `protobuf:"bytes,5,opt,name=land_use_type_id,json=landUseTypeId,proto3" json:"land_use_type_id,omitempty"`
 	LandUseTypeName string                 `protobuf:"bytes,6,opt,name=land_use_type_name,json=landUseTypeName,proto3" json:"land_use_type_name,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Opaque. Send it back on a write to this land use to fail if it has
+	// changed since it was read. Correcting its type doesn't change it.
+	Etag          string `protobuf:"bytes,7,opt,name=etag,proto3" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *LandUse) Reset() {
@@ -101,6 +104,13 @@ func (x *LandUse) GetLandUseTypeId() string {
 func (x *LandUse) GetLandUseTypeName() string {
 	if x != nil {
 		return x.LandUseTypeName
+	}
+	return ""
+}
+
+func (x *LandUse) GetEtag() string {
+	if x != nil {
+		return x.Etag
 	}
 	return ""
 }
@@ -186,11 +196,14 @@ func (x *GetLandUsesResponse) GetLandUses() map[string]*LandUse {
 }
 
 type LandUseType struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Code          string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
-	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name        string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Code        string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
+	Description string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	// Opaque. Send it back on a write to this land use type to fail if it has
+	// changed since it was read.
+	Etag          string `protobuf:"bytes,5,opt,name=etag,proto3" json:"etag,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -249,6 +262,13 @@ func (x *LandUseType) GetCode() string {
 func (x *LandUseType) GetDescription() string {
 	if x != nil {
 		return x.Description
+	}
+	return ""
+}
+
+func (x *LandUseType) GetEtag() string {
+	if x != nil {
+		return x.Etag
 	}
 	return ""
 }
@@ -337,25 +357,27 @@ var File_civil_public_landuses_v1_land_uses_proto protoreflect.FileDescriptor
 
 const file_civil_public_landuses_v1_land_uses_proto_rawDesc = "" +
 	"\n" +
-	"(civil/public/landuses/v1/land_uses.proto\x12\x18civil.public.landuses.v1\"\xb9\x01\n" +
+	"(civil/public/landuses/v1/land_uses.proto\x12\x18civil.public.landuses.v1\"\xcd\x01\n" +
 	"\aLandUse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04code\x18\x03 \x01(\tR\x04code\x12 \n" +
 	"\vdescription\x18\x04 \x01(\tR\vdescription\x12'\n" +
 	"\x10land_use_type_id\x18\x05 \x01(\tR\rlandUseTypeId\x12+\n" +
-	"\x12land_use_type_name\x18\x06 \x01(\tR\x0flandUseTypeName\"\x14\n" +
+	"\x12land_use_type_name\x18\x06 \x01(\tR\x0flandUseTypeName\x12\x12\n" +
+	"\x04etag\x18\a \x01(\tR\x04etag\"\x14\n" +
 	"\x12GetLandUsesRequest\"\xcf\x01\n" +
 	"\x13GetLandUsesResponse\x12X\n" +
 	"\tland_uses\x18\x01 \x03(\v2;.civil.public.landuses.v1.GetLandUsesResponse.LandUsesEntryR\blandUses\x1a^\n" +
 	"\rLandUsesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x127\n" +
-	"\x05value\x18\x02 \x01(\v2!.civil.public.landuses.v1.LandUseR\x05value:\x028\x01\"g\n" +
+	"\x05value\x18\x02 \x01(\v2!.civil.public.landuses.v1.LandUseR\x05value:\x028\x01\"{\n" +
 	"\vLandUseType\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04code\x18\x03 \x01(\tR\x04code\x12 \n" +
-	"\vdescription\x18\x04 \x01(\tR\vdescription\"\x18\n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x12\n" +
+	"\x04etag\x18\x05 \x01(\tR\x04etag\"\x18\n" +
 	"\x16GetLandUseTypesRequest\"\xec\x01\n" +
 	"\x17GetLandUseTypesResponse\x12i\n" +
 	"\x0eland_use_types\x18\x01 \x03(\v2C.civil.public.landuses.v1.GetLandUseTypesResponse.LandUseTypesEntryR\flandUseTypes\x1af\n" +

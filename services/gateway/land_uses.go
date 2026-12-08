@@ -71,6 +71,7 @@ func mapLandUses(meshLandUses map[string]*meshlandusesv1.LandUse) map[string]*pu
 			Description:     v.Description,
 			LandUseTypeId:   v.LandUseTypeId,
 			LandUseTypeName: v.LandUseTypeName,
+			Etag:            v.Etag,
 		}
 	}
 	return publicLandUses
@@ -90,6 +91,7 @@ func mapLandUseTypes(meshTypes map[string]*meshlandusesv1.LandUseType) map[strin
 			Name:        v.Name,
 			Code:        v.Code,
 			Description: v.Description,
+			Etag:        v.Etag,
 		}
 	}
 	return publicTypes

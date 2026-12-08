@@ -19,6 +19,9 @@ message LandUse {
   string description = 4;
   string land_use_type_id = 5;
   string land_use_type_name = 6;
+  // Opaque. Send it back on a write to this land use to fail if it has
+  // changed since it was read. Correcting its type doesn't change it.
+  string etag = 7;
 }
 
 message GetLandUsesRequest {}
@@ -32,6 +35,9 @@ message LandUseType {
   string name = 2;
   string code = 3;
   string description = 4;
+  // Opaque. Send it back on a write to this land use type to fail if it has
+  // changed since it was read.
+  string etag = 5;
 }
 
 message GetLandUseTypesRequest {}

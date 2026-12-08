@@ -338,7 +338,7 @@ check: its violation maps to `FailedPrecondition` too. Unknown land use:
 
 `parcel_attributes_history.land_use_id` has no index, so the history check
 scans the table when nothing refers to the land use. Deletes are rare, so
-this spec adds no index ([decision for the owner](#decisions-for-the-owner), 1).
+this spec adds no index ([owner decision](#owner-decisions) 1).
 
 ### CreateLandUseType, CorrectLandUseType, DeleteLandUseType
 
@@ -459,12 +459,14 @@ And:
 - A default policy that restricts these writes.
 - Request IDs for safe retries ([`../request-ids/intent.md`](../request-ids/intent.md)).
 
-## Decisions for the owner
+## Owner decisions
+
+Both were accepted by the owner on 2026-12-07.
 
 1. **No index for the history check.** A `DeleteLandUse` that succeeds
-   scans `parcel_attributes_history`. The alternative is an index on
-   `parcel_attributes_history.land_use_id`, which every parcel write then
-   maintains. This spec proposes no index, as the country writes accepted.
+   scans `parcel_attributes_history`, as the country writes accepted. An
+   index on `parcel_attributes_history.land_use_id` would have every parcel
+   write maintain it for a rare delete.
 2. **Length limits.** 200 characters for names, 50 for codes, 2000 for
    descriptions, and 1000 for `legacy_id` (as parcels use). The columns are
    `text`, so these limit only the API. Loader data longer than a limit

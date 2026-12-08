@@ -6,8 +6,8 @@
 | **Date** | 2026-12-07 |
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **Template** | [`../archive/country-writes/spec.md`](../archive/country-writes/spec.md), the write pattern for reference tables without history |
-| **Sibling** | [`../archive/land-use-writes/intent.md`](../archive/land-use-writes/intent.md), the same pattern for land uses |
+| **Template** | [`../country-writes/spec.md`](../country-writes/spec.md), the write pattern for reference tables without history |
+| **Sibling** | [`../land-use-writes/intent.md`](../land-use-writes/intent.md), the same pattern for land uses |
 
 ## Problem
 
@@ -23,7 +23,7 @@ The table today:
   case-sensitively. `code` has no index.
 - It has no legal time, voiding or history twin. A `BEFORE UPDATE` trigger
   keeps `system_updated_at` current
-  ([`../archive/lookup-system-updated-at/intent.md`](../archive/lookup-system-updated-at/intent.md)).
+  ([`../lookup-system-updated-at/intent.md`](../lookup-system-updated-at/intent.md)).
 - `improvement_attributes.improvement_type_id` refers to it with `ON DELETE
   RESTRICT`. `improvement_attributes_history.improvement_type_id` has no
   foreign key.
@@ -64,7 +64,7 @@ The table today:
 ## Constraints
 
 - **The write pattern** of
-  [`../archive/address-writes/spec.md`](../archive/address-writes/spec.md):
+  [`../address-writes/spec.md`](../address-writes/spec.md):
   no `Update` verbs, a field mask, an etag on the read message, and a
   response message per RPC.
 - **The read message doesn't change shape**, so `buf breaking` passes.

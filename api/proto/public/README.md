@@ -130,7 +130,7 @@ Writes need a database writer: without one, they return `Unavailable`.
   while any parcel has the land use, now or in an old version, and
   `DeleteLandUseType` while any land use has the type.
 - **Improvement types follow the land use pattern**
-  ([`docs/improvement-type-writes/spec.md`](../../../docs/improvement-type-writes/spec.md)):
+  ([`docs/archive/improvement-type-writes/spec.md`](../../../docs/archive/improvement-type-writes/spec.md)):
   names are normalized, trimmed and unique in the same way, and
   `DeleteImprovementType` is refused while any improvement has the type,
   now or in an old version.

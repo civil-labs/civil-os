@@ -13,7 +13,7 @@ import (
 	improvementsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/improvements/v1"
 )
 
-// Improvement type writes (docs/improvement-type-writes/spec.md), through the
+// Improvement type writes (docs/archive/improvement-type-writes/spec.md), through the
 // shared reference table code in lookup_tables.go, as the land use writes
 // are.
 

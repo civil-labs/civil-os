@@ -7,7 +7,7 @@
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Placement rule** | [`../archive/reverse-lookups-by-returned-type/spec.md`](../archive/reverse-lookups-by-returned-type/spec.md): an RPC lives on the service of the records it returns |
-| **Related** | [`../archive/land-use-writes/spec.md`](../archive/land-use-writes/spec.md) and [`../improvement-type-writes/intent.md`](../improvement-type-writes/intent.md), whose deletes are refused while anything refers to the row |
+| **Related** | [`../archive/land-use-writes/spec.md`](../archive/land-use-writes/spec.md) and [`../archive/improvement-type-writes/intent.md`](../archive/improvement-type-writes/intent.md), whose deletes are refused while anything refers to the row |
 
 ## Problem
 

@@ -257,7 +257,7 @@ func mapImprovementTypeFields(f *publicimprovementsv1.ImprovementTypeFields) *me
 	}
 }
 
-// Improvement type writes (docs/improvement-type-writes/spec.md) go to the
+// Improvement type writes (docs/archive/improvement-type-writes/spec.md) go to the
 // database writer through forwardWrite: Unavailable without one,
 // traceparent forwarded.
 

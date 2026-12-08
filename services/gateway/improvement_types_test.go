@@ -19,7 +19,7 @@ import (
 )
 
 // improvementWrites are the ImprovementsService RPCs served by the database
-// writer (docs/improvement-type-writes/spec.md).
+// writer (docs/archive/improvement-type-writes/spec.md).
 var improvementWrites = []string{"CreateImprovementType", "CorrectImprovementType", "DeleteImprovementType"}
 
 func improvementMethod(t *testing.T, name string) protoreflect.MethodDescriptor {
@@ -88,7 +88,7 @@ func TestImprovementWritesWithoutWriter(t *testing.T) {
 }
 
 // TestImprovementTypeWriteValidation checks the protovalidate rules on the
-// improvement type writes (docs/improvement-type-writes/spec.md, Messages):
+// improvement type writes (docs/archive/improvement-type-writes/spec.md, Messages):
 // each invalid request is InvalidArgument and never reaches the mesh, and
 // the limits themselves pass.
 func TestImprovementTypeWriteValidation(t *testing.T) {

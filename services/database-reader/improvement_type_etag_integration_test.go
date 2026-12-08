@@ -14,7 +14,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// docs/improvement-type-writes/spec.md, Etag and criterion 9: every
+// docs/archive/improvement-type-writes/spec.md, Etag and criterion 9: every
 // ImprovementType read carries an etag of its own kind, encoding the row's
 // system_updated_at.
 func TestImprovementTypeEtags(t *testing.T) {

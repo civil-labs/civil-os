@@ -47,7 +47,7 @@ const (
 	KindLandUse     Kind = 6
 	KindLandUseType Kind = 7
 	// Improvement types have no legal time either
-	// (docs/improvement-type-writes/spec.md, Etag).
+	// (docs/archive/improvement-type-writes/spec.md, Etag).
 	KindImprovementType Kind = 8
 )
 

@@ -19,7 +19,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for the improvement type writes (docs/improvement-type-writes/spec.md,
+// Tests for the improvement type writes (docs/archive/improvement-type-writes/spec.md,
 // acceptance criteria 1-6), on the fixture types Single family dwelling (1)
 // and Retail building (2). Improvements 1-12, 16 and 18 have Single family
 // dwelling; 13, 14, 15 and 17 have Retail building.

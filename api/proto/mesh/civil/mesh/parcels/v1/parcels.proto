@@ -104,6 +104,10 @@ service ParcelsWriteService {
   rpc ChangeParcelGeometry(ChangeParcelGeometryRequest) returns (ChangeParcelGeometryResponse) {}
   rpc RetireParcel(RetireParcelRequest) returns (RetireParcelResponse) {}
   rpc VoidParcel(VoidParcelRequest) returns (VoidParcelResponse) {}
+  rpc MoveParcelBoundary(MoveParcelBoundaryRequest) returns (MoveParcelBoundaryResponse) {}
+  rpc RemoveParcelBoundary(RemoveParcelBoundaryRequest) returns (RemoveParcelBoundaryResponse) {}
+  rpc MoveParcelGeometryBoundary(MoveParcelGeometryBoundaryRequest) returns (MoveParcelGeometryBoundaryResponse) {}
+  rpc RemoveParcelGeometryBoundary(RemoveParcelGeometryBoundaryRequest) returns (RemoveParcelGeometryBoundaryResponse) {}
 }
 
 message ParcelAffordances {
@@ -337,6 +341,57 @@ message VoidParcelRequest {
 }
 
 message VoidParcelResponse {}
+
+message MoveParcelBoundaryRequest {
+  string parcel_id = 1;
+  google.protobuf.Timestamp boundary = 2;
+  google.protobuf.Timestamp move_to = 3;
+  optional string etag = 4;
+}
+
+message MoveParcelBoundaryResponse {
+  repeated ParcelDetails parcels = 1;
+}
+
+message MoveParcelGeometryBoundaryRequest {
+  string parcel_id = 1;
+  google.protobuf.Timestamp boundary = 2;
+  google.protobuf.Timestamp move_to = 3;
+  optional string etag = 4;
+}
+
+message MoveParcelGeometryBoundaryResponse {
+  repeated ParcelGeometry geometries = 1;
+}
+
+message RemoveParcelBoundaryRequest {
+  string parcel_id = 1;
+  google.protobuf.Timestamp boundary = 2;
+  Keep keep = 3;
+  optional string etag = 4;
+}
+
+message RemoveParcelBoundaryResponse {
+  ParcelDetails parcel = 1;
+}
+
+message RemoveParcelGeometryBoundaryRequest {
+  string parcel_id = 1;
+  google.protobuf.Timestamp boundary = 2;
+  Keep keep = 3;
+  optional string etag = 4;
+}
+
+message RemoveParcelGeometryBoundaryResponse {
+  ParcelGeometry geometry = 1;
+}
+
+// Mirrors civil.public.parcels.v1.Keep; TestKeepValuesMatch checks it.
+enum Keep {
+  KEEP_UNSPECIFIED = 0;
+  KEEP_EARLIER = 1;
+  KEEP_LATER = 2;
+}
 
 enum ParcelAttribute {
   PARCEL_ATTRIBUTE_UNSPECIFIED = 0;

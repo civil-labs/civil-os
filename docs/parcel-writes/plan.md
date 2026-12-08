@@ -499,6 +499,14 @@ four RPCs on both services. `mise run generate`.
   gains time must stay inside the attribute rows (`uncovered`). Removing the
   geometry's first start is `FailedPrecondition`.
 
+*Amended in PR 4:* following the rule `CLAUDE.md` gained in #158, steps
+4.1, 4.2 and 4.4 are one commit (`feat: move and remove parcel
+boundaries`), so the proto change lands with real handlers rather than
+stubs. Before it, `refactor: share boundary moves and removals between
+timelines` moves the address writer's move and remove logic into
+`timeline.go` (`checkMoveTo`, `moveEffects`, `moveBoundary`, `planRemoval`,
+`remove`), which both parcel timelines then use.
+
 **4.3 Integration tests** (`test: move and remove parcel boundaries`).
 Acceptance criterion 5 and the move parts of 7:
 
@@ -534,6 +542,11 @@ description:
 - `openapi.yaml` has the twelve new paths and no `UpdateParcel`, and
   `npm pack ./sdk/js` exports the new messages and the parcels `Keep`.
 - `buf breaking` against the last release passes without `!`.
+
+*Amended in PR 4:* until a release includes PR 2, `buf breaking` against the
+last release (`public-api-v0.7.0`) also reports PR 2's removal of
+`UpdateParcel`, which PR 2's `feat!` already declared. The check is that it
+reports nothing else.
 
 ## PR 5: archive the docs (`docs/archive-parcel-writes`)
 

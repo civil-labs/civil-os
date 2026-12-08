@@ -175,6 +175,18 @@ const (
 	// ParcelsWriteServiceVoidParcelProcedure is the fully-qualified name of the ParcelsWriteService's
 	// VoidParcel RPC.
 	ParcelsWriteServiceVoidParcelProcedure = "/civil.mesh.parcels.v1.ParcelsWriteService/VoidParcel"
+	// ParcelsWriteServiceMoveParcelBoundaryProcedure is the fully-qualified name of the
+	// ParcelsWriteService's MoveParcelBoundary RPC.
+	ParcelsWriteServiceMoveParcelBoundaryProcedure = "/civil.mesh.parcels.v1.ParcelsWriteService/MoveParcelBoundary"
+	// ParcelsWriteServiceRemoveParcelBoundaryProcedure is the fully-qualified name of the
+	// ParcelsWriteService's RemoveParcelBoundary RPC.
+	ParcelsWriteServiceRemoveParcelBoundaryProcedure = "/civil.mesh.parcels.v1.ParcelsWriteService/RemoveParcelBoundary"
+	// ParcelsWriteServiceMoveParcelGeometryBoundaryProcedure is the fully-qualified name of the
+	// ParcelsWriteService's MoveParcelGeometryBoundary RPC.
+	ParcelsWriteServiceMoveParcelGeometryBoundaryProcedure = "/civil.mesh.parcels.v1.ParcelsWriteService/MoveParcelGeometryBoundary"
+	// ParcelsWriteServiceRemoveParcelGeometryBoundaryProcedure is the fully-qualified name of the
+	// ParcelsWriteService's RemoveParcelGeometryBoundary RPC.
+	ParcelsWriteServiceRemoveParcelGeometryBoundaryProcedure = "/civil.mesh.parcels.v1.ParcelsWriteService/RemoveParcelGeometryBoundary"
 )
 
 // ParcelsReadServiceClient is a client for the civil.mesh.parcels.v1.ParcelsReadService service.
@@ -1276,6 +1288,10 @@ type ParcelsWriteServiceClient interface {
 	ChangeParcelGeometry(context.Context, *connect.Request[v1.ChangeParcelGeometryRequest]) (*connect.Response[v1.ChangeParcelGeometryResponse], error)
 	RetireParcel(context.Context, *connect.Request[v1.RetireParcelRequest]) (*connect.Response[v1.RetireParcelResponse], error)
 	VoidParcel(context.Context, *connect.Request[v1.VoidParcelRequest]) (*connect.Response[v1.VoidParcelResponse], error)
+	MoveParcelBoundary(context.Context, *connect.Request[v1.MoveParcelBoundaryRequest]) (*connect.Response[v1.MoveParcelBoundaryResponse], error)
+	RemoveParcelBoundary(context.Context, *connect.Request[v1.RemoveParcelBoundaryRequest]) (*connect.Response[v1.RemoveParcelBoundaryResponse], error)
+	MoveParcelGeometryBoundary(context.Context, *connect.Request[v1.MoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.MoveParcelGeometryBoundaryResponse], error)
+	RemoveParcelGeometryBoundary(context.Context, *connect.Request[v1.RemoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.RemoveParcelGeometryBoundaryResponse], error)
 }
 
 // NewParcelsWriteServiceClient constructs a client for the
@@ -1331,18 +1347,46 @@ func NewParcelsWriteServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(parcelsWriteServiceMethods.ByName("VoidParcel")),
 			connect.WithClientOptions(opts...),
 		),
+		moveParcelBoundary: connect.NewClient[v1.MoveParcelBoundaryRequest, v1.MoveParcelBoundaryResponse](
+			httpClient,
+			baseURL+ParcelsWriteServiceMoveParcelBoundaryProcedure,
+			connect.WithSchema(parcelsWriteServiceMethods.ByName("MoveParcelBoundary")),
+			connect.WithClientOptions(opts...),
+		),
+		removeParcelBoundary: connect.NewClient[v1.RemoveParcelBoundaryRequest, v1.RemoveParcelBoundaryResponse](
+			httpClient,
+			baseURL+ParcelsWriteServiceRemoveParcelBoundaryProcedure,
+			connect.WithSchema(parcelsWriteServiceMethods.ByName("RemoveParcelBoundary")),
+			connect.WithClientOptions(opts...),
+		),
+		moveParcelGeometryBoundary: connect.NewClient[v1.MoveParcelGeometryBoundaryRequest, v1.MoveParcelGeometryBoundaryResponse](
+			httpClient,
+			baseURL+ParcelsWriteServiceMoveParcelGeometryBoundaryProcedure,
+			connect.WithSchema(parcelsWriteServiceMethods.ByName("MoveParcelGeometryBoundary")),
+			connect.WithClientOptions(opts...),
+		),
+		removeParcelGeometryBoundary: connect.NewClient[v1.RemoveParcelGeometryBoundaryRequest, v1.RemoveParcelGeometryBoundaryResponse](
+			httpClient,
+			baseURL+ParcelsWriteServiceRemoveParcelGeometryBoundaryProcedure,
+			connect.WithSchema(parcelsWriteServiceMethods.ByName("RemoveParcelGeometryBoundary")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // parcelsWriteServiceClient implements ParcelsWriteServiceClient.
 type parcelsWriteServiceClient struct {
-	createParcel          *connect.Client[v1.CreateParcelRequest, v1.CreateParcelResponse]
-	correctParcel         *connect.Client[v1.CorrectParcelRequest, v1.CorrectParcelResponse]
-	correctParcelGeometry *connect.Client[v1.CorrectParcelGeometryRequest, v1.CorrectParcelGeometryResponse]
-	changeParcel          *connect.Client[v1.ChangeParcelRequest, v1.ChangeParcelResponse]
-	changeParcelGeometry  *connect.Client[v1.ChangeParcelGeometryRequest, v1.ChangeParcelGeometryResponse]
-	retireParcel          *connect.Client[v1.RetireParcelRequest, v1.RetireParcelResponse]
-	voidParcel            *connect.Client[v1.VoidParcelRequest, v1.VoidParcelResponse]
+	createParcel                 *connect.Client[v1.CreateParcelRequest, v1.CreateParcelResponse]
+	correctParcel                *connect.Client[v1.CorrectParcelRequest, v1.CorrectParcelResponse]
+	correctParcelGeometry        *connect.Client[v1.CorrectParcelGeometryRequest, v1.CorrectParcelGeometryResponse]
+	changeParcel                 *connect.Client[v1.ChangeParcelRequest, v1.ChangeParcelResponse]
+	changeParcelGeometry         *connect.Client[v1.ChangeParcelGeometryRequest, v1.ChangeParcelGeometryResponse]
+	retireParcel                 *connect.Client[v1.RetireParcelRequest, v1.RetireParcelResponse]
+	voidParcel                   *connect.Client[v1.VoidParcelRequest, v1.VoidParcelResponse]
+	moveParcelBoundary           *connect.Client[v1.MoveParcelBoundaryRequest, v1.MoveParcelBoundaryResponse]
+	removeParcelBoundary         *connect.Client[v1.RemoveParcelBoundaryRequest, v1.RemoveParcelBoundaryResponse]
+	moveParcelGeometryBoundary   *connect.Client[v1.MoveParcelGeometryBoundaryRequest, v1.MoveParcelGeometryBoundaryResponse]
+	removeParcelGeometryBoundary *connect.Client[v1.RemoveParcelGeometryBoundaryRequest, v1.RemoveParcelGeometryBoundaryResponse]
 }
 
 // CreateParcel calls civil.mesh.parcels.v1.ParcelsWriteService.CreateParcel.
@@ -1380,6 +1424,28 @@ func (c *parcelsWriteServiceClient) VoidParcel(ctx context.Context, req *connect
 	return c.voidParcel.CallUnary(ctx, req)
 }
 
+// MoveParcelBoundary calls civil.mesh.parcels.v1.ParcelsWriteService.MoveParcelBoundary.
+func (c *parcelsWriteServiceClient) MoveParcelBoundary(ctx context.Context, req *connect.Request[v1.MoveParcelBoundaryRequest]) (*connect.Response[v1.MoveParcelBoundaryResponse], error) {
+	return c.moveParcelBoundary.CallUnary(ctx, req)
+}
+
+// RemoveParcelBoundary calls civil.mesh.parcels.v1.ParcelsWriteService.RemoveParcelBoundary.
+func (c *parcelsWriteServiceClient) RemoveParcelBoundary(ctx context.Context, req *connect.Request[v1.RemoveParcelBoundaryRequest]) (*connect.Response[v1.RemoveParcelBoundaryResponse], error) {
+	return c.removeParcelBoundary.CallUnary(ctx, req)
+}
+
+// MoveParcelGeometryBoundary calls
+// civil.mesh.parcels.v1.ParcelsWriteService.MoveParcelGeometryBoundary.
+func (c *parcelsWriteServiceClient) MoveParcelGeometryBoundary(ctx context.Context, req *connect.Request[v1.MoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.MoveParcelGeometryBoundaryResponse], error) {
+	return c.moveParcelGeometryBoundary.CallUnary(ctx, req)
+}
+
+// RemoveParcelGeometryBoundary calls
+// civil.mesh.parcels.v1.ParcelsWriteService.RemoveParcelGeometryBoundary.
+func (c *parcelsWriteServiceClient) RemoveParcelGeometryBoundary(ctx context.Context, req *connect.Request[v1.RemoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.RemoveParcelGeometryBoundaryResponse], error) {
+	return c.removeParcelGeometryBoundary.CallUnary(ctx, req)
+}
+
 // ParcelsWriteServiceHandler is an implementation of the civil.mesh.parcels.v1.ParcelsWriteService
 // service.
 type ParcelsWriteServiceHandler interface {
@@ -1390,6 +1456,10 @@ type ParcelsWriteServiceHandler interface {
 	ChangeParcelGeometry(context.Context, *connect.Request[v1.ChangeParcelGeometryRequest]) (*connect.Response[v1.ChangeParcelGeometryResponse], error)
 	RetireParcel(context.Context, *connect.Request[v1.RetireParcelRequest]) (*connect.Response[v1.RetireParcelResponse], error)
 	VoidParcel(context.Context, *connect.Request[v1.VoidParcelRequest]) (*connect.Response[v1.VoidParcelResponse], error)
+	MoveParcelBoundary(context.Context, *connect.Request[v1.MoveParcelBoundaryRequest]) (*connect.Response[v1.MoveParcelBoundaryResponse], error)
+	RemoveParcelBoundary(context.Context, *connect.Request[v1.RemoveParcelBoundaryRequest]) (*connect.Response[v1.RemoveParcelBoundaryResponse], error)
+	MoveParcelGeometryBoundary(context.Context, *connect.Request[v1.MoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.MoveParcelGeometryBoundaryResponse], error)
+	RemoveParcelGeometryBoundary(context.Context, *connect.Request[v1.RemoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.RemoveParcelGeometryBoundaryResponse], error)
 }
 
 // NewParcelsWriteServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -1441,6 +1511,30 @@ func NewParcelsWriteServiceHandler(svc ParcelsWriteServiceHandler, opts ...conne
 		connect.WithSchema(parcelsWriteServiceMethods.ByName("VoidParcel")),
 		connect.WithHandlerOptions(opts...),
 	)
+	parcelsWriteServiceMoveParcelBoundaryHandler := connect.NewUnaryHandler(
+		ParcelsWriteServiceMoveParcelBoundaryProcedure,
+		svc.MoveParcelBoundary,
+		connect.WithSchema(parcelsWriteServiceMethods.ByName("MoveParcelBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
+	parcelsWriteServiceRemoveParcelBoundaryHandler := connect.NewUnaryHandler(
+		ParcelsWriteServiceRemoveParcelBoundaryProcedure,
+		svc.RemoveParcelBoundary,
+		connect.WithSchema(parcelsWriteServiceMethods.ByName("RemoveParcelBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
+	parcelsWriteServiceMoveParcelGeometryBoundaryHandler := connect.NewUnaryHandler(
+		ParcelsWriteServiceMoveParcelGeometryBoundaryProcedure,
+		svc.MoveParcelGeometryBoundary,
+		connect.WithSchema(parcelsWriteServiceMethods.ByName("MoveParcelGeometryBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
+	parcelsWriteServiceRemoveParcelGeometryBoundaryHandler := connect.NewUnaryHandler(
+		ParcelsWriteServiceRemoveParcelGeometryBoundaryProcedure,
+		svc.RemoveParcelGeometryBoundary,
+		connect.WithSchema(parcelsWriteServiceMethods.ByName("RemoveParcelGeometryBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.mesh.parcels.v1.ParcelsWriteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ParcelsWriteServiceCreateParcelProcedure:
@@ -1457,6 +1551,14 @@ func NewParcelsWriteServiceHandler(svc ParcelsWriteServiceHandler, opts ...conne
 			parcelsWriteServiceRetireParcelHandler.ServeHTTP(w, r)
 		case ParcelsWriteServiceVoidParcelProcedure:
 			parcelsWriteServiceVoidParcelHandler.ServeHTTP(w, r)
+		case ParcelsWriteServiceMoveParcelBoundaryProcedure:
+			parcelsWriteServiceMoveParcelBoundaryHandler.ServeHTTP(w, r)
+		case ParcelsWriteServiceRemoveParcelBoundaryProcedure:
+			parcelsWriteServiceRemoveParcelBoundaryHandler.ServeHTTP(w, r)
+		case ParcelsWriteServiceMoveParcelGeometryBoundaryProcedure:
+			parcelsWriteServiceMoveParcelGeometryBoundaryHandler.ServeHTTP(w, r)
+		case ParcelsWriteServiceRemoveParcelGeometryBoundaryProcedure:
+			parcelsWriteServiceRemoveParcelGeometryBoundaryHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1492,4 +1594,20 @@ func (UnimplementedParcelsWriteServiceHandler) RetireParcel(context.Context, *co
 
 func (UnimplementedParcelsWriteServiceHandler) VoidParcel(context.Context, *connect.Request[v1.VoidParcelRequest]) (*connect.Response[v1.VoidParcelResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parcels.v1.ParcelsWriteService.VoidParcel is not implemented"))
+}
+
+func (UnimplementedParcelsWriteServiceHandler) MoveParcelBoundary(context.Context, *connect.Request[v1.MoveParcelBoundaryRequest]) (*connect.Response[v1.MoveParcelBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parcels.v1.ParcelsWriteService.MoveParcelBoundary is not implemented"))
+}
+
+func (UnimplementedParcelsWriteServiceHandler) RemoveParcelBoundary(context.Context, *connect.Request[v1.RemoveParcelBoundaryRequest]) (*connect.Response[v1.RemoveParcelBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parcels.v1.ParcelsWriteService.RemoveParcelBoundary is not implemented"))
+}
+
+func (UnimplementedParcelsWriteServiceHandler) MoveParcelGeometryBoundary(context.Context, *connect.Request[v1.MoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.MoveParcelGeometryBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parcels.v1.ParcelsWriteService.MoveParcelGeometryBoundary is not implemented"))
+}
+
+func (UnimplementedParcelsWriteServiceHandler) RemoveParcelGeometryBoundary(context.Context, *connect.Request[v1.RemoveParcelGeometryBoundaryRequest]) (*connect.Response[v1.RemoveParcelGeometryBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parcels.v1.ParcelsWriteService.RemoveParcelGeometryBoundary is not implemented"))
 }

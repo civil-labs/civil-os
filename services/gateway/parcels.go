@@ -210,6 +210,90 @@ func (s *ParcelServer) VoidParcel(
 	return connect.NewResponse(&publicparcelsv1.VoidParcelResponse{}), nil
 }
 
+func (s *ParcelServer) MoveParcelBoundary(
+	ctx context.Context,
+	req *connect.Request[publicparcelsv1.MoveParcelBoundaryRequest],
+) (*connect.Response[publicparcelsv1.MoveParcelBoundaryResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "MoveParcelBoundary", req, &meshparcelsv1.MoveParcelBoundaryRequest{
+		ParcelId: m.ParcelId,
+		Boundary: m.Boundary,
+		MoveTo:   m.MoveTo,
+		Etag:     m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshparcelsv1.MoveParcelBoundaryRequest]) (*connect.Response[meshparcelsv1.MoveParcelBoundaryResponse], error) {
+		return s.dbWriterClient.MoveParcelBoundary(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := &publicparcelsv1.MoveParcelBoundaryResponse{}
+	for _, p := range res.Parcels {
+		out.Parcels = append(out.Parcels, mapParcelDetails(p))
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (s *ParcelServer) RemoveParcelBoundary(
+	ctx context.Context,
+	req *connect.Request[publicparcelsv1.RemoveParcelBoundaryRequest],
+) (*connect.Response[publicparcelsv1.RemoveParcelBoundaryResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "RemoveParcelBoundary", req, &meshparcelsv1.RemoveParcelBoundaryRequest{
+		ParcelId: m.ParcelId,
+		Boundary: m.Boundary,
+		Keep:     meshparcelsv1.Keep(m.Keep), // the enums match: TestKeepValuesMatch
+		Etag:     m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshparcelsv1.RemoveParcelBoundaryRequest]) (*connect.Response[meshparcelsv1.RemoveParcelBoundaryResponse], error) {
+		return s.dbWriterClient.RemoveParcelBoundary(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicparcelsv1.RemoveParcelBoundaryResponse{Parcel: mapParcelDetails(res.Parcel)}), nil
+}
+
+func (s *ParcelServer) MoveParcelGeometryBoundary(
+	ctx context.Context,
+	req *connect.Request[publicparcelsv1.MoveParcelGeometryBoundaryRequest],
+) (*connect.Response[publicparcelsv1.MoveParcelGeometryBoundaryResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "MoveParcelGeometryBoundary", req, &meshparcelsv1.MoveParcelGeometryBoundaryRequest{
+		ParcelId: m.ParcelId,
+		Boundary: m.Boundary,
+		MoveTo:   m.MoveTo,
+		Etag:     m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshparcelsv1.MoveParcelGeometryBoundaryRequest]) (*connect.Response[meshparcelsv1.MoveParcelGeometryBoundaryResponse], error) {
+		return s.dbWriterClient.MoveParcelGeometryBoundary(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := &publicparcelsv1.MoveParcelGeometryBoundaryResponse{}
+	for _, g := range res.Geometries {
+		out.Geometries = append(out.Geometries, mapParcelGeometry(g))
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (s *ParcelServer) RemoveParcelGeometryBoundary(
+	ctx context.Context,
+	req *connect.Request[publicparcelsv1.RemoveParcelGeometryBoundaryRequest],
+) (*connect.Response[publicparcelsv1.RemoveParcelGeometryBoundaryResponse], error) {
+	m := req.Msg
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "RemoveParcelGeometryBoundary", req, &meshparcelsv1.RemoveParcelGeometryBoundaryRequest{
+		ParcelId: m.ParcelId,
+		Boundary: m.Boundary,
+		Keep:     meshparcelsv1.Keep(m.Keep), // the enums match: TestKeepValuesMatch
+		Etag:     m.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshparcelsv1.RemoveParcelGeometryBoundaryRequest]) (*connect.Response[meshparcelsv1.RemoveParcelGeometryBoundaryResponse], error) {
+		return s.dbWriterClient.RemoveParcelGeometryBoundary(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicparcelsv1.RemoveParcelGeometryBoundaryResponse{Geometry: mapParcelGeometry(res.Geometry)}), nil
+}
+
 func mapParcelFields(f *publicparcelsv1.ParcelFields) *meshparcelsv1.ParcelFields {
 	if f == nil {
 		return nil

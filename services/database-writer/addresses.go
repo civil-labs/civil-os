@@ -701,54 +701,29 @@ func (s *AddressServer) MoveAddressBoundary(
 		if err != nil {
 			return nil, err
 		}
-		if at.prev != nil && !to.After(*at.prev) {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
-				"moving to %s would empty a row or pass the boundary at %s: remove that boundary first",
-				describeStart(&to), describeStart(at.prev)))
-		}
-		if at.next != nil && !to.Before(*at.next) {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
-				"moving to %s would empty a row or pass the boundary at %s: remove that boundary first",
-				describeStart(&to), describeStart(at.next)))
+		if err := checkMoveTo(at, to); err != nil {
+			return nil, err
 		}
 		if err := addressTimeline.checkEtag(rows, m.Etag, at.e, at.l); err != nil {
 			return nil, err
 		}
 
 		// A move that uncovers legal time must not strand a referrer there.
-		switch {
-		case at.e == nil && to.After(b):
-			err = referrers(ctx, tx, addressID, &b, &to, "move the address's start later")
-		case at.l == nil && to.Before(b):
-			err = referrers(ctx, tx, addressID, &to, &b, "move the address's end earlier")
-		}
-		if err != nil {
-			return nil, err
-		}
-
-		// The row that loses time moves first, so the rows never overlap.
-		moveE := func() error { return addressTimeline.setRange(ctx, tx, at.e.id, at.e.from, &to, traceID) }
-		moveL := func() error { return addressTimeline.setRange(ctx, tx, at.l.id, &to, at.l.to, traceID) }
-		var steps []func() error
-		switch {
-		case at.e != nil && at.l != nil && to.Before(b):
-			steps = []func() error{moveE, moveL}
-		case at.e != nil && at.l != nil:
-			steps = []func() error{moveL, moveE}
-		case at.e != nil:
-			steps = []func() error{moveE}
-		default:
-			steps = []func() error{moveL}
-		}
-		for _, step := range steps {
-			if err := step(); err != nil {
+		if lost, _, _ := moveEffects(at, b, to); lost != nil {
+			what := "move the address's start later"
+			if at.l == nil {
+				what = "move the address's end earlier"
+			}
+			if err := referrers(ctx, tx, addressID, lost.from, lost.to, what); err != nil {
 				return nil, err
 			}
 		}
-		for _, r := range []*legalRow{at.e, at.l} {
-			if r == nil {
-				continue
-			}
+
+		moved, err := addressTimeline.moveBoundary(ctx, tx, at, b, to, traceID)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range moved {
 			a, err := readAddress(ctx, tx, r.id)
 			if err != nil {
 				return nil, err
@@ -775,9 +750,9 @@ func (s *AddressServer) RemoveAddressBoundary(
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("boundary is required"))
 	}
 	b := m.Boundary.AsTime()
-	keep := m.GetKeep()
-	if keep != addressesv1.Keep_KEEP_UNSPECIFIED && keep != addressesv1.Keep_KEEP_EARLIER && keep != addressesv1.Keep_KEEP_LATER {
-		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("keep %d is not a Keep value", keep))
+	keep, err := asKeep(int32(m.GetKeep()))
+	if err != nil {
+		return nil, err
 	}
 	out, err := s.write(ctx, "RemoveAddressBoundary", req.Header(), m.GetAddressId(), func(tx pgx.Tx, traceID string) (*addressesv1.Address, error) {
 		addressID, err := lockAddress(ctx, tx, m.GetAddressId())
@@ -792,47 +767,16 @@ func (s *AddressServer) RemoveAddressBoundary(
 		if err != nil {
 			return nil, err
 		}
-		merging := at.e != nil && at.l != nil
-		switch {
-		case merging && keep == addressesv1.Keep_KEEP_UNSPECIFIED:
-			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New(
-				"two rows meet at the boundary: keep must say whose values span the merged range"))
-		case !merging && keep != addressesv1.Keep_KEEP_UNSPECIFIED:
-			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New(
-				"only one row meets at the boundary: keep must be unspecified"))
-		case at.e == nil && !at.afterRow:
-			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New(
-				"the boundary is the address's first start, and an address needs a start: move it instead"))
-		}
-
-		var kept *legalRow
-		var from, until *time.Time
-		switch {
-		case merging:
-			kept, from, until = at.l, at.e.from, at.l.to
-			if keep == addressesv1.Keep_KEEP_EARLIER {
-				kept = at.e
-			}
-		case at.e != nil:
-			kept, from, until = at.e, at.e.from, at.next
-		default:
-			kept, from, until = at.l, at.prev, at.l.to
-		}
-		if err := addressTimeline.checkEtag(rows, m.Etag, kept); err != nil {
+		plan, err := planRemoval(at, b, keep,
+			"the boundary is the address's first start, and an address needs a start: move it instead")
+		if err != nil {
 			return nil, err
 		}
-		if merging {
-			// Delete the row not kept before extending the other; the
-			// history trigger keeps it.
-			dropped := at.e
-			if kept == at.e {
-				dropped = at.l
-			}
-			if _, err := tx.Exec(ctx, `DELETE FROM core.address_attributes WHERE address_attribute_id = $1`, dropped.id); err != nil {
-				return nil, err
-			}
+		if err := addressTimeline.checkEtag(rows, m.Etag, plan.kept); err != nil {
+			return nil, err
 		}
-		if err := addressTimeline.setRange(ctx, tx, kept.id, from, until, traceID); err != nil {
+		kept, err := addressTimeline.remove(ctx, tx, plan, traceID)
+		if err != nil {
 			return nil, err
 		}
 		return readAddress(ctx, tx, kept.id)

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -64,5 +65,90 @@ func TestUncovered(t *testing.T) {
 				t.Errorf("uncovered = %v, want %s", got, c.want)
 			}
 		})
+	}
+}
+
+func TestMoveEffects(t *testing.T) {
+	desc := func(i *interval) string {
+		if i == nil {
+			return "-"
+		}
+		return i.String()
+	}
+	// Rows [2020, 2022), [2022, 2024), [2026, ∞): the first start, a
+	// boundary between rows, and both sides of a gap.
+	rows := rowsOf([2]int{2020, 2022}, [2]int{2022, 2024}, [2]int{2026, 0})
+	cases := []struct {
+		name         string
+		b, to        int
+		lost, gained string
+		gainerFrom   int // 0: no gainer
+	}{
+		{"first start later", 2020, 2021, "[2020-01-01T00:00:00Z, 2021-01-01T00:00:00Z)", "-", 0},
+		{"first start earlier", 2020, 2019, "-", "[2019-01-01T00:00:00Z, 2020-01-01T00:00:00Z)", 2020},
+		{"between rows, later", 2022, 2023, "-", "[2022-01-01T00:00:00Z, 2023-01-01T00:00:00Z)", 2020},
+		{"between rows, earlier", 2022, 2021, "-", "[2021-01-01T00:00:00Z, 2022-01-01T00:00:00Z)", 2022},
+		{"end before a gap, earlier", 2024, 2023, "[2023-01-01T00:00:00Z, 2024-01-01T00:00:00Z)", "-", 0},
+		{"end before a gap, later", 2024, 2025, "-", "[2024-01-01T00:00:00Z, 2025-01-01T00:00:00Z)", 2022},
+		{"start after a gap, later", 2026, 2027, "[2026-01-01T00:00:00Z, 2027-01-01T00:00:00Z)", "-", 0},
+		{"start after a gap, earlier", 2026, 2025, "-", "[2025-01-01T00:00:00Z, 2026-01-01T00:00:00Z)", 2026},
+	}
+	for _, c := range cases {
+		at, err := classify(rows, *yearStart(c.b))
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		lost, gainer, gained := moveEffects(at, *yearStart(c.b), *yearStart(c.to))
+		gotFrom := 0
+		if gainer != nil {
+			gotFrom = gainer.from.Year()
+		}
+		if desc(lost) != c.lost || desc(gained) != c.gained || gotFrom != c.gainerFrom {
+			t.Errorf("%s: lost %s, gained %s by the row from %d; want %s, %s, %d",
+				c.name, desc(lost), desc(gained), gotFrom, c.lost, c.gained, c.gainerFrom)
+		}
+	}
+}
+
+func TestPlanRemoval(t *testing.T) {
+	rows := rowsOf([2]int{2020, 2022}, [2]int{2022, 2024}, [2]int{2026, 2028})
+	cases := []struct {
+		name              string
+		b                 int
+		keep              keepChoice
+		kept, from, until int // 0: unbounded; kept is the kept row's start
+		dropped           bool
+		gained, wantErr   string
+	}{
+		{"merge, keep later", 2022, keepLater, 2022, 2020, 2024, true, "[2020-01-01T00:00:00Z, 2022-01-01T00:00:00Z)", ""},
+		{"merge, keep earlier", 2022, keepEarlier, 2020, 2020, 2024, true, "[2022-01-01T00:00:00Z, 2024-01-01T00:00:00Z)", ""},
+		{"merge without keep", 2022, keepUnspecified, 0, 0, 0, false, "", "keep must say"},
+		{"end before a gap", 2024, keepUnspecified, 2022, 2022, 2026, false, "[2024-01-01T00:00:00Z, 2026-01-01T00:00:00Z)", ""},
+		{"start after a gap", 2026, keepUnspecified, 2026, 2024, 2028, false, "[2024-01-01T00:00:00Z, 2026-01-01T00:00:00Z)", ""},
+		{"the last end", 2028, keepUnspecified, 2026, 2026, 0, false, "[2028-01-01T00:00:00Z, open)", ""},
+		{"keep with one row", 2028, keepEarlier, 0, 0, 0, false, "", "unspecified"},
+		{"the first start", 2020, keepUnspecified, 0, 0, 0, false, "", "first start"},
+	}
+	for _, c := range cases {
+		at, err := classify(rows, *yearStart(c.b))
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		r, err := planRemoval(at, *yearStart(c.b), c.keep, "first start")
+		if c.wantErr != "" {
+			if err == nil || !strings.Contains(err.Error(), c.wantErr) {
+				t.Errorf("%s: got %v, want an error mentioning %q", c.name, err, c.wantErr)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		span := interval{r.from, r.until}.String()
+		want := interval{yearOrNil(c.from), yearOrNil(c.until)}.String()
+		if r.kept.from.Year() != c.kept || span != want || (r.dropped != nil) != c.dropped || r.gained.String() != c.gained {
+			t.Errorf("%s: kept row from %d spans %s, dropped %v, gains %s; want %d, %s, %v, %s",
+				c.name, r.kept.from.Year(), span, r.dropped != nil, r.gained, c.kept, want, c.dropped, c.gained)
+		}
 	}
 }

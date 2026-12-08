@@ -196,6 +196,38 @@ service ParcelsService {
   // with it, not changed. `FAILED_PRECONDITION` while a transfer names it.
   rpc VoidParcel(VoidParcelRequest) returns (VoidParcelResponse) {}
 
+  // Corrects where a boundary between attribute rows was recorded: it was
+  // really at `move_to`. Every row meeting at `boundary` moves with it, so
+  // the timeline never gains a gap or an overlap. A move that shortens the
+  // parcel's life (its first start later, an end earlier, or a gap wider)
+  // trims the child rows RetireParcel ends, in the time it uncovers.
+  // `FAILED_PRECONDITION`, changing nothing, when no row starts or ends at
+  // `boundary`, when the move would empty a row or pass another boundary,
+  // when a child row would be emptied or split, when a transfer falls in
+  // the uncovered time, or when a row would gain time its address doesn't
+  // cover.
+  rpc MoveParcelBoundary(MoveParcelBoundaryRequest) returns (MoveParcelBoundaryResponse) {}
+
+  // Corrects an attribute boundary that was never real. Two rows meeting
+  // there merge into one, with the values of the row named by `keep` ("that
+  // change never happened"). A row ending there with no row after it extends
+  // to the next row, or stays open ("it was never retired"); child rows the
+  // retirement ended stay ended. A row starting after a gap extends back to
+  // close it. The parcel's first start can't be removed.
+  rpc RemoveParcelBoundary(RemoveParcelBoundaryRequest) returns (RemoveParcelBoundaryResponse) {}
+
+  // Corrects where a boundary between geometry rows was recorded, as
+  // MoveParcelBoundary does on the attribute timeline. Nothing is trimmed:
+  // a geometry row that would gain time outside the parcel's attribute rows
+  // is `FAILED_PRECONDITION`.
+  rpc MoveParcelGeometryBoundary(MoveParcelGeometryBoundaryRequest) returns (MoveParcelGeometryBoundaryResponse) {}
+
+  // Corrects a geometry boundary that was never real, as
+  // RemoveParcelBoundary does on the attribute timeline. A merged row keeps
+  // the kept row's `feature_id`. The geometry's first start can't be
+  // removed, and a row may not grow outside the parcel's attribute rows.
+  rpc RemoveParcelGeometryBoundary(RemoveParcelGeometryBoundaryRequest) returns (RemoveParcelGeometryBoundaryResponse) {}
+
   // Returns the parcels whose address, at `legal_as_of`, is this one,
   // ordered by `parcel_id`. Voided parcels are left out, and a parcel with
   // no geometry then has no `feature_id`. An unknown or voided address has
@@ -790,6 +822,125 @@ message VoidParcelRequest {
 }
 
 message VoidParcelResponse {}
+
+message MoveParcelBoundaryRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // An existing start or end of one of the parcel's attribute rows.
+  google.protobuf.Timestamp boundary = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // Where the boundary really was. Must differ from `boundary`, and fall
+  // strictly between the boundaries either side of it.
+  google.protobuf.Timestamp move_to = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The `ParcelDetails.etag` of either row meeting at `boundary`, as read.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message MoveParcelBoundaryResponse {
+  // The one or two rows that meet at the moved boundary, ordered by
+  // `legal_valid_from`, each with its new bounds and etag.
+  repeated ParcelDetails parcels = 1;
+}
+
+message RemoveParcelBoundaryRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // An existing start or end of one of the parcel's attribute rows.
+  google.protobuf.Timestamp boundary = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // Whose values span the merged range when two rows meet at `boundary`.
+  // Required then, and must be unspecified otherwise.
+  Keep keep = 3 [(buf.validate.field).enum.defined_only = true];
+
+  // The `ParcelDetails.etag` of the row that will span the boundary, as read:
+  // the kept row, or the one row at `boundary`.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message RemoveParcelBoundaryResponse {
+  // The row that now spans the removed boundary.
+  ParcelDetails parcel = 1;
+}
+
+message MoveParcelGeometryBoundaryRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // An existing start or end of one of the parcel's geometry rows.
+  google.protobuf.Timestamp boundary = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // Where the boundary really was. Must differ from `boundary`, and fall
+  // strictly between the boundaries either side of it.
+  google.protobuf.Timestamp move_to = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The `ParcelGeometry.etag` of either row meeting at `boundary`, as read.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message MoveParcelGeometryBoundaryResponse {
+  // The one or two rows that meet at the moved boundary, ordered by
+  // `legal_valid_from`, each with its new bounds and etag.
+  repeated ParcelGeometry geometries = 1;
+}
+
+message RemoveParcelGeometryBoundaryRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // An existing start or end of one of the parcel's geometry rows.
+  google.protobuf.Timestamp boundary = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // Whose values span the merged range when two rows meet at `boundary`.
+  // Required then, and must be unspecified otherwise.
+  Keep keep = 3 [(buf.validate.field).enum.defined_only = true];
+
+  // The `ParcelGeometry.etag` of the row that will span the boundary, as read:
+  // the kept row, or the one row at `boundary`.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message RemoveParcelGeometryBoundaryResponse {
+  // The row that now spans the removed boundary.
+  ParcelGeometry geometry = 1;
+}
+
+// Whose values span the range when two adjacent rows merge.
+enum Keep {
+  KEEP_UNSPECIFIED = 0;
+  // The earlier row's values: the later change never happened.
+  KEEP_EARLIER = 1;
+  // The later row's values: they were true all along.
+  KEEP_LATER = 2;
+}
 
 enum ParcelAttribute {
   PARCEL_ATTRIBUTE_UNSPECIFIED = 0;

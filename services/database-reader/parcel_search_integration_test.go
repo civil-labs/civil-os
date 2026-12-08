@@ -139,7 +139,7 @@ func TestSearchVisibility(t *testing.T) {
 	}
 
 	// A parcel without geometry is found, with no feature ID
-	// (docs/parcel-writes/spec.md, Reads).
+	// (docs/archive/parcel-writes/spec.md, Reads).
 	var found bool
 	for _, h := range search(t, r, searchReq("2 fixture way", 100, nil, nil)).Hits {
 		if h.GetParcelId() == tu.ParcelID(tu.NoGeometryParcel) {

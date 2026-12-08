@@ -457,7 +457,7 @@ func breakIDs(req *dynamicpb.Message) bool {
 }
 
 // parcelWrites are the ParcelsService RPCs served by the database writer
-// (docs/parcel-writes/plan.md). Later PRs add rows.
+// (docs/archive/parcel-writes/plan.md). Later PRs add rows.
 var parcelWrites = []string{
 	"CreateParcel", "CorrectParcel", "CorrectParcelGeometry",
 	"ChangeParcel", "ChangeParcelGeometry", "RetireParcel", "VoidParcel",

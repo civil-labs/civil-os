@@ -194,7 +194,7 @@ func TestSmoke(t *testing.T) {
 		if math.Abs(details.GetFrontageFt()-want) < 1e-6 {
 			want += 1
 		}
-		// Correct the row read, with its etag (docs/parcel-writes/spec.md).
+		// Correct the row read, with its etag (docs/archive/parcel-writes/spec.md).
 		corrected, err := parcels.CorrectParcel(ctx, authed(token, &parcelsv1.CorrectParcelRequest{
 			ParcelId:   id,
 			Fields:     &parcelsv1.ParcelFields{FrontageFt: &want},
@@ -220,7 +220,7 @@ func TestSmoke(t *testing.T) {
 	})
 
 	t.Run("parcel writes", func(t *testing.T) {
-		// docs/parcel-writes/spec.md, acceptance criterion 13 (in part):
+		// docs/archive/parcel-writes/spec.md, acceptance criterion 13 (in part):
 		// create a parcel with geometry; correct, change, move and remove a
 		// boundary on each timeline; retire it; and void another. The parcel has no legacy_id, so the stack can be reused:
 		// each run makes its own. Its shape is outside the fixture tile.

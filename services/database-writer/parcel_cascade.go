@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The cascade (docs/parcel-writes/spec.md, Cascade): when an attribute write
+// The cascade (docs/archive/parcel-writes/spec.md, Cascade): when an attribute write
 // shortens a parcel's life, its child rows are trimmed out of the legal time
 // it uncovers, U, in the same transaction. A child row that would be emptied
 // or split, or a transfer in U, stops the write, and nothing changes.

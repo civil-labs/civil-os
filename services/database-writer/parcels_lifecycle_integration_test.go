@@ -17,7 +17,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for changing, retiring and voiding parcels (docs/parcel-writes/spec.md,
+// Tests for changing, retiring and voiding parcels (docs/archive/parcel-writes/spec.md,
 // acceptance criteria 3, 4, 6, and the Change parts of 7 and 9).
 
 func (w parcelWriter) change(id string, at time.Time, f *parcelsv1.ParcelFields, etag *string, paths ...string) (*parcelsv1.ParcelDetails, error) {

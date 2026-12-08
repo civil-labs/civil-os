@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-06 |
-| **Status** | Draft, spawned by [`../parcel-writes/spec.md`](../parcel-writes/spec.md) and written in its PR. Accepted when merged. |
+| **Status** | Draft, spawned by [`../archive/parcel-writes/spec.md`](../archive/parcel-writes/spec.md) and written in its PR. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem

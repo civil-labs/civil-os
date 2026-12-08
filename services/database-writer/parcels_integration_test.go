@@ -25,7 +25,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for creating and correcting parcels (docs/parcel-writes/spec.md,
+// Tests for creating and correcting parcels (docs/archive/parcel-writes/spec.md,
 // acceptance criteria 1, 2, 8, and the Correct parts of 7 and 9).
 
 const traceparent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
@@ -469,7 +469,7 @@ func TestCorrectParcelErrors(t *testing.T) {
 }
 
 // TestCorrectParcelAddressCover checks when a correction checks that the
-// parcel's address exists over its row (docs/parcel-writes/plan.md,
+// parcel's address exists over its row (docs/archive/parcel-writes/plan.md,
 // finding 9): only when the correction sets address_id.
 func TestCorrectParcelAddressCover(t *testing.T) {
 	w := startParcelWriter(t)

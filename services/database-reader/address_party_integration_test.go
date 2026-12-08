@@ -145,7 +145,7 @@ func TestAddressReverseLookups(t *testing.T) {
 		t.Errorf("parcels at address 3 = %v", p)
 	}
 	// Parcel 21 also uses address 2. It has no geometry, so it is returned
-	// without a feature ID (docs/parcel-writes/spec.md, Reads).
+	// without a feature ID (docs/archive/parcel-writes/spec.md, Reads).
 	if p := parcelsAtAddress(t, r, 2, nil); len(p) != 2 ||
 		p[0].GetParcelId() != tu.ParcelID(2) || p[0].GetFeatureId() != tu.ParcelFeatureID(2) ||
 		p[1].GetParcelId() != tu.ParcelID(tu.NoGeometryParcel) || p[1].FeatureId != nil {

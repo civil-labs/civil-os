@@ -2296,7 +2296,7 @@ func (s *APIServer) GetParcelExtentsWGS84ByParcelId(
 
 // GetParcelGeometriesByParcelId returns each listed parcel's geometry row at
 // legal_as_of (default now), with its bounds and etag
-// (docs/parcel-writes/spec.md, Reads). Unknown and voided parcels, and those
+// (docs/archive/parcel-writes/spec.md, Reads). Unknown and voided parcels, and those
 // with no geometry then, are left out.
 func (s *APIServer) GetParcelGeometriesByParcelId(
 	ctx context.Context,

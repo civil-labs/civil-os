@@ -1,12 +1,12 @@
 // Package parcelrow reads a parcel as of one attribute row, with its legal
-// bounds and etag, and a parcel's geometry row (docs/parcel-writes/spec.md).
+// bounds and etag, and a parcel's geometry row (docs/archive/parcel-writes/spec.md).
 // The database reader uses it for reads and the database writer to return
 // the rows it wrote, so a write returns exactly what a read would.
 //
 // ParcelDetails is read inside the reader's improvement-summary query, so
 // this package gives the SQL for its half of that query (DetailsColumns and
 // DetailsJoins) and a Details value to scan it into, rather than a whole
-// query (docs/parcel-writes/plan.md, finding 2).
+// query (docs/archive/parcel-writes/plan.md, finding 2).
 package parcelrow
 
 import (
@@ -55,7 +55,7 @@ const DetailsColumns = `p.public_id::text,
 
 // DetailsJoins joins p to its attribute row pa at $1, which a parcel must
 // have, and to its geometry row pg, which it may not
-// (docs/parcel-writes/spec.md, Reads), and to the rows DetailsColumns reads.
+// (docs/archive/parcel-writes/spec.md, Reads), and to the rows DetailsColumns reads.
 const DetailsJoins = `
 		LEFT JOIN geo.parcel_geometry pg ON p.parcel_id = pg.parcel_id AND pg.legal_valid_range @> $1::timestamptz
 		JOIN core.parcel_attributes pa ON p.parcel_id = pa.parcel_id AND pa.legal_valid_range @> $1::timestamptz

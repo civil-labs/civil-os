@@ -12,7 +12,7 @@ import (
 	parcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
 )
 
-// Boundary corrections on a parcel's two timelines (docs/parcel-writes/spec.md,
+// Boundary corrections on a parcel's two timelines (docs/archive/parcel-writes/spec.md,
 // Attribute writes and Geometry writes). They work as the address ones do,
 // through the shared timeline code, with the parcel's own checks: a move
 // that shortens the parcel's life cascades to its child rows, an attribute
@@ -43,7 +43,7 @@ func boundaryTimes(boundary, moveTo interface{ AsTime() time.Time }, hasBoundary
 }
 
 // checkAttributesCover refuses a geometry row gaining legal time outside
-// the parcel's attribute rows (docs/parcel-writes/spec.md, Geometry inside
+// the parcel's attribute rows (docs/archive/parcel-writes/spec.md, Geometry inside
 // the parcel's life).
 func checkAttributesCover(ctx context.Context, tx pgx.Tx, parcelID int64, gained interval) error {
 	attrs, err := parcelAttributes.load(ctx, tx, parcelID)

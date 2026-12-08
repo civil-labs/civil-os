@@ -882,6 +882,63 @@ func TestSmoke(t *testing.T) {
 		}
 	})
 
+	t.Run("improvement type writes", func(t *testing.T) {
+		// docs/improvement-type-writes/spec.md, acceptance criterion 11:
+		// create an improvement type, correct it, read it back, and delete
+		// it. A run that failed part way may have left it behind, so it's
+		// deleted first.
+		improvements := improvementsv1connect.NewImprovementsServiceClient(httpClient, gatewayURL)
+		read := func() map[string]*improvementsv1.ImprovementType {
+			t.Helper()
+			res, err := improvements.GetImprovementTypes(ctx, authed(token, &improvementsv1.GetImprovementTypesRequest{}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return res.Msg.GetImprovementTypes()
+		}
+		for id, it := range read() {
+			if strings.HasPrefix(it.GetName(), "Smoke ") {
+				if _, err := improvements.DeleteImprovementType(ctx, authed(token, &improvementsv1.DeleteImprovementTypeRequest{ImprovementTypeId: id})); err != nil {
+					t.Fatalf("delete a leftover %q: %v", it.GetName(), err)
+				}
+			}
+		}
+
+		created, err := improvements.CreateImprovementType(ctx, authed(token, &improvementsv1.CreateImprovementTypeRequest{
+			Fields: &improvementsv1.ImprovementTypeFields{Name: new("  Smoke shed "), Code: new("SMK")},
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := created.Msg.GetImprovementType().GetId()
+		if it := created.Msg.GetImprovementType(); it.GetName() != "Smoke shed" || it.GetCode() != "SMK" {
+			t.Errorf("created %v; want Smoke shed, trimmed, code SMK", it)
+		}
+
+		corrected, err := improvements.CorrectImprovementType(ctx, authed(token, &improvementsv1.CorrectImprovementTypeRequest{
+			ImprovementTypeId: id,
+			Fields:            &improvementsv1.ImprovementTypeFields{Name: new("Smoke outbuilding")},
+			UpdateMask:        &fieldmaskpb.FieldMask{Paths: []string{"name", "code"}},
+			Etag:              new(created.Msg.GetImprovementType().GetEtag()),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if it := read()[id]; it.GetName() != "Smoke outbuilding" || it.GetCode() != "" ||
+			it.GetEtag() != corrected.Msg.GetImprovementType().GetEtag() {
+			t.Errorf("read back %v; want the renamed type, code cleared", it)
+		}
+
+		if _, err := improvements.DeleteImprovementType(ctx, authed(token, &improvementsv1.DeleteImprovementTypeRequest{
+			ImprovementTypeId: id, Etag: new(corrected.Msg.GetImprovementType().GetEtag()),
+		})); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := read()[id]; ok {
+			t.Error("the type is still listed after its delete")
+		}
+	})
+
 	t.Run("administrative area writes", func(t *testing.T) {
 		// docs/archive/administrative-area-writes/spec.md, acceptance criterion 13:
 		// create an area in ZZ, rename and recode it, see it in

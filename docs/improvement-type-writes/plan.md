@@ -125,6 +125,14 @@ the implementation.
    API exists yet, but `record_improvement_attributes_history` fires on
    `UPDATE`. Updating a fixture improvement's current row to a new type,
    then back, leaves the new type only in a history row (criterion 5).
+
+   *Amended in PR 1:* the trigger can't run. Since the initial migration,
+   `core.record_improvement_attributes_history` copies
+   `OLD.improvement_quality_id` into `improvement_attributes_history`,
+   which has no such column, so every `UPDATE` or `DELETE` on
+   `improvement_attributes` fails. Fixing that is a schema change outside
+   this feature. The test inserts the history row directly instead, which
+   still exercises the delete check.
 10. **The fixtures fit.** "Single family dwelling" and "Retail building"
     normalize apart, so `TestFixturesLoad` passes with the new index.
     Improvements on fixture parcels 1 to 12 have Single family dwelling;
@@ -185,7 +193,7 @@ the implementation.
 **1.5 Writer integration tests** (`test: improvement type writes`), in
 `services/database-writer/improvement_types_integration_test.go`: criteria
 1 to 6, each checking the rows written and their `trace_id`. Criterion 5's
-history-only case follows finding 9.
+history-only case follows finding 9, as amended.
 
 **1.6 e2e and docs** (`docs: improvement type writes`):
 - `test/e2e/smoke_test.go`: criterion 11. Create a type, correct it, read

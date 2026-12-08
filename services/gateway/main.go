@@ -279,6 +279,13 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 		dbReaderClient: meshLandUsesClient,
 		logger:         logger,
 	}
+	// Land use writes are optional too: without a writer host they return Unavailable.
+	if config.DBWriterHost != "" {
+		landUsesServer.dbWriterClient = meshlandusesv1connect.NewLandUsesWriteServiceClient(
+			http.DefaultClient,
+			"http://"+config.DBWriterHost,
+		)
+	}
 
 	landUsesPath, landUsesHandler := landusesv1connect.NewLandUsesServiceHandler(
 		landUsesServer,

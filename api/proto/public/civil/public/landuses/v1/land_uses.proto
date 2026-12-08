@@ -2,6 +2,18 @@ syntax = "proto3";
 
 package civil.public.landuses.v1;
 
+import "buf/validate/validate.proto";
+import "google/protobuf/field_mask.proto";
+
+// Reads and writes land uses and land use types.
+//
+// Writes follow docs/land-use-writes/spec.md. Land uses and their types have
+// no legal time and no history, so the writes are system-time: a correction
+// overwrites, and a delete removes the row.
+//
+// Names are unique after normalization: case, whitespace at either end, and
+// composed or decomposed accents don't make a new name, but inner spaces and
+// punctuation do. A name is stored trimmed of whitespace at either end.
 service LandUsesService {
   rpc GetLandUses(GetLandUsesRequest) returns (GetLandUsesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -10,6 +22,33 @@ service LandUsesService {
   rpc GetLandUseTypes(GetLandUseTypesRequest) returns (GetLandUseTypesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Creates a land use. A name that normalizes like another land use's, or a
+  // `legacy_id` in use, is `ALREADY_EXISTS`; an unknown `land_use_type_id` is
+  // `INVALID_ARGUMENT`. Not safe to retry blindly, but a repeat fails with
+  // `ALREADY_EXISTS` on the name.
+  rpc CreateLandUse(CreateLandUseRequest) returns (CreateLandUseResponse) {}
+
+  // Overwrites the masked fields of a land use. Changing only a name's case
+  // is allowed. An unknown land use is `NOT_FOUND`.
+  rpc CorrectLandUse(CorrectLandUseRequest) returns (CorrectLandUseResponse) {}
+
+  // Deletes a land use. `FAILED_PRECONDITION` while any parcel, current or
+  // in an old version, has it, naming up to 10 of them. An unknown land use
+  // is `NOT_FOUND`.
+  rpc DeleteLandUse(DeleteLandUseRequest) returns (DeleteLandUseResponse) {}
+
+  // Creates a land use type. A name that normalizes like another type's, or
+  // a `legacy_id` in use, is `ALREADY_EXISTS`.
+  rpc CreateLandUseType(CreateLandUseTypeRequest) returns (CreateLandUseTypeResponse) {}
+
+  // Overwrites the masked fields of a land use type. Its land uses read the
+  // new name at once. An unknown type is `NOT_FOUND`.
+  rpc CorrectLandUseType(CorrectLandUseTypeRequest) returns (CorrectLandUseTypeResponse) {}
+
+  // Deletes a land use type. `FAILED_PRECONDITION` while any land use has
+  // it, naming up to 10 of them. An unknown type is `NOT_FOUND`.
+  rpc DeleteLandUseType(DeleteLandUseTypeRequest) returns (DeleteLandUseTypeResponse) {}
 }
 
 message LandUse {
@@ -45,3 +84,129 @@ message GetLandUseTypesRequest {}
 message GetLandUseTypesResponse {
   map<string, LandUseType> land_use_types = 1;
 }
+
+// The writable fields of a land use.
+message LandUseFields {
+  // Trimmed of whitespace at either end before it's stored. Must not be only
+  // whitespace.
+  optional string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional string code = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }];
+  optional string description = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2000
+  }];
+  // The ID of an existing land use type.
+  optional string land_use_type_id = 4 [(buf.validate.field).string.uuid = true];
+}
+
+message CreateLandUseRequest {
+  // `name` is required. Unset fields stay empty.
+  LandUseFields fields = 1 [(buf.validate.field).required = true];
+  // An ID from the system the land use came from. Unique.
+  optional string legacy_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1000
+  }];
+}
+
+message CreateLandUseResponse {
+  LandUse land_use = 1;
+}
+
+message CorrectLandUseRequest {
+  string land_use_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  LandUseFields fields = 2;
+
+  // Paths of `LandUseFields`, each once. A named field left unset is
+  // cleared, except `name`, which is required, so leaving it unset is
+  // `INVALID_ARGUMENT`. Required and non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // The land use's `etag`, as read. The write fails with `ABORTED` if the
+  // land use has changed since. Without it, the last write wins.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CorrectLandUseResponse {
+  LandUse land_use = 1;
+}
+
+message DeleteLandUseRequest {
+  string land_use_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The land use's `etag`, as read. The delete fails with `ABORTED` if the
+  // land use has changed since.
+  optional string etag = 2 [(buf.validate.field).string.max_len = 1000];
+}
+
+message DeleteLandUseResponse {}
+
+// The writable fields of a land use type.
+message LandUseTypeFields {
+  // Trimmed of whitespace at either end before it's stored. Must not be only
+  // whitespace.
+  optional string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional string code = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }];
+  optional string description = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2000
+  }];
+}
+
+message CreateLandUseTypeRequest {
+  // `name` is required. Unset fields stay empty.
+  LandUseTypeFields fields = 1 [(buf.validate.field).required = true];
+  // An ID from the system the type came from. Unique.
+  optional string legacy_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1000
+  }];
+}
+
+message CreateLandUseTypeResponse {
+  LandUseType land_use_type = 1;
+}
+
+message CorrectLandUseTypeRequest {
+  string land_use_type_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  LandUseTypeFields fields = 2;
+
+  // Paths of `LandUseTypeFields`, each once. A named field left unset is
+  // cleared, except `name`, which is required, so leaving it unset is
+  // `INVALID_ARGUMENT`. Required and non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // The type's `etag`, as read. The write fails with `ABORTED` if the type
+  // has changed since. Without it, the last write wins.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CorrectLandUseTypeResponse {
+  LandUseType land_use_type = 1;
+}
+
+message DeleteLandUseTypeRequest {
+  string land_use_type_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The type's `etag`, as read. The delete fails with `ABORTED` if the type
+  // has changed since.
+  optional string etag = 2 [(buf.validate.field).string.max_len = 1000];
+}
+
+message DeleteLandUseTypeResponse {}

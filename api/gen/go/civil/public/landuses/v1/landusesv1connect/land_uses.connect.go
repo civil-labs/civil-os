@@ -39,12 +39,51 @@ const (
 	// LandUsesServiceGetLandUseTypesProcedure is the fully-qualified name of the LandUsesService's
 	// GetLandUseTypes RPC.
 	LandUsesServiceGetLandUseTypesProcedure = "/civil.public.landuses.v1.LandUsesService/GetLandUseTypes"
+	// LandUsesServiceCreateLandUseProcedure is the fully-qualified name of the LandUsesService's
+	// CreateLandUse RPC.
+	LandUsesServiceCreateLandUseProcedure = "/civil.public.landuses.v1.LandUsesService/CreateLandUse"
+	// LandUsesServiceCorrectLandUseProcedure is the fully-qualified name of the LandUsesService's
+	// CorrectLandUse RPC.
+	LandUsesServiceCorrectLandUseProcedure = "/civil.public.landuses.v1.LandUsesService/CorrectLandUse"
+	// LandUsesServiceDeleteLandUseProcedure is the fully-qualified name of the LandUsesService's
+	// DeleteLandUse RPC.
+	LandUsesServiceDeleteLandUseProcedure = "/civil.public.landuses.v1.LandUsesService/DeleteLandUse"
+	// LandUsesServiceCreateLandUseTypeProcedure is the fully-qualified name of the LandUsesService's
+	// CreateLandUseType RPC.
+	LandUsesServiceCreateLandUseTypeProcedure = "/civil.public.landuses.v1.LandUsesService/CreateLandUseType"
+	// LandUsesServiceCorrectLandUseTypeProcedure is the fully-qualified name of the LandUsesService's
+	// CorrectLandUseType RPC.
+	LandUsesServiceCorrectLandUseTypeProcedure = "/civil.public.landuses.v1.LandUsesService/CorrectLandUseType"
+	// LandUsesServiceDeleteLandUseTypeProcedure is the fully-qualified name of the LandUsesService's
+	// DeleteLandUseType RPC.
+	LandUsesServiceDeleteLandUseTypeProcedure = "/civil.public.landuses.v1.LandUsesService/DeleteLandUseType"
 )
 
 // LandUsesServiceClient is a client for the civil.public.landuses.v1.LandUsesService service.
 type LandUsesServiceClient interface {
 	GetLandUses(context.Context, *connect.Request[v1.GetLandUsesRequest]) (*connect.Response[v1.GetLandUsesResponse], error)
 	GetLandUseTypes(context.Context, *connect.Request[v1.GetLandUseTypesRequest]) (*connect.Response[v1.GetLandUseTypesResponse], error)
+	// Creates a land use. A name that normalizes like another land use's, or a
+	// `legacy_id` in use, is `ALREADY_EXISTS`; an unknown `land_use_type_id` is
+	// `INVALID_ARGUMENT`. Not safe to retry blindly, but a repeat fails with
+	// `ALREADY_EXISTS` on the name.
+	CreateLandUse(context.Context, *connect.Request[v1.CreateLandUseRequest]) (*connect.Response[v1.CreateLandUseResponse], error)
+	// Overwrites the masked fields of a land use. Changing only a name's case
+	// is allowed. An unknown land use is `NOT_FOUND`.
+	CorrectLandUse(context.Context, *connect.Request[v1.CorrectLandUseRequest]) (*connect.Response[v1.CorrectLandUseResponse], error)
+	// Deletes a land use. `FAILED_PRECONDITION` while any parcel, current or
+	// in an old version, has it, naming up to 10 of them. An unknown land use
+	// is `NOT_FOUND`.
+	DeleteLandUse(context.Context, *connect.Request[v1.DeleteLandUseRequest]) (*connect.Response[v1.DeleteLandUseResponse], error)
+	// Creates a land use type. A name that normalizes like another type's, or
+	// a `legacy_id` in use, is `ALREADY_EXISTS`.
+	CreateLandUseType(context.Context, *connect.Request[v1.CreateLandUseTypeRequest]) (*connect.Response[v1.CreateLandUseTypeResponse], error)
+	// Overwrites the masked fields of a land use type. Its land uses read the
+	// new name at once. An unknown type is `NOT_FOUND`.
+	CorrectLandUseType(context.Context, *connect.Request[v1.CorrectLandUseTypeRequest]) (*connect.Response[v1.CorrectLandUseTypeResponse], error)
+	// Deletes a land use type. `FAILED_PRECONDITION` while any land use has
+	// it, naming up to 10 of them. An unknown type is `NOT_FOUND`.
+	DeleteLandUseType(context.Context, *connect.Request[v1.DeleteLandUseTypeRequest]) (*connect.Response[v1.DeleteLandUseTypeResponse], error)
 }
 
 // NewLandUsesServiceClient constructs a client for the civil.public.landuses.v1.LandUsesService
@@ -72,13 +111,55 @@ func NewLandUsesServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		createLandUse: connect.NewClient[v1.CreateLandUseRequest, v1.CreateLandUseResponse](
+			httpClient,
+			baseURL+LandUsesServiceCreateLandUseProcedure,
+			connect.WithSchema(landUsesServiceMethods.ByName("CreateLandUse")),
+			connect.WithClientOptions(opts...),
+		),
+		correctLandUse: connect.NewClient[v1.CorrectLandUseRequest, v1.CorrectLandUseResponse](
+			httpClient,
+			baseURL+LandUsesServiceCorrectLandUseProcedure,
+			connect.WithSchema(landUsesServiceMethods.ByName("CorrectLandUse")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteLandUse: connect.NewClient[v1.DeleteLandUseRequest, v1.DeleteLandUseResponse](
+			httpClient,
+			baseURL+LandUsesServiceDeleteLandUseProcedure,
+			connect.WithSchema(landUsesServiceMethods.ByName("DeleteLandUse")),
+			connect.WithClientOptions(opts...),
+		),
+		createLandUseType: connect.NewClient[v1.CreateLandUseTypeRequest, v1.CreateLandUseTypeResponse](
+			httpClient,
+			baseURL+LandUsesServiceCreateLandUseTypeProcedure,
+			connect.WithSchema(landUsesServiceMethods.ByName("CreateLandUseType")),
+			connect.WithClientOptions(opts...),
+		),
+		correctLandUseType: connect.NewClient[v1.CorrectLandUseTypeRequest, v1.CorrectLandUseTypeResponse](
+			httpClient,
+			baseURL+LandUsesServiceCorrectLandUseTypeProcedure,
+			connect.WithSchema(landUsesServiceMethods.ByName("CorrectLandUseType")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteLandUseType: connect.NewClient[v1.DeleteLandUseTypeRequest, v1.DeleteLandUseTypeResponse](
+			httpClient,
+			baseURL+LandUsesServiceDeleteLandUseTypeProcedure,
+			connect.WithSchema(landUsesServiceMethods.ByName("DeleteLandUseType")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // landUsesServiceClient implements LandUsesServiceClient.
 type landUsesServiceClient struct {
-	getLandUses     *connect.Client[v1.GetLandUsesRequest, v1.GetLandUsesResponse]
-	getLandUseTypes *connect.Client[v1.GetLandUseTypesRequest, v1.GetLandUseTypesResponse]
+	getLandUses        *connect.Client[v1.GetLandUsesRequest, v1.GetLandUsesResponse]
+	getLandUseTypes    *connect.Client[v1.GetLandUseTypesRequest, v1.GetLandUseTypesResponse]
+	createLandUse      *connect.Client[v1.CreateLandUseRequest, v1.CreateLandUseResponse]
+	correctLandUse     *connect.Client[v1.CorrectLandUseRequest, v1.CorrectLandUseResponse]
+	deleteLandUse      *connect.Client[v1.DeleteLandUseRequest, v1.DeleteLandUseResponse]
+	createLandUseType  *connect.Client[v1.CreateLandUseTypeRequest, v1.CreateLandUseTypeResponse]
+	correctLandUseType *connect.Client[v1.CorrectLandUseTypeRequest, v1.CorrectLandUseTypeResponse]
+	deleteLandUseType  *connect.Client[v1.DeleteLandUseTypeRequest, v1.DeleteLandUseTypeResponse]
 }
 
 // GetLandUses calls civil.public.landuses.v1.LandUsesService.GetLandUses.
@@ -91,11 +172,62 @@ func (c *landUsesServiceClient) GetLandUseTypes(ctx context.Context, req *connec
 	return c.getLandUseTypes.CallUnary(ctx, req)
 }
 
+// CreateLandUse calls civil.public.landuses.v1.LandUsesService.CreateLandUse.
+func (c *landUsesServiceClient) CreateLandUse(ctx context.Context, req *connect.Request[v1.CreateLandUseRequest]) (*connect.Response[v1.CreateLandUseResponse], error) {
+	return c.createLandUse.CallUnary(ctx, req)
+}
+
+// CorrectLandUse calls civil.public.landuses.v1.LandUsesService.CorrectLandUse.
+func (c *landUsesServiceClient) CorrectLandUse(ctx context.Context, req *connect.Request[v1.CorrectLandUseRequest]) (*connect.Response[v1.CorrectLandUseResponse], error) {
+	return c.correctLandUse.CallUnary(ctx, req)
+}
+
+// DeleteLandUse calls civil.public.landuses.v1.LandUsesService.DeleteLandUse.
+func (c *landUsesServiceClient) DeleteLandUse(ctx context.Context, req *connect.Request[v1.DeleteLandUseRequest]) (*connect.Response[v1.DeleteLandUseResponse], error) {
+	return c.deleteLandUse.CallUnary(ctx, req)
+}
+
+// CreateLandUseType calls civil.public.landuses.v1.LandUsesService.CreateLandUseType.
+func (c *landUsesServiceClient) CreateLandUseType(ctx context.Context, req *connect.Request[v1.CreateLandUseTypeRequest]) (*connect.Response[v1.CreateLandUseTypeResponse], error) {
+	return c.createLandUseType.CallUnary(ctx, req)
+}
+
+// CorrectLandUseType calls civil.public.landuses.v1.LandUsesService.CorrectLandUseType.
+func (c *landUsesServiceClient) CorrectLandUseType(ctx context.Context, req *connect.Request[v1.CorrectLandUseTypeRequest]) (*connect.Response[v1.CorrectLandUseTypeResponse], error) {
+	return c.correctLandUseType.CallUnary(ctx, req)
+}
+
+// DeleteLandUseType calls civil.public.landuses.v1.LandUsesService.DeleteLandUseType.
+func (c *landUsesServiceClient) DeleteLandUseType(ctx context.Context, req *connect.Request[v1.DeleteLandUseTypeRequest]) (*connect.Response[v1.DeleteLandUseTypeResponse], error) {
+	return c.deleteLandUseType.CallUnary(ctx, req)
+}
+
 // LandUsesServiceHandler is an implementation of the civil.public.landuses.v1.LandUsesService
 // service.
 type LandUsesServiceHandler interface {
 	GetLandUses(context.Context, *connect.Request[v1.GetLandUsesRequest]) (*connect.Response[v1.GetLandUsesResponse], error)
 	GetLandUseTypes(context.Context, *connect.Request[v1.GetLandUseTypesRequest]) (*connect.Response[v1.GetLandUseTypesResponse], error)
+	// Creates a land use. A name that normalizes like another land use's, or a
+	// `legacy_id` in use, is `ALREADY_EXISTS`; an unknown `land_use_type_id` is
+	// `INVALID_ARGUMENT`. Not safe to retry blindly, but a repeat fails with
+	// `ALREADY_EXISTS` on the name.
+	CreateLandUse(context.Context, *connect.Request[v1.CreateLandUseRequest]) (*connect.Response[v1.CreateLandUseResponse], error)
+	// Overwrites the masked fields of a land use. Changing only a name's case
+	// is allowed. An unknown land use is `NOT_FOUND`.
+	CorrectLandUse(context.Context, *connect.Request[v1.CorrectLandUseRequest]) (*connect.Response[v1.CorrectLandUseResponse], error)
+	// Deletes a land use. `FAILED_PRECONDITION` while any parcel, current or
+	// in an old version, has it, naming up to 10 of them. An unknown land use
+	// is `NOT_FOUND`.
+	DeleteLandUse(context.Context, *connect.Request[v1.DeleteLandUseRequest]) (*connect.Response[v1.DeleteLandUseResponse], error)
+	// Creates a land use type. A name that normalizes like another type's, or
+	// a `legacy_id` in use, is `ALREADY_EXISTS`.
+	CreateLandUseType(context.Context, *connect.Request[v1.CreateLandUseTypeRequest]) (*connect.Response[v1.CreateLandUseTypeResponse], error)
+	// Overwrites the masked fields of a land use type. Its land uses read the
+	// new name at once. An unknown type is `NOT_FOUND`.
+	CorrectLandUseType(context.Context, *connect.Request[v1.CorrectLandUseTypeRequest]) (*connect.Response[v1.CorrectLandUseTypeResponse], error)
+	// Deletes a land use type. `FAILED_PRECONDITION` while any land use has
+	// it, naming up to 10 of them. An unknown type is `NOT_FOUND`.
+	DeleteLandUseType(context.Context, *connect.Request[v1.DeleteLandUseTypeRequest]) (*connect.Response[v1.DeleteLandUseTypeResponse], error)
 }
 
 // NewLandUsesServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -119,12 +251,60 @@ func NewLandUsesServiceHandler(svc LandUsesServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	landUsesServiceCreateLandUseHandler := connect.NewUnaryHandler(
+		LandUsesServiceCreateLandUseProcedure,
+		svc.CreateLandUse,
+		connect.WithSchema(landUsesServiceMethods.ByName("CreateLandUse")),
+		connect.WithHandlerOptions(opts...),
+	)
+	landUsesServiceCorrectLandUseHandler := connect.NewUnaryHandler(
+		LandUsesServiceCorrectLandUseProcedure,
+		svc.CorrectLandUse,
+		connect.WithSchema(landUsesServiceMethods.ByName("CorrectLandUse")),
+		connect.WithHandlerOptions(opts...),
+	)
+	landUsesServiceDeleteLandUseHandler := connect.NewUnaryHandler(
+		LandUsesServiceDeleteLandUseProcedure,
+		svc.DeleteLandUse,
+		connect.WithSchema(landUsesServiceMethods.ByName("DeleteLandUse")),
+		connect.WithHandlerOptions(opts...),
+	)
+	landUsesServiceCreateLandUseTypeHandler := connect.NewUnaryHandler(
+		LandUsesServiceCreateLandUseTypeProcedure,
+		svc.CreateLandUseType,
+		connect.WithSchema(landUsesServiceMethods.ByName("CreateLandUseType")),
+		connect.WithHandlerOptions(opts...),
+	)
+	landUsesServiceCorrectLandUseTypeHandler := connect.NewUnaryHandler(
+		LandUsesServiceCorrectLandUseTypeProcedure,
+		svc.CorrectLandUseType,
+		connect.WithSchema(landUsesServiceMethods.ByName("CorrectLandUseType")),
+		connect.WithHandlerOptions(opts...),
+	)
+	landUsesServiceDeleteLandUseTypeHandler := connect.NewUnaryHandler(
+		LandUsesServiceDeleteLandUseTypeProcedure,
+		svc.DeleteLandUseType,
+		connect.WithSchema(landUsesServiceMethods.ByName("DeleteLandUseType")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.public.landuses.v1.LandUsesService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case LandUsesServiceGetLandUsesProcedure:
 			landUsesServiceGetLandUsesHandler.ServeHTTP(w, r)
 		case LandUsesServiceGetLandUseTypesProcedure:
 			landUsesServiceGetLandUseTypesHandler.ServeHTTP(w, r)
+		case LandUsesServiceCreateLandUseProcedure:
+			landUsesServiceCreateLandUseHandler.ServeHTTP(w, r)
+		case LandUsesServiceCorrectLandUseProcedure:
+			landUsesServiceCorrectLandUseHandler.ServeHTTP(w, r)
+		case LandUsesServiceDeleteLandUseProcedure:
+			landUsesServiceDeleteLandUseHandler.ServeHTTP(w, r)
+		case LandUsesServiceCreateLandUseTypeProcedure:
+			landUsesServiceCreateLandUseTypeHandler.ServeHTTP(w, r)
+		case LandUsesServiceCorrectLandUseTypeProcedure:
+			landUsesServiceCorrectLandUseTypeHandler.ServeHTTP(w, r)
+		case LandUsesServiceDeleteLandUseTypeProcedure:
+			landUsesServiceDeleteLandUseTypeHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -140,4 +320,28 @@ func (UnimplementedLandUsesServiceHandler) GetLandUses(context.Context, *connect
 
 func (UnimplementedLandUsesServiceHandler) GetLandUseTypes(context.Context, *connect.Request[v1.GetLandUseTypesRequest]) (*connect.Response[v1.GetLandUseTypesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.landuses.v1.LandUsesService.GetLandUseTypes is not implemented"))
+}
+
+func (UnimplementedLandUsesServiceHandler) CreateLandUse(context.Context, *connect.Request[v1.CreateLandUseRequest]) (*connect.Response[v1.CreateLandUseResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.landuses.v1.LandUsesService.CreateLandUse is not implemented"))
+}
+
+func (UnimplementedLandUsesServiceHandler) CorrectLandUse(context.Context, *connect.Request[v1.CorrectLandUseRequest]) (*connect.Response[v1.CorrectLandUseResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.landuses.v1.LandUsesService.CorrectLandUse is not implemented"))
+}
+
+func (UnimplementedLandUsesServiceHandler) DeleteLandUse(context.Context, *connect.Request[v1.DeleteLandUseRequest]) (*connect.Response[v1.DeleteLandUseResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.landuses.v1.LandUsesService.DeleteLandUse is not implemented"))
+}
+
+func (UnimplementedLandUsesServiceHandler) CreateLandUseType(context.Context, *connect.Request[v1.CreateLandUseTypeRequest]) (*connect.Response[v1.CreateLandUseTypeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.landuses.v1.LandUsesService.CreateLandUseType is not implemented"))
+}
+
+func (UnimplementedLandUsesServiceHandler) CorrectLandUseType(context.Context, *connect.Request[v1.CorrectLandUseTypeRequest]) (*connect.Response[v1.CorrectLandUseTypeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.landuses.v1.LandUsesService.CorrectLandUseType is not implemented"))
+}
+
+func (UnimplementedLandUsesServiceHandler) DeleteLandUseType(context.Context, *connect.Request[v1.DeleteLandUseTypeRequest]) (*connect.Response[v1.DeleteLandUseTypeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.landuses.v1.LandUsesService.DeleteLandUseType is not implemented"))
 }

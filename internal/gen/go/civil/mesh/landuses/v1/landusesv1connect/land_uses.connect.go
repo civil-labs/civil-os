@@ -23,6 +23,8 @@ const _ = connect.IsAtLeastVersion1_13_0
 const (
 	// LandUsesReadServiceName is the fully-qualified name of the LandUsesReadService service.
 	LandUsesReadServiceName = "civil.mesh.landuses.v1.LandUsesReadService"
+	// LandUsesWriteServiceName is the fully-qualified name of the LandUsesWriteService service.
+	LandUsesWriteServiceName = "civil.mesh.landuses.v1.LandUsesWriteService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -39,6 +41,24 @@ const (
 	// LandUsesReadServiceGetLandUseTypesProcedure is the fully-qualified name of the
 	// LandUsesReadService's GetLandUseTypes RPC.
 	LandUsesReadServiceGetLandUseTypesProcedure = "/civil.mesh.landuses.v1.LandUsesReadService/GetLandUseTypes"
+	// LandUsesWriteServiceCreateLandUseProcedure is the fully-qualified name of the
+	// LandUsesWriteService's CreateLandUse RPC.
+	LandUsesWriteServiceCreateLandUseProcedure = "/civil.mesh.landuses.v1.LandUsesWriteService/CreateLandUse"
+	// LandUsesWriteServiceCorrectLandUseProcedure is the fully-qualified name of the
+	// LandUsesWriteService's CorrectLandUse RPC.
+	LandUsesWriteServiceCorrectLandUseProcedure = "/civil.mesh.landuses.v1.LandUsesWriteService/CorrectLandUse"
+	// LandUsesWriteServiceDeleteLandUseProcedure is the fully-qualified name of the
+	// LandUsesWriteService's DeleteLandUse RPC.
+	LandUsesWriteServiceDeleteLandUseProcedure = "/civil.mesh.landuses.v1.LandUsesWriteService/DeleteLandUse"
+	// LandUsesWriteServiceCreateLandUseTypeProcedure is the fully-qualified name of the
+	// LandUsesWriteService's CreateLandUseType RPC.
+	LandUsesWriteServiceCreateLandUseTypeProcedure = "/civil.mesh.landuses.v1.LandUsesWriteService/CreateLandUseType"
+	// LandUsesWriteServiceCorrectLandUseTypeProcedure is the fully-qualified name of the
+	// LandUsesWriteService's CorrectLandUseType RPC.
+	LandUsesWriteServiceCorrectLandUseTypeProcedure = "/civil.mesh.landuses.v1.LandUsesWriteService/CorrectLandUseType"
+	// LandUsesWriteServiceDeleteLandUseTypeProcedure is the fully-qualified name of the
+	// LandUsesWriteService's DeleteLandUseType RPC.
+	LandUsesWriteServiceDeleteLandUseTypeProcedure = "/civil.mesh.landuses.v1.LandUsesWriteService/DeleteLandUseType"
 )
 
 // LandUsesReadServiceClient is a client for the civil.mesh.landuses.v1.LandUsesReadService service.
@@ -136,4 +156,207 @@ func (UnimplementedLandUsesReadServiceHandler) GetLandUses(context.Context, *con
 
 func (UnimplementedLandUsesReadServiceHandler) GetLandUseTypes(context.Context, *connect.Request[v1.GetLandUseTypesRequest]) (*connect.Response[v1.GetLandUseTypesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.landuses.v1.LandUsesReadService.GetLandUseTypes is not implemented"))
+}
+
+// LandUsesWriteServiceClient is a client for the civil.mesh.landuses.v1.LandUsesWriteService
+// service.
+type LandUsesWriteServiceClient interface {
+	CreateLandUse(context.Context, *connect.Request[v1.CreateLandUseRequest]) (*connect.Response[v1.CreateLandUseResponse], error)
+	CorrectLandUse(context.Context, *connect.Request[v1.CorrectLandUseRequest]) (*connect.Response[v1.CorrectLandUseResponse], error)
+	DeleteLandUse(context.Context, *connect.Request[v1.DeleteLandUseRequest]) (*connect.Response[v1.DeleteLandUseResponse], error)
+	CreateLandUseType(context.Context, *connect.Request[v1.CreateLandUseTypeRequest]) (*connect.Response[v1.CreateLandUseTypeResponse], error)
+	CorrectLandUseType(context.Context, *connect.Request[v1.CorrectLandUseTypeRequest]) (*connect.Response[v1.CorrectLandUseTypeResponse], error)
+	DeleteLandUseType(context.Context, *connect.Request[v1.DeleteLandUseTypeRequest]) (*connect.Response[v1.DeleteLandUseTypeResponse], error)
+}
+
+// NewLandUsesWriteServiceClient constructs a client for the
+// civil.mesh.landuses.v1.LandUsesWriteService service. By default, it uses the Connect protocol
+// with the binary Protobuf Codec, asks for gzipped responses, and sends uncompressed requests. To
+// use the gRPC or gRPC-Web protocols, supply the connect.WithGRPC() or connect.WithGRPCWeb()
+// options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewLandUsesWriteServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) LandUsesWriteServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	landUsesWriteServiceMethods := v1.File_civil_mesh_landuses_v1_land_uses_proto.Services().ByName("LandUsesWriteService").Methods()
+	return &landUsesWriteServiceClient{
+		createLandUse: connect.NewClient[v1.CreateLandUseRequest, v1.CreateLandUseResponse](
+			httpClient,
+			baseURL+LandUsesWriteServiceCreateLandUseProcedure,
+			connect.WithSchema(landUsesWriteServiceMethods.ByName("CreateLandUse")),
+			connect.WithClientOptions(opts...),
+		),
+		correctLandUse: connect.NewClient[v1.CorrectLandUseRequest, v1.CorrectLandUseResponse](
+			httpClient,
+			baseURL+LandUsesWriteServiceCorrectLandUseProcedure,
+			connect.WithSchema(landUsesWriteServiceMethods.ByName("CorrectLandUse")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteLandUse: connect.NewClient[v1.DeleteLandUseRequest, v1.DeleteLandUseResponse](
+			httpClient,
+			baseURL+LandUsesWriteServiceDeleteLandUseProcedure,
+			connect.WithSchema(landUsesWriteServiceMethods.ByName("DeleteLandUse")),
+			connect.WithClientOptions(opts...),
+		),
+		createLandUseType: connect.NewClient[v1.CreateLandUseTypeRequest, v1.CreateLandUseTypeResponse](
+			httpClient,
+			baseURL+LandUsesWriteServiceCreateLandUseTypeProcedure,
+			connect.WithSchema(landUsesWriteServiceMethods.ByName("CreateLandUseType")),
+			connect.WithClientOptions(opts...),
+		),
+		correctLandUseType: connect.NewClient[v1.CorrectLandUseTypeRequest, v1.CorrectLandUseTypeResponse](
+			httpClient,
+			baseURL+LandUsesWriteServiceCorrectLandUseTypeProcedure,
+			connect.WithSchema(landUsesWriteServiceMethods.ByName("CorrectLandUseType")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteLandUseType: connect.NewClient[v1.DeleteLandUseTypeRequest, v1.DeleteLandUseTypeResponse](
+			httpClient,
+			baseURL+LandUsesWriteServiceDeleteLandUseTypeProcedure,
+			connect.WithSchema(landUsesWriteServiceMethods.ByName("DeleteLandUseType")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// landUsesWriteServiceClient implements LandUsesWriteServiceClient.
+type landUsesWriteServiceClient struct {
+	createLandUse      *connect.Client[v1.CreateLandUseRequest, v1.CreateLandUseResponse]
+	correctLandUse     *connect.Client[v1.CorrectLandUseRequest, v1.CorrectLandUseResponse]
+	deleteLandUse      *connect.Client[v1.DeleteLandUseRequest, v1.DeleteLandUseResponse]
+	createLandUseType  *connect.Client[v1.CreateLandUseTypeRequest, v1.CreateLandUseTypeResponse]
+	correctLandUseType *connect.Client[v1.CorrectLandUseTypeRequest, v1.CorrectLandUseTypeResponse]
+	deleteLandUseType  *connect.Client[v1.DeleteLandUseTypeRequest, v1.DeleteLandUseTypeResponse]
+}
+
+// CreateLandUse calls civil.mesh.landuses.v1.LandUsesWriteService.CreateLandUse.
+func (c *landUsesWriteServiceClient) CreateLandUse(ctx context.Context, req *connect.Request[v1.CreateLandUseRequest]) (*connect.Response[v1.CreateLandUseResponse], error) {
+	return c.createLandUse.CallUnary(ctx, req)
+}
+
+// CorrectLandUse calls civil.mesh.landuses.v1.LandUsesWriteService.CorrectLandUse.
+func (c *landUsesWriteServiceClient) CorrectLandUse(ctx context.Context, req *connect.Request[v1.CorrectLandUseRequest]) (*connect.Response[v1.CorrectLandUseResponse], error) {
+	return c.correctLandUse.CallUnary(ctx, req)
+}
+
+// DeleteLandUse calls civil.mesh.landuses.v1.LandUsesWriteService.DeleteLandUse.
+func (c *landUsesWriteServiceClient) DeleteLandUse(ctx context.Context, req *connect.Request[v1.DeleteLandUseRequest]) (*connect.Response[v1.DeleteLandUseResponse], error) {
+	return c.deleteLandUse.CallUnary(ctx, req)
+}
+
+// CreateLandUseType calls civil.mesh.landuses.v1.LandUsesWriteService.CreateLandUseType.
+func (c *landUsesWriteServiceClient) CreateLandUseType(ctx context.Context, req *connect.Request[v1.CreateLandUseTypeRequest]) (*connect.Response[v1.CreateLandUseTypeResponse], error) {
+	return c.createLandUseType.CallUnary(ctx, req)
+}
+
+// CorrectLandUseType calls civil.mesh.landuses.v1.LandUsesWriteService.CorrectLandUseType.
+func (c *landUsesWriteServiceClient) CorrectLandUseType(ctx context.Context, req *connect.Request[v1.CorrectLandUseTypeRequest]) (*connect.Response[v1.CorrectLandUseTypeResponse], error) {
+	return c.correctLandUseType.CallUnary(ctx, req)
+}
+
+// DeleteLandUseType calls civil.mesh.landuses.v1.LandUsesWriteService.DeleteLandUseType.
+func (c *landUsesWriteServiceClient) DeleteLandUseType(ctx context.Context, req *connect.Request[v1.DeleteLandUseTypeRequest]) (*connect.Response[v1.DeleteLandUseTypeResponse], error) {
+	return c.deleteLandUseType.CallUnary(ctx, req)
+}
+
+// LandUsesWriteServiceHandler is an implementation of the
+// civil.mesh.landuses.v1.LandUsesWriteService service.
+type LandUsesWriteServiceHandler interface {
+	CreateLandUse(context.Context, *connect.Request[v1.CreateLandUseRequest]) (*connect.Response[v1.CreateLandUseResponse], error)
+	CorrectLandUse(context.Context, *connect.Request[v1.CorrectLandUseRequest]) (*connect.Response[v1.CorrectLandUseResponse], error)
+	DeleteLandUse(context.Context, *connect.Request[v1.DeleteLandUseRequest]) (*connect.Response[v1.DeleteLandUseResponse], error)
+	CreateLandUseType(context.Context, *connect.Request[v1.CreateLandUseTypeRequest]) (*connect.Response[v1.CreateLandUseTypeResponse], error)
+	CorrectLandUseType(context.Context, *connect.Request[v1.CorrectLandUseTypeRequest]) (*connect.Response[v1.CorrectLandUseTypeResponse], error)
+	DeleteLandUseType(context.Context, *connect.Request[v1.DeleteLandUseTypeRequest]) (*connect.Response[v1.DeleteLandUseTypeResponse], error)
+}
+
+// NewLandUsesWriteServiceHandler builds an HTTP handler from the service implementation. It returns
+// the path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewLandUsesWriteServiceHandler(svc LandUsesWriteServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	landUsesWriteServiceMethods := v1.File_civil_mesh_landuses_v1_land_uses_proto.Services().ByName("LandUsesWriteService").Methods()
+	landUsesWriteServiceCreateLandUseHandler := connect.NewUnaryHandler(
+		LandUsesWriteServiceCreateLandUseProcedure,
+		svc.CreateLandUse,
+		connect.WithSchema(landUsesWriteServiceMethods.ByName("CreateLandUse")),
+		connect.WithHandlerOptions(opts...),
+	)
+	landUsesWriteServiceCorrectLandUseHandler := connect.NewUnaryHandler(
+		LandUsesWriteServiceCorrectLandUseProcedure,
+		svc.CorrectLandUse,
+		connect.WithSchema(landUsesWriteServiceMethods.ByName("CorrectLandUse")),
+		connect.WithHandlerOptions(opts...),
+	)
+	landUsesWriteServiceDeleteLandUseHandler := connect.NewUnaryHandler(
+		LandUsesWriteServiceDeleteLandUseProcedure,
+		svc.DeleteLandUse,
+		connect.WithSchema(landUsesWriteServiceMethods.ByName("DeleteLandUse")),
+		connect.WithHandlerOptions(opts...),
+	)
+	landUsesWriteServiceCreateLandUseTypeHandler := connect.NewUnaryHandler(
+		LandUsesWriteServiceCreateLandUseTypeProcedure,
+		svc.CreateLandUseType,
+		connect.WithSchema(landUsesWriteServiceMethods.ByName("CreateLandUseType")),
+		connect.WithHandlerOptions(opts...),
+	)
+	landUsesWriteServiceCorrectLandUseTypeHandler := connect.NewUnaryHandler(
+		LandUsesWriteServiceCorrectLandUseTypeProcedure,
+		svc.CorrectLandUseType,
+		connect.WithSchema(landUsesWriteServiceMethods.ByName("CorrectLandUseType")),
+		connect.WithHandlerOptions(opts...),
+	)
+	landUsesWriteServiceDeleteLandUseTypeHandler := connect.NewUnaryHandler(
+		LandUsesWriteServiceDeleteLandUseTypeProcedure,
+		svc.DeleteLandUseType,
+		connect.WithSchema(landUsesWriteServiceMethods.ByName("DeleteLandUseType")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/civil.mesh.landuses.v1.LandUsesWriteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case LandUsesWriteServiceCreateLandUseProcedure:
+			landUsesWriteServiceCreateLandUseHandler.ServeHTTP(w, r)
+		case LandUsesWriteServiceCorrectLandUseProcedure:
+			landUsesWriteServiceCorrectLandUseHandler.ServeHTTP(w, r)
+		case LandUsesWriteServiceDeleteLandUseProcedure:
+			landUsesWriteServiceDeleteLandUseHandler.ServeHTTP(w, r)
+		case LandUsesWriteServiceCreateLandUseTypeProcedure:
+			landUsesWriteServiceCreateLandUseTypeHandler.ServeHTTP(w, r)
+		case LandUsesWriteServiceCorrectLandUseTypeProcedure:
+			landUsesWriteServiceCorrectLandUseTypeHandler.ServeHTTP(w, r)
+		case LandUsesWriteServiceDeleteLandUseTypeProcedure:
+			landUsesWriteServiceDeleteLandUseTypeHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedLandUsesWriteServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedLandUsesWriteServiceHandler struct{}
+
+func (UnimplementedLandUsesWriteServiceHandler) CreateLandUse(context.Context, *connect.Request[v1.CreateLandUseRequest]) (*connect.Response[v1.CreateLandUseResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.landuses.v1.LandUsesWriteService.CreateLandUse is not implemented"))
+}
+
+func (UnimplementedLandUsesWriteServiceHandler) CorrectLandUse(context.Context, *connect.Request[v1.CorrectLandUseRequest]) (*connect.Response[v1.CorrectLandUseResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.landuses.v1.LandUsesWriteService.CorrectLandUse is not implemented"))
+}
+
+func (UnimplementedLandUsesWriteServiceHandler) DeleteLandUse(context.Context, *connect.Request[v1.DeleteLandUseRequest]) (*connect.Response[v1.DeleteLandUseResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.landuses.v1.LandUsesWriteService.DeleteLandUse is not implemented"))
+}
+
+func (UnimplementedLandUsesWriteServiceHandler) CreateLandUseType(context.Context, *connect.Request[v1.CreateLandUseTypeRequest]) (*connect.Response[v1.CreateLandUseTypeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.landuses.v1.LandUsesWriteService.CreateLandUseType is not implemented"))
+}
+
+func (UnimplementedLandUsesWriteServiceHandler) CorrectLandUseType(context.Context, *connect.Request[v1.CorrectLandUseTypeRequest]) (*connect.Response[v1.CorrectLandUseTypeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.landuses.v1.LandUsesWriteService.CorrectLandUseType is not implemented"))
+}
+
+func (UnimplementedLandUsesWriteServiceHandler) DeleteLandUseType(context.Context, *connect.Request[v1.DeleteLandUseTypeRequest]) (*connect.Response[v1.DeleteLandUseTypeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.landuses.v1.LandUsesWriteService.DeleteLandUseType is not implemented"))
 }

@@ -1,0 +1,113 @@
+package main
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+func TestLandUseMask(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		paths []string
+		want  connect.Code // 0: accepted
+	}{
+		{"name", []string{"name"}, 0},
+		{"every path", landUsePaths, 0},
+		{"empty", nil, connect.CodeInvalidArgument},
+		{"repeated path", []string{"code", "code"}, connect.CodeInvalidArgument},
+		{"unknown path", []string{"legacy_id"}, connect.CodeInvalidArgument},
+		{"a land use path on a type", []string{"land_use_type_id"}, connect.CodeInvalidArgument},
+	} {
+		allowed := landUsePaths
+		if tc.name == "a land use path on a type" {
+			allowed = landUseTypePaths
+		}
+		_, err := checkPaths(tc.paths, allowed)
+		if got := connect.CodeOf(err); (err == nil) != (tc.want == 0) || (err != nil && got != tc.want) {
+			t.Errorf("%s: got %v, want %v", tc.name, err, tc.want)
+		}
+	}
+}
+
+func TestLandUseMasked(t *testing.T) {
+	str := func(s string) *string { return &s }
+	f := lookupFields{name: str("A"), code: str("C"), description: str("D"), typeID: str("T")}
+
+	got, err := masked(f, map[string]bool{"code": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.code == nil || got.name != nil || got.description != nil || got.typeID != nil {
+		t.Errorf("unmasked fields kept: %+v", got)
+	}
+	// A masked field left unset clears it, except name.
+	if got, err := masked(lookupFields{}, map[string]bool{"description": true}); err != nil || got.description != nil {
+		t.Errorf("clearing description: %+v, %v", got, err)
+	}
+	if _, err := masked(lookupFields{}, map[string]bool{"name": true}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("masked name left unset: %v, want InvalidArgument", err)
+	}
+}
+
+func TestLandUseFieldChecks(t *testing.T) {
+	str := func(s string) *string { return &s }
+	uuid := "11000000-0000-0000-0000-000000000001"
+	for _, tc := range []struct {
+		name         string
+		f            lookupFields
+		nameRequired bool
+		ok           bool
+	}{
+		{"name only", lookupFields{name: str("Retail")}, true, true},
+		{"no name on create", lookupFields{code: str("C")}, true, false},
+		{"no name on correct", lookupFields{code: str("C")}, false, true},
+		{"200-rune name", lookupFields{name: str(strings.Repeat("é", 200))}, true, true},
+		{"201-rune name", lookupFields{name: str(strings.Repeat("é", 201))}, true, false},
+		{"empty code", lookupFields{name: str("A"), code: str("")}, true, false},
+		{"51-character code", lookupFields{name: str("A"), code: str(strings.Repeat("a", 51))}, true, false},
+		{"2001-character description", lookupFields{name: str("A"), description: str(strings.Repeat("a", 2001))}, true, false},
+		{"type UUID", lookupFields{name: str("A"), typeID: str(uuid)}, true, true},
+		{"non-UUID type", lookupFields{name: str("A"), typeID: str("RES")}, true, false},
+	} {
+		err := checkFields(tc.f, tc.nameRequired)
+		if (err == nil) != tc.ok {
+			t.Errorf("%s: got %v, want ok=%v", tc.name, err, tc.ok)
+		}
+		if err != nil && connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("%s: got %v, want InvalidArgument", tc.name, err)
+		}
+	}
+	if err := checkLegacyID(new(string)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("empty legacy_id: %v", err)
+	}
+}
+
+func TestLandUseConstraintError(t *testing.T) {
+	for _, tc := range []struct {
+		err  *pgconn.PgError
+		want connect.Code // 0: not mapped
+	}{
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: idxLandUsesNameUnique}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: idxLandUseTypesNameUnique}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: idxLandUsesLegacyID}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: idxLandUseTypesLegacyID}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "parcel_attributes", ConstraintName: fkLandUseID}, connect.CodeFailedPrecondition},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "land_uses", ConstraintName: fkLandUseTypeID}, connect.CodeFailedPrecondition},
+		// The same names on other tables, or other codes, aren't mapped.
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "improvements", ConstraintName: fkLandUseTypeID}, 0},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_countries_code"}, 0},
+		{&pgconn.PgError{Code: pgCheckViolation, ConstraintName: idxLandUsesNameUnique}, 0},
+	} {
+		got := landUseConstraintError(fmt.Errorf("wrapped: %w", tc.err))
+		if tc.want == 0 && got != nil || tc.want != 0 && (got == nil || got.Code() != tc.want) {
+			t.Errorf("%s %s.%s: got %v, want %v", tc.err.Code, tc.err.TableName, tc.err.ConstraintName, got, tc.want)
+		}
+	}
+	if landUseConstraintError(nil) != nil {
+		t.Error("nil error mapped")
+	}
+}

@@ -5430,9 +5430,14 @@ table "land_uses" {
     columns = [column.legacy_id]
   }
 
-  index "idx_land_uses_name" {
-    unique  = true
-    columns = [column.name]
+  // Names are unique by core.normalize_name: case, surrounding whitespace
+  // and composed or decomposed accents don't make a new name
+  // (docs/land-use-writes/spec.md, Normalized names)
+  index "idx_land_uses_name_unique" {
+    unique = true
+    on {
+      expr = "core.normalize_name(name)"
+    }
   }
 }
 
@@ -5499,9 +5504,14 @@ table "land_use_types" {
     columns = [column.legacy_id]
   }
 
-  index "idx_land_use_types_name" {
-    unique  = true
-    columns = [column.name]
+  // Names are unique by core.normalize_name: case, surrounding whitespace
+  // and composed or decomposed accents don't make a new name
+  // (docs/land-use-writes/spec.md, Normalized names)
+  index "idx_land_use_types_name_unique" {
+    unique = true
+    on {
+      expr = "core.normalize_name(name)"
+    }
   }
 }
 

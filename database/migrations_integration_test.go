@@ -4,12 +4,14 @@ package database_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/civil-labs/civil-os/internal/testutil"
 )
@@ -161,6 +163,23 @@ func TestNormalizeName(t *testing.T) {
 		if a, b := normalize(&pair[0]), normalize(&pair[1]); show(a) == show(b) {
 			t.Errorf("%q and %q both normalize to %s, want them distinct", pair[0], pair[1], show(a))
 		}
+	}
+
+	// Names are unique by it: a land use or type whose name normalizes like
+	// another's is refused, by SQL as by the API.
+	for _, tc := range []struct{ table, name, index string }{
+		{"land_uses", "RETAIL", "idx_land_uses_name_unique"},
+		{"land_uses", " single family\t", "idx_land_uses_name_unique"},
+		{"land_use_types", "COMMERCIAL", "idx_land_use_types_name_unique"},
+	} {
+		_, err := pool.Exec(ctx, `INSERT INTO core.`+tc.table+` (name, trace_id) VALUES ($1, 'test')`, tc.name)
+		var pgErr *pgconn.PgError
+		if !errors.As(err, &pgErr) || pgErr.Code != "23505" || pgErr.ConstraintName != tc.index {
+			t.Errorf("inserting %q into %s: %v, want a unique violation on %s", tc.name, tc.table, err, tc.index)
+		}
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO core.land_uses (name, trace_id) VALUES ('Retail.', 'test')`); err != nil {
+		t.Errorf("a name that differs by punctuation: %v", err)
 	}
 
 	for _, tc := range []struct{ in, want string }{

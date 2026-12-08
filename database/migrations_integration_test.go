@@ -165,12 +165,14 @@ func TestNormalizeName(t *testing.T) {
 		}
 	}
 
-	// Names are unique by it: a land use or type whose name normalizes like
-	// another's is refused, by SQL as by the API.
+	// Names are unique by it: a land use, land use type or improvement type
+	// whose name normalizes like another in its table is refused, by SQL as
+	// by the API.
 	for _, tc := range []struct{ table, name, index string }{
 		{"land_uses", "RETAIL", "idx_land_uses_name_unique"},
 		{"land_uses", " single family\t", "idx_land_uses_name_unique"},
 		{"land_use_types", "COMMERCIAL", "idx_land_use_types_name_unique"},
+		{"improvement_types", "RETAIL BUILDING", "idx_improvement_types_name_unique"},
 	} {
 		_, err := pool.Exec(ctx, `INSERT INTO core.`+tc.table+` (name, trace_id) VALUES ($1, 'test')`, tc.name)
 		var pgErr *pgconn.PgError

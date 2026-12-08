@@ -267,6 +267,13 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 		dbReaderClient: meshImprovementsClient,
 		logger:         logger,
 	}
+	// Improvement type writes are optional too: without a writer host they return Unavailable.
+	if config.DBWriterHost != "" {
+		improvementsServer.dbWriterClient = meshimprovementsv1connect.NewImprovementsWriteServiceClient(
+			http.DefaultClient,
+			"http://"+config.DBWriterHost,
+		)
+	}
 
 	improvementsPath, improvementsHandler := improvementsv1connect.NewImprovementsServiceHandler(
 		improvementsServer,

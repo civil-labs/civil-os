@@ -12,6 +12,7 @@ import (
 
 type ImprovementServer struct {
 	dbReaderClient meshimprovementsv1connect.ImprovementsReadServiceClient
+	dbWriterClient meshimprovementsv1connect.ImprovementsWriteServiceClient // nil when writes are disabled
 	logger         *slog.Logger
 }
 
@@ -93,12 +94,7 @@ func mapImprovementTypes(meshTypes map[string]*meshimprovementsv1.ImprovementTyp
 		if v == nil {
 			continue
 		}
-		publicTypes[k] = &publicimprovementsv1.ImprovementType{
-			Id:          v.Id,
-			Name:        v.Name,
-			Code:        v.Code,
-			Description: v.Description,
-		}
+		publicTypes[k] = mapImprovementType(v)
 	}
 	return publicTypes
 }
@@ -235,4 +231,82 @@ func mapPartyImprovement(m *meshimprovementsv1.PartyImprovement) *publicimprovem
 		ImprovementId:  m.GetImprovementId(),
 		OwnershipShare: m.GetOwnershipShare(),
 	}
+}
+
+func mapImprovementType(v *meshimprovementsv1.ImprovementType) *publicimprovementsv1.ImprovementType {
+	if v == nil {
+		return nil
+	}
+	return &publicimprovementsv1.ImprovementType{
+		Id:          v.Id,
+		Name:        v.Name,
+		Code:        v.Code,
+		Description: v.Description,
+		Etag:        v.Etag,
+	}
+}
+
+func mapImprovementTypeFields(f *publicimprovementsv1.ImprovementTypeFields) *meshimprovementsv1.ImprovementTypeFields {
+	if f == nil {
+		return nil
+	}
+	return &meshimprovementsv1.ImprovementTypeFields{
+		Name:        f.Name,
+		Code:        f.Code,
+		Description: f.Description,
+	}
+}
+
+// Improvement type writes (docs/improvement-type-writes/spec.md) go to the
+// database writer through forwardWrite: Unavailable without one,
+// traceparent forwarded.
+
+func (s *ImprovementServer) CreateImprovementType(
+	ctx context.Context,
+	req *connect.Request[publicimprovementsv1.CreateImprovementTypeRequest],
+) (*connect.Response[publicimprovementsv1.CreateImprovementTypeResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CreateImprovementType", req, &meshimprovementsv1.CreateImprovementTypeRequest{
+		Fields:   mapImprovementTypeFields(req.Msg.Fields),
+		LegacyId: req.Msg.LegacyId,
+	}, func(ctx context.Context, r *connect.Request[meshimprovementsv1.CreateImprovementTypeRequest]) (*connect.Response[meshimprovementsv1.CreateImprovementTypeResponse], error) {
+		return s.dbWriterClient.CreateImprovementType(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicimprovementsv1.CreateImprovementTypeResponse{ImprovementType: mapImprovementType(res.GetImprovementType())}), nil
+}
+
+func (s *ImprovementServer) CorrectImprovementType(
+	ctx context.Context,
+	req *connect.Request[publicimprovementsv1.CorrectImprovementTypeRequest],
+) (*connect.Response[publicimprovementsv1.CorrectImprovementTypeResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CorrectImprovementType", req, &meshimprovementsv1.CorrectImprovementTypeRequest{
+		ImprovementTypeId: req.Msg.ImprovementTypeId,
+		Fields:            mapImprovementTypeFields(req.Msg.Fields),
+		UpdateMask:        req.Msg.UpdateMask,
+		Etag:              req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshimprovementsv1.CorrectImprovementTypeRequest]) (*connect.Response[meshimprovementsv1.CorrectImprovementTypeResponse], error) {
+		return s.dbWriterClient.CorrectImprovementType(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicimprovementsv1.CorrectImprovementTypeResponse{ImprovementType: mapImprovementType(res.GetImprovementType())}), nil
+}
+
+func (s *ImprovementServer) DeleteImprovementType(
+	ctx context.Context,
+	req *connect.Request[publicimprovementsv1.DeleteImprovementTypeRequest],
+) (*connect.Response[publicimprovementsv1.DeleteImprovementTypeResponse], error) {
+	_, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "DeleteImprovementType", req, &meshimprovementsv1.DeleteImprovementTypeRequest{
+		ImprovementTypeId: req.Msg.ImprovementTypeId,
+		Etag:              req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshimprovementsv1.DeleteImprovementTypeRequest]) (*connect.Response[meshimprovementsv1.DeleteImprovementTypeResponse], error) {
+		return s.dbWriterClient.DeleteImprovementType(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicimprovementsv1.DeleteImprovementTypeResponse{}), nil
 }

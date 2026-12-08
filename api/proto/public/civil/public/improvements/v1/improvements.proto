@@ -4,6 +4,7 @@ package civil.public.improvements.v1;
 
 import "buf/validate/validate.proto";
 import "civil/public/pagination/v1/pagination.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
 service ImprovementsService {
@@ -48,6 +49,26 @@ service ImprovementsService {
   rpc GetImprovementsByPartyId(GetImprovementsByPartyIdRequest) returns (GetImprovementsByPartyIdResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Improvement type writes (docs/improvement-type-writes/spec.md).
+  // Improvement types have no legal time and no history, so these are
+  // system-time writes: a correction overwrites, and a delete removes the
+  // row. Names are unique and stored as land use names are: see
+  // LandUsesService.
+
+  // Creates an improvement type. A name that normalizes like another type's,
+  // or a `legacy_id` in use, is `ALREADY_EXISTS`. Not safe to retry blindly,
+  // but a repeat fails with `ALREADY_EXISTS` on the name.
+  rpc CreateImprovementType(CreateImprovementTypeRequest) returns (CreateImprovementTypeResponse) {}
+
+  // Overwrites the masked fields of an improvement type. Changing only a
+  // name's case is allowed. An unknown type is `NOT_FOUND`.
+  rpc CorrectImprovementType(CorrectImprovementTypeRequest) returns (CorrectImprovementTypeResponse) {}
+
+  // Deletes an improvement type. `FAILED_PRECONDITION` while any improvement,
+  // current or in an old version, has it, naming up to 10 of them. An
+  // unknown type is `NOT_FOUND`.
+  rpc DeleteImprovementType(DeleteImprovementTypeRequest) returns (DeleteImprovementTypeResponse) {}
 }
 
 message ImprovementType {
@@ -55,6 +76,9 @@ message ImprovementType {
   string name = 2;
   string code = 3;
   string description = 4;
+  // Opaque. Send it back on a write to this improvement type to fail if it
+  // has changed since it was read.
+  string etag = 5;
 }
 
 message GetImprovementTypesRequest {}
@@ -307,3 +331,65 @@ message GetImprovementsByPartyIdResponse {
   repeated PartyImprovement improvements = 1;
   civil.public.pagination.v1.PageInfo page_info = 2;
 }
+
+// The writable fields of an improvement type.
+message ImprovementTypeFields {
+  // Trimmed of whitespace at either end before it's stored. Must not be only
+  // whitespace.
+  optional string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional string code = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }];
+  optional string description = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2000
+  }];
+}
+
+message CreateImprovementTypeRequest {
+  // `name` is required. Unset fields stay empty.
+  ImprovementTypeFields fields = 1 [(buf.validate.field).required = true];
+  // An ID from the system the type came from. Unique.
+  optional string legacy_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1000
+  }];
+}
+
+message CreateImprovementTypeResponse {
+  ImprovementType improvement_type = 1;
+}
+
+message CorrectImprovementTypeRequest {
+  string improvement_type_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  ImprovementTypeFields fields = 2;
+
+  // Paths of `ImprovementTypeFields`, each once. A named field left unset is
+  // cleared, except `name`, which is required, so leaving it unset is
+  // `INVALID_ARGUMENT`. Required and non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // The type's `etag`, as read. The write fails with `ABORTED` if the type
+  // has changed since. Without it, the last write wins.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CorrectImprovementTypeResponse {
+  ImprovementType improvement_type = 1;
+}
+
+message DeleteImprovementTypeRequest {
+  string improvement_type_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The type's `etag`, as read. The delete fails with `ABORTED` if the type
+  // has changed since.
+  optional string etag = 2 [(buf.validate.field).string.max_len = 1000];
+}
+
+message DeleteImprovementTypeResponse {}

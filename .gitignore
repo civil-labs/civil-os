@@ -36,6 +36,9 @@ go.work.sum
 /services/gateway/gateway
 /services/database-reader/reader
 /services/database-writer/writer
+# `go build .` inside a service's directory names the binary after it
+/services/database-reader/database-reader
+/services/database-writer/database-writer
 # `go build ./services/<name>` from the repo root
 /gateway
 /database-reader

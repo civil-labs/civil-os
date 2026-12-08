@@ -86,28 +86,48 @@ func TestLandUseFieldChecks(t *testing.T) {
 	}
 }
 
-func TestLandUseConstraintError(t *testing.T) {
+func TestLookupConstraintError(t *testing.T) {
 	for _, tc := range []struct {
 		err  *pgconn.PgError
 		want connect.Code // 0: not mapped
 	}{
-		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: idxLandUsesNameUnique}, connect.CodeAlreadyExists},
-		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: idxLandUseTypesNameUnique}, connect.CodeAlreadyExists},
-		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: idxLandUsesLegacyID}, connect.CodeAlreadyExists},
-		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: idxLandUseTypesLegacyID}, connect.CodeAlreadyExists},
-		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "parcel_attributes", ConstraintName: fkLandUseID}, connect.CodeFailedPrecondition},
-		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "land_uses", ConstraintName: fkLandUseTypeID}, connect.CodeFailedPrecondition},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_land_uses_name_unique"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_land_use_types_name_unique"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_land_uses_legacy_id"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_land_use_types_legacy_id"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "parcel_attributes", ConstraintName: "fk_land_use_id"}, connect.CodeFailedPrecondition},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "land_uses", ConstraintName: "fk_land_use_type_id"}, connect.CodeFailedPrecondition},
 		// The same names on other tables, or other codes, aren't mapped.
-		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "improvements", ConstraintName: fkLandUseTypeID}, 0},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "improvements", ConstraintName: "fk_land_use_type_id"}, 0},
 		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_countries_code"}, 0},
-		{&pgconn.PgError{Code: pgCheckViolation, ConstraintName: idxLandUsesNameUnique}, 0},
+		{&pgconn.PgError{Code: pgCheckViolation, ConstraintName: "idx_land_uses_name_unique"}, 0},
 	} {
-		got := landUseConstraintError(fmt.Errorf("wrapped: %w", tc.err))
+		got := lookupConstraintError(fmt.Errorf("wrapped: %w", tc.err))
 		if tc.want == 0 && got != nil || tc.want != 0 && (got == nil || got.Code() != tc.want) {
 			t.Errorf("%s %s.%s: got %v, want %v", tc.err.Code, tc.err.TableName, tc.err.ConstraintName, got, tc.want)
 		}
 	}
-	if landUseConstraintError(nil) != nil {
+	if lookupConstraintError(nil) != nil {
 		t.Error("nil error mapped")
+	}
+}
+
+func TestImprovementTypeConstraintRules(t *testing.T) {
+	for _, tc := range []struct {
+		err  *pgconn.PgError
+		want connect.Code
+	}{
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_improvement_types_name_unique"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_improvement_types_legacy_id"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "improvement_attributes", ConstraintName: "fk_improvement_type_id"}, connect.CodeFailedPrecondition},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "improvement_attributes_history", ConstraintName: "fk_improvement_type_id"}, 0},
+	} {
+		got := lookupConstraintError(tc.err)
+		if tc.want == 0 && got != nil || tc.want != 0 && (got == nil || got.Code() != tc.want) {
+			t.Errorf("%s %s.%s: got %v, want %v", tc.err.Code, tc.err.TableName, tc.err.ConstraintName, got, tc.want)
+		}
+	}
+	if _, err := checkPaths([]string{"land_use_type_id"}, improvementTypePaths); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("a land use path on an improvement type: %v", err)
 	}
 }

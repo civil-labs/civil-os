@@ -23,6 +23,8 @@ const _ = connect.IsAtLeastVersion1_13_0
 const (
 	// ImprovementsReadServiceName is the fully-qualified name of the ImprovementsReadService service.
 	ImprovementsReadServiceName = "civil.mesh.improvements.v1.ImprovementsReadService"
+	// ImprovementsWriteServiceName is the fully-qualified name of the ImprovementsWriteService service.
+	ImprovementsWriteServiceName = "civil.mesh.improvements.v1.ImprovementsWriteService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -51,6 +53,15 @@ const (
 	// ImprovementsReadServiceGetImprovementsByPartyIdProcedure is the fully-qualified name of the
 	// ImprovementsReadService's GetImprovementsByPartyId RPC.
 	ImprovementsReadServiceGetImprovementsByPartyIdProcedure = "/civil.mesh.improvements.v1.ImprovementsReadService/GetImprovementsByPartyId"
+	// ImprovementsWriteServiceCreateImprovementTypeProcedure is the fully-qualified name of the
+	// ImprovementsWriteService's CreateImprovementType RPC.
+	ImprovementsWriteServiceCreateImprovementTypeProcedure = "/civil.mesh.improvements.v1.ImprovementsWriteService/CreateImprovementType"
+	// ImprovementsWriteServiceCorrectImprovementTypeProcedure is the fully-qualified name of the
+	// ImprovementsWriteService's CorrectImprovementType RPC.
+	ImprovementsWriteServiceCorrectImprovementTypeProcedure = "/civil.mesh.improvements.v1.ImprovementsWriteService/CorrectImprovementType"
+	// ImprovementsWriteServiceDeleteImprovementTypeProcedure is the fully-qualified name of the
+	// ImprovementsWriteService's DeleteImprovementType RPC.
+	ImprovementsWriteServiceDeleteImprovementTypeProcedure = "/civil.mesh.improvements.v1.ImprovementsWriteService/DeleteImprovementType"
 )
 
 // ImprovementsReadServiceClient is a client for the
@@ -258,4 +269,132 @@ func (UnimplementedImprovementsReadServiceHandler) GetImprovementsById(context.C
 
 func (UnimplementedImprovementsReadServiceHandler) GetImprovementsByPartyId(context.Context, *connect.Request[v1.GetImprovementsByPartyIdRequest]) (*connect.Response[v1.GetImprovementsByPartyIdResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.improvements.v1.ImprovementsReadService.GetImprovementsByPartyId is not implemented"))
+}
+
+// ImprovementsWriteServiceClient is a client for the
+// civil.mesh.improvements.v1.ImprovementsWriteService service.
+type ImprovementsWriteServiceClient interface {
+	CreateImprovementType(context.Context, *connect.Request[v1.CreateImprovementTypeRequest]) (*connect.Response[v1.CreateImprovementTypeResponse], error)
+	CorrectImprovementType(context.Context, *connect.Request[v1.CorrectImprovementTypeRequest]) (*connect.Response[v1.CorrectImprovementTypeResponse], error)
+	DeleteImprovementType(context.Context, *connect.Request[v1.DeleteImprovementTypeRequest]) (*connect.Response[v1.DeleteImprovementTypeResponse], error)
+}
+
+// NewImprovementsWriteServiceClient constructs a client for the
+// civil.mesh.improvements.v1.ImprovementsWriteService service. By default, it uses the Connect
+// protocol with the binary Protobuf Codec, asks for gzipped responses, and sends uncompressed
+// requests. To use the gRPC or gRPC-Web protocols, supply the connect.WithGRPC() or
+// connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewImprovementsWriteServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) ImprovementsWriteServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	improvementsWriteServiceMethods := v1.File_civil_mesh_improvements_v1_improvements_proto.Services().ByName("ImprovementsWriteService").Methods()
+	return &improvementsWriteServiceClient{
+		createImprovementType: connect.NewClient[v1.CreateImprovementTypeRequest, v1.CreateImprovementTypeResponse](
+			httpClient,
+			baseURL+ImprovementsWriteServiceCreateImprovementTypeProcedure,
+			connect.WithSchema(improvementsWriteServiceMethods.ByName("CreateImprovementType")),
+			connect.WithClientOptions(opts...),
+		),
+		correctImprovementType: connect.NewClient[v1.CorrectImprovementTypeRequest, v1.CorrectImprovementTypeResponse](
+			httpClient,
+			baseURL+ImprovementsWriteServiceCorrectImprovementTypeProcedure,
+			connect.WithSchema(improvementsWriteServiceMethods.ByName("CorrectImprovementType")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteImprovementType: connect.NewClient[v1.DeleteImprovementTypeRequest, v1.DeleteImprovementTypeResponse](
+			httpClient,
+			baseURL+ImprovementsWriteServiceDeleteImprovementTypeProcedure,
+			connect.WithSchema(improvementsWriteServiceMethods.ByName("DeleteImprovementType")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// improvementsWriteServiceClient implements ImprovementsWriteServiceClient.
+type improvementsWriteServiceClient struct {
+	createImprovementType  *connect.Client[v1.CreateImprovementTypeRequest, v1.CreateImprovementTypeResponse]
+	correctImprovementType *connect.Client[v1.CorrectImprovementTypeRequest, v1.CorrectImprovementTypeResponse]
+	deleteImprovementType  *connect.Client[v1.DeleteImprovementTypeRequest, v1.DeleteImprovementTypeResponse]
+}
+
+// CreateImprovementType calls
+// civil.mesh.improvements.v1.ImprovementsWriteService.CreateImprovementType.
+func (c *improvementsWriteServiceClient) CreateImprovementType(ctx context.Context, req *connect.Request[v1.CreateImprovementTypeRequest]) (*connect.Response[v1.CreateImprovementTypeResponse], error) {
+	return c.createImprovementType.CallUnary(ctx, req)
+}
+
+// CorrectImprovementType calls
+// civil.mesh.improvements.v1.ImprovementsWriteService.CorrectImprovementType.
+func (c *improvementsWriteServiceClient) CorrectImprovementType(ctx context.Context, req *connect.Request[v1.CorrectImprovementTypeRequest]) (*connect.Response[v1.CorrectImprovementTypeResponse], error) {
+	return c.correctImprovementType.CallUnary(ctx, req)
+}
+
+// DeleteImprovementType calls
+// civil.mesh.improvements.v1.ImprovementsWriteService.DeleteImprovementType.
+func (c *improvementsWriteServiceClient) DeleteImprovementType(ctx context.Context, req *connect.Request[v1.DeleteImprovementTypeRequest]) (*connect.Response[v1.DeleteImprovementTypeResponse], error) {
+	return c.deleteImprovementType.CallUnary(ctx, req)
+}
+
+// ImprovementsWriteServiceHandler is an implementation of the
+// civil.mesh.improvements.v1.ImprovementsWriteService service.
+type ImprovementsWriteServiceHandler interface {
+	CreateImprovementType(context.Context, *connect.Request[v1.CreateImprovementTypeRequest]) (*connect.Response[v1.CreateImprovementTypeResponse], error)
+	CorrectImprovementType(context.Context, *connect.Request[v1.CorrectImprovementTypeRequest]) (*connect.Response[v1.CorrectImprovementTypeResponse], error)
+	DeleteImprovementType(context.Context, *connect.Request[v1.DeleteImprovementTypeRequest]) (*connect.Response[v1.DeleteImprovementTypeResponse], error)
+}
+
+// NewImprovementsWriteServiceHandler builds an HTTP handler from the service implementation. It
+// returns the path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewImprovementsWriteServiceHandler(svc ImprovementsWriteServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	improvementsWriteServiceMethods := v1.File_civil_mesh_improvements_v1_improvements_proto.Services().ByName("ImprovementsWriteService").Methods()
+	improvementsWriteServiceCreateImprovementTypeHandler := connect.NewUnaryHandler(
+		ImprovementsWriteServiceCreateImprovementTypeProcedure,
+		svc.CreateImprovementType,
+		connect.WithSchema(improvementsWriteServiceMethods.ByName("CreateImprovementType")),
+		connect.WithHandlerOptions(opts...),
+	)
+	improvementsWriteServiceCorrectImprovementTypeHandler := connect.NewUnaryHandler(
+		ImprovementsWriteServiceCorrectImprovementTypeProcedure,
+		svc.CorrectImprovementType,
+		connect.WithSchema(improvementsWriteServiceMethods.ByName("CorrectImprovementType")),
+		connect.WithHandlerOptions(opts...),
+	)
+	improvementsWriteServiceDeleteImprovementTypeHandler := connect.NewUnaryHandler(
+		ImprovementsWriteServiceDeleteImprovementTypeProcedure,
+		svc.DeleteImprovementType,
+		connect.WithSchema(improvementsWriteServiceMethods.ByName("DeleteImprovementType")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/civil.mesh.improvements.v1.ImprovementsWriteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case ImprovementsWriteServiceCreateImprovementTypeProcedure:
+			improvementsWriteServiceCreateImprovementTypeHandler.ServeHTTP(w, r)
+		case ImprovementsWriteServiceCorrectImprovementTypeProcedure:
+			improvementsWriteServiceCorrectImprovementTypeHandler.ServeHTTP(w, r)
+		case ImprovementsWriteServiceDeleteImprovementTypeProcedure:
+			improvementsWriteServiceDeleteImprovementTypeHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedImprovementsWriteServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedImprovementsWriteServiceHandler struct{}
+
+func (UnimplementedImprovementsWriteServiceHandler) CreateImprovementType(context.Context, *connect.Request[v1.CreateImprovementTypeRequest]) (*connect.Response[v1.CreateImprovementTypeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.improvements.v1.ImprovementsWriteService.CreateImprovementType is not implemented"))
+}
+
+func (UnimplementedImprovementsWriteServiceHandler) CorrectImprovementType(context.Context, *connect.Request[v1.CorrectImprovementTypeRequest]) (*connect.Response[v1.CorrectImprovementTypeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.improvements.v1.ImprovementsWriteService.CorrectImprovementType is not implemented"))
+}
+
+func (UnimplementedImprovementsWriteServiceHandler) DeleteImprovementType(context.Context, *connect.Request[v1.DeleteImprovementTypeRequest]) (*connect.Response[v1.DeleteImprovementTypeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.improvements.v1.ImprovementsWriteService.DeleteImprovementType is not implemented"))
 }

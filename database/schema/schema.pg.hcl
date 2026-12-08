@@ -5578,9 +5578,13 @@ table "improvement_types" {
     columns = [column.legacy_id]
   }
 
-  index "idx_improvement_types_name" {
-    unique  = true
-    columns = [column.name]
+  // Names are unique by core.normalize_name, as land use names are
+  // (docs/improvement-type-writes/spec.md, Schema change)
+  index "idx_improvement_types_name_unique" {
+    unique = true
+    on {
+      expr = "core.normalize_name(name)"
+    }
   }
 }
 

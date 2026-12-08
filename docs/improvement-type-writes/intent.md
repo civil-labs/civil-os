@@ -45,14 +45,20 @@ The table today:
 4. **Etags.** `ImprovementType` gains an `etag` encoding
    `system_updated_at`, with a kind of its own. Corrections and deletes
    accept one, and a stale one is `ABORTED`.
-5. **Names are unique regardless of case**, as the owner decided for land
-   uses. A clash is `ALREADY_EXISTS`, naming the type that holds the name.
-   The schema's unique index changes to match.
-6. **`legacy_id` is set on create only.**
-7. **Deletes refuse while anything refers to the type**, with
+5. **Names are unique regardless of case and surrounding whitespace**,
+   using the name key the land use writes add: lower-cased and trimmed,
+   with accents and punctuation kept, because names can differ only by
+   special characters. A clash is `ALREADY_EXISTS`, naming the type that
+   holds the name. The schema's unique index on `name` becomes a unique
+   index on the key.
+6. **`code` stays non-unique.**
+7. **`legacy_id` is set on create only.**
+8. **Deletes refuse while anything refers to the type**, with
    `FAILED_PRECONDITION` naming up to 10 improvements: their attribute rows
    at any legal time, and their history rows, which have no foreign key.
-8. **A minor release:** `feat:`, not `feat!:`.
+9. **No authorization change.** The default policy lets any authenticated
+   caller write, as it does for country writes.
+10. **A minor release:** `feat:`, not `feat!:`.
 
 ## Constraints
 
@@ -62,9 +68,9 @@ The table today:
   response message per RPC.
 - **The read message doesn't change shape**, so `buf breaking` passes.
   Only the new `Fields` message has presence.
-- **Case-insensitive names need a migration**, which the owner runs. A
-  deployment whose names already clash by case would fail it, so the spec
-  says how that's found and fixed first.
+- **The name key needs a migration**, which the owner runs. A deployment
+  whose names already share a key would fail it, so the spec says how
+  that's found and fixed first. Stored names aren't rewritten.
 - **Loaders keep writing by SQL.** No batch writes.
 - **Every commit builds:** a proto change lands with its handlers and
   tests.
@@ -75,7 +81,9 @@ The table today:
 - An admin can create, correct and delete improvement types through the
   gateway, and `GetImprovementTypes` shows the result with a fresh etag.
 - A stale etag is `ABORTED`, and the write changes nothing.
-- A name that matches another in any case is `ALREADY_EXISTS`.
+- A name that matches another once lower-cased and trimmed is
+  `ALREADY_EXISTS`. Names that differ only by punctuation or accents are
+  both accepted.
 - Deleting a type that any improvement row refers to, current, past or only
   in history, is `FAILED_PRECONDITION` and names the improvements.
 - Writer integration tests cover each RPC and error. Gateway tests map,
@@ -85,15 +93,12 @@ The table today:
 
 ## Open questions (carry into spec)
 
-- **Is `code` unique?** Decide it the same way as for land uses.
-- **How case-insensitive?** `lower(name)` or `core.search_normalize(name)`.
-  Land uses and improvement types should match.
+- **The name key.** Whichever of the three lookup write features is specced
+  first defines the key function. This one reuses it.
 - **The mesh service.** `ImprovementsWriteService` would be new. When
   improvement writes come, they join it. Does anything about that later
   feature change how this one is laid out?
 - **The other improvement lookups.** `improvement_conditions` and
   `improvement_qualities` have history tables and legal time, so they're
   not part of this intent.
-- **Authorization.** Open to any authenticated caller, as country writes
-  are, with deployments restricting it by method?
 - **Shared code** with land uses and affordance types.

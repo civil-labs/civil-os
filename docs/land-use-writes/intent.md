@@ -53,7 +53,8 @@ The tables today:
    accept one, and a stale one is `ABORTED`.
 5. **Names are unique regardless of case and surrounding whitespace**,
    within each table. A new SQL function, shared by the three lookup write
-   features, gives a name's key: lower-cased and trimmed. It doesn't fold
+   features, gives a name's key: lower-cased, with whitespace trimmed from
+   its ends. Spaces inside a name are kept as they are. It doesn't fold
    accents or punctuation, as `core.search_normalize` does, because names
    can differ only by special characters. A name whose key matches
    another's is `ALREADY_EXISTS`, naming the row that holds it. The
@@ -108,8 +109,6 @@ The tables today:
 
 ## Open questions (carry into spec)
 
-- **Inner whitespace.** Does the key also collapse runs of spaces inside a
-  name, or only trim its ends?
 - **Where the key function lives.** The first of the three features to be
   specced adds it; the spec names it and says the others reuse it.
 - **Moving a land use to another type** is a correction of its type link.

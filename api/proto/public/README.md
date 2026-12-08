@@ -8,7 +8,7 @@ one port.
 |---|---|---|
 | `civil.public.parcels.v1` | `ParcelsService` | Parcel details, each with the legal bounds and `etag` of the attribute row it was read from; parcel geometry rows (`GetParcelGeometriesByParcelId`), each with its shapes, bounds and `etag`; attribute lookups by parcel or map feature, parcel extents (bounding boxes), stats, comparables, address search (`SearchParcelsAddresses`, paginated), the parcels at an address or held by a party (paginated). Writes: `CreateParcel`, `CorrectParcel`, `ChangeParcel`, `RetireParcel`, `VoidParcel`, `MoveParcelBoundary`, `RemoveParcelBoundary`, `CorrectParcelGeometry`, `ChangeParcelGeometry`, `MoveParcelGeometryBoundary`, `RemoveParcelGeometryBoundary` (see [Writes](#writes)). See [Parcels without geometry](#parcels-without-geometry). |
 | `civil.public.improvements.v1` | `ImprovementsService` | Improvements by ID, with their parcels, owners and values; improvement types, conditions and qualities; and the improvements at an address or held by a party (paginated) |
-| `civil.public.landuses.v1` | `LandUsesService` | Land uses and land-use types, each with an `etag` of its own (`GetLandUses`, `GetLandUseTypes`), unpaginated. |
+| `civil.public.landuses.v1` | `LandUsesService` | Land uses and land-use types, each with an `etag` of its own (`GetLandUses`, `GetLandUseTypes`), unpaginated. Writes: `CreateLandUse`, `CorrectLandUse`, `DeleteLandUse`, `CreateLandUseType`, `CorrectLandUseType`, `DeleteLandUseType` (see [Writes](#writes)). |
 | `civil.public.zoning.v1` | `ZoningService` | Zoning designations |
 | `civil.public.neighborhoods.v1` | `NeighborhoodsService` | Neighborhood definitions (with `is_legal`), and neighborhoods with the definitions that use them, optionally filtered by definition. Both RPCs accept Connect GET. |
 | `civil.public.valuations.v1` | `ValuationsService` | Valuations |
@@ -119,6 +119,16 @@ Writes need a database writer: without one, they return `Unavailable`.
   `name` can always be corrected, but `code` and `country_id` only while no
   version of any address uses the area, since stored formatted addresses
   hold the code; `DeleteAdministrativeArea` has the same condition.
+- **Land uses and land use types follow it too**
+  ([`docs/land-use-writes/spec.md`](../../../docs/land-use-writes/spec.md)).
+  Their names are unique after normalization: case, whitespace at either
+  end, and composed or decomposed accents don't make a new name, but inner
+  spaces and punctuation do, so `"retail"` clashes with `"Retail"` and
+  `"Retail."` doesn't. A name is stored trimmed of whitespace at either end.
+  A clash is `AlreadyExists`, naming the row that holds the name. A masked
+  field left unset is cleared, except `name`. `DeleteLandUse` is refused
+  while any parcel has the land use, now or in an old version, and
+  `DeleteLandUseType` while any land use has the type.
 - **A parcel has two timelines.** Its attributes (`ParcelDetails`) and its
   shape (`ParcelGeometry`) are separate legal rows with separate bounds and
   etags: `CorrectParcel` acts on an attribute row, `CorrectParcelGeometry`

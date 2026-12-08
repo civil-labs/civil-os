@@ -38,6 +38,8 @@ import (
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/improvements/v1/improvementsv1connect"
 	instancev1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/instance/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/instance/v1/instancev1connect"
+	landusesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/landuses/v1"
+	"github.com/civil-labs/civil-os/api/gen/go/civil/public/landuses/v1/landusesv1connect"
 	neighborhoodsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1/neighborhoodsv1connect"
 	parcelsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/parcels/v1"
@@ -774,6 +776,109 @@ func TestSmoke(t *testing.T) {
 		}
 		if _, ok := countries()[id]; ok {
 			t.Errorf("%s is still listed after its delete", code)
+		}
+	})
+
+	t.Run("land use writes", func(t *testing.T) {
+		// docs/land-use-writes/spec.md, acceptance criterion 13: create a type
+		// and a land use under it, correct both, read them back, and delete
+		// the land use and then the type. A run that failed part way may have
+		// left them behind, so they're deleted first.
+		landUses := landusesv1connect.NewLandUsesServiceClient(httpClient, gatewayURL)
+		read := func() (map[string]*landusesv1.LandUse, map[string]*landusesv1.LandUseType) {
+			t.Helper()
+			lu, err := landUses.GetLandUses(ctx, authed(token, &landusesv1.GetLandUsesRequest{}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			lt, err := landUses.GetLandUseTypes(ctx, authed(token, &landusesv1.GetLandUseTypesRequest{}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return lu.Msg.GetLandUses(), lt.Msg.GetLandUseTypes()
+		}
+		leftUses, leftTypes := read()
+		for id, lu := range leftUses {
+			if strings.HasPrefix(lu.GetName(), "Smoke ") {
+				if _, err := landUses.DeleteLandUse(ctx, authed(token, &landusesv1.DeleteLandUseRequest{LandUseId: id})); err != nil {
+					t.Fatalf("delete a leftover %q: %v", lu.GetName(), err)
+				}
+			}
+		}
+		for id, lt := range leftTypes {
+			if strings.HasPrefix(lt.GetName(), "Smoke ") {
+				if _, err := landUses.DeleteLandUseType(ctx, authed(token, &landusesv1.DeleteLandUseTypeRequest{LandUseTypeId: id})); err != nil {
+					t.Fatalf("delete a leftover %q: %v", lt.GetName(), err)
+				}
+			}
+		}
+
+		ct, err := landUses.CreateLandUseType(ctx, authed(token, &landusesv1.CreateLandUseTypeRequest{
+			Fields: &landusesv1.LandUseTypeFields{Name: new("Smoke type")},
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		typeID := ct.Msg.GetLandUseType().GetId()
+		cu, err := landUses.CreateLandUse(ctx, authed(token, &landusesv1.CreateLandUseRequest{
+			Fields: &landusesv1.LandUseFields{Name: new("  Smoke use "), Code: new("SMK"), LandUseTypeId: new(typeID)},
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		useID := cu.Msg.GetLandUse().GetId()
+		if lu := cu.Msg.GetLandUse(); lu.GetName() != "Smoke use" || lu.GetLandUseTypeName() != "Smoke type" {
+			t.Errorf("created %v; want Smoke use, trimmed, of Smoke type", lu)
+		}
+
+		rt, err := landUses.CorrectLandUseType(ctx, authed(token, &landusesv1.CorrectLandUseTypeRequest{
+			LandUseTypeId: typeID,
+			Fields:        &landusesv1.LandUseTypeFields{Name: new("Smoke type, renamed")},
+			UpdateMask:    &fieldmaskpb.FieldMask{Paths: []string{"name"}},
+			Etag:          new(ct.Msg.GetLandUseType().GetEtag()),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ru, err := landUses.CorrectLandUse(ctx, authed(token, &landusesv1.CorrectLandUseRequest{
+			LandUseId:  useID,
+			Fields:     &landusesv1.LandUseFields{Description: new("Corrected by the smoke test")},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"description", "code"}},
+			Etag:       new(cu.Msg.GetLandUse().GetEtag()),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		uses, types := read()
+		if lu := uses[useID]; lu.GetDescription() != "Corrected by the smoke test" || lu.GetCode() != "" ||
+			lu.GetLandUseTypeName() != "Smoke type, renamed" || lu.GetEtag() != ru.Msg.GetLandUse().GetEtag() {
+			t.Errorf("read back %v; want the corrected land use, code cleared, of the renamed type", lu)
+		}
+		if lt := types[typeID]; lt.GetName() != "Smoke type, renamed" || lt.GetEtag() != rt.Msg.GetLandUseType().GetEtag() {
+			t.Errorf("read back type %v; want the renamed type", lt)
+		}
+
+		_, err = landUses.DeleteLandUseType(ctx, authed(token, &landusesv1.DeleteLandUseTypeRequest{LandUseTypeId: typeID}))
+		if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Errorf("delete the type while a land use has it: %v; want FailedPrecondition", err)
+		}
+		if _, err := landUses.DeleteLandUse(ctx, authed(token, &landusesv1.DeleteLandUseRequest{
+			LandUseId: useID, Etag: new(ru.Msg.GetLandUse().GetEtag()),
+		})); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := landUses.DeleteLandUseType(ctx, authed(token, &landusesv1.DeleteLandUseTypeRequest{
+			LandUseTypeId: typeID, Etag: new(rt.Msg.GetLandUseType().GetEtag()),
+		})); err != nil {
+			t.Fatal(err)
+		}
+		uses, types = read()
+		if _, ok := uses[useID]; ok {
+			t.Error("the land use is still listed after its delete")
+		}
+		if _, ok := types[typeID]; ok {
+			t.Error("the type is still listed after its delete")
 		}
 	})
 

@@ -49,8 +49,9 @@ The table today:
    Corrections and deletes accept one, and a stale one is `ABORTED`.
 6. **Names are unique regardless of case and surrounding whitespace**,
    using the name key shared by the three lookup write features:
-   lower-cased and trimmed, with accents and punctuation kept, because
-   names can differ only by special characters. This is a new constraint
+   lower-cased, with whitespace trimmed from its ends. Inner spaces,
+   accents and punctuation are kept, because names can differ only by
+   special characters. This is a new constraint
    on this table, not a change to an existing one.
 7. **The zoning type can't be deleted.** Deleting type 1 is
    `FAILED_PRECONDITION`, whatever refers to it. Its name can be corrected.

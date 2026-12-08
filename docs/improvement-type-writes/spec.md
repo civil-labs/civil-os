@@ -6,16 +6,12 @@
 | **Date** | 2026-12-08 |
 | **Status** | Draft. Follows the owner's decisions of 2026-12-08 on the intent (#163). Accepted when merged. |
 | **Intent** | [`intent.md`](intent.md) |
-| **Template** | [`../land-use-writes/spec.md`](../land-use-writes/spec.md), which this spec follows except where it says otherwise |
+| **Template** | [`../archive/land-use-writes/spec.md`](../archive/land-use-writes/spec.md), which this spec follows except where it says otherwise |
 
 This spec adds APIs that create, correct and delete improvement types. It
 reuses the land use writes' name normalization, field rules, etags and error
 mapping, and their writer code. It sets out only what differs. The order of
 the work goes in `plan.md`.
-
-The land use spec is cited at `docs/land-use-writes/spec.md`. When that
-feature is archived it moves to `docs/archive/land-use-writes/spec.md`, and
-this spec's links move with it.
 
 ## Background
 
@@ -58,7 +54,7 @@ this spec's links move with it.
 | Scope | **Three writes**, plus an etag on `GetImprovementTypes`. |
 | Placement | **`ImprovementsService`**, by the RPC placement rule. The writes go on a new mesh `ImprovementsWriteService`, served by the writer. Improvement writes join it later. |
 | Verbs, history, clearing, concurrency, authorization | **As the land use writes:** `Create…`, `Correct…`, `Delete…`; no history; a masked, unset `code` or `description` clears it, `name` can't be cleared, and a set field must not be empty; an optional etag on corrections and deletes; no policy change. |
-| Names | **Unique by `core.normalize_name(name)`, and trimmed on write with `core.trim_space`**, as land uses (owner, 2026-12-08). This replaces the intent's "lower-cased" key: `lower` depends on the database's locale, while `casefold` under `pg_unicode_fast` doesn't ([land use spec, Normalized names](../land-use-writes/spec.md#normalized-names)). Accents and punctuation still count. |
+| Names | **Unique by `core.normalize_name(name)`, and trimmed on write with `core.trim_space`**, as land uses (owner, 2026-12-08). This replaces the intent's "lower-cased" key: `lower` depends on the database's locale, while `casefold` under `pg_unicode_fast` doesn't ([land use spec, Normalized names](../archive/land-use-writes/spec.md#normalized-names)). Accents and punctuation still count. |
 | Codes | **Not unique.** |
 | `legacy_id` | **Set on create only**, and not returned by the reads. |
 | Limits | **The land use limits:** 200 characters for names (trimmed), 50 for codes, 2000 for descriptions, 1000 for `legacy_id`. |

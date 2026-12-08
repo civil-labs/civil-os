@@ -37,25 +37,30 @@ The table today:
 
 ## Proposed outcome
 
-1. **A read:** affordance types, each with its ID, name and an `etag`,
-   listed by a new RPC. Without one, an admin frontend can't show what
-   it's editing.
-2. **`CreateAffordanceType`, `CorrectAffordanceType` and
-   `DeleteAffordanceType`**, on the same service as the read, served by the
-   writer.
-3. **No history.** A correction overwrites the name.
-4. **Etags** encoding `system_updated_at`, with a kind of their own.
+1. **A new public `AffordancesService`**, with mesh
+   `AffordancesReadService` and `AffordancesWriteService` per the mesh
+   naming rule. Reads and writes of parcel affordances can join it later.
+2. **A read:** `GetAffordanceTypes` lists every type with its ID, name and
+   an `etag`. Without it, an admin frontend can't show what it's editing.
+3. **`CreateAffordanceType`, `CorrectAffordanceType` and
+   `DeleteAffordanceType`** on `AffordancesService`, served by the writer.
+4. **No history.** A correction overwrites the name.
+5. **Etags** encoding `system_updated_at`, with a kind of their own.
    Corrections and deletes accept one, and a stale one is `ABORTED`.
-5. **Names are unique regardless of case**, as the owner decided for land
-   uses. This is a new constraint on this table, not a change to an
-   existing one.
-6. **The zoning type can't be deleted.** Deleting type 1 is
+6. **Names are unique regardless of case and surrounding whitespace**,
+   using the name key shared by the three lookup write features:
+   lower-cased and trimmed, with accents and punctuation kept, because
+   names can differ only by special characters. This is a new constraint
+   on this table, not a change to an existing one.
+7. **The zoning type can't be deleted.** Deleting type 1 is
    `FAILED_PRECONDITION`, whatever refers to it. Its name can be corrected.
-7. **Other deletes refuse while anything refers to the type**, with
+8. **Other deletes refuse while anything refers to the type**, with
    `FAILED_PRECONDITION` naming up to 10 parcels: their affordance rows at
    any legal time, voided parcels included, and history rows, which have no
    foreign key.
-8. **A minor release:** `feat:`, not `feat!:`.
+9. **No authorization change.** The default policy lets any authenticated
+   caller write, as it does for country writes.
+10. **A minor release:** `feat:`, not `feat!:`.
 
 ## Constraints
 
@@ -64,14 +69,15 @@ The table today:
   no `Update` verbs, a field mask, an etag on the read message, and a
   response message per RPC.
 - **The RPC placement rule.** An RPC lives on the service of the records it
-  returns. No public service holds affordances today, so the spec picks one
-  or adds one, and the mesh naming rule follows from it.
+  returns, so affordance types get a service of their own rather than
+  joining `ZoningService`. The gateway's `TestMeshServiceNames` checks the
+  mesh names.
 - **The zoning check stays as it is.** Replacing the hard-coded ID with a
   flag or a code is a schema change with its own risks; this intent only
   stops the API from breaking it.
 - **Unique names need a migration**, which the owner runs. A deployment
-  whose names already clash, in any case, would fail it, so the spec says
-  how that's found and fixed first.
+  whose names already share a key would fail it, so the spec says how
+  that's found and fixed first. Stored names aren't rewritten.
 - **Loaders keep writing by SQL.** No batch writes.
 - **Every commit builds:** a proto change lands with its handlers and
   tests.
@@ -82,7 +88,9 @@ The table today:
 - An admin can list, create, correct and delete affordance types through
   the gateway, and the read shows the result with a fresh etag.
 - A stale etag is `ABORTED`, and the write changes nothing.
-- A name that matches another in any case is `ALREADY_EXISTS`.
+- A name that matches another once lower-cased and trimmed is
+  `ALREADY_EXISTS`. Names that differ only by punctuation or accents are
+  both accepted.
 - Deleting type 1 is refused, even with nothing referring to it. Deleting
   another type that any affordance row refers to, current, past, voided or
   only in history, is refused and names the parcels.
@@ -95,9 +103,6 @@ The table today:
 
 ## Open questions (carry into spec)
 
-- **Which service.** `ZoningService`, since the one special type is about
-  zoning, or a new `AffordancesService`, which parcel affordance reads and
-  writes could join later?
 - **More columns.** Should the table gain `code`, `description` and
   `legacy_id`, to match the other lookup tables? It would let loaders key
   types by their source and make type 1 findable by code. It's a schema
@@ -105,8 +110,6 @@ The table today:
 - **Marking the zoning type.** Should the read say which type is the zoning
   type, so that clients don't hard-code its public ID? A computed boolean,
   as `own` is for country names, needs no schema change.
-- **How case-insensitive?** `lower(name)` or `core.search_normalize(name)`,
-  the same as land uses and improvement types.
-- **Authorization.** Open to any authenticated caller, as country writes
-  are, with deployments restricting it by method?
+- **The name key.** Whichever of the three lookup write features is specced
+  first defines the key function. This one reuses it.
 - **Shared code** with land uses and improvement types.

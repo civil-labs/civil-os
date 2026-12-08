@@ -153,3 +153,11 @@ migration. `docs/archive/parcel-search/plan.md` (step 1.2) has the two-pass exam
 from #64: `pg_trgm`, `core.search_normalize` and the trigram index on
 `address_attributes`. Once `depends_on` has worked here, replace "hasn't been
 tried in this repo yet" with the PR that showed it.
+
+**A function that calls another new function.** Postgres checks a SQL
+function's body when it's created, so the called function must come first.
+A function-level `depends_on` orders them, and has worked here: in
+`feat/land-use-etags`, `core.normalize_name` has
+`depends_on = [function.trim_space]`, and Atlas created `trim_space` first.
+That's a function on a function; it doesn't show that a table-level
+`depends_on` works, so the caveat above still stands.

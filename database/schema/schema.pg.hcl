@@ -5597,6 +5597,50 @@ function "search_normalize" {
 }
 
 ##############################
+### Name Functions
+##############################
+
+// Trims Unicode whitespace (spaces, tabs, line breaks, no-break and
+// ideographic spaces) from both ends of a name. pg_unicode_fast makes
+// [[:space:]] the Unicode White_Space property, whatever the database's
+// locale. The writer trims names with it before storing them
+// (docs/land-use-writes/spec.md, Normalized names).
+function "trim_space" {
+  schema = schema.core
+  lang   = "sql"
+  arg "input" {
+    type = text
+  }
+  return     = text
+  volatility = IMMUTABLE
+  strict     = true
+  parallel   = SAFE
+  as         = "SELECT pg_catalog.regexp_replace(input COLLATE pg_catalog.pg_unicode_fast, '^[[:space:]]+|[[:space:]]+$', '', 'g')"
+}
+
+// Decides when two names are the same name: trimmed, then Unicode canonical
+// caseless matching (NFD, case fold, then NFC). It folds case, including
+// ß and final sigma, and matches composed and decomposed accents, but keeps
+// accents, punctuation and inner spaces. The built-in pg_unicode_fast
+// collation makes it the same in every database, so it's honestly
+// IMMUTABLE; after a Postgres major upgrade, reindex the indexes that use it
+// (docs/land-use-writes/spec.md, Normalized names). Its body calls
+// core.trim_space, which must exist first.
+function "normalize_name" {
+  schema = schema.core
+  lang   = "sql"
+  arg "input" {
+    type = text
+  }
+  return     = text
+  volatility = IMMUTABLE
+  strict     = true
+  parallel   = SAFE
+  as         = "SELECT pg_catalog.normalize(pg_catalog.casefold(pg_catalog.normalize(core.trim_space(input), 'NFD') COLLATE pg_catalog.pg_unicode_fast), 'NFC')"
+  depends_on = [function.trim_space]
+}
+
+##############################
 ### Geometry Functions
 ##############################
 

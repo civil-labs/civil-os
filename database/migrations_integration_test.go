@@ -117,6 +117,67 @@ func TestSearchNormalize(t *testing.T) {
 	}
 }
 
+// TestNormalizeName checks core.normalize_name and core.trim_space, which
+// decide when two lookup names are the same name
+// (docs/land-use-writes/spec.md, Normalized names).
+func TestNormalizeName(t *testing.T) {
+	ctx := context.Background()
+	pool := testutil.FixtureDatabase(t).Pool(t)
+
+	normalize := func(in *string) *string {
+		t.Helper()
+		var got *string
+		if err := pool.QueryRow(ctx, "SELECT core.normalize_name($1::text)", in).Scan(&got); err != nil {
+			t.Fatalf("normalize_name(%s): %v", show(in), err)
+		}
+		return got
+	}
+	const nbsp, ideographic = "\u00a0", "\u3000"
+	for _, tc := range []struct {
+		in, want *string
+	}{
+		{ptr("  Retail\t"), ptr("retail")},
+		{ptr("RETAIL\n"), ptr("retail")},
+		{ptr(nbsp + "Retail" + ideographic), ptr("retail")},
+		{ptr("STRAßE"), ptr("strasse")},
+		{ptr("Single  family"), ptr("single  family")}, // inner spaces kept
+		{ptr("Retail."), ptr("retail.")},               // punctuation kept
+		{ptr("Café"), ptr("café")},                     // accents kept
+		{ptr("Cafe\u0301"), ptr("café")},               // decomposed accents composed
+		{ptr(" \t\n" + nbsp), ptr("")},
+		{nil, nil}, // STRICT: NULL in, NULL out
+	} {
+		if got := normalize(tc.in); show(got) != show(tc.want) {
+			t.Errorf("normalize_name(%s) = %s, want %s", show(tc.in), show(got), show(tc.want))
+		}
+	}
+	// Names that are the same, and names that aren't.
+	for _, pair := range [][2]string{{"STRAßE", "strasse"}, {"ΟΔΟΣ", "οδος"}, {"Café", "Cafe\u0301"}} {
+		if a, b := normalize(&pair[0]), normalize(&pair[1]); show(a) != show(b) {
+			t.Errorf("%q and %q normalize to %s and %s, want the same", pair[0], pair[1], show(a), show(b))
+		}
+	}
+	for _, pair := range [][2]string{{"Café", "Cafe"}, {"Single family", "Single  family"}, {"Retail", "Retail."}} {
+		if a, b := normalize(&pair[0]), normalize(&pair[1]); show(a) == show(b) {
+			t.Errorf("%q and %q both normalize to %s, want them distinct", pair[0], pair[1], show(a))
+		}
+	}
+
+	for _, tc := range []struct{ in, want string }{
+		{nbsp + " Garden centre\t", "Garden centre"}, // case kept, ends trimmed
+		{"Single  family", "Single  family"},
+		{"Retail\u200b", "Retail\u200b"}, // zero-width space isn't whitespace
+	} {
+		var got string
+		if err := pool.QueryRow(ctx, "SELECT core.trim_space($1::text)", tc.in).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got != tc.want {
+			t.Errorf("trim_space(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
 func ptr(s string) *string { return &s }
 
 func show(s *string) string {

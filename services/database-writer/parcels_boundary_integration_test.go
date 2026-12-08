@@ -17,7 +17,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for the parcel boundary corrections (docs/parcel-writes/spec.md,
+// Tests for the parcel boundary corrections (docs/archive/parcel-writes/spec.md,
 // acceptance criterion 5 and the boundary parts of 7).
 
 var y2028 = time.Date(2028, 1, 1, 0, 0, 0, 0, time.UTC)

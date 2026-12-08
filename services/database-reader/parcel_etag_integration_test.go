@@ -17,7 +17,7 @@ import (
 )
 
 // Tests for the legal bounds and etags on parcel reads, parcels without
-// geometry, and GetParcelGeometriesByParcelId (docs/parcel-writes/spec.md,
+// geometry, and GetParcelGeometriesByParcelId (docs/archive/parcel-writes/spec.md,
 // acceptance criterion 10).
 
 // rowVersion reads the system_updated_at of parcel n's row in table (a

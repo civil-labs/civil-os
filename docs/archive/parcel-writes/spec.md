@@ -9,7 +9,7 @@
 
 This spec adds write APIs for parcels: create, correct, change, retire and
 void a parcel, and correct its legal boundaries. It applies the write
-pattern in [`../archive/address-writes/spec.md`](../archive/address-writes/spec.md#the-write-pattern)
+pattern in [`../archive/address-writes/spec.md`](../address-writes/spec.md#the-write-pattern)
 and replaces `UpdateParcel`. Rules that the pattern already states aren't
 repeated here; this spec covers what is different about parcels. The order
 of the work goes in `plan.md`.
@@ -68,7 +68,7 @@ of the work goes in `plan.md`.
 | References | **The address and land use must exist, and the address must be live over the whole legal range of the attribute row written** ([References](#references)). |
 | Overlap between parcels | **Not checked.** Topology is out of scope. |
 | Etag kinds | **`parcel_attributes` and `parcel_geometry`**, new kinds in `internal/etag`. |
-| Splits and combinations | **Out of scope**, in their own intent, [`../parcel-lineage/intent.md`](../parcel-lineage/intent.md). Until then a split is a retire and creates, with no recorded lineage. |
+| Splits and combinations | **Out of scope**, in their own intent, [`../parcel-lineage/intent.md`](../../parcel-lineage/intent.md). Until then a split is a retire and creates, with no recorded lineage. |
 | `UpdateParcel` | **Removed in this release.** `CorrectParcel` replaces it. The public API release is breaking (`feat!:`). |
 | Reading geometry | *Proposed:* **a new read, `GetParcelGeometriesByParcelId`**, returning each parcel's geometry row with its bounds and etag. A client can't send a geometry etag or edit a shape it can't read. |
 | Responses | *Proposed:* **attribute writes return `ParcelDetails`; geometry writes return the new `ParcelGeometry`.** Each is the message that carries its part's bounds and etag, as the template asks of composite records. |
@@ -527,7 +527,7 @@ history rows written:
 ## Out of scope
 
 - Splits, combinations and parcel lineage
-  ([`../parcel-lineage/intent.md`](../parcel-lineage/intent.md)).
+  ([`../parcel-lineage/intent.md`](../../parcel-lineage/intent.md)).
 - Writes for child rows: ownership (through transfers), zoning affordances,
   neighborhood assignments, improvement links and valuations.
 - Topology checks: overlaps or gaps between parcels.
@@ -535,5 +535,5 @@ history rows written:
 - `UnvoidParcel`.
 - Reading every legal version of a parcel or its geometry.
 - Batch writes and bulk imports, which stay in SQL.
-- Request IDs ([`../request-ids/intent.md`](../request-ids/intent.md)).
+- Request IDs ([`../request-ids/intent.md`](../../request-ids/intent.md)).
 - Authorization policy changes.

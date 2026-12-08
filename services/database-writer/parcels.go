@@ -23,7 +23,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/parcelrow"
 )
 
-// ParcelServer implements ParcelsWriteService (docs/parcel-writes/spec.md).
+// ParcelServer implements ParcelsWriteService (docs/archive/parcel-writes/spec.md).
 // Every write runs in one transaction that first locks the parcel's
 // identity row, so writes to one parcel are serialized, and sets trace_id on
 // every row it writes.
@@ -119,7 +119,7 @@ func loadParcelAttrs(ctx context.Context, tx pgx.Tx, rowID int64) (parcelAttrs, 
 // which can't be null (InvalidArgument), and land_area_sq_ft, which is then
 // to be computed (computeArea). The address is locked FOR KEY SHARE, so it
 // can't be retired or voided while this write runs
-// (docs/parcel-writes/plan.md, finding 5).
+// (docs/archive/parcel-writes/plan.md, finding 5).
 func applyParcelFields(ctx context.Context, tx pgx.Tx, base parcelAttrs, f *parcelsv1.ParcelFields, paths []string) (a parcelAttrs, computeArea bool, err error) {
 	a = base
 	for _, p := range paths {
@@ -194,7 +194,7 @@ func convertNonNegative(field string, value *float64, unitsPerStorageUnit float6
 
 // checkAddressCovers fails a write that would have the parcel refer to its
 // address at a legal time the address doesn't exist: the address's rows
-// must cover [from, to) with no gap (docs/parcel-writes/spec.md, References).
+// must cover [from, to) with no gap (docs/archive/parcel-writes/spec.md, References).
 // The plan's finding 9 says when it runs.
 func checkAddressCovers(ctx context.Context, tx pgx.Tx, a parcelAttrs, from, to *time.Time) error {
 	rows, err := addressTimeline.load(ctx, tx, *a.addressID)
@@ -210,7 +210,7 @@ func checkAddressCovers(ctx context.Context, tx pgx.Tx, a parcelAttrs, from, to 
 
 // landArea is the spheroidal area, in square metres, of the parcel's
 // geometry row containing at, or nil when there is none
-// (docs/parcel-writes/spec.md, Land area).
+// (docs/archive/parcel-writes/spec.md, Land area).
 func landArea(ctx context.Context, tx pgx.Tx, parcelID int64, at time.Time) (*float64, error) {
 	var area float64
 	err := tx.QueryRow(ctx, `
@@ -258,7 +258,7 @@ func updateParcelAttrs(ctx context.Context, tx pgx.Tx, rowID int64, a parcelAttr
 
 // readParcel reads parcel parcelID as of legal time at, as a read would
 // return it. A write's ParcelDetails has no valuation or neighborhood
-// (docs/parcel-writes/spec.md, Messages).
+// (docs/archive/parcel-writes/spec.md, Messages).
 func readParcel(ctx context.Context, tx pgx.Tx, parcelID int64, at time.Time) (*parcelsv1.ParcelDetails, error) {
 	var d parcelrow.Details
 	err := tx.QueryRow(ctx, `
@@ -494,7 +494,7 @@ func nextStart(rows []legalRow, t time.Time) *time.Time {
 
 // ChangeParcel records that the masked fields took new values at
 // effective_from. It splits the attribute row containing it, or reopens the
-// parcel where no row does (docs/parcel-writes/spec.md, Attribute writes).
+// parcel where no row does (docs/archive/parcel-writes/spec.md, Attribute writes).
 func (s *ParcelServer) ChangeParcel(
 	ctx context.Context,
 	req *connect.Request[parcelsv1.ChangeParcelRequest],
@@ -557,7 +557,7 @@ func (s *ParcelServer) ChangeParcel(
 		}
 		// A new address must exist over the whole new row. A reopening
 		// change, the only one that adds legal time, always sets one
-		// (docs/parcel-writes/plan.md, finding 9).
+		// (docs/archive/parcel-writes/plan.md, finding 9).
 		if slices.Contains(paths, "address_id") {
 			if err := checkAddressCovers(ctx, tx, a, &at, to); err != nil {
 				return nil, err
@@ -581,7 +581,7 @@ func (s *ParcelServer) ChangeParcel(
 
 // RetireParcel records that the parcel stopped existing at effective_to:
 // its child rows are trimmed to end there (cascade), then the attribute row
-// containing it ends there (docs/parcel-writes/spec.md, Retire and void).
+// containing it ends there (docs/archive/parcel-writes/spec.md, Retire and void).
 func (s *ParcelServer) RetireParcel(
 	ctx context.Context,
 	req *connect.Request[parcelsv1.RetireParcelRequest],

@@ -48,7 +48,7 @@ declared in the protos. For example, every parcel ID must be a UUID.
 
 Address writes follow [`docs/archive/address-writes/spec.md`](../../../docs/archive/address-writes/spec.md),
 the pattern every write API uses, and parcel writes follow it too
-([`docs/parcel-writes/spec.md`](../../../docs/parcel-writes/spec.md)).
+([`docs/archive/parcel-writes/spec.md`](../../../docs/archive/parcel-writes/spec.md)).
 Writes need a database writer: without one, they return `Unavailable`.
 
 - **Legal rows.** A record's facts are kept as rows, each valid over a range

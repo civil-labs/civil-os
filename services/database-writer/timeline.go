@@ -18,7 +18,7 @@ import (
 // exclusion constraint keeps one record's rows from overlapping, so a row is
 // named by its start. Every write to a timeline follows the pattern in
 // docs/archive/address-writes/spec.md, so the code that finds rows, checks
-// etags and moves bounds is shared (docs/parcel-writes/plan.md, step 2.1).
+// etags and moves bounds is shared (docs/archive/parcel-writes/plan.md, step 2.1).
 type timeline struct {
 	table string    // e.g. core.address_attributes
 	rowID string    // the row's ID column
@@ -241,7 +241,7 @@ func startBefore(a, b *time.Time) bool {
 // uncovered returns the first part of [from, to) that no row covers, or nil
 // when the rows cover all of it. rows must be in legal-time order and not
 // overlap, as load returns them. It checks a parcel's references
-// (docs/parcel-writes/spec.md, References) and that its geometry lies inside
+// (docs/archive/parcel-writes/spec.md, References) and that its geometry lies inside
 // its life (Geometry inside the parcel's life).
 func uncovered(rows []legalRow, from, to *time.Time) *interval {
 	// cursor is the start of the part not yet shown covered.

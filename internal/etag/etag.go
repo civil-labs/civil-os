@@ -39,7 +39,7 @@ const (
 	KindCountry            Kind = 2
 	KindAdministrativeArea Kind = 3
 	// A parcel's attribute row and its geometry row are on separate legal
-	// timelines, each with its own etag (docs/parcel-writes/spec.md, Etags).
+	// timelines, each with its own etag (docs/archive/parcel-writes/spec.md, Etags).
 	KindParcelAttributes Kind = 4
 	KindParcelGeometry   Kind = 5
 )

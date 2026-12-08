@@ -20,7 +20,7 @@ import (
 var geometryPaths = []string{"web_geometry", "legal_geometry", "local_srid"}
 
 // checkGeometryMask validates a geometry write's mask and values
-// (docs/parcel-writes/spec.md, Validation): web_geometry can't be cleared,
+// (docs/archive/parcel-writes/spec.md, Validation): web_geometry can't be cleared,
 // and legal_geometry and local_srid are named, set and cleared together.
 func checkGeometryMask(paths []string, g *parcelsv1.ParcelGeometryFields) error {
 	if err := checkMaskPaths(paths, geometryPaths, "ParcelGeometryFields"); err != nil {
@@ -52,7 +52,7 @@ type shapeFacts struct {
 // checkShape applies the spec's rules to a parsed shape. web is true for
 // web_geometry, which must be in WGS 84 and inside its bounds; the legal
 // shape must be in local_srid, wantSRID, which must be known
-// (docs/parcel-writes/plan.md, finding 3).
+// (docs/archive/parcel-writes/plan.md, finding 3).
 func checkShape(field string, s shapeFacts, web bool, wantSRID int) error {
 	bad := func(format string, args ...any) error {
 		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf(field+" "+format, args...))
@@ -80,7 +80,7 @@ func checkShape(field string, s shapeFacts, web bool, wantSRID int) error {
 
 // validateGeometry checks the masked shapes of g in the database, before the
 // write's transaction: a shape that doesn't parse raises a PostGIS error
-// that would abort a transaction (docs/parcel-writes/plan.md, finding 3).
+// that would abort a transaction (docs/archive/parcel-writes/plan.md, finding 3).
 func validateGeometry(ctx context.Context, db *pgxpool.Pool, g *parcelsv1.ParcelGeometryFields, paths []string) error {
 	if slices.Contains(paths, "web_geometry") && g.WebGeometry != nil {
 		if err := validateShape(ctx, db, "web_geometry", "GeoJSON",
@@ -205,7 +205,7 @@ func copyGeometry(ctx context.Context, tx pgx.Tx, srcID int64, g *parcelsv1.Parc
 
 // reopenFeature is the feature_id a reopening geometry row at t takes: that
 // of the parcel's latest row before t, or of its earliest after t, or nil
-// (a new one) when it has none (docs/parcel-writes/spec.md, Geometry writes).
+// (a new one) when it has none (docs/archive/parcel-writes/spec.md, Geometry writes).
 // No row contains t.
 func reopenFeature(ctx context.Context, tx pgx.Tx, rows []legalRow, t time.Time) (*int64, error) {
 	var pick *legalRow

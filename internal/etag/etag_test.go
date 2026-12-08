@@ -171,7 +171,7 @@ func TestDecodeVersionRejects(t *testing.T) {
 	}
 }
 
-var allKinds = []Kind{KindAddress, KindCountry, KindAdministrativeArea, KindParcelAttributes, KindParcelGeometry, KindLandUse, KindLandUseType}
+var allKinds = []Kind{KindAddress, KindCountry, KindAdministrativeArea, KindParcelAttributes, KindParcelGeometry, KindLandUse, KindLandUseType, KindImprovementType}
 
 // Every kind round-trips in both forms, and its token is rejected as any
 // other kind's (docs/archive/administrative-area-writes/spec.md, Etag).
@@ -227,7 +227,7 @@ func TestRejectsUnknownKindsAndOldTokens(t *testing.T) {
 	old := enc(payload[offFlag:])
 	for name, token := range map[string]string{
 		"kind 0":    withKind(0),
-		"kind 8":    withKind(8),
+		"kind 9":    withKind(9),
 		"old token": old,
 	} {
 		t.Run(name, func(t *testing.T) {

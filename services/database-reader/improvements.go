@@ -4,8 +4,11 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"connectrpc.com/connect"
+
+	"github.com/civil-labs/civil-os/internal/etag"
 	improvementsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/improvements/v1"
 	"github.com/jackc/pgx/v5"
 )
@@ -21,7 +24,8 @@ func (s *APIServer) GetImprovementTypes(
 			public_id::text, 
 			COALESCE(code, ''), 
 			name, 
-			COALESCE(description, '') 
+			COALESCE(description, ''),
+			system_updated_at
 		FROM improvement_types
 	`)
 	if err != nil {
@@ -33,7 +37,8 @@ func (s *APIServer) GetImprovementTypes(
 	types := make(map[string]*improvementsv1.ImprovementType)
 	for rows.Next() {
 		var publicID, code, name, description string
-		if err := rows.Scan(&publicID, &code, &name, &description); err != nil {
+		var version time.Time
+		if err := rows.Scan(&publicID, &code, &name, &description, &version); err != nil {
 			s.logger.Error("failed to scan improvement type", slog.Any("error", err))
 			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("data scanning error"))
 		}
@@ -42,6 +47,7 @@ func (s *APIServer) GetImprovementTypes(
 			Code:        code,
 			Name:        name,
 			Description: description,
+			Etag:        etag.EncodeVersion(etag.KindImprovementType, version),
 		}
 	}
 

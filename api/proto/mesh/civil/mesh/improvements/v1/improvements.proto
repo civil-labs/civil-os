@@ -24,6 +24,7 @@ message ImprovementType {
   string name = 2;
   string code = 3;
   string description = 4;
+  string etag = 5;
 }
 
 message GetImprovementTypesRequest {}

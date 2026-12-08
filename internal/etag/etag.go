@@ -46,6 +46,9 @@ const (
 	// (docs/archive/land-use-writes/spec.md, Etag).
 	KindLandUse     Kind = 6
 	KindLandUseType Kind = 7
+	// Improvement types have no legal time either
+	// (docs/improvement-type-writes/spec.md, Etag).
+	KindImprovementType Kind = 8
 )
 
 // Flag byte values: whether the row's legal range is bounded below, or the

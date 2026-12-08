@@ -25,11 +25,14 @@ const (
 )
 
 type ImprovementType struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Code          string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
-	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name        string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Code        string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
+	Description string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	// Opaque. Send it back on a write to this improvement type to fail if it
+	// has changed since it was read.
+	Etag          string `protobuf:"bytes,5,opt,name=etag,proto3" json:"etag,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -88,6 +91,13 @@ func (x *ImprovementType) GetCode() string {
 func (x *ImprovementType) GetDescription() string {
 	if x != nil {
 		return x.Description
+	}
+	return ""
+}
+
+func (x *ImprovementType) GetEtag() string {
+	if x != nil {
+		return x.Etag
 	}
 	return ""
 }
@@ -1284,12 +1294,13 @@ var File_civil_public_improvements_v1_improvements_proto protoreflect.FileDescri
 
 const file_civil_public_improvements_v1_improvements_proto_rawDesc = "" +
 	"\n" +
-	"/civil/public/improvements/v1/improvements.proto\x12\x1ccivil.public.improvements.v1\x1a\x1bbuf/validate/validate.proto\x1a+civil/public/pagination/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"k\n" +
+	"/civil/public/improvements/v1/improvements.proto\x12\x1ccivil.public.improvements.v1\x1a\x1bbuf/validate/validate.proto\x1a+civil/public/pagination/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x7f\n" +
 	"\x0fImprovementType\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04code\x18\x03 \x01(\tR\x04code\x12 \n" +
-	"\vdescription\x18\x04 \x01(\tR\vdescription\"\x1c\n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x12\n" +
+	"\x04etag\x18\x05 \x01(\tR\x04etag\"\x1c\n" +
 	"\x1aGetImprovementTypesRequest\"\x8f\x02\n" +
 	"\x1bGetImprovementTypesResponse\x12|\n" +
 	"\x11improvement_types\x18\x01 \x03(\v2O.civil.public.improvements.v1.GetImprovementTypesResponse.ImprovementTypesEntryR\x10improvementTypes\x1ar\n" +

@@ -55,6 +55,9 @@ message ImprovementType {
   string name = 2;
   string code = 3;
   string description = 4;
+  // Opaque. Send it back on a write to this improvement type to fail if it
+  // has changed since it was read.
+  string etag = 5;
 }
 
 message GetImprovementTypesRequest {}

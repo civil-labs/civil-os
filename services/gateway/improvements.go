@@ -98,6 +98,7 @@ func mapImprovementTypes(meshTypes map[string]*meshimprovementsv1.ImprovementTyp
 			Name:        v.Name,
 			Code:        v.Code,
 			Description: v.Description,
+			Etag:        v.Etag,
 		}
 	}
 	return publicTypes

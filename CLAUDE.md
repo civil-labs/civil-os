@@ -100,6 +100,12 @@ test reads, run `mise run check` yourself.
   written: country `PR`, or country `US` with area `PR`. Anything that selects,
   groups or validates addresses in a territory must handle both
   (`docs/archive/countries-and-administrative-areas/spec.md`).
+- Writing a `SECURITY DEFINER` function with an unqualified name in it. It
+  runs with the caller's `search_path`, so a caller can substitute their own
+  `now()` or `=` and have it run as the owner. Qualify every function, type
+  and operator (`pg_catalog.now()`, `OPERATOR(pg_catalog.=)`), as the history
+  trigger functions do. Atlas's HCL can't pin a function's `search_path`.
+  `TestDefinerFunctions` probes them (`docs/history-function-hardening/spec.md`).
 - Adding a bind mount to `compose.yaml` without `z`, or dropping it as
   unexplained. SELinux hosts need it (`docs/archive/compose-selinux-relabel/spec.md`).
   Never use it on a path outside the repo.

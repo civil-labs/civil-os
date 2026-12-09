@@ -86,6 +86,12 @@ attribute to one function (spec, The pin in the HCL), and the owner runs
   were tried as an *Amended* note, and the owner generates the migration
   for the qualified bodies alone. No `ALTER FUNCTION` is added by hand.
 
+*Amended in step 1.4:* Atlas rejected the trial. A `config { search_path
+= "pg_catalog, pg_temp" }` block in a `function` failed `db:diff` with
+`unknown block type config in block of type function`. The pin doesn't
+ship, `historySearchPathPinned` stays `false`, and the fix is the
+qualified bodies alone, as the spec allows.
+
 The agent reviews the migration: 33 `CREATE OR REPLACE FUNCTION`
 statements (each with `SET search_path` if the pin is in), and no table
 changes. It runs `scripts/check-migrations-size.sh`.

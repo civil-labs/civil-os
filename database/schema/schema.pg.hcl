@@ -1711,6 +1711,11 @@ table "improvement_attributes_history" {
     null = true
   }
 
+  column "improvement_quality_id" {
+    type = bigint
+    null = true
+  }
+
   column "area_sq_m" {
     type = double_precision
     null = true

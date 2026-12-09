@@ -123,6 +123,20 @@ leaves to the implementation.
 This commit builds, and its test fails on `core.improvement_attributes`
 until 1.2; the PR is merged as one squash commit.
 
+*Amended in PR 1:* the `DELETE` also accepts `23001`. Thirteen foreign
+keys are declared `ON DELETE RESTRICT` (on `parcels`, `improvements`,
+`parties`, `valuations`, `zoning` and others), and Postgres reports them
+as `restrict_violation`, not `23503`. Both are raised by the foreign-key
+triggers, which run after `BEFORE` row triggers, so the spec's reasoning
+holds for both. Output before the fix (`TestHistoryTriggers` on this
+commit):
+
+```
+core.improvement_attributes: UPDATE: ERROR: column "improvement_quality_id" of relation "improvement_attributes_history" does not exist (SQLSTATE 42703)
+checked 32 of 33 tables with a history trigger
+--- FAIL: TestHistoryTriggers
+```
+
 **1.2 The column** (`fix: record improvement attribute history`):
 - `schema.pg.hcl`: the column of finding 5. The agent presents the change
   and the expected SQL; the owner generates the migration; the agent

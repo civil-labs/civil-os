@@ -154,9 +154,9 @@ again, which loaders that correct improvements in place depend on.
 
 ## Out of scope
 
-- The history functions are `SECURITY DEFINER` without a fixed
-  `search_path`. They qualify their table names, so this isn't exploitable
-  through them today, but a hardening pass would set one. It deserves its
-  own intent if wanted.
+- Hardening the history functions against the caller's `search_path`.
+  That's #181 (`docs/history-function-hardening/`). Whichever of the two
+  merges second removes `core.improvement_attributes` from
+  `TestDefinerFunctions`' exceptions, if #181 is second, or rebases.
 - Reading improvement history through the API.
 - Improvement write APIs.

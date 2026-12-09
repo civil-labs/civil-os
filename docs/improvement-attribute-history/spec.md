@@ -155,8 +155,9 @@ again, which loaders that correct improvements in place depend on.
 ## Out of scope
 
 - Hardening the history functions against the caller's `search_path`.
-  That's #181 (`docs/history-function-hardening/`). Whichever of the two
-  merges second removes `core.improvement_attributes` from
-  `TestDefinerFunctions`' exceptions, if #181 is second, or rebases.
+  That's #181 (`docs/history-function-hardening/`). Its
+  `TestDefinerFunctions` skips `core.improvement_attributes` until this
+  fix lands. If #181 is merged first, this spec's implementation removes
+  that exception; otherwise #181 does.
 - Reading improvement history through the API.
 - Improvement write APIs.

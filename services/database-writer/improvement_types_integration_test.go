@@ -276,28 +276,19 @@ func TestDeleteImprovementType(t *testing.T) {
 	expectCode(t, "delete Retail building", err, connect.CodeFailedPrecondition,
 		tu.ImprovementID(13), tu.ImprovementID(14), tu.ImprovementID(15), tu.ImprovementID(17))
 
-	// Record an old version of improvement 15 with a new type, so only a
-	// history row refers to it. The history row is inserted directly: the
-	// history trigger can't run, because it copies improvement_quality_id,
-	// a column improvement_attributes_history lacks (plan, finding 9,
-	// amended in PR 1).
+	// Give improvement 15 a new type and move it back, so the history
+	// trigger records an old version with that type and only a history row
+	// refers to it.
 	temp := w.mustCreate(itFields("Temporary"))
-	if _, err := w.pool.Exec(ctx, `
-		INSERT INTO core.improvement_attributes_history (
-			improvement_attribute_id, improvement_id, address_id, improvement_type_id,
-			improvement_condition_id, area_sq_m, full_bathrooms, half_bathrooms, bedrooms,
-			year_built, effective_year_built, depreciation_modifier_override,
-			quality_adjustment_modifier_override, units, properties, legal_valid_range,
-			system_valid_range, trace_id)
-		SELECT ia.improvement_attribute_id, ia.improvement_id, ia.address_id,
-			(SELECT improvement_type_id FROM core.improvement_types WHERE public_id = $1),
-			ia.improvement_condition_id, ia.area_sq_m, ia.full_bathrooms, ia.half_bathrooms, ia.bedrooms,
-			ia.year_built, ia.effective_year_built, ia.depreciation_modifier_override,
-			ia.quality_adjustment_modifier_override, ia.units, ia.properties, ia.legal_valid_range,
-			tstzrange(now() - interval '1 day', now()), 'test'
-		FROM core.improvement_attributes ia JOIN core.improvements i USING (improvement_id)
-		WHERE i.public_id = $2`, temp.GetId(), tu.ImprovementID(15)); err != nil {
-		t.Fatal(err)
+	for _, typeID := range []string{temp.GetId(), retailBldg} {
+		if _, err := w.pool.Exec(ctx, `
+			UPDATE core.improvement_attributes ia
+			SET improvement_type_id = (SELECT improvement_type_id FROM core.improvement_types WHERE public_id = $1),
+			    trace_id = 'test'
+			FROM core.improvements i
+			WHERE i.improvement_id = ia.improvement_id AND i.public_id = $2`, typeID, tu.ImprovementID(15)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	err = w.delete(temp.GetId(), nil)
 	expectCode(t, "delete a type only history refers to", err, connect.CodeFailedPrecondition,

@@ -537,13 +537,7 @@ func probeHistoryFunctions(t *testing.T, pool *pgxpool.Pool, unpinned bool) {
 		t.Fatal("no tables with a history trigger found; the catalog query is wrong")
 	}
 
-	// The two tables the fixtures leave empty get a row.
-	exec(`INSERT INTO core.system_settings (trace_id) VALUES ('test')`)
-	exec(`INSERT INTO geo.improvement_geometry (improvement_id, geom_web, legal_valid_range, trace_id)
-		SELECT improvement_id,
-		       extensions.ST_Force3D(extensions.ST_Multi(extensions.ST_MakeEnvelope(-140.0, -40.0, -139.9996, -39.9996, 4326))),
-		       tstzrange('2020-01-01 00:00:00+00', NULL), 'test'
-		FROM core.improvements ORDER BY improvement_id LIMIT 1`)
+	seedHistoryTables(t, tx)
 	if unpinned {
 		for _, f := range tables {
 			_, table, _ := strings.Cut(f, ".")
@@ -635,4 +629,142 @@ func probeHistoryFunctions(t *testing.T, pool *pgxpool.Pool, unpinned bool) {
 		checked++
 	}
 	t.Logf("%s run: probed %d of %d tables with a history trigger (owner %s)", run, checked, len(tables), owner)
+}
+
+// seedHistoryTables gives a row to the two tables with a history trigger
+// that the fixtures leave empty, inside tx.
+func seedHistoryTables(t *testing.T, tx pgx.Tx) {
+	t.Helper()
+	ctx := context.Background()
+	for _, sql := range []string{
+		`INSERT INTO core.system_settings (trace_id) VALUES ('test')`,
+		`INSERT INTO geo.improvement_geometry (improvement_id, geom_web, legal_valid_range, trace_id)
+		SELECT improvement_id,
+		       extensions.ST_Force3D(extensions.ST_Multi(extensions.ST_MakeEnvelope(-140.0, -40.0, -139.9996, -39.9996, 4326))),
+		       tstzrange('2020-01-01 00:00:00+00', NULL), 'test'
+		FROM core.improvements ORDER BY improvement_id LIMIT 1`,
+	} {
+		if _, err := tx.Exec(ctx, sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+}
+
+// historyTriggers lists each table with an enabled BEFORE row trigger on
+// UPDATE and DELETE that calls record_<table>_history, in whatever schema
+// the function is (the geo tables' functions are in core), and the
+// table's <table>_history beside it, if there is one.
+const historyTriggers = `
+	SELECT n.nspname || '.' || c.relname,
+	       coalesce(to_regclass(pg_catalog.quote_ident(n.nspname) || '.' || pg_catalog.quote_ident(c.relname || '_history'))::text, '')
+	FROM pg_trigger t
+	JOIN pg_class c ON c.oid = t.tgrelid
+	JOIN pg_namespace n ON n.oid = c.relnamespace
+	JOIN pg_proc p ON p.oid = t.tgfoid
+	JOIN pg_namespace pn ON pn.oid = p.pronamespace
+	WHERE NOT t.tgisinternal AND t.tgenabled <> 'D'
+	  AND t.tgtype & 1 = 1   -- row
+	  AND t.tgtype & 2 = 2   -- before
+	  AND t.tgtype & 8 = 8   -- delete
+	  AND t.tgtype & 16 = 16 -- update
+	  AND p.proname = 'record_' || c.relname || '_history'
+	  AND pn.nspname NOT IN ('pg_catalog', 'information_schema')
+	ORDER BY 1`
+
+// TestHistoryTriggers updates and deletes a row of every table with a
+// history trigger, and checks that each statement succeeds and records the
+// old row (docs/improvement-attribute-history/spec.md, The guard test). A
+// history table that lacks a column its trigger copies fails here.
+// Everything is rolled back.
+func TestHistoryTriggers(t *testing.T) {
+	ctx := context.Background()
+	pool := testutil.FixtureDatabase(t).Pool(t)
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	exec := func(sql string) {
+		t.Helper()
+		if _, err := tx.Exec(ctx, sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+
+	rows, err := tx.Query(ctx, historyTriggers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type pair struct{ table, history string }
+	pairs, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (pair, error) {
+		var p pair
+		return p, r.Scan(&p.table, &p.history)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pairs) == 0 {
+		t.Fatal("no tables with a history trigger found; the catalog query is wrong")
+	}
+
+	seedHistoryTables(t, tx)
+
+	var checked int
+	for _, p := range pairs {
+		table := p.table
+		if p.history == "" {
+			t.Errorf("%s: has a history trigger but no %s_history beside it", table, table)
+			continue
+		}
+		var hasRow bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT FROM `+table+`)`).Scan(&hasRow); err != nil {
+			t.Fatal(err)
+		}
+		if !hasRow {
+			t.Errorf("%s: no row to update; give it a fixture row or an insert in seedHistoryTables", table)
+			continue
+		}
+		history := func() int {
+			t.Helper()
+			var n int
+			if err := tx.QueryRow(ctx, `SELECT count(*) FROM `+p.history).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			return n
+		}
+
+		exec(`SAVEPOINT history_table`)
+		before := history()
+		update := `UPDATE ` + table + ` SET trace_id = trace_id WHERE ctid = (SELECT ctid FROM ` + table + ` LIMIT 1) RETURNING ctid::text`
+		var ctid string
+		if err := tx.QueryRow(ctx, update).Scan(&ctid); err != nil {
+			t.Errorf("%s: UPDATE: %v", table, err)
+			exec(`ROLLBACK TO SAVEPOINT history_table`)
+			continue
+		}
+		if got := history(); got != before+1 {
+			t.Errorf("%s: %d history rows after the UPDATE, want %d", table, got, before+1)
+		}
+
+		// A row that others refer to can't be deleted: 23503, or 23001 for a
+		// foreign key declared ON DELETE RESTRICT. Postgres checks foreign
+		// keys after BEFORE row triggers, so either still shows the trigger
+		// ran without error.
+		exec(`SAVEPOINT history_delete`)
+		_, err := tx.Exec(ctx, `DELETE FROM `+table+` WHERE ctid = $1::tid`, ctid)
+		var pgErr *pgconn.PgError
+		switch {
+		case err == nil:
+			if got := history(); got != before+2 {
+				t.Errorf("%s: %d history rows after the DELETE, want %d", table, got, before+2)
+			}
+		case errors.As(err, &pgErr) && (pgErr.Code == "23503" || pgErr.Code == "23001"):
+			exec(`ROLLBACK TO SAVEPOINT history_delete`)
+		default:
+			t.Errorf("%s: DELETE: %v", table, err)
+		}
+		exec(`ROLLBACK TO SAVEPOINT history_table`)
+		checked++
+	}
+	t.Logf("checked %d of %d tables with a history trigger", checked, len(pairs))
 }

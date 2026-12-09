@@ -6719,16 +6719,19 @@ trigger "touch_improvement_types_system_updated_at" {
 ### History Functions
 ##############################
 function "record_system_settings_history" {
-  schema   = schema.core
-  lang     = "plpgsql"
-  return   = trigger
+  schema = schema.core
+  lang   = "plpgsql"
+  return = trigger
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.system_settings_history (
             system_setting_id,
             base_currency,
@@ -6737,17 +6740,17 @@ function "record_system_settings_history" {
           ) VALUES (
             OLD.system_setting_id,
             OLD.base_currency,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the 
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -6757,16 +6760,19 @@ function "record_system_settings_history" {
 }
 
 function "record_parcels_history" {
-  schema   = schema.core
-  lang     = "plpgsql"
-  return   = trigger
+  schema = schema.core
+  lang   = "plpgsql"
+  return = trigger
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.parcels_history (
             parcel_id,
             public_id,
@@ -6781,17 +6787,17 @@ function "record_parcels_history" {
             OLD.legacy_id,
             OLD.is_voided,
             OLD.voided_at,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -6801,16 +6807,19 @@ function "record_parcels_history" {
 }
 
 function "record_parcel_geometry_history" {
-  schema   = schema.core
-  lang     = "plpgsql"
-  return   = trigger
+  schema = schema.core
+  lang   = "plpgsql"
+  return = trigger
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO geo.parcel_geometry_history (
             parcel_geometry_id,
             parcel_id,
@@ -6829,17 +6838,17 @@ function "record_parcel_geometry_history" {
             OLD.geom_legal,
             OLD.local_srid,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -6852,14 +6861,16 @@ function "record_parcel_attributes_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.parcel_attributes_history (
             parcel_attribute_id,
             parcel_id,
@@ -6882,17 +6893,17 @@ function "record_parcel_attributes_history" {
             OLD.depth_m,
             OLD.properties,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -6905,14 +6916,16 @@ function "record_parcel_parties_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.parcel_parties_history (
             parcel_party_id,
             parcel_id,
@@ -6927,17 +6940,17 @@ function "record_parcel_parties_history" {
             OLD.party_id,
             OLD.ownership_share,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -6950,14 +6963,16 @@ function "record_parcel_affordances_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.parcel_affordances_history (
             parcel_affordance_id,
             public_id,
@@ -6988,17 +7003,17 @@ function "record_parcel_affordances_history" {
             OLD.max_dwelling_units_per_hectare,
             OLD.max_lot_coverage_pct,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7011,14 +7026,16 @@ function "record_parcel_neighborhood_definitions_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.parcel_neighborhood_definitions_history (
             parcel_neighborhood_definition_id,
             parcel_id,
@@ -7035,17 +7052,17 @@ function "record_parcel_neighborhood_definitions_history" {
             OLD.neighborhood_definition_id,
             OLD.is_legal,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7058,14 +7075,16 @@ function "record_improvements_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.improvements_history (
             improvement_id,
             public_id,
@@ -7080,17 +7099,17 @@ function "record_improvements_history" {
             OLD.legacy_id,
             OLD.is_voided,
             OLD.voided_at,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7103,14 +7122,16 @@ function "record_improvement_geometry_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO geo.improvement_geometry_history (
             improvement_geometry_id,
             improvement_id,
@@ -7129,17 +7150,17 @@ function "record_improvement_geometry_history" {
             OLD.local_horizontal_srid,
             OLD.local_vertical_datum,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7152,14 +7173,16 @@ function "record_improvement_attributes_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.improvement_attributes_history (
             improvement_attribute_id,
             improvement_id,
@@ -7198,17 +7221,17 @@ function "record_improvement_attributes_history" {
             OLD.units,
             OLD.properties,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7221,14 +7244,16 @@ function "record_improvement_parties_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.improvement_parties_history (
             improvement_party_id,
             improvement_id,
@@ -7243,17 +7268,17 @@ function "record_improvement_parties_history" {
             OLD.party_id,
             OLD.ownership_share,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7266,14 +7291,16 @@ function "record_improvement_conditions_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.improvement_conditions_history (
             improvement_condition_id,
             public_id,
@@ -7288,17 +7315,17 @@ function "record_improvement_conditions_history" {
             OLD.legacy_id,
             OLD.is_voided,
             OLD.voided_at,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7311,14 +7338,16 @@ function "record_improvement_condition_attributes_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.improvement_condition_attributes_history (
             improvement_condition_attribute_id,
             improvement_condition_id,
@@ -7333,17 +7362,17 @@ function "record_improvement_condition_attributes_history" {
             OLD.name,
             OLD.depreciation_modifier,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7356,14 +7385,16 @@ function "record_improvement_qualities_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.improvement_qualities_history (
             improvement_quality_id,
             public_id,
@@ -7378,17 +7409,17 @@ function "record_improvement_qualities_history" {
             OLD.legacy_id,
             OLD.is_voided,
             OLD.voided_at,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7401,14 +7432,16 @@ function "record_improvement_quality_attributes_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.improvement_quality_attributes_history (
             improvement_quality_attribute_id,
             improvement_quality_id,
@@ -7423,17 +7456,17 @@ function "record_improvement_quality_attributes_history" {
             OLD.name,
             OLD.quality_adjustment_modifier,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7446,14 +7479,16 @@ function "record_parcel_improvements_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.parcel_improvements_history (
             parcel_improvement_id,
             parcel_id,
@@ -7468,17 +7503,17 @@ function "record_parcel_improvements_history" {
             OLD.improvement_id,
             OLD.is_primary,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7491,14 +7526,16 @@ function "record_zoning_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.zoning_history (
             zoning_id,
             public_id,
@@ -7513,17 +7550,17 @@ function "record_zoning_history" {
             OLD.legacy_id,
             OLD.is_voided,
             OLD.voided_at,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7536,14 +7573,16 @@ function "record_zoning_attributes_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.zoning_attributes_history (
             zoning_attribute_id,
             zoning_id,
@@ -7568,17 +7607,17 @@ function "record_zoning_attributes_history" {
             OLD.max_dwelling_units_per_hectare,
             OLD.max_lot_coverage_pct,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7591,14 +7630,16 @@ function "record_parties_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.parties_history (
             party_id,
             public_id,
@@ -7613,17 +7654,17 @@ function "record_parties_history" {
             OLD.legacy_id,
             OLD.is_voided,
             OLD.voided_at,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7636,14 +7677,16 @@ function "record_party_attributes_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.party_attributes_history (
             party_attribute_id,
             party_id,
@@ -7658,17 +7701,17 @@ function "record_party_attributes_history" {
             OLD.name,
             OLD.address_id,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7681,14 +7724,16 @@ function "record_addresses_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.addresses_history (
             address_id,
             public_id,
@@ -7703,17 +7748,17 @@ function "record_addresses_history" {
             OLD.legacy_id,
             OLD.is_voided,
             OLD.voided_at,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7726,14 +7771,16 @@ function "record_address_attributes_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.address_attributes_history (
             address_attribute_id,
             address_id,
@@ -7764,17 +7811,17 @@ function "record_address_attributes_history" {
             OLD.formatted_address,
             OLD.coordinates,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7787,14 +7834,16 @@ function "record_real_property_transfers_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.real_property_transfers_history (
             real_property_transfer_id,
             public_id,
@@ -7815,17 +7864,17 @@ function "record_real_property_transfers_history" {
             OLD.deed_book,
             OLD.deed_page,
             OLD.deed_uri,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7838,14 +7887,16 @@ function "record_real_property_transfer_party_parcels_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.real_property_transfer_party_parcels_history (
             real_property_transfer_party_parcel_id,
             parcel_id,
@@ -7862,17 +7913,17 @@ function "record_real_property_transfer_party_parcels_history" {
             OLD.party_id,
             OLD.is_grantor,
             OLD.transferred_share,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7885,14 +7936,16 @@ function "record_real_property_transfer_party_improvements_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.real_property_transfer_party_improvements_history (
             real_property_transfer_party_improvement_id,
             improvement_id,
@@ -7909,17 +7962,17 @@ function "record_real_property_transfer_party_improvements_history" {
             OLD.party_id,
             OLD.is_grantor,
             OLD.transferred_share,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7932,14 +7985,16 @@ function "record_real_property_transfer_code_assignments_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.real_property_transfer_code_assignments_history (
             real_property_transfer_code_assignment_id,
             real_property_transfer_id,
@@ -7950,17 +8005,17 @@ function "record_real_property_transfer_code_assignments_history" {
             OLD.real_property_transfer_code_assignment_id,
             OLD.real_property_transfer_id,
             OLD.real_property_transfer_code_id,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -7973,14 +8028,16 @@ function "record_real_property_transfer_codes_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.real_property_transfer_codes_history (
             real_property_transfer_code_id,
             public_id,
@@ -7997,17 +8054,17 @@ function "record_real_property_transfer_codes_history" {
             OLD.real_property_transfer_code_type_id,
             OLD.name,
             OLD.description,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -8020,14 +8077,16 @@ function "record_real_property_transfer_code_types_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.real_property_transfer_code_types_history (
             real_property_transfer_code_type_id,
             public_id,
@@ -8042,17 +8101,17 @@ function "record_real_property_transfer_code_types_history" {
             OLD.legacy_id,
             OLD.name,
             OLD.description,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -8065,14 +8124,16 @@ function "record_valuations_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.valuations_history (
             valuation_id,
             public_id,
@@ -8085,17 +8146,17 @@ function "record_valuations_history" {
             OLD.public_id,
             OLD.legacy_id,
             OLD.valuation_date,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -8108,14 +8169,16 @@ function "record_parcel_valuations_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.parcel_valuations_history (
             parcel_valuation_id,
             parcel_id,
@@ -8132,17 +8195,17 @@ function "record_parcel_valuations_history" {
             OLD.market_value,
             OLD.assessed_value,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -8155,14 +8218,16 @@ function "record_improvement_valuations_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.improvement_valuations_history (
             improvement_valuation_id,
             improvement_id,
@@ -8179,17 +8244,17 @@ function "record_improvement_valuations_history" {
             OLD.market_value,
             OLD.assessed_value,
             OLD.legal_valid_range,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -8202,14 +8267,16 @@ function "record_neighborhood_definitions_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.neighborhood_definitions_history (
             neighborhood_definition_id,
             public_id,
@@ -8224,17 +8291,17 @@ function "record_neighborhood_definitions_history" {
             OLD.legacy_id,
             OLD.name,
             OLD.is_legal,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         
@@ -8247,14 +8314,16 @@ function "record_neighborhoods_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
-  # Use the creator's role, as the caller shouldn't have insert privileges
+  # Use the creator's role, as the caller shouldn't have insert privileges.
+  # Every name in the body is schema-qualified, operators included, so the
+  # caller's search_path can't redirect it (docs/history-function-hardening/spec.md).
   security = DEFINER
 
   as = <<-SQL
       DECLARE
-        current_transaction_time timestamptz := now();
+        current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
-        IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
           INSERT INTO core.neighborhoods_history (
             neighborhood_id,
             public_id,
@@ -8267,17 +8336,17 @@ function "record_neighborhoods_history" {
             OLD.public_id,
             OLD.legacy_id,
             OLD.name,
-            tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
+            pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
         END IF;
           
         -- Safely route the return pointer
-        IF (TG_OP = 'UPDATE') THEN
+        IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE') THEN
             -- Ensures the record's system log is updated for the proper time
             NEW.system_updated_at = current_transaction_time;
             RETURN NEW;
-        ELSIF (TG_OP = 'DELETE') THEN
+        ELSIF (TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
             RETURN OLD;
         END IF;
         

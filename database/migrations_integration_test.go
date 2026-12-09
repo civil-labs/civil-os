@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/civil-labs/civil-os/internal/testutil"
 )
@@ -399,4 +400,239 @@ func TestSystemUpdatedAtTriggers(t *testing.T) {
 	if len(unguarded) > 0 {
 		t.Errorf("tables whose system_updated_at no trigger keeps current: %v", unguarded)
 	}
+}
+
+// historySearchPathPinned says whether the history trigger functions pin
+// search_path = pg_catalog, pg_temp in the schema
+// (docs/history-function-hardening/spec.md, The pin in the HCL).
+const historySearchPathPinned = false
+
+// historyProbeExceptions are tables with a history trigger that the probe
+// can't update, and why. Whichever of the two PRs merges second removes the
+// entry (docs/history-function-hardening/spec.md, The guard test).
+var historyProbeExceptions = map[string]string{
+	"core.improvement_attributes": "its history trigger fails until the fix in docs/improvement-attribute-history/spec.md",
+}
+
+// definerFunctions lists every SECURITY DEFINER function outside the
+// system schemas and extensions, with whether it is a history trigger
+// function (core.record_<table>_history, the function of a trigger on
+// <table>) and its search_path setting, if any.
+const definerFunctions = `
+	SELECT n.nspname || '.' || p.proname,
+	       n.nspname = 'core' AND EXISTS (
+	         SELECT 1 FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+	         WHERE t.tgfoid = p.oid AND NOT t.tgisinternal
+	           AND p.proname = 'record_' || c.relname || '_history'),
+	       coalesce((SELECT s FROM unnest(p.proconfig) s WHERE s LIKE 'search_path=%'), '')
+	FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+	WHERE p.prosecdef
+	  AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+	  AND NOT EXISTS (SELECT 1 FROM pg_depend d
+	                  WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')
+	ORDER BY 1`
+
+// historyTables lists each table with a history trigger, schema-qualified.
+const historyTables = `
+	SELECT n.nspname || '.' || c.relname
+	FROM pg_trigger t
+	JOIN pg_class c ON c.oid = t.tgrelid
+	JOIN pg_namespace n ON n.oid = c.relnamespace
+	JOIN pg_proc p ON p.oid = t.tgfoid
+	JOIN pg_namespace pn ON pn.oid = p.pronamespace
+	WHERE NOT t.tgisinternal AND pn.nspname = 'core'
+	  AND p.proname = 'record_' || c.relname || '_history'
+	ORDER BY 1`
+
+// TestDefinerFunctions guards the history trigger functions against a
+// caller who puts functions of their own ahead of pg_catalog in
+// search_path (docs/history-function-hardening/spec.md, The guard test).
+func TestDefinerFunctions(t *testing.T) {
+	ctx := context.Background()
+	pool := testutil.FixtureDatabase(t).Pool(t)
+
+	// Part 1: the history functions are the only SECURITY DEFINER
+	// functions, and pin search_path if the schema says they do.
+	rows, err := pool.Query(ctx, definerFunctions)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var history []string
+	for rows.Next() {
+		var name, path string
+		var isHistory bool
+		if err := rows.Scan(&name, &isHistory, &path); err != nil {
+			t.Fatal(err)
+		}
+		if !isHistory {
+			t.Errorf("%s is SECURITY DEFINER but not a history trigger function", name)
+			continue
+		}
+		history = append(history, name)
+		if historySearchPathPinned && path != "search_path=pg_catalog, pg_temp" {
+			t.Errorf("%s: search_path %q, want pg_catalog, pg_temp", name, path)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if len(history) == 0 {
+		t.Fatal("no SECURITY DEFINER functions found; the catalog query is wrong")
+	}
+	t.Logf("%d SECURITY DEFINER history functions", len(history))
+
+	// Part 2: a probe role redirects now(), tstzrange() and = through its
+	// own schema; no history function may run one as another role.
+	probeHistoryFunctions(t, pool, false)
+	if historySearchPathPinned {
+		probeHistoryFunctions(t, pool, true)
+	}
+}
+
+// probeHistoryFunctions updates one row of every table with a history
+// trigger as a probe role whose search_path puts its own now(),
+// tstzrange() and = ahead of pg_catalog. Each records the role it runs as.
+// With unpinned, the functions' search_path is reset first, so only their
+// qualified names protect them. Everything is rolled back.
+func probeHistoryFunctions(t *testing.T, pool *pgxpool.Pool, unpinned bool) {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	// Roles are cluster-wide, so the name is unique to this run. The
+	// rollback removes it.
+	probe := "probe_" + strings.ReplaceAll(strings.ToLower(time.Now().Format("150405.000000000")), ".", "_")
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := tx.Exec(ctx, sql, args...); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	asOwner := func() {
+		exec(`RESET ROLE`)
+		exec(`SET LOCAL search_path = pg_catalog, core, geo, extensions`)
+	}
+	asProbe := func() {
+		exec(`SET LOCAL ROLE ` + probe)
+		exec(`SET LOCAL search_path = ` + probe + `, pg_catalog`)
+	}
+
+	asOwner()
+	var owner string
+	if err := tx.QueryRow(ctx, `SELECT current_user`).Scan(&owner); err != nil {
+		t.Fatal(err)
+	}
+	trows, err := tx.Query(ctx, historyTables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables, err := pgx.CollectRows(trows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tables) == 0 {
+		t.Fatal("no tables with a history trigger found; the catalog query is wrong")
+	}
+
+	// The two tables the fixtures leave empty get a row.
+	exec(`INSERT INTO core.system_settings (trace_id) VALUES ('test')`)
+	exec(`INSERT INTO geo.improvement_geometry (improvement_id, geom_web, legal_valid_range, trace_id)
+		SELECT improvement_id,
+		       extensions.ST_Force3D(extensions.ST_Multi(extensions.ST_MakeEnvelope(-140.0, -40.0, -139.9996, -39.9996, 4326))),
+		       tstzrange('2020-01-01 00:00:00+00', NULL), 'test'
+		FROM core.improvements ORDER BY improvement_id LIMIT 1`)
+	if unpinned {
+		for _, f := range tables {
+			_, table, _ := strings.Cut(f, ".")
+			exec(`ALTER FUNCTION core.record_` + table + `_history() RESET search_path`)
+		}
+	}
+
+	exec(`CREATE ROLE ` + probe + ` NOLOGIN NOSUPERUSER`)
+	exec(`CREATE SCHEMA ` + probe + ` AUTHORIZATION ` + probe)
+	exec(`GRANT USAGE ON SCHEMA core, geo, extensions TO ` + probe)
+	for _, table := range tables {
+		exec(`GRANT SELECT, UPDATE ON ` + table + ` TO ` + probe)
+	}
+	asProbe()
+	for _, sql := range []string{
+		`CREATE TABLE log (who text NOT NULL)`,
+		`CREATE FUNCTION now() RETURNS timestamptz LANGUAGE sql
+			AS $$ INSERT INTO ` + probe + `.log VALUES (current_user); SELECT pg_catalog.now() $$`,
+		`CREATE FUNCTION tstzrange(timestamptz, timestamptz, text) RETURNS tstzrange LANGUAGE sql
+			AS $$ INSERT INTO ` + probe + `.log VALUES (current_user); SELECT pg_catalog.tstzrange($1, $2, $3) $$`,
+		`CREATE FUNCTION text_eq(text, text) RETURNS boolean LANGUAGE sql
+			AS $$ INSERT INTO ` + probe + `.log VALUES (current_user); SELECT pg_catalog.texteq($1, $2) $$`,
+		`CREATE OPERATOR = (LEFTARG = text, RIGHTARG = text, FUNCTION = ` + probe + `.text_eq)`,
+	} {
+		exec(sql)
+	}
+	// The probe works: its own now() resolves ahead of pg_catalog's.
+	exec(`SELECT now()`)
+	asOwner()
+	var probed int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM `+probe+`.log`).Scan(&probed); err != nil || probed == 0 {
+		t.Fatalf("the probe's now() didn't run (%d rows, %v)", probed, err)
+	}
+
+	run := "as migrated"
+	if unpinned {
+		run = "unpinned"
+	}
+	var checked int
+	for _, table := range tables {
+		if why, ok := historyProbeExceptions[table]; ok {
+			t.Logf("%s: skipped, %s", table, why)
+			continue
+		}
+		var before, after int
+		count := func(n *int) error {
+			return tx.QueryRow(ctx, `SELECT count(*) FROM `+table+`_history`).Scan(n)
+		}
+		exec(`SAVEPOINT probe_table`)
+		if err := count(&before); err != nil {
+			t.Fatal(err)
+		}
+		var hasRow bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT FROM `+table+`)`).Scan(&hasRow); err != nil {
+			t.Fatal(err)
+		}
+		if !hasRow {
+			t.Errorf("%s (%s): no row to update; give it a fixture row or an insert in this test", table, run)
+			exec(`ROLLBACK TO SAVEPOINT probe_table`)
+			continue
+		}
+		asProbe()
+		_, err := tx.Exec(ctx, `UPDATE `+table+` SET trace_id = trace_id WHERE ctid = (SELECT ctid FROM `+table+` LIMIT 1)`)
+		if err != nil {
+			t.Errorf("%s (%s): update: %v", table, run, err)
+			exec(`ROLLBACK TO SAVEPOINT probe_table`)
+			asOwner()
+			continue
+		}
+		asOwner()
+		if err := count(&after); err != nil {
+			t.Fatal(err)
+		}
+		if after != before+1 {
+			t.Errorf("%s (%s): %d history rows after the update, want %d", table, run, after, before+1)
+		}
+		var redirected []string
+		lrows, err := tx.Query(ctx, `SELECT DISTINCT who FROM `+probe+`.log WHERE who <> $1`, probe)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if redirected, err = pgx.CollectRows(lrows, pgx.RowTo[string]); err != nil {
+			t.Fatal(err)
+		}
+		if len(redirected) > 0 {
+			t.Errorf("%s (%s): the probe's functions ran as %v inside the history trigger", table, run, redirected)
+		}
+		exec(`ROLLBACK TO SAVEPOINT probe_table`)
+		checked++
+	}
+	t.Logf("%s run: probed %d of %d tables with a history trigger (owner %s)", run, checked, len(tables), owner)
 }

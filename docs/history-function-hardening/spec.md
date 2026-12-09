@@ -7,10 +7,10 @@
 | **Status** | Draft. Accepted when merged. The intent, this spec, the plan and the fix merge together in one PR (owner, 2026-12-08). |
 | **Intent** | [`intent.md`](intent.md) |
 
-This spec closes the hole in the intent in two independent layers: each
-history trigger function pins its own `search_path`, and each body
-schema-qualifies every function, type and operator it uses. Either layer
-alone stops a caller from redirecting the function. The order of the work
+This spec closes the hole in the intent. Each history trigger function's
+body schema-qualifies every function, type and operator it uses, which on
+its own stops a caller from redirecting it. Each function also pins its
+own `search_path`, as a second layer, if Atlas's HCL can state it. The order of the work
 goes in `plan.md`.
 
 ## Background
@@ -49,8 +49,8 @@ goes in `plan.md`.
   function attributes (`schema`, `lang`, `arg`, `return`, `as`,
   `volatility`, `leakproof`, `strict`, `security`, and `parallel`, which
   this schema uses) include none for configuration parameters. The docs
-  don't settle it, Atlas Pro's source isn't public, and agents don't run
-  Atlas. The owner checks (see [The pin in the HCL](#the-pin-in-the-hcl)).
+  don't settle it, and Atlas Pro's source isn't public. The fix finds out
+  (see [The pin in the HCL](#the-pin-in-the-hcl)).
 - **Existing conventions.** `core.search_normalize`, `trim_space` and
   `normalize_name` qualify every function they call with `pg_catalog.`
   rather than setting `search_path`. `TestSystemUpdatedAtTriggers` is a
@@ -60,12 +60,12 @@ goes in `plan.md`.
 
 | Question | Decision |
 |---|---|
-| The fix | **Both layers** (owner, 2026-12-08): pin `search_path` and qualify each body. |
+| The fix | **Qualify each body, and pin `search_path` if the HCL can state it** (owner, 2026-12-08). If it can't, qualification is the whole fix: no `ALTER FUNCTION` statements are added to migrations by hand. |
 | The pinned path | **`pg_catalog, pg_temp`**, with `pg_temp` last as the Postgres docs advise, so a temporary table can't stand in for anything. The functions need nothing else: every table they name is already qualified. |
-| What gets qualified | **Every function, type and operator** the bodies resolve by name: `pg_catalog.now()`, `pg_catalog.tstzrange(…)`, `pg_catalog.timestamptz`, and `TG_OP OPERATOR(pg_catalog.=) 'UPDATE'`. Qualifying the operator is ugly, but without it a lost pin would leave `=` open, and the second layer would be incomplete. |
+| What gets qualified | **Every function, type and operator** the bodies resolve by name: `pg_catalog.now()`, `pg_catalog.tstzrange(…)`, `pg_catalog.timestamptz`, and `TG_OP OPERATOR(pg_catalog.=) 'UPDATE'`. Qualifying the operator is ugly, but qualification may be the only layer, and an unqualified `=` would leave it open. |
 | Control flow | **Unchanged.** The four `TG_OP` comparisons stay, qualified. Simplifying them is a behaviour review this fix doesn't need. |
 | Function owner | **Unchanged.** A least-privilege owner role (intent, idea 3) is left for a later intent: roles are cluster-wide and belong to deployments. |
-| Other `SECURITY DEFINER` functions | **None allowed without a pin.** The guard test fails on any `SECURITY DEFINER` function in the database's own schemas that lacks the pinned path, or that isn't one of the history functions. A new one has to be added to the test on purpose. |
+| Other `SECURITY DEFINER` functions | **None allowed.** The guard test fails on any `SECURITY DEFINER` function in the database's own schemas that isn't one of the history functions, and, if the pin is in place, on any that lacks it. A new one has to be added to the test on purpose. |
 | Release | **`fix:`**, a patch release. The API doesn't change. |
 | Disclosure | **The docs merge with the fix**, so the PR is the first public mention. The release notes describe the fix and what operators should check, and don't include the reproduction. Deployments should upgrade promptly after the release. |
 
@@ -123,25 +123,19 @@ function's header comment gains one line pointing at this spec.
 
 ### The pin in the HCL
 
-The owner checks whether the HCL `function` block can state a
-configuration parameter (for example a `config` or `search_path`
-attribute) by adding it to one function and running `mise run db:diff`.
+The fix tries it (owner, 2026-12-08). The agent adds a configuration
+attribute to one function in the HCL, guessing its name from Atlas's
+conventions (for example `config` or `search_path`), and the owner runs
+`mise run db:diff`.
 
-- **If it can,** all 33 functions state it, and the generated migration
-  replaces each function with a `SET search_path` clause. A later body
-  edit keeps the pin, because the HCL still states it.
-- **If it can't,** the owner appends 33 statements, `ALTER FUNCTION
-  core.record_<table>_history() SET search_path = pg_catalog, pg_temp;`,
-  to the generated migration, after the function replacements, then
-  rehashes `atlas.sum` and runs `db:validate`. The owner also checks that a
-  fresh `db:diff` after applying it wants no change, so Atlas doesn't try
-  to undo the pin. In this case:
-  - a comment above the history functions in `schema.pg.hcl` says the pin
-    lives in the migrations, not the HCL, and that a migration replacing
-    one of these functions must restate it;
-  - any later body edit drops the pin, and the guard test fails until the
-    migration restates it. The qualified body keeps the function safe in
-    the meantime.
+- **If Atlas accepts it and the migration has a `SET search_path`
+  clause,** all 33 functions state it. Each function is replaced with the
+  clause, and a later body edit keeps the pin, because the HCL still
+  states it.
+- **If not,** the attribute is removed, and the fix is the qualified
+  bodies alone. Nothing is added to the migration by hand: a pin that
+  lives only in a migration would be dropped silently by the next
+  `CREATE OR REPLACE`.
 
 Either way, the migration's `CREATE OR REPLACE FUNCTION` statements keep
 each function's owner and grants, and change no table.
@@ -155,7 +149,8 @@ the fixture database. It has two parts:
    `pg_catalog`, `information_schema` and extension-owned objects:
    - is named `record_<table>_history`, in `core`, and is the function of
      a trigger on `<table>` (in `core` or `geo`);
-   - has `search_path=pg_catalog, pg_temp` in its `proconfig`.
+   - if the HCL states the pin, has `search_path=pg_catalog, pg_temp` in
+     its `proconfig`.
 
    It fails, naming each function that doesn't comply, and fails if it
    finds no functions at all (a broken query). It reports the count: 33.
@@ -171,11 +166,11 @@ the fixture database. It has two parts:
    - As `probe`, with `search_path = probe, pg_catalog`, `UPDATE … SET
      trace_id = trace_id` one row of each table with a history trigger,
      inside a savepoint per table.
-   - Run it twice: once as migrated, and once after resetting every
-     history function's `search_path` (`ALTER FUNCTION … RESET
-     search_path`, as the test's superuser). The first run tests the pin.
-     The second tests the qualified bodies on their own.
-   - In both runs, `probe.log` must hold no row recorded as any role but
+   - Run it as migrated. If the HCL states the pin, run it again after
+     resetting every history function's `search_path` (`ALTER FUNCTION …
+     RESET search_path`, as the test's superuser), so the qualified bodies
+     are tested on their own too.
+   - In every run, `probe.log` must hold no row recorded as any role but
      `probe`, and every update must add a history row. The shadow `=`
      also catches `probe`'s own text comparisons in the session, which is
      harmless: they run as `probe`. Only a row recorded as another role
@@ -188,23 +183,24 @@ the fixture database. It has two parts:
    with that reason, and whichever of the two PRs merges second removes
    the exception. Any other table it can't exercise fails the test.
 
-On `main` before the fix, part 1 fails on all 33 functions, and part 2's
-first run records the role that ran the migrations in `probe.log`.
+On `main` before the fix, part 2 records the role that ran the migrations
+in `probe.log`. If the pin is in place, part 1 also fails there on all 33
+functions.
 
 ## `CLAUDE.md`
 
-A new known mistake: a `SECURITY DEFINER` function must pin
-`search_path = pg_catalog, pg_temp` and qualify what it calls, and a
-`CREATE OR REPLACE` of one must restate the pin. The guard test enforces
-it.
+A new known mistake: a `SECURITY DEFINER` function must schema-qualify
+every function, type and operator it uses, including `=`, as the history
+functions do (and pin its `search_path`, if the HCL can state it). The
+guard test enforces it.
 
 ## Release
 
-`fix: pin the search_path of the history trigger functions`. A patch
+`fix: stop callers redirecting the history trigger functions`. A patch
 release. The release notes:
 
-- say that the history trigger functions now pin their `search_path` and
-  qualify their names, which stops a database role from substituting its
+- say that the history trigger functions now schema-qualify every name
+  they use (and pin their `search_path`, if it shipped), which stops a database role from substituting its
   own functions for theirs;
 - ask operators to upgrade, and to check which roles can create objects in
   any schema, with this query:
@@ -220,18 +216,17 @@ release. The release notes:
 
 ## Acceptance criteria
 
-1. `TestDefinerFunctions` part 1 passes: 33 functions, all pinned. It
-   fails on `main` without the fix, naming all 33.
-2. `TestDefinerFunctions` part 2 passes in both runs, pinned and unpinned,
-   on every table with a history trigger except the known exception. On
-   `main` without the fix, the pinned run records the migration role.
+1. `TestDefinerFunctions` part 1 passes: 33 functions, all history
+   functions, and all pinned if the HCL states the pin.
+2. `TestDefinerFunctions` part 2 passes in every run on every table with a
+   history trigger except the known exception. On `main` without the fix,
+   it records the migration role.
 3. Every history trigger records the same rows as before:
    `mise run test:integration` and the e2e smoke tests pass, including
    #180's history trigger test if it has merged.
 4. The 2026-12-08 reproduction, rerun on a compose database with the fix,
    records nothing as the function owner.
-5. The generated migration changes only the 33 functions (plus the
-   `ALTER FUNCTION` statements, if the HCL can't state the pin), and
+5. The generated migration changes only the 33 functions, and
    `scripts/check-migrations-size.sh` passes.
 
 ## Out of scope

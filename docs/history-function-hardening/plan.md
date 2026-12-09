@@ -21,8 +21,8 @@
   stops and asks the owner first.
 - **The owner runs Atlas.** The agent changes `schema.pg.hcl` only, and
   never writes in `database/migrations`. The owner runs `mise run db:diff`
-  and `db:validate` and hand-edits the migration if the spec's fallback
-  applies. The agent then reviews the generated SQL.
+  and `db:validate`, and no migration is edited by hand. The agent then
+  reviews the generated SQL.
 - **Synthetic data only.** The guard test creates its own role and schema
   inside a rolled-back transaction.
 - **Docker.** Before builds, integration runs and e2e runs, the agent
@@ -33,7 +33,7 @@
 
 | PR | Branch | Title | Release effect |
 |---|---|---|---|
-| 1 | `fix/history-function-search-path` | `fix: pin the search_path of the history trigger functions` | Go module patch; public API unchanged |
+| 1 | `fix/history-function-search-path` | `fix: stop callers redirecting the history trigger functions` | Go module patch; public API unchanged |
 
 No archive PR: once this merges, the folder moves to `docs/archive/` with
 the next archive PR of any feature, or by the owner on request.
@@ -57,7 +57,8 @@ the next archive PR of any feature, or by the owner on request.
    lands. The probe lists it as the one known exception.
 6. **A pinned `search_path` costs a little per call.** Postgres saves and
    restores the setting around each call, so each history trigger firing
-   pays it. Step 1.5 measures it on a bulk update.
+   pays it. If the pin ships, step 1.5 measures it on a bulk update.
+   Qualified names cost nothing extra.
 
 ## PR 1 (`fix/history-function-search-path`)
 
@@ -68,36 +69,33 @@ may be squashed into one.
 
 **1.2 The guard test, run against `main`'s schema.** The agent writes
 `TestDefinerFunctions` (spec, The guard test) and runs it before changing
-the HCL, and saves the output: part 1 should name all 33 functions, and
-part 2's pinned run should record the migration role. Nothing is committed
+the HCL, and saves the output: part 2 should record the migration role. Nothing is committed
 in this step. The output goes in the PR description.
 
 **1.3 The HCL change.** A script rewrites the 33 bodies (finding 1),
 asserts the counts, and adds the header comment line. The agent reviews
 the diff by eye on three functions, including one that writes to `geo`.
 
-**1.4 The owner's check and migration.** The owner:
-- tries a configuration attribute on one function and runs `db:diff`, to
-  learn whether the HCL can state the pin (spec, The pin in the HCL);
-- if it can, the agent adds it to all 33, and the owner generates the
-  migration;
-- if it can't, the owner generates the migration, appends the 33 `ALTER
-  FUNCTION … SET search_path` statements, rehashes `atlas.sum`, runs
-  `db:validate`, and checks that a fresh `db:diff` after applying it wants
-  no change. The agent adds the HCL comment that says the pin lives in the
-  migrations.
+**1.4 Try the pin, then the migration** (owner, 2026-12-08: tried in
+the fix, not checked beforehand). The agent adds a guessed configuration
+attribute to one function (spec, The pin in the HCL), and the owner runs
+`db:diff`:
+- if Atlas accepts it and the migration shows `SET search_path`, the
+  agent adds it to all 33 and the owner generates the migration;
+- if not, the agent removes it, the plan records which attribute names
+  were tried as an *Amended* note, and the owner generates the migration
+  for the qualified bodies alone. No `ALTER FUNCTION` is added by hand.
 
 The agent reviews the migration: 33 `CREATE OR REPLACE FUNCTION`
-statements (each with `SET search_path` in the first case, followed by 33
-`ALTER FUNCTION` statements in the second), and no table changes. It runs
-`scripts/check-migrations-size.sh`.
+statements (each with `SET search_path` if the pin is in), and no table
+changes. It runs `scripts/check-migrations-size.sh`.
 
-**1.5 The fix commit** (`fix: pin the search_path of the history trigger
-functions`): the HCL, the migration and `atlas.sum`,
+**1.5 The fix commit** (`fix: stop callers redirecting the history
+trigger functions`): the HCL, the migration and `atlas.sum`,
 `TestDefinerFunctions`, and the `CLAUDE.md` known mistake. Before
 committing:
-- `TestDefinerFunctions` passes, both parts and both runs.
-- The per-call cost (finding 6): on a throwaway database, time
+- `TestDefinerFunctions` passes, both parts and every run.
+- If the pin is in, the per-call cost (finding 6): on a throwaway database, time
   `UPDATE core.parcel_attributes SET trace_id = trace_id` over 100,000
   synthetic rows, with the pin and with it reset. The numbers go in the
   PR description. If the pin costs more than 10% the agent stops and asks
@@ -119,8 +117,8 @@ the spec, and the merge-order note about #180.
 
 ## Owner decisions
 
-1. **Whether the HCL can state the pin** (step 1.4), which decides between
-   the spec's two paths.
+1. **Whether the pin ships** depends only on what Atlas accepts in step
+   1.4 (owner, 2026-12-08). The owner runs `db:diff` there.
 2. **The release notes wording**, especially how much to say about the
    hole. The spec's draft describes the fix and the operator check, not the
    reproduction.
@@ -132,10 +130,10 @@ the spec, and the merge-order note about #180.
 
 | Risk | Mitigation |
 |---|---|
-| A later migration replaces a function and drops the pin (only if the HCL can't state it). | The guard test fails until the migration restates it, and the qualified body stays safe meanwhile. The HCL comment and the `CLAUDE.md` entry say so. |
+| The HCL can't state the pin, so qualification is the only layer, and a later edit adds an unqualified name. | The guard test's probe runs every history function against shadow functions and fails on any redirect. The `CLAUDE.md` entry says how to write them. |
 | The script misses an occurrence or changes behaviour. | It asserts exact counts. `TestDefinerFunctions` runs the unpinned bodies against shadow functions, and #180's test and the e2e tests check that history is still recorded. |
 | #180 and this PR conflict. | They touch different parts of the HCL. Whichever merges second rebases, and removes the probe's `improvement_attributes` exception if this one is second. |
-| The pin slows bulk updates. | Measured in step 1.5, with a stop at 10%. |
+| The pin, if it ships, slows bulk updates. | Measured in step 1.5, with a stop at 10%. |
 | The PR discloses the hole before deployments upgrade. | Owner decision 3. The release notes give operators a query to check exposure. |
 
 ## Out of scope for this plan (per spec)

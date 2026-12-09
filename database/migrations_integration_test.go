@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -407,13 +408,6 @@ func TestSystemUpdatedAtTriggers(t *testing.T) {
 // (docs/history-function-hardening/spec.md, The pin in the HCL).
 const historySearchPathPinned = false
 
-// historyProbeExceptions are tables with a history trigger that the probe
-// can't update, and why. Whichever of the two PRs merges second removes the
-// entry (docs/history-function-hardening/spec.md, The guard test).
-var historyProbeExceptions = map[string]string{
-	"core.improvement_attributes": "its history trigger fails until the fix in docs/improvement-attribute-history/spec.md",
-}
-
 // definerFunctions lists every SECURITY DEFINER function outside the
 // system schemas and extensions, with whether it is a history trigger
 // function (core.record_<table>_history, the function of a trigger on
@@ -578,10 +572,6 @@ func probeHistoryFunctions(t *testing.T, pool *pgxpool.Pool, unpinned bool) {
 	}
 	var checked int
 	for _, table := range tables {
-		if why, ok := historyProbeExceptions[table]; ok {
-			t.Logf("%s: skipped, %s", table, why)
-			continue
-		}
 		var before, after int
 		count := func(n *int) error {
 			return tx.QueryRow(ctx, `SELECT count(*) FROM `+table+`_history`).Scan(n)
@@ -767,4 +757,72 @@ func TestHistoryTriggers(t *testing.T) {
 		checked++
 	}
 	t.Logf("checked %d of %d tables with a history trigger", checked, len(pairs))
+}
+
+// TestImprovementAttributesHistory: updating and deleting an improvement
+// attribute row records the old row, quality included
+// (docs/improvement-attribute-history/spec.md, criterion 1). Everything is
+// rolled back.
+func TestImprovementAttributesHistory(t *testing.T) {
+	ctx := context.Background()
+	pool := testutil.FixtureDatabase(t).Pool(t)
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+
+	// Fixture improvement 1 has one attribute row, with quality 1.
+	var id int64
+	var quality *int64
+	if err := tx.QueryRow(ctx, `SELECT ia.improvement_attribute_id, ia.improvement_quality_id
+		FROM core.improvement_attributes ia JOIN core.improvements i USING (improvement_id)
+		WHERE i.public_id = $1`, testutil.ImprovementID(1)).Scan(&id, &quality); err != nil {
+		t.Fatal(err)
+	}
+	if quality == nil {
+		t.Fatal("fixture improvement 1 has no quality; the test needs one")
+	}
+	// history returns the quality of each history row of the attribute, oldest first.
+	history := func() []*int64 {
+		t.Helper()
+		rows, err := tx.Query(ctx, `SELECT improvement_quality_id FROM core.improvement_attributes_history
+			WHERE improvement_attribute_id = $1 ORDER BY improvement_attribute_history_id`, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := pgx.CollectRows(rows, pgx.RowTo[*int64])
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+
+	if _, err := tx.Exec(ctx, `UPDATE core.improvement_attributes
+		SET improvement_quality_id = NULL, trace_id = 'test' WHERE improvement_attribute_id = $1`, id); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	got := history()
+	if len(got) != 1 || got[0] == nil || *got[0] != *quality {
+		t.Errorf("after the update, history qualities %v, want [%d]", show64(got), *quality)
+	}
+
+	if _, err := tx.Exec(ctx, `DELETE FROM core.improvement_attributes WHERE improvement_attribute_id = $1`, id); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	got = history()
+	if len(got) != 2 || got[1] != nil {
+		t.Errorf("after the delete, history qualities %v, want [%d <nil>]", show64(got), *quality)
+	}
+}
+
+func show64(v []*int64) []string {
+	s := make([]string, len(v))
+	for i, p := range v {
+		s[i] = "<nil>"
+		if p != nil {
+			s[i] = strconv.FormatInt(*p, 10)
+		}
+	}
+	return s
 }

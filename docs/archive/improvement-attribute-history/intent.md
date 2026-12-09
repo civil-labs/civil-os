@@ -6,7 +6,7 @@
 | **Date** | 2026-12-08 |
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **Found in** | #177, the improvement type writes ([`../archive/improvement-type-writes/plan.md`](../archive/improvement-type-writes/plan.md), finding 9, amended) |
+| **Found in** | #177, the improvement type writes ([`../improvement-type-writes/plan.md`](../improvement-type-writes/plan.md), finding 9, amended) |
 
 ## Problem
 

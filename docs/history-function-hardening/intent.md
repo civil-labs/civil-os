@@ -6,7 +6,7 @@
 | **Date** | 2026-12-08 |
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **Found in** | [`../improvement-attribute-history/spec.md`](../improvement-attribute-history/spec.md) (#180), Out of scope |
+| **Found in** | [`../archive/improvement-attribute-history/spec.md`](../archive/improvement-attribute-history/spec.md) (#180), Out of scope |
 
 ## Problem
 

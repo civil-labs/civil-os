@@ -46,7 +46,7 @@ back unnoticed. The order of the work goes in `plan.md`.
 - **The workaround.** The improvement type writer test
   `TestDeleteImprovementType` (history-only case) inserts its history row
   directly, because an `UPDATE` would fail
-  ([`../archive/improvement-type-writes/plan.md`](../archive/improvement-type-writes/plan.md),
+  ([`../improvement-type-writes/plan.md`](../improvement-type-writes/plan.md),
   finding 9, amended).
 
 ## Decisions

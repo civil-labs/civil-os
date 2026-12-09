@@ -663,7 +663,7 @@ const historyTriggers = `
 
 // TestHistoryTriggers updates and deletes a row of every table with a
 // history trigger, and checks that each statement succeeds and records the
-// old row (docs/improvement-attribute-history/spec.md, The guard test). A
+// old row (docs/archive/improvement-attribute-history/spec.md, The guard test). A
 // history table that lacks a column its trigger copies fails here.
 // Everything is rolled back.
 func TestHistoryTriggers(t *testing.T) {
@@ -761,7 +761,7 @@ func TestHistoryTriggers(t *testing.T) {
 
 // TestImprovementAttributesHistory: updating and deleting an improvement
 // attribute row records the old row, quality included
-// (docs/improvement-attribute-history/spec.md, criterion 1). Everything is
+// (docs/archive/improvement-attribute-history/spec.md, criterion 1). Everything is
 // rolled back.
 func TestImprovementAttributesHistory(t *testing.T) {
 	ctx := context.Background()

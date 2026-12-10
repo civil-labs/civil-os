@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-11-25 |
-| **Status** | Draft, spawned by [`../archive/improvement-read-api/spec.md`](../archive/improvement-read-api/spec.md) and written in its PR. Accepted when merged. |
+| **Status** | Superseded by [`../valuation-certification/intent.md`](../valuation-certification/intent.md), which drops the legal range from valuation rows and gives it to the roll. Was spawned by [`../archive/improvement-read-api/spec.md`](../archive/improvement-read-api/spec.md). |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem

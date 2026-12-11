@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.10.1](https://github.com/civil-labs/civil-os/compare/v0.10.0...v0.10.1) (2026-12-11)
+
+
+### Features
+
+* add improvement type write APIs ([#177](https://github.com/civil-labs/civil-os/issues/177)) ([50bf50f](https://github.com/civil-labs/civil-os/commit/50bf50f4e5f749236818bdf5b91df40aa16f6281))
+* add land use write APIs ([#171](https://github.com/civil-labs/civil-os/issues/171)) ([400db71](https://github.com/civil-labs/civil-os/commit/400db718b3c98641b76d21fb56147cf5a35b331b))
+
+
+### Bug Fixes
+
+* record improvement attribute history ([#183](https://github.com/civil-labs/civil-os/issues/183)) ([8496665](https://github.com/civil-labs/civil-os/commit/8496665b6c716d773d8b28111b67e7d206843b13))
+* stop callers redirecting the history trigger functions ([#181](https://github.com/civil-labs/civil-os/issues/181)) ([3fe4c6c](https://github.com/civil-labs/civil-os/commit/3fe4c6c4e38c5c08217a4dc937178948a4c05842))
+
 ## [0.10.0](https://github.com/civil-labs/civil-os/compare/v0.9.0...v0.10.0) (2026-12-08)
 
 

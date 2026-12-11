@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.1](https://github.com/civil-labs/civil-os/compare/public-api-v0.8.0...public-api-v0.8.1) (2026-12-11)
+
+
+### Features
+
+* add improvement type write APIs ([#177](https://github.com/civil-labs/civil-os/issues/177)) ([50bf50f](https://github.com/civil-labs/civil-os/commit/50bf50f4e5f749236818bdf5b91df40aa16f6281))
+* add land use write APIs ([#171](https://github.com/civil-labs/civil-os/issues/171)) ([400db71](https://github.com/civil-labs/civil-os/commit/400db718b3c98641b76d21fb56147cf5a35b331b))
+
 ## [0.8.0](https://github.com/civil-labs/civil-os/compare/public-api-v0.7.0...public-api-v0.8.0) (2026-12-08)
 
 

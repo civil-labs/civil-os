@@ -61,7 +61,7 @@ sets out only what differs. The order of the work goes in `plan.md`.
 | Enforcement | **Two plain (`SECURITY INVOKER`) triggers** and a transaction-scoped advisory lock per type (owner decision 2). See [Enforcing requires_zoning](#enforcing-requires_zoning). |
 | Backfill | **None** (owner, 2026-12-12). No live deployment has affordances yet, so no rule is lost. After the migration, no type requires a zoning until one is created or corrected to. |
 | Type 1 | **No longer special.** It deletes like any other type. |
-| Explicit IDs | **The writer moves the identity past the table's largest ID before each create** (owner decision 4). See [CreateAffordanceType](#createaffordancetype). |
+| Explicit IDs | **Not the writer's concern** (owner, 2026-12-12). Nothing in civil-os inserts types at fixed IDs, and type 1 is no longer special, so no loader needs to. A loader that does must move the identity itself. |
 | Deletes | **Refused while any affordance row refers to the type**, current or history, voided parcel or not, naming up to 10 parcels per kind. |
 | Indexes for the checks | **None** (owner decision 5), as for land uses and improvement types. |
 | Releases | **One.** The name functions shipped in v0.10.0, so the clash query runs on the release a deployment has now. |
@@ -321,28 +321,12 @@ Served by the reader's `AffordancesReadService`. Selects every row with
 
 ### CreateAffordanceType
 
-Inserts a row and returns it. In the transaction, before the insert, the
-writer:
-
-1. Locks the table: `LOCK TABLE core.affordance_types IN SHARE ROW
-   EXCLUSIVE MODE`. That serializes creates with each other and with any
-   other insert, update or delete of a type, but not with reads or foreign
-   key checks from `parcel_affordances`.
-2. Moves the identity past the largest ID when it's behind:
-
-   ```sql
-   SELECT pg_catalog.setval(pg_catalog.pg_get_serial_sequence('core.affordance_types', 'affordance_type_id'), m)
-   FROM (SELECT max(affordance_type_id) AS m FROM core.affordance_types) t
-   WHERE m >= (SELECT last_value FROM core.affordance_types_affordance_type_id_seq);
-   ```
-
-   (`setval` isn't rolled back with the transaction. Moving forward is
-   harmless.)
-
-A row inserted at an explicit ID (`OVERRIDING SYSTEM VALUE`) leaves the
-identity behind it; without this step, the next create fails on the
-primary key. Loaders can insert that way at any time, so the writer checks
-on every create rather than once in the migration.
+Inserts a row and returns it, with an ID from the identity, as the other
+lookup tables do. A row inserted by SQL at an explicit ID (`OVERRIDING
+SYSTEM VALUE`) leaves the identity behind it, and a later create can then
+fail on the primary key. That is Postgres's behaviour for any identity
+column, and a loader that inserts that way moves the identity itself;
+civil-os doesn't guard it (owner, 2026-12-12).
 
 A name that normalizes like another type's is `AlreadyExists`, naming that
 type. A `legacy_id` in use is `AlreadyExists`.
@@ -399,9 +383,8 @@ yet.
   - `lookupFields` gains `requiresZoning *bool`, handled in `masked`,
     `columns`, `setNames`, and the column lists of `create` and `correct`.
     Land uses and improvement types never set it.
-  - `lookupTable` gains an optional `beforeCreate` hook (the lock and
-    identity step) and `beforeCorrect` hook (the `requires_zoning` check).
-    Other tables leave them nil.
+  - `lookupTable` gains an optional `beforeCorrect` hook (the
+    `requires_zoning` check). Other tables leave it nil.
   - A new `affordance_types.go` defines the table, an `AffordanceServer`
     with the three handlers, and `readAffordanceType`, registered in
     `newHandler`.
@@ -411,9 +394,7 @@ yet.
   writer client when `DBWriterHost` is set; the writes through
   `forwardWrite`. `TestPublicRPCs` covers the four RPCs.
 - **Deployments** grant the writer's role `INSERT`, `UPDATE` and `DELETE`
-  on `core.affordance_types`; `SELECT` and `UPDATE` on
-  `core.affordance_types_affordance_type_id_seq` (for `setval`); and
-  `SELECT` on `core.parcels`, `core.parcel_affordances` and
+  on `core.affordance_types`, and `SELECT` on `core.parcels`, `core.parcel_affordances` and
   `core.parcel_affordances_history`. The reader needs `SELECT` on
   `core.affordance_types`, which it may already have. The triggers run as
   the caller, so any role that writes `parcel_affordances` without a
@@ -461,50 +442,48 @@ Base zoning and Overlay:
    a no-break space are `AlreadyExists`, naming Base zoning. `"Base
    zoning."` is created. A name of `"   "`, or a missing name, is
    `InvalidArgument`. A repeated `legacy_id` is `AlreadyExists`.
-3. After a type is inserted by SQL with `OVERRIDING SYSTEM VALUE` at an ID
-   above the identity, `CreateAffordanceType` succeeds.
-4. `CorrectAffordanceType` renames Overlay, and the read shows the new name
+3. `CorrectAffordanceType` renames Overlay, and the read shows the new name
    and etag. Masking `code` and `description` unset clears both. A masked,
    unset `name` or `requires_zoning`, an unknown path or a repeated path is
    `InvalidArgument`.
-5. Turning `requires_zoning` on for Overlay while a fixture parcel has an
+4. Turning `requires_zoning` on for Overlay while a fixture parcel has an
    Overlay affordance with no zoning (inserted by SQL) is
    `FailedPrecondition` naming that parcel, and changes nothing. With every
    Overlay affordance zoned, it succeeds.
-6. A stale etag is `Aborted` on correct and delete, and nothing changes. A
+5. A stale etag is `Aborted` on correct and delete, and nothing changes. A
    land use type's etag is `InvalidArgument`.
-7. `DeleteAffordanceType` of Base zoning is `FailedPrecondition`, naming
+6. `DeleteAffordanceType` of Base zoning is `FailedPrecondition`, naming
    fixture parcels. A type referred to only by a history row (given to an
    affordance by SQL and then moved back) is `FailedPrecondition` naming
    that parcel. A type nothing refers to is deleted, and a repeat is
    `NotFound`. A type 1 that nothing refers to is deleted.
-8. Every row written carries the request's `trace_id`.
-9. The land use and improvement type writer tests pass unchanged.
+7. Every row written carries the request's `trace_id`.
+8. The land use and improvement type writer tests pass unchanged.
 
 Migration and schema tests:
 
-10. Inserting a `parcel_affordances` row with no zoning by SQL fails with
+9. Inserting a `parcel_affordances` row with no zoning by SQL fails with
     `chk_affordance_requires_zoning` when its type requires a zoning,
     whatever the type's ID, and succeeds when it doesn't, including for
     a type with ID 1.
-11. Updating a type's `requires_zoning` to true by SQL fails with
+10. Updating a type's `requires_zoning` to true by SQL fails with
     `chk_affordance_type_requires_zoning` while an affordance of it has no
     zoning.
-12. Concurrency: with one transaction holding an uncommitted zoning-less
+11. Concurrency: with one transaction holding an uncommitted zoning-less
     affordance of a type, a second that turns the type's
     `requires_zoning` on waits, and fails once the first commits.
-13. Inserting an affordance type named `"BASE ZONING"` by SQL fails on
+12. Inserting an affordance type named `"BASE ZONING"` by SQL fails on
     `idx_affordance_types_name_unique`.
-14. `TestDefinerFunctions` passes: neither new function is a definer.
+13. `TestDefinerFunctions` passes: neither new function is a definer.
 
 And:
 
-15. Reader integration tests: `GetAffordanceTypes` returns both fixture
+14. Reader integration tests: `GetAffordanceTypes` returns both fixture
     types with `requires_zoning` and an etag that matches the writer's.
-16. Gateway handler tests map each RPC, return `Unavailable` for writes
+15. Gateway handler tests map each RPC, return `Unavailable` for writes
     without a writer, forward `traceparent`, and reject invalid requests
     before the mesh.
-17. The e2e smoke tests list, create, correct, read back and delete an
+16. The e2e smoke tests list, create, correct, read back and delete an
     affordance type through the gateway.
 
 ## Out of scope
@@ -514,14 +493,14 @@ And:
 - Merging types, or repointing affordances.
 - History, voiding and undeleting types.
 - Unique codes.
-- Moving the identity of other lookup tables after explicit-ID inserts.
+- Moving the identity after explicit-ID inserts, for this or any table.
 - Guarding `requires_zoning` under `REPEATABLE READ` or `SERIALIZABLE`.
 - A default policy that restricts these writes.
 
 ## Owner decisions
 
-To be answered by the owner before this spec merges, except 3, which is
-decided.
+To be answered by the owner before this spec merges, except 3 and 4,
+which are decided.
 
 1. **Add `legacy_id`, `code` and `description` now.** The migration happens
    anyway, the other lookup tables have them, and the shared `create`
@@ -534,9 +513,9 @@ decided.
    fallback).
 3. **No backfill** (decided 2026-12-12). The owner won't hand-edit the
    migration, and no live deployment has affordances yet.
-4. **The writer moves the identity on every create, under a table lock.**
-   It needs `UPDATE` on the sequence. Moving it once in the migration
-   would miss later explicit-ID inserts.
+4. **No identity guard** (decided 2026-12-12). Nothing in civil-os inserts
+   at fixed IDs; a loader that does moves the identity itself. The writer
+   needs no table lock and no grant on the sequence.
 5. **No index on `affordance_type_id`** in `parcel_affordances` or its
    history. Deletes and turning `requires_zoning` on read the table; both
    are rare. Every affordance write would maintain an index.

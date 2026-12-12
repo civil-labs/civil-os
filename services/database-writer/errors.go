@@ -71,6 +71,16 @@ var lookupConstraintRules = []constraintRule{
 	{pgUniqueViolation, "", "idx_improvement_types_legacy_id", connect.CodeAlreadyExists, "legacy_id is already in use"},
 	// An improvement has the type.
 	{pgForeignKeyViolation, "improvement_attributes", "fk_improvement_type_id", connect.CodeFailedPrecondition, "an improvement began referring to the improvement type during the delete"},
+	// Affordance types (docs/affordance-type-writes/spec.md, Errors).
+	{pgUniqueViolation, "", "idx_affordance_types_name_unique", connect.CodeAlreadyExists, "the name normalizes like one already in use"},
+	{pgUniqueViolation, "", "idx_affordance_types_legacy_id", connect.CodeAlreadyExists, "legacy_id is already in use"},
+	// A parcel affordance has the type.
+	{pgForeignKeyViolation, "parcel_affordances", "fk_affordance_type_id", connect.CodeFailedPrecondition, "a parcel affordance began referring to the affordance type during the delete"},
+	// A zoning-less affordance of the type exists. The writer checks first
+	// under the same advisory lock, so this is a backstop; it must map here,
+	// or constraintError would make the check violation InvalidArgument
+	// (plan, finding 6).
+	{pgCheckViolation, "affordance_types", "chk_affordance_type_requires_zoning", connect.CodeFailedPrecondition, "an affordance of the type has no zoning"},
 }
 
 // lookupConstraintError maps a reference table write's constraint

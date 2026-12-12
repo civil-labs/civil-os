@@ -26,6 +26,7 @@ import (
 
 	publicaddressesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1"
 	publicaddressesv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1/addressesv1connect"
+	"github.com/civil-labs/civil-os/api/gen/go/civil/public/affordances/v1/affordancesv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/improvements/v1/improvementsv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/instance/v1/instancev1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/landuses/v1/landusesv1connect"
@@ -327,6 +328,7 @@ var publicServices = []string{
 	publictransfersv1connect.RealPropertyTransfersServiceName,
 	publicaddressesv1connect.AddressesServiceName,
 	publicpartiesv1connect.PartiesServiceName,
+	affordancesv1connect.AffordancesServiceName,
 }
 
 // localMethods answer without calling the mesh.

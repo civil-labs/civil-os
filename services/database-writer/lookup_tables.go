@@ -15,8 +15,9 @@ import (
 )
 
 // Writes to reference tables without legal time or history: land uses and
-// their types (docs/archive/land-use-writes/spec.md) and improvement types
-// (docs/archive/improvement-type-writes/spec.md). Each table is a lookupTable; its
+// their types (docs/archive/land-use-writes/spec.md), improvement types
+// (docs/archive/improvement-type-writes/spec.md) and affordance types
+// (docs/affordance-type-writes/spec.md). Each table is a lookupTable; its
 // server converts the request's fields and reads the row back.
 
 // Limits from the spec, in characters. A name's limit counts it trimmed.
@@ -36,13 +37,19 @@ type lookupTable struct {
 	kind   etag.Kind
 	idKey  string // the request's ID field, for logs
 	groups []referrerGroup
+	// beforeCorrect, when set, runs in correct after the lock and etag
+	// check and before the update, with the row's internal ID and the
+	// column values to be written. Affordance types check requires_zoning
+	// with it.
+	beforeCorrect func(ctx context.Context, tx pgx.Tx, id int64, cols map[string]any) error
 }
 
 // lookupFields are the writable columns the reference tables share, and,
-// for a land use, its type.
+// for a land use, its type, and for an affordance type, requires_zoning.
 type lookupFields struct {
 	name, code, description *string
 	typeID                  *string // land uses only
+	requiresZoning          *bool   // affordance types only
 }
 
 // checkPaths returns the set of paths the mask names. It must name at least
@@ -113,6 +120,9 @@ func masked(f lookupFields, named map[string]bool) (lookupFields, error) {
 	if named["name"] && f.name == nil {
 		return f, invalid("name is in update_mask but unset: a name can't be cleared")
 	}
+	if named["requires_zoning"] && f.requiresZoning == nil {
+		return f, invalid("requires_zoning is in update_mask but unset: requires_zoning can't be cleared")
+	}
 	var out lookupFields
 	if named["name"] {
 		out.name = f.name
@@ -125,6 +135,9 @@ func masked(f lookupFields, named map[string]bool) (lookupFields, error) {
 	}
 	if named["land_use_type_id"] {
 		out.typeID = f.typeID
+	}
+	if named["requires_zoning"] {
+		out.requiresZoning = f.requiresZoning
 	}
 	return out, nil
 }
@@ -230,8 +243,15 @@ func columns(ctx context.Context, tx pgx.Tx, f lookupFields, named map[string]bo
 			cols["land_use_type_id"] = id
 		}
 	}
+	if named["requires_zoning"] {
+		cols["requires_zoning"] = *f.requiresZoning // masked() refuses nil
+	}
 	return cols, nil
 }
+
+// lookupColumns are the writable columns, in the order create and correct
+// write them.
+var lookupColumns = []string{"name", "code", "description", "land_use_type_id", "requires_zoning"}
 
 // setNames lists the fields that are set, as a mask for a create.
 func setNames(f lookupFields) map[string]bool {
@@ -240,6 +260,7 @@ func setNames(f lookupFields) map[string]bool {
 		"code":             f.code != nil,
 		"description":      f.description != nil,
 		"land_use_type_id": f.typeID != nil,
+		"requires_zoning":  f.requiresZoning != nil,
 	}
 }
 
@@ -255,7 +276,7 @@ func (t lookupTable) create(ctx context.Context, tx pgx.Tx, f lookupFields, lega
 	}
 	names := []string{"legacy_id", "trace_id"}
 	args := []any{legacyID, traceID}
-	for _, c := range []string{"name", "code", "description", "land_use_type_id"} {
+	for _, c := range lookupColumns {
 		if v, ok := cols[c]; ok {
 			names = append(names, c)
 			args = append(args, v)
@@ -290,9 +311,14 @@ func (t lookupTable) correct(ctx context.Context, tx pgx.Tx, publicID string, f 
 			return 0, err
 		}
 	}
+	if t.beforeCorrect != nil {
+		if err := t.beforeCorrect(ctx, tx, id, cols); err != nil {
+			return 0, err
+		}
+	}
 	sets := []string{"trace_id = $2"}
 	args := []any{id, traceID}
-	for _, c := range []string{"name", "code", "description", "land_use_type_id"} {
+	for _, c := range lookupColumns {
 		if v, ok := cols[c]; ok {
 			args = append(args, v)
 			sets = append(sets, fmt.Sprintf("%s = $%d", c, len(args)))

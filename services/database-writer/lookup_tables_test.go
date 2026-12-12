@@ -53,6 +53,29 @@ func TestLandUseMasked(t *testing.T) {
 	}
 }
 
+// requires_zoning is copied when masked, can't be cleared, and is listed
+// for a create only when set (docs/affordance-type-writes/plan.md, finding
+// 7).
+func TestLookupRequiresZoning(t *testing.T) {
+	yes := true
+	got, err := masked(lookupFields{requiresZoning: &yes}, map[string]bool{"requires_zoning": true})
+	if err != nil || got.requiresZoning == nil || !*got.requiresZoning {
+		t.Errorf("masked requires_zoning: %+v, %v", got, err)
+	}
+	if got, _ := masked(lookupFields{requiresZoning: &yes}, map[string]bool{"code": true}); got.requiresZoning != nil {
+		t.Errorf("unmasked requires_zoning kept: %+v", got)
+	}
+	if _, err := masked(lookupFields{}, map[string]bool{"requires_zoning": true}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("masked requires_zoning left unset: %v, want InvalidArgument", err)
+	}
+	if setNames(lookupFields{})["requires_zoning"] {
+		t.Error("setNames lists an unset requires_zoning")
+	}
+	if !setNames(lookupFields{requiresZoning: &yes})["requires_zoning"] {
+		t.Error("setNames leaves out a set requires_zoning")
+	}
+}
+
 func TestLandUseFieldChecks(t *testing.T) {
 	str := func(s string) *string { return &s }
 	uuid := "11000000-0000-0000-0000-000000000001"
@@ -129,5 +152,29 @@ func TestImprovementTypeConstraintRules(t *testing.T) {
 	}
 	if _, err := checkPaths([]string{"land_use_type_id"}, improvementTypePaths); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Errorf("a land use path on an improvement type: %v", err)
+	}
+}
+
+func TestAffordanceTypeConstraintRules(t *testing.T) {
+	for _, tc := range []struct {
+		err  *pgconn.PgError
+		want connect.Code
+	}{
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_affordance_types_name_unique"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_affordance_types_legacy_id"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "parcel_affordances", ConstraintName: "fk_affordance_type_id"}, connect.CodeFailedPrecondition},
+		{&pgconn.PgError{Code: pgCheckViolation, TableName: "affordance_types", ConstraintName: "chk_affordance_type_requires_zoning"}, connect.CodeFailedPrecondition},
+		// Not mapped: no API writes affordances yet (spec, Errors).
+		{&pgconn.PgError{Code: pgCheckViolation, TableName: "parcel_affordances", ConstraintName: "chk_affordance_requires_zoning"}, 0},
+	} {
+		got := lookupConstraintError(tc.err)
+		if tc.want == 0 && got != nil || tc.want != 0 && (got == nil || got.Code() != tc.want) {
+			t.Errorf("%s %s.%s: got %v, want %v", tc.err.Code, tc.err.TableName, tc.err.ConstraintName, got, tc.want)
+		}
+	}
+	for _, paths := range [][]string{{"land_use_type_id"}, {"legacy_id"}} {
+		if _, err := checkPaths(paths, affordanceTypePaths); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("path %v on an affordance type: %v", paths, err)
+		}
 	}
 }

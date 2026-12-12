@@ -18,6 +18,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1/addressesv1connect"
+	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/affordances/v1/affordancesv1connect"
 	improvementsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/improvements/v1"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/improvements/v1/improvementsv1connect"
 	landusesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/landuses/v1"
@@ -50,6 +51,7 @@ type readerClients struct {
 	transfers     transfersv1connect.RealPropertyTransfersReadServiceClient
 	addresses     addressesv1connect.AddressesReadServiceClient
 	parties       partiesv1connect.PartiesReadServiceClient
+	affordances   affordancesv1connect.AffordancesReadServiceClient
 }
 
 func startReader(t *testing.T) readerClients {
@@ -74,6 +76,7 @@ func startReaderOn(t *testing.T, pool *pgxpool.Pool, opts ...handlerOption) read
 		transfers:     transfersv1connect.NewRealPropertyTransfersReadServiceClient(c, srv.URL),
 		addresses:     addressesv1connect.NewAddressesReadServiceClient(c, srv.URL),
 		parties:       partiesv1connect.NewPartiesReadServiceClient(c, srv.URL),
+		affordances:   affordancesv1connect.NewAffordancesReadServiceClient(c, srv.URL),
 	}
 }
 

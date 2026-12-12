@@ -10,6 +10,7 @@ one port.
 | `civil.public.improvements.v1` | `ImprovementsService` | Improvements by ID, with their parcels, owners and values; improvement types, each with an `etag` of its own, conditions and qualities; and the improvements at an address or held by a party (paginated). Writes: `CreateImprovementType`, `CorrectImprovementType`, `DeleteImprovementType` (see [Writes](#writes)). |
 | `civil.public.landuses.v1` | `LandUsesService` | Land uses and land-use types, each with an `etag` of its own (`GetLandUses`, `GetLandUseTypes`), unpaginated. Writes: `CreateLandUse`, `CorrectLandUse`, `DeleteLandUse`, `CreateLandUseType`, `CorrectLandUseType`, `DeleteLandUseType` (see [Writes](#writes)). |
 | `civil.public.zoning.v1` | `ZoningService` | Zoning designations |
+| `civil.public.affordances.v1` | `AffordancesService` | Affordance types (the kinds of right a parcel has, such as base zoning or an overlay), each with `requires_zoning` and an `etag` of its own (`GetAffordanceTypes`), unpaginated. Writes: `CreateAffordanceType`, `CorrectAffordanceType`, `DeleteAffordanceType` (see [Writes](#writes)). |
 | `civil.public.neighborhoods.v1` | `NeighborhoodsService` | Neighborhood definitions (with `is_legal`), and neighborhoods with the definitions that use them, optionally filtered by definition. Both RPCs accept Connect GET. |
 | `civil.public.valuations.v1` | `ValuationsService` | Valuations |
 | `civil.public.transfers.v1` | `RealPropertyTransfersService` | Real property transfers by transfer, parcel, map feature or party, with grantors, grantees, shares, codes and recordings. Paginated. |
@@ -134,6 +135,15 @@ Writes need a database writer: without one, they return `Unavailable`.
   names are normalized, trimmed and unique in the same way, and
   `DeleteImprovementType` is refused while any improvement has the type,
   now or in an old version.
+- **Affordance types follow it too**
+  ([`docs/affordance-type-writes/spec.md`](../../../docs/affordance-type-writes/spec.md)),
+  with the same name rules, and `DeleteAffordanceType` is refused while any
+  parcel affordance has the type, now or in an old version.
+  `requires_zoning` says whether an affordance of the type must name a
+  zoning, and the database enforces it. Setting it on a type is
+  `FailedPrecondition` while any affordance of the type has no zoning,
+  naming up to 10 of their parcels. Masking it without a value is
+  `InvalidArgument`; on create it defaults to false.
 - **A parcel has two timelines.** Its attributes (`ParcelDetails`) and its
   shape (`ParcelGeometry`) are separate legal rows with separate bounds and
   etags: `CorrectParcel` acts on an attribute row, `CorrectParcelGeometry`

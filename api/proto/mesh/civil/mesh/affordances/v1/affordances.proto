@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package civil.mesh.affordances.v1;
+
+import "google/protobuf/field_mask.proto";
+
+service AffordancesReadService {
+  rpc GetAffordanceTypes(GetAffordanceTypesRequest) returns (GetAffordanceTypesResponse) {}
+}
+
+// Served by the database writer. The mesh has no protovalidate: the writer
+// checks requests itself.
+service AffordancesWriteService {
+  rpc CreateAffordanceType(CreateAffordanceTypeRequest) returns (CreateAffordanceTypeResponse) {}
+  rpc CorrectAffordanceType(CorrectAffordanceTypeRequest) returns (CorrectAffordanceTypeResponse) {}
+  rpc DeleteAffordanceType(DeleteAffordanceTypeRequest) returns (DeleteAffordanceTypeResponse) {}
+}
+
+message AffordanceType {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  string description = 4;
+  bool requires_zoning = 5;
+  string etag = 6;
+}
+
+message GetAffordanceTypesRequest {}
+
+message GetAffordanceTypesResponse {
+  map<string, AffordanceType> affordance_types = 1;
+}
+
+message AffordanceTypeFields {
+  optional string name = 1;
+  optional string code = 2;
+  optional string description = 3;
+  optional bool requires_zoning = 4;
+}
+
+message CreateAffordanceTypeRequest {
+  AffordanceTypeFields fields = 1;
+  optional string legacy_id = 2;
+}
+
+message CreateAffordanceTypeResponse {
+  AffordanceType affordance_type = 1;
+}
+
+message CorrectAffordanceTypeRequest {
+  string affordance_type_id = 1;
+  AffordanceTypeFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  optional string etag = 4;
+}
+
+message CorrectAffordanceTypeResponse {
+  AffordanceType affordance_type = 1;
+}
+
+message DeleteAffordanceTypeRequest {
+  string affordance_type_id = 1;
+  optional string etag = 2;
+}
+
+message DeleteAffordanceTypeResponse {}

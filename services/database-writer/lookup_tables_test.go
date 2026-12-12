@@ -53,6 +53,29 @@ func TestLandUseMasked(t *testing.T) {
 	}
 }
 
+// requires_zoning is copied when masked, can't be cleared, and is listed
+// for a create only when set (docs/affordance-type-writes/plan.md, finding
+// 7).
+func TestLookupRequiresZoning(t *testing.T) {
+	yes := true
+	got, err := masked(lookupFields{requiresZoning: &yes}, map[string]bool{"requires_zoning": true})
+	if err != nil || got.requiresZoning == nil || !*got.requiresZoning {
+		t.Errorf("masked requires_zoning: %+v, %v", got, err)
+	}
+	if got, _ := masked(lookupFields{requiresZoning: &yes}, map[string]bool{"code": true}); got.requiresZoning != nil {
+		t.Errorf("unmasked requires_zoning kept: %+v", got)
+	}
+	if _, err := masked(lookupFields{}, map[string]bool{"requires_zoning": true}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("masked requires_zoning left unset: %v, want InvalidArgument", err)
+	}
+	if setNames(lookupFields{})["requires_zoning"] {
+		t.Error("setNames lists an unset requires_zoning")
+	}
+	if !setNames(lookupFields{requiresZoning: &yes})["requires_zoning"] {
+		t.Error("setNames leaves out a set requires_zoning")
+	}
+}
+
 func TestLandUseFieldChecks(t *testing.T) {
 	str := func(s string) *string { return &s }
 	uuid := "11000000-0000-0000-0000-000000000001"

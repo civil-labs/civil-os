@@ -14,7 +14,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// docs/affordance-type-writes/spec.md, GetAffordanceTypes and criterion 14:
+// docs/archive/affordance-type-writes/spec.md, GetAffordanceTypes and criterion 14:
 // both fixture types are read with their fields and requires_zoning, and
 // each carries an etag of its own kind encoding the row's
 // system_updated_at.

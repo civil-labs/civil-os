@@ -249,7 +249,7 @@ since constraint names are unique only per table.
   system-time writes, pointing at the land use bullet for how names are
   normalized.
 - `docs/architecture.md`: the writer also serves `ImprovementsWriteService`.
-- `docs/affordance-type-writes/intent.md` gains nothing; its spec will cite
+- `docs/archive/affordance-type-writes/intent.md` gains nothing; its spec will cite
   both.
 
 ## Release

@@ -54,7 +54,7 @@ func TestLandUseMasked(t *testing.T) {
 }
 
 // requires_zoning is copied when masked, can't be cleared, and is listed
-// for a create only when set (docs/affordance-type-writes/plan.md, finding
+// for a create only when set (docs/archive/affordance-type-writes/plan.md, finding
 // 7).
 func TestLookupRequiresZoning(t *testing.T) {
 	yes := true

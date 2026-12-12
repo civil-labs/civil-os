@@ -7,7 +7,7 @@
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Template** | [`../archive/address-writes/spec.md`](../archive/address-writes/spec.md), the write pattern for records with legal time |
-| **Siblings** | [`../parcel-affordance-writes/intent.md`](../parcel-affordance-writes/intent.md), which writes the rows that put parcels in a zoning; [`../affordance-type-writes/intent.md`](../affordance-type-writes/intent.md) |
+| **Siblings** | [`../parcel-affordance-writes/intent.md`](../parcel-affordance-writes/intent.md), which writes the rows that put parcels in a zoning; [`../archive/affordance-type-writes/intent.md`](../archive/affordance-type-writes/intent.md) |
 
 ## Problem
 

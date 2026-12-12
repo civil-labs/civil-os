@@ -11,7 +11,7 @@ import (
 )
 
 // AffordanceServer serves AffordancesService: affordance types
-// (docs/affordance-type-writes/spec.md).
+// (docs/archive/affordance-type-writes/spec.md).
 type AffordanceServer struct {
 	dbReaderClient meshaffordancesv1connect.AffordancesReadServiceClient
 	dbWriterClient meshaffordancesv1connect.AffordancesWriteServiceClient // nil when writes are disabled

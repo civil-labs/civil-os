@@ -829,7 +829,7 @@ func show64(v []*int64) []string {
 }
 
 // TestAffordanceRequiresZoning checks the triggers that replace
-// chk_require_origin (docs/affordance-type-writes/spec.md, Enforcing
+// chk_require_origin (docs/archive/affordance-type-writes/spec.md, Enforcing
 // requires_zoning, criteria 9 to 11): an affordance of a type that requires
 // a zoning must name one, whatever the type's ID, and a type can't be marked
 // while an affordance of it has none.

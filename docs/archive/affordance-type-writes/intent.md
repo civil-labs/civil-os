@@ -6,8 +6,8 @@
 | **Date** | 2026-12-07, amended 2026-12-12 (the zoning type) |
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **Template** | [`../archive/country-writes/spec.md`](../archive/country-writes/spec.md), the write pattern for reference tables without history |
-| **Siblings** | [`../archive/land-use-writes/intent.md`](../archive/land-use-writes/intent.md) and [`../archive/improvement-type-writes/intent.md`](../archive/improvement-type-writes/intent.md), the same pattern |
+| **Template** | [`../country-writes/spec.md`](../country-writes/spec.md), the write pattern for reference tables without history |
+| **Siblings** | [`../land-use-writes/intent.md`](../land-use-writes/intent.md) and [`../improvement-type-writes/intent.md`](../improvement-type-writes/intent.md), the same pattern |
 
 ## Problem
 
@@ -23,7 +23,7 @@ The table today:
   `name` isn't unique.
 - It has no legal time, voiding or history twin. A `BEFORE UPDATE` trigger
   keeps `system_updated_at` current
-  ([`../archive/lookup-system-updated-at/intent.md`](../archive/lookup-system-updated-at/intent.md)).
+  ([`../lookup-system-updated-at/intent.md`](../lookup-system-updated-at/intent.md)).
 - `parcel_affordances.affordance_type_id` refers to it with `ON DELETE
   RESTRICT`. `parcel_affordances_history.affordance_type_id` has no foreign
   key.
@@ -76,7 +76,7 @@ order.
    Corrections and deletes accept one, and a stale one is `ABORTED`.
 6. **Names are unique by `core.normalize_name`**, the key the land use
    spec defined and improvement types reuse
-   ([`../archive/land-use-writes/spec.md`](../archive/land-use-writes/spec.md)):
+   ([`../land-use-writes/spec.md`](../land-use-writes/spec.md)):
    trimmed ends, case folded, inner spaces, accents and punctuation kept.
    This is a new constraint on this table, not a change to an existing
    one.
@@ -132,7 +132,7 @@ back to this if the enforcement proves costly.
 ## Constraints
 
 - **The write pattern** of
-  [`../archive/address-writes/spec.md`](../archive/address-writes/spec.md):
+  [`../address-writes/spec.md`](../address-writes/spec.md):
   no `Update` verbs, a field mask, an etag on the read message, and a
   response message per RPC.
 - **The RPC placement rule.** An RPC lives on the service of the records it

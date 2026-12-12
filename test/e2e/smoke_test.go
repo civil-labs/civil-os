@@ -942,7 +942,7 @@ func TestSmoke(t *testing.T) {
 	})
 
 	t.Run("affordance type writes", func(t *testing.T) {
-		// docs/affordance-type-writes/spec.md, acceptance criterion 16: list
+		// docs/archive/affordance-type-writes/spec.md, acceptance criterion 16: list
 		// the affordance types, create one, correct it, read it back, and
 		// delete it. A run that failed part way may have left it behind, so
 		// it's deleted first.

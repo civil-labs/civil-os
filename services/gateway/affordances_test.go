@@ -20,7 +20,7 @@ import (
 )
 
 // affordanceWrites are the AffordancesService RPCs served by the database
-// writer (docs/affordance-type-writes/spec.md).
+// writer (docs/archive/affordance-type-writes/spec.md).
 var affordanceWrites = []string{"CreateAffordanceType", "CorrectAffordanceType", "DeleteAffordanceType"}
 
 func affordancesClient(g *gateway) affordancesv1connect.AffordancesServiceClient {
@@ -108,7 +108,7 @@ func TestAffordanceWritesWithoutWriter(t *testing.T) {
 }
 
 // TestAffordanceTypeWriteValidation checks the protovalidate rules on the
-// affordance type writes (docs/affordance-type-writes/spec.md, Messages):
+// affordance type writes (docs/archive/affordance-type-writes/spec.md, Messages):
 // each invalid request is InvalidArgument and never reaches the mesh, and
 // the limits themselves pass.
 func TestAffordanceTypeWriteValidation(t *testing.T) {

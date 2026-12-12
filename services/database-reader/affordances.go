@@ -13,7 +13,7 @@ import (
 )
 
 // GetAffordanceTypes returns every affordance type, keyed by public ID
-// (docs/affordance-type-writes/spec.md, GetAffordanceTypes). legacy_id isn't
+// (docs/archive/affordance-type-writes/spec.md, GetAffordanceTypes). legacy_id isn't
 // returned.
 func (s *APIServer) GetAffordanceTypes(
 	ctx context.Context,

@@ -17,7 +17,7 @@ import (
 // Writes to reference tables without legal time or history: land uses and
 // their types (docs/archive/land-use-writes/spec.md), improvement types
 // (docs/archive/improvement-type-writes/spec.md) and affordance types
-// (docs/affordance-type-writes/spec.md). Each table is a lookupTable; its
+// (docs/archive/affordance-type-writes/spec.md). Each table is a lookupTable; its
 // server converts the request's fields and reads the row back.
 
 // Limits from the spec, in characters. A name's limit counts it trimmed.

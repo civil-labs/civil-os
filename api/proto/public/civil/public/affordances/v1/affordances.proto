@@ -1,0 +1,127 @@
+syntax = "proto3";
+
+package civil.public.affordances.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/field_mask.proto";
+
+// Reads and writes affordance types: the kinds of right a parcel has, such
+// as its base zoning or an overlay.
+//
+// Writes follow docs/affordance-type-writes/spec.md. Affordance types have no
+// legal time and no history, so the writes are system-time: a correction
+// overwrites, and a delete removes the row.
+//
+// Names are unique after normalization: case, whitespace at either end, and
+// composed or decomposed accents don't make a new name, but inner spaces and
+// punctuation do. A name is stored trimmed of whitespace at either end.
+service AffordancesService {
+  // Returns every affordance type, keyed by `id`.
+  rpc GetAffordanceTypes(GetAffordanceTypesRequest) returns (GetAffordanceTypesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Creates an affordance type. A name that normalizes like another type's,
+  // or a `legacy_id` in use, is `ALREADY_EXISTS`. Not safe to retry blindly,
+  // but a repeat fails with `ALREADY_EXISTS` on the name.
+  rpc CreateAffordanceType(CreateAffordanceTypeRequest) returns (CreateAffordanceTypeResponse) {}
+
+  // Overwrites the masked fields of an affordance type. Changing only a
+  // name's case is allowed. Setting `requires_zoning` while any affordance
+  // of the type has no zoning is `FAILED_PRECONDITION`, naming up to 10 of
+  // their parcels. An unknown type is `NOT_FOUND`.
+  rpc CorrectAffordanceType(CorrectAffordanceTypeRequest) returns (CorrectAffordanceTypeResponse) {}
+
+  // Deletes an affordance type. `FAILED_PRECONDITION` while any parcel
+  // affordance, current or in an old version, has it, naming up to 10
+  // parcels. An unknown type is `NOT_FOUND`.
+  rpc DeleteAffordanceType(DeleteAffordanceTypeRequest) returns (DeleteAffordanceTypeResponse) {}
+}
+
+message AffordanceType {
+  string id = 1;
+  string name = 2;
+  // Empty when unset.
+  string code = 3;
+  // Empty when unset.
+  string description = 4;
+  // Whether an affordance of this type must name a zoning. A base zoning
+  // type sets it; overlays and deed restrictions usually don't.
+  bool requires_zoning = 5;
+  // Opaque. Send it back on a write to this affordance type to fail if it
+  // has changed since it was read.
+  string etag = 6;
+}
+
+message GetAffordanceTypesRequest {}
+
+message GetAffordanceTypesResponse {
+  // Keyed by `id`.
+  map<string, AffordanceType> affordance_types = 1;
+}
+
+// The writable fields of an affordance type.
+message AffordanceTypeFields {
+  // Trimmed of whitespace at either end before it's stored. Must not be only
+  // whitespace.
+  optional string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional string code = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }];
+  optional string description = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2000
+  }];
+  // Whether an affordance of this type must name a zoning. False when unset
+  // on create.
+  optional bool requires_zoning = 4;
+}
+
+message CreateAffordanceTypeRequest {
+  // `name` is required. Unset fields stay empty, and `requires_zoning`
+  // false.
+  AffordanceTypeFields fields = 1 [(buf.validate.field).required = true];
+  // An ID from the system the type came from. Unique.
+  optional string legacy_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1000
+  }];
+}
+
+message CreateAffordanceTypeResponse {
+  AffordanceType affordance_type = 1;
+}
+
+message CorrectAffordanceTypeRequest {
+  string affordance_type_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  AffordanceTypeFields fields = 2;
+
+  // Paths of `AffordanceTypeFields`, each once. A named field left unset is
+  // cleared, except `name` and `requires_zoning`, which can't be, so leaving
+  // either unset is `INVALID_ARGUMENT`. Required and non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // The type's `etag`, as read. The write fails with `ABORTED` if the type
+  // has changed since. Without it, the last write wins.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CorrectAffordanceTypeResponse {
+  AffordanceType affordance_type = 1;
+}
+
+message DeleteAffordanceTypeRequest {
+  string affordance_type_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The type's `etag`, as read. The delete fails with `ABORTED` if the type
+  // has changed since.
+  optional string etag = 2 [(buf.validate.field).string.max_len = 1000];
+}
+
+message DeleteAffordanceTypeResponse {}

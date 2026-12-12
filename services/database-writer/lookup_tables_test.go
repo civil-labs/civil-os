@@ -154,3 +154,27 @@ func TestImprovementTypeConstraintRules(t *testing.T) {
 		t.Errorf("a land use path on an improvement type: %v", err)
 	}
 }
+
+func TestAffordanceTypeConstraintRules(t *testing.T) {
+	for _, tc := range []struct {
+		err  *pgconn.PgError
+		want connect.Code
+	}{
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_affordance_types_name_unique"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_affordance_types_legacy_id"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "parcel_affordances", ConstraintName: "fk_affordance_type_id"}, connect.CodeFailedPrecondition},
+		{&pgconn.PgError{Code: pgCheckViolation, TableName: "affordance_types", ConstraintName: "chk_affordance_type_requires_zoning"}, connect.CodeFailedPrecondition},
+		// Not mapped: no API writes affordances yet (spec, Errors).
+		{&pgconn.PgError{Code: pgCheckViolation, TableName: "parcel_affordances", ConstraintName: "chk_affordance_requires_zoning"}, 0},
+	} {
+		got := lookupConstraintError(tc.err)
+		if tc.want == 0 && got != nil || tc.want != 0 && (got == nil || got.Code() != tc.want) {
+			t.Errorf("%s %s.%s: got %v, want %v", tc.err.Code, tc.err.TableName, tc.err.ConstraintName, got, tc.want)
+		}
+	}
+	for _, paths := range [][]string{{"land_use_type_id"}, {"legacy_id"}} {
+		if _, err := checkPaths(paths, affordanceTypePaths); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("path %v on an affordance type: %v", paths, err)
+		}
+	}
+}

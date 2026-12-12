@@ -18,6 +18,7 @@ import (
 	"connectrpc.com/grpchealth"
 
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1/addressesv1connect"
+	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/affordances/v1/affordancesv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/improvements/v1/improvementsv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/landuses/v1/landusesv1connect"
 	meshneighborhoodsv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/neighborhoods/v1/neighborhoodsv1connect"
@@ -170,6 +171,9 @@ func newHandler(pool *pgxpool.Pool, logger *slog.Logger, opts ...handlerOption) 
 	path9, handler9 := addressesv1connect.NewAddressesReadServiceHandler(srv)
 	mux.Handle(path9, handler9)
 
+	path10, handler10 := affordancesv1connect.NewAffordancesReadServiceHandler(srv)
+	mux.Handle(path10, handler10)
+
 	// Pass the fully qualified name of the service so the health check
 	// can report on this specific service, as well as the global server status.
 	checker := grpchealth.NewStaticChecker(
@@ -182,6 +186,7 @@ func newHandler(pool *pgxpool.Pool, logger *slog.Logger, opts ...handlerOption) 
 		transfersv1connect.RealPropertyTransfersReadServiceName,
 		partiesv1connect.PartiesReadServiceName,
 		addressesv1connect.AddressesReadServiceName,
+		affordancesv1connect.AffordancesReadServiceName,
 	)
 
 	healthPath, healthHandler := grpchealth.NewHandler(checker)

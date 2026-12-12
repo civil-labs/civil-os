@@ -49,6 +49,9 @@ const (
 	// Improvement types have no legal time either
 	// (docs/archive/improvement-type-writes/spec.md, Etag).
 	KindImprovementType Kind = 8
+	// Affordance types have no legal time either
+	// (docs/affordance-type-writes/spec.md, Etag).
+	KindAffordanceType Kind = 9
 )
 
 // Flag byte values: whether the row's legal range is bounded below, or the

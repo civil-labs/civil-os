@@ -15,6 +15,7 @@ import (
 	"time"
 
 	publicaddressesv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1/addressesv1connect"
+	"github.com/civil-labs/civil-os/api/gen/go/civil/public/affordances/v1/affordancesv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/improvements/v1/improvementsv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/instance/v1/instancev1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/landuses/v1/landusesv1connect"
@@ -26,6 +27,7 @@ import (
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/zoning/v1/zoningv1connect"
 
 	meshaddressesv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1/addressesv1connect"
+	meshaffordancesv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/affordances/v1/affordancesv1connect"
 	meshimprovementsv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/improvements/v1/improvementsv1connect"
 	meshlandusesv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/landuses/v1/landusesv1connect"
 	meshneighborhoodsv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/neighborhoods/v1/neighborhoodsv1connect"
@@ -300,6 +302,29 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 	)
 
 	mux.Handle(landUsesPath, CORSMiddleware(auth(landUsesHandler), logger))
+
+	affordancesServer := &AffordanceServer{
+		dbReaderClient: meshaffordancesv1connect.NewAffordancesReadServiceClient(
+			http.DefaultClient,
+			dbReaderAddress,
+		),
+		logger: logger,
+	}
+	// Affordance type writes are optional too: without a writer host they
+	// return Unavailable.
+	if config.DBWriterHost != "" {
+		affordancesServer.dbWriterClient = meshaffordancesv1connect.NewAffordancesWriteServiceClient(
+			http.DefaultClient,
+			"http://"+config.DBWriterHost,
+		)
+	}
+
+	affordancesPath, affordancesHandler := affordancesv1connect.NewAffordancesServiceHandler(
+		affordancesServer,
+		authed,
+	)
+
+	mux.Handle(affordancesPath, CORSMiddleware(auth(affordancesHandler), logger))
 
 	zoningServer := &ZoningServer{
 		dbReaderClient: meshZoningClient,

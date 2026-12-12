@@ -141,10 +141,10 @@ SELECT q.improvement_quality_id, v.name, v.modifier, tstzrange('2020-01-01 00:00
 FROM (VALUES (1, 'Fixture Standard', 1.0), (2, 'Fixture Premium', 1.2)) v(k, name, modifier)
 JOIN core.improvement_qualities q ON q.public_id = pg_temp.fid('52000000', v.k);
 
--- Affordance type 1 must be the zoning type (check: zoning_id IS NOT NULL OR affordance_type_id != 1).
-INSERT INTO core.affordance_types (public_id, name, trace_id) VALUES
-  (pg_temp.fid('41000000', 1), 'Base zoning', 'fixture'),
-  (pg_temp.fid('41000000', 2), 'Overlay',     'fixture');
+-- Base zoning affordances must name a zoning; overlays needn't.
+INSERT INTO core.affordance_types (public_id, name, requires_zoning, trace_id) VALUES
+  (pg_temp.fid('41000000', 1), 'Base zoning', true,  'fixture'),
+  (pg_temp.fid('41000000', 2), 'Overlay',     false, 'fixture');
 
 INSERT INTO core.zoning (public_id, trace_id) VALUES
   (pg_temp.fid('40000000', 1), 'fixture'),

@@ -167,14 +167,15 @@ func TestNormalizeName(t *testing.T) {
 		}
 	}
 
-	// Names are unique by it: a land use, land use type or improvement type
-	// whose name normalizes like another in its table is refused, by SQL as
+	// Names are unique by it: a land use, land use type, improvement type or
+	// affordance type whose name normalizes like another in its table is refused, by SQL as
 	// by the API.
 	for _, tc := range []struct{ table, name, index string }{
 		{"land_uses", "RETAIL", "idx_land_uses_name_unique"},
 		{"land_uses", " single family\t", "idx_land_uses_name_unique"},
 		{"land_use_types", "COMMERCIAL", "idx_land_use_types_name_unique"},
 		{"improvement_types", "RETAIL BUILDING", "idx_improvement_types_name_unique"},
+		{"affordance_types", "BASE ZONING", "idx_affordance_types_name_unique"},
 	} {
 		_, err := pool.Exec(ctx, `INSERT INTO core.`+tc.table+` (name, trace_id) VALUES ($1, 'test')`, tc.name)
 		var pgErr *pgconn.PgError
@@ -825,4 +826,162 @@ func show64(v []*int64) []string {
 		}
 	}
 	return s
+}
+
+// TestAffordanceRequiresZoning checks the triggers that replace
+// chk_require_origin (docs/affordance-type-writes/spec.md, Enforcing
+// requires_zoning, criteria 9 to 11): an affordance of a type that requires
+// a zoning must name one, whatever the type's ID, and a type can't be marked
+// while an affordance of it has none.
+func TestAffordanceRequiresZoning(t *testing.T) {
+	ctx := context.Background()
+	pool := testutil.FixtureDatabase(t).Pool(t)
+
+	// violation fails unless err is a check violation of constraint on table.
+	violation := func(t *testing.T, err error, constraint, table string) {
+		t.Helper()
+		var pgErr *pgconn.PgError
+		if !errors.As(err, &pgErr) || pgErr.Code != "23514" || pgErr.ConstraintName != constraint || pgErr.TableName != table {
+			t.Errorf("got %v, want a check violation of %s on %s", err, constraint, table)
+		}
+	}
+	// inTx runs fn in a transaction that is rolled back.
+	inTx := func(t *testing.T, fn func(tx pgx.Tx)) {
+		t.Helper()
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(ctx)
+		fn(tx)
+	}
+	// addAffordance gives fixture parcel 1 an affordance of the named type,
+	// with no zoning.
+	addAffordance := func(tx pgx.Tx, typeName string) error {
+		_, err := tx.Exec(ctx, `INSERT INTO core.parcel_affordances
+			(parcel_id, affordance_type_id, legal_valid_range, trace_id)
+			SELECT p.parcel_id, t.affordance_type_id, tstzrange('2020-01-01', NULL), 'test'
+			FROM core.parcels p, core.affordance_types t
+			WHERE p.public_id = $1 AND t.name = $2`, testutil.ParcelID(1), typeName)
+		return err
+	}
+	// try runs fn in a savepoint of tx that is rolled back, and returns
+	// fn's error.
+	try := func(t *testing.T, tx pgx.Tx, fn func(sp pgx.Tx) error) error {
+		t.Helper()
+		sp, err := tx.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer sp.Rollback(ctx)
+		return fn(sp)
+	}
+	exec := func(t *testing.T, tx pgx.Tx, sql string, args ...any) {
+		t.Helper()
+		if _, err := tx.Exec(ctx, sql, args...); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+
+	// Criterion 9: the rule follows requires_zoning, not the type's ID.
+	t.Run("affordance", func(t *testing.T) {
+		inTx(t, func(tx pgx.Tx) {
+			var baseID int64
+			if err := tx.QueryRow(ctx, `SELECT affordance_type_id FROM core.affordance_types WHERE name = 'Base zoning'`).Scan(&baseID); err != nil {
+				t.Fatal(err)
+			}
+			if baseID != 1 {
+				t.Fatalf("fixture Base zoning has ID %d; the test expects 1", baseID)
+			}
+			violation(t, try(t, tx, func(sp pgx.Tx) error { return addAffordance(sp, "Base zoning") }),
+				"chk_affordance_requires_zoning", "parcel_affordances")
+
+			// An update that drops a Base zoning affordance's zoning.
+			violation(t, try(t, tx, func(sp pgx.Tx) error {
+				_, err := sp.Exec(ctx, `UPDATE core.parcel_affordances SET zoning_id = NULL, trace_id = 'test'
+					WHERE public_id = $1`, testutil.FixtureID("42000000", 1))
+				return err
+			}), "chk_affordance_requires_zoning", "parcel_affordances")
+
+			if err := addAffordance(tx, "Overlay"); err != nil {
+				t.Errorf("a zoning-less Overlay affordance: %v", err)
+			}
+
+			// A new type that requires a zoning, at another ID.
+			exec(t, tx, `INSERT INTO core.affordance_types (name, requires_zoning, trace_id) VALUES ('Planned development', true, 'test')`)
+			violation(t, try(t, tx, func(sp pgx.Tx) error { return addAffordance(sp, "Planned development") }),
+				"chk_affordance_requires_zoning", "parcel_affordances")
+
+			// Type 1 is no longer special.
+			exec(t, tx, `UPDATE core.affordance_types SET requires_zoning = false WHERE affordance_type_id = 1`)
+			if err := addAffordance(tx, "Base zoning"); err != nil {
+				t.Errorf("a zoning-less affordance of type 1, which doesn't require a zoning: %v", err)
+			}
+		})
+	})
+
+	// Criterion 10: a type can't be marked while an affordance of it has no
+	// zoning.
+	t.Run("type", func(t *testing.T) {
+		inTx(t, func(tx pgx.Tx) {
+			exec(t, tx, `UPDATE core.affordance_types SET requires_zoning = true WHERE name = 'Overlay'`)
+			exec(t, tx, `UPDATE core.affordance_types SET requires_zoning = false WHERE name = 'Overlay'`)
+			if err := addAffordance(tx, "Overlay"); err != nil {
+				t.Fatal(err)
+			}
+			_, err := tx.Exec(ctx, `UPDATE core.affordance_types SET requires_zoning = true WHERE name = 'Overlay'`)
+			violation(t, err, "chk_affordance_type_requires_zoning", "affordance_types")
+		})
+	})
+
+	// Criterion 11: marking a type waits for an uncommitted zoning-less
+	// affordance of it, then fails once that commits.
+	t.Run("concurrent", func(t *testing.T) {
+		a, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer a.Rollback(ctx)
+		if err := addAffordance(a, "Overlay"); err != nil {
+			t.Fatal(err)
+		}
+
+		done := make(chan error, 1)
+		go func() {
+			_, err := pool.Exec(ctx, `UPDATE core.affordance_types SET requires_zoning = true WHERE name = 'Overlay'`)
+			done <- err
+		}()
+
+		// Wait until the update is blocked on the advisory lock.
+		deadline := time.Now().Add(10 * time.Second)
+		for {
+			var waiting bool
+			if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_locks
+				WHERE locktype = 'advisory' AND classid = 41 AND NOT granted)`).Scan(&waiting); err != nil {
+				t.Fatal(err)
+			}
+			if waiting {
+				break
+			}
+			select {
+			case err := <-done:
+				t.Fatalf("the update finished before the insert committed: %v", err)
+			default:
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("the update never waited on the advisory lock")
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+
+		if err := a.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case err := <-done:
+			violation(t, err, "chk_affordance_type_requires_zoning", "affordance_types")
+		case <-time.After(10 * time.Second):
+			t.Fatal("the update didn't finish after the insert committed")
+		}
+	})
 }

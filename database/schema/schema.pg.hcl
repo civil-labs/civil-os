@@ -890,10 +890,6 @@ table "parcel_affordances" {
     columns = [column.parcel_id]
   }
 
-  check "chk_require_origin" {
-    expr = "zoning_id IS NOT NULL OR affordance_type_id != 1"
-  }
-
   exclude "no_overlapping_zoning_affordance" {
     type = GIST
     on {
@@ -5115,9 +5111,34 @@ table "affordance_types" {
     default = sql("gen_random_uuid()")
   }
 
+  column "legacy_id" {
+    type = text
+    null = true
+  }
+
+  column "code" {
+    type = text
+    null = true
+  }
+
   column "name" {
     type = text
     null = false
+  }
+
+  column "description" {
+    type = text
+    null = true
+  }
+
+  // Whether an affordance of this type must name a zoning, as a base
+  // zoning type's must. Enforced by check_affordance_requires_zoning and
+  // check_affordance_type_requires_zoning
+  // (docs/affordance-type-writes/spec.md, Enforcing requires_zoning)
+  column "requires_zoning" {
+    type    = boolean
+    null    = false
+    default = false
   }
 
   column "system_updated_at" {
@@ -5138,6 +5159,20 @@ table "affordance_types" {
   index "idx_affordance_types_public_id" {
     unique  = true
     columns = [column.public_id]
+  }
+
+  index "idx_affordance_types_legacy_id" {
+    unique  = true
+    columns = [column.legacy_id]
+  }
+
+  // Names are unique by core.normalize_name, as land use names are
+  // (docs/archive/land-use-writes/spec.md, Normalized names)
+  index "idx_affordance_types_name_unique" {
+    unique = true
+    on {
+      expr = "core.normalize_name(name)"
+    }
   }
 }
 
@@ -6669,6 +6704,121 @@ trigger "touch_affordance_types_system_updated_at" {
 
   execute {
     function = function.touch_system_updated_at
+  }
+}
+
+// An affordance of a type that requires a zoning must name one
+// (docs/affordance-type-writes/spec.md, Enforcing requires_zoning). It
+// replaces chk_require_origin, which tied the rule to affordance type ID 1.
+// Not SECURITY DEFINER: it runs as the caller, who needs SELECT on
+// core.affordance_types. Every name is qualified anyway.
+//
+// The shared advisory lock (class 41) pairs with the exclusive one in
+// check_affordance_type_requires_zoning and in the writer
+// (services/database-writer/affordance_types.go), so a type can't be
+// marked while a zoning-less affordance of it is being written. Each check
+// reads after its lock, so it sees the other's commit under READ COMMITTED;
+// under REPEATABLE READ or SERIALIZABLE it may not.
+function "check_affordance_requires_zoning" {
+  schema = schema.core
+  lang   = "plpgsql"
+  return = trigger
+
+  as = <<-SQL
+      DECLARE
+        type_name text;
+        required boolean;
+      BEGIN
+        IF NEW.zoning_id IS NOT NULL THEN
+          RETURN NEW;
+        END IF;
+        IF TG_OP OPERATOR(pg_catalog.=) 'UPDATE'
+           AND OLD.zoning_id IS NULL
+           AND OLD.affordance_type_id OPERATOR(pg_catalog.=) NEW.affordance_type_id THEN
+          RETURN NEW;
+        END IF;
+
+        PERFORM pg_catalog.pg_advisory_xact_lock_shared(41, NEW.affordance_type_id::pg_catalog.int4);
+
+        SELECT t.name, t.requires_zoning INTO type_name, required
+        FROM core.affordance_types t
+        WHERE t.affordance_type_id OPERATOR(pg_catalog.=) NEW.affordance_type_id;
+
+        IF required THEN
+          RAISE EXCEPTION 'an affordance of type "%" must name a zoning', type_name
+            USING ERRCODE = 'check_violation',
+                  CONSTRAINT = 'chk_affordance_requires_zoning',
+                  TABLE = 'parcel_affordances',
+                  SCHEMA = 'core';
+        END IF;
+        RETURN NEW;
+      END;
+  SQL
+}
+
+trigger "check_parcel_affordances_requires_zoning" {
+  on = table.parcel_affordances
+
+  before {
+    insert = true
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.check_affordance_requires_zoning
+  }
+}
+
+// A type can't be marked as requiring a zoning while an affordance of it
+// has none (docs/affordance-type-writes/spec.md, Enforcing
+// requires_zoning). Takes the exclusive side of the class 41 advisory lock
+// described on check_affordance_requires_zoning. Runs as the caller, who
+// needs SELECT on core.parcel_affordances.
+function "check_affordance_type_requires_zoning" {
+  schema = schema.core
+  lang   = "plpgsql"
+  return = trigger
+
+  as = <<-SQL
+      BEGIN
+        IF NOT NEW.requires_zoning OR OLD.requires_zoning THEN
+          RETURN NEW;
+        END IF;
+
+        PERFORM pg_catalog.pg_advisory_xact_lock(41, NEW.affordance_type_id::pg_catalog.int4);
+
+        IF EXISTS (
+          SELECT 1 FROM core.parcel_affordances pa
+          WHERE pa.affordance_type_id OPERATOR(pg_catalog.=) NEW.affordance_type_id
+            AND pa.zoning_id IS NULL
+        ) THEN
+          RAISE EXCEPTION 'affordance type "%" has affordances without a zoning', NEW.name
+            USING ERRCODE = 'check_violation',
+                  CONSTRAINT = 'chk_affordance_type_requires_zoning',
+                  TABLE = 'affordance_types',
+                  SCHEMA = 'core';
+        END IF;
+        RETURN NEW;
+      END;
+  SQL
+}
+
+trigger "check_affordance_types_requires_zoning" {
+  on = table.affordance_types
+
+  before {
+    insert = false
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.check_affordance_type_requires_zoning
   }
 }
 

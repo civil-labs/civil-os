@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-12 |
-| **Status** | Draft. Depends on [`../affordance-type-writes/intent.md`](../affordance-type-writes/intent.md) for `AffordancesService` and the zoning-type property. Accepted when merged. |
+| **Status** | Draft. Depends on [`../archive/affordance-type-writes/intent.md`](../archive/affordance-type-writes/intent.md) for `AffordancesService` and the zoning-type property. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Template** | [`../archive/address-writes/spec.md`](../archive/address-writes/spec.md), the write pattern for records with legal time |
 | **Siblings** | [`../zoning-writes/intent.md`](../zoning-writes/intent.md); [`../archive/parcel-writes/spec.md`](../archive/parcel-writes/spec.md), which left affordance writes out of scope |

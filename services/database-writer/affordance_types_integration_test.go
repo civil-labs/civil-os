@@ -19,7 +19,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for the affordance type writes (docs/affordance-type-writes/spec.md,
+// Tests for the affordance type writes (docs/archive/affordance-type-writes/spec.md,
 // acceptance criteria 1-7), on the fixture types Base zoning (1, requires a
 // zoning) and Overlay (2). Parcels 1-20 have a Base zoning affordance with a
 // zoning; nothing has Overlay.

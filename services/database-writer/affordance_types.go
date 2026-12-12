@@ -14,7 +14,7 @@ import (
 	affordancesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/affordances/v1"
 )
 
-// Affordance type writes (docs/affordance-type-writes/spec.md), through the
+// Affordance type writes (docs/archive/affordance-type-writes/spec.md), through the
 // shared reference table code in lookup_tables.go, as the land use and
 // improvement type writes are.
 

@@ -5134,7 +5134,7 @@ table "affordance_types" {
   // Whether an affordance of this type must name a zoning, as a base
   // zoning type's must. Enforced by check_affordance_requires_zoning and
   // check_affordance_type_requires_zoning
-  // (docs/affordance-type-writes/spec.md, Enforcing requires_zoning)
+  // (docs/archive/affordance-type-writes/spec.md, Enforcing requires_zoning)
   column "requires_zoning" {
     type    = boolean
     null    = false
@@ -6708,7 +6708,7 @@ trigger "touch_affordance_types_system_updated_at" {
 }
 
 // An affordance of a type that requires a zoning must name one
-// (docs/affordance-type-writes/spec.md, Enforcing requires_zoning). It
+// (docs/archive/affordance-type-writes/spec.md, Enforcing requires_zoning). It
 // replaces chk_require_origin, which tied the rule to affordance type ID 1.
 // Not SECURITY DEFINER: it runs as the caller, who needs SELECT on
 // core.affordance_types. Every name is qualified anyway.
@@ -6773,7 +6773,7 @@ trigger "check_parcel_affordances_requires_zoning" {
 }
 
 // A type can't be marked as requiring a zoning while an affordance of it
-// has none (docs/affordance-type-writes/spec.md, Enforcing
+// has none (docs/archive/affordance-type-writes/spec.md, Enforcing
 // requires_zoning). Takes the exclusive side of the class 41 advisory lock
 // described on check_affordance_requires_zoning. Runs as the caller, who
 // needs SELECT on core.parcel_affordances.

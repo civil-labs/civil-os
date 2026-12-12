@@ -71,7 +71,7 @@ var lookupConstraintRules = []constraintRule{
 	{pgUniqueViolation, "", "idx_improvement_types_legacy_id", connect.CodeAlreadyExists, "legacy_id is already in use"},
 	// An improvement has the type.
 	{pgForeignKeyViolation, "improvement_attributes", "fk_improvement_type_id", connect.CodeFailedPrecondition, "an improvement began referring to the improvement type during the delete"},
-	// Affordance types (docs/affordance-type-writes/spec.md, Errors).
+	// Affordance types (docs/archive/affordance-type-writes/spec.md, Errors).
 	{pgUniqueViolation, "", "idx_affordance_types_name_unique", connect.CodeAlreadyExists, "the name normalizes like one already in use"},
 	{pgUniqueViolation, "", "idx_affordance_types_legacy_id", connect.CodeAlreadyExists, "legacy_id is already in use"},
 	// A parcel affordance has the type.

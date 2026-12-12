@@ -6,7 +6,7 @@
 | **Date** | 2026-12-12 |
 | **Status** | Draft. Accepted when merged. The [owner decisions](#owner-decisions) need the owner's answer first. |
 | **Intent** | [`intent.md`](intent.md), as amended in #189. This spec departs from it in one place: the migration doesn't mark type 1 (owner, 2026-12-12; see [No backfill](#no-backfill)) |
-| **Template** | [`../archive/improvement-type-writes/spec.md`](../archive/improvement-type-writes/spec.md), which follows [`../archive/land-use-writes/spec.md`](../archive/land-use-writes/spec.md). This spec follows both except where it says otherwise |
+| **Template** | [`../improvement-type-writes/spec.md`](../improvement-type-writes/spec.md), which follows [`../land-use-writes/spec.md`](../land-use-writes/spec.md). This spec follows both except where it says otherwise |
 
 This spec adds a new `AffordancesService` that reads, creates, corrects and
 deletes affordance types. It replaces the check that makes type 1 the

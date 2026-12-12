@@ -8,7 +8,7 @@ import "google/protobuf/field_mask.proto";
 // Reads and writes affordance types: the kinds of right a parcel has, such
 // as its base zoning or an overlay.
 //
-// Writes follow docs/affordance-type-writes/spec.md. Affordance types have no
+// Writes follow docs/archive/affordance-type-writes/spec.md. Affordance types have no
 // legal time and no history, so the writes are system-time: a correction
 // overwrites, and a delete removes the row.
 //

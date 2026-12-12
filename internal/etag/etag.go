@@ -50,7 +50,7 @@ const (
 	// (docs/archive/improvement-type-writes/spec.md, Etag).
 	KindImprovementType Kind = 8
 	// Affordance types have no legal time either
-	// (docs/affordance-type-writes/spec.md, Etag).
+	// (docs/archive/affordance-type-writes/spec.md, Etag).
 	KindAffordanceType Kind = 9
 )
 

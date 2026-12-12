@@ -136,7 +136,7 @@ Writes need a database writer: without one, they return `Unavailable`.
   `DeleteImprovementType` is refused while any improvement has the type,
   now or in an old version.
 - **Affordance types follow it too**
-  ([`docs/affordance-type-writes/spec.md`](../../../docs/affordance-type-writes/spec.md)),
+  ([`docs/archive/affordance-type-writes/spec.md`](../../../docs/archive/affordance-type-writes/spec.md)),
   with the same name rules, and `DeleteAffordanceType` is refused while any
   parcel affordance has the type, now or in an old version.
   `requires_zoning` says whether an affordance of the type must name a

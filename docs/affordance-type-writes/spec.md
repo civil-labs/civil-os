@@ -5,7 +5,7 @@
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-12 |
 | **Status** | Draft. Accepted when merged. The [owner decisions](#owner-decisions) need the owner's answer first. |
-| **Intent** | [`intent.md`](intent.md), as amended in #189 |
+| **Intent** | [`intent.md`](intent.md), as amended in #189. This spec departs from it in one place: the migration doesn't mark type 1 (owner, 2026-12-12; see [No backfill](#no-backfill)) |
 | **Template** | [`../archive/improvement-type-writes/spec.md`](../archive/improvement-type-writes/spec.md), which follows [`../archive/land-use-writes/spec.md`](../archive/land-use-writes/spec.md). This spec follows both except where it says otherwise |
 
 This spec adds a new `AffordancesService` that reads, creates, corrects and
@@ -59,7 +59,7 @@ sets out only what differs. The order of the work goes in `plan.md`.
 | More columns | **Add `legacy_id`, `code` and `description`** (owner decision 1), as the other lookup tables have, with the same limits: 1000, 50 and 2000 characters. `legacy_id` is unique and set on create only; `code` isn't unique. The shared writer code then works unchanged. |
 | The zoning type | **A new column, `requires_zoning boolean NOT NULL DEFAULT false`**, replaces `chk_require_origin`. Writable on create and correct, returned by the read. More than one type may set it. |
 | Enforcement | **Two plain (`SECURITY INVOKER`) triggers** and a transaction-scoped advisory lock per type (owner decision 2). See [Enforcing requires_zoning](#enforcing-requires_zoning). |
-| Backfill | **The migration sets `requires_zoning` on type 1 where it exists** (owner decision 3). |
+| Backfill | **None** (owner, 2026-12-12). No live deployment has affordances yet, so no rule is lost. After the migration, no type requires a zoning until one is created or corrected to. |
 | Type 1 | **No longer special.** It deletes like any other type. |
 | Explicit IDs | **The writer moves the identity past the table's largest ID before each create** (owner decision 4). See [CreateAffordanceType](#createaffordancetype). |
 | Deletes | **Refused while any affordance row refers to the type**, current or history, voided parcel or not, naming up to 10 parcels per kind. |
@@ -193,35 +193,28 @@ update every affordance row of the type, and each update writes a history
 row and moves `system_updated_at`. A correction of a lookup table
 shouldn't rewrite parcel history.
 
-**What stays the same.** Every row `chk_require_origin` accepts or refuses
-today is accepted or refused afterwards, once type 1 requires a zoning.
-The history table, which never had the check, still doesn't.
+**What stays the same.** Once a deployment marks its base zoning type,
+every row `chk_require_origin` would have accepted or refused is accepted
+or refused. The history table, which never had the check, still doesn't.
 `no_overlapping_zoning_affordance` is unchanged.
 
-### Ordering and backfill
+### Ordering
 
 Atlas creates the new functions before the triggers that execute them.
 `plpgsql` bodies aren't checked against tables when created, so the
 order of the functions and the new columns doesn't matter.
 `idx_affordance_types_name_unique` calls a function from an earlier
-migration, so needs no `depends_on`.
+migration, so needs no `depends_on`. The migration is entirely generated
+from the HCL; nothing is added by hand.
 
-The backfill isn't something Atlas can generate from HCL:
+### No backfill
 
-```sql
-UPDATE core.affordance_types SET requires_zoning = true WHERE affordance_type_id = 1;
-```
-
-**The owner adds it by hand** to the generated migration, right after the
-`ALTER TABLE` that adds the column, and rehashes (owner decision 3); the
-agent never writes in `database/migrations`. The file runs in one
-transaction (`atlas migrate apply`, `dev/migrate.sh` and
-`testutil.ExecFiles` all do), so no committed state has
-`chk_require_origin` dropped and type 1 unmarked. Placed there, the
-`UPDATE` runs before `check_affordance_types_requires_zoning` exists, and
-couldn't fail anyway: `chk_require_origin` guarantees every type 1 row has
-a zoning. It fires `touch_affordance_types_system_updated_at`, so type 1's
-etag changes.
+The intent had the migration set `requires_zoning` on type 1, so that a
+deployment kept its rule. Atlas can't generate that `UPDATE` from HCL, and
+the owner won't add it by hand (2026-12-12). No live deployment has
+affordances yet, so nothing is lost: after the migration every type has
+`requires_zoning` false, and whoever loads or creates the base zoning type
+sets it. The intent's success criterion for the migration is dropped.
 
 **Existing clashes.** A deployment whose type names already normalize
 alike fails the migration. This lists them, on any release from v0.10.0;
@@ -318,8 +311,7 @@ an unset `requires_zoning` is false.
 ### Etag
 
 A new kind, `KindAffordanceType` (9), encoded with `EncodeVersion` from
-`system_updated_at`, checked as for land uses. The migration's backfill
-moves type 1's etag once.
+`system_updated_at`, checked as for land uses.
 
 ### GetAffordanceTypes
 
@@ -450,10 +442,10 @@ about ID 1 goes. "Overlay" keeps the default.
 The release notes carry:
 
 - the clash query;
-- that `chk_require_origin` is gone, and type 1 keeps the rule through
-  `requires_zoning`;
-- that a loader which creates the zoning type must set
-  `requires_zoning = true`, or its affordances lose the check;
+- that `chk_require_origin` is gone, type 1 is no longer special, and
+  the migration marks no type;
+- that a loader which creates the base zoning type must set
+  `requires_zoning = true`, or its affordances aren't checked;
 - that a loader inserting a name that normalizes like an existing one now
   fails with a unique violation.
 
@@ -494,29 +486,25 @@ Migration and schema tests:
 10. Inserting a `parcel_affordances` row with no zoning by SQL fails with
     `chk_affordance_requires_zoning` when its type requires a zoning,
     whatever the type's ID, and succeeds when it doesn't, including for
-    type 1 once it doesn't.
+    a type with ID 1.
 11. Updating a type's `requires_zoning` to true by SQL fails with
     `chk_affordance_type_requires_zoning` while an affordance of it has no
     zoning.
 12. Concurrency: with one transaction holding an uncommitted zoning-less
     affordance of a type, a second that turns the type's
     `requires_zoning` on waits, and fails once the first commits.
-13. On a database migrated to the release before this one, with "Base
-    zoning" at ID 1 and a zoning-less affordance of another type, the new
-    migration leaves type 1 with `requires_zoning` true and the other
-    false, and inserting a zoning-less affordance of type 1 still fails.
-14. Inserting an affordance type named `"BASE ZONING"` by SQL fails on
+13. Inserting an affordance type named `"BASE ZONING"` by SQL fails on
     `idx_affordance_types_name_unique`.
-15. `TestDefinerFunctions` passes: neither new function is a definer.
+14. `TestDefinerFunctions` passes: neither new function is a definer.
 
 And:
 
-16. Reader integration tests: `GetAffordanceTypes` returns both fixture
+15. Reader integration tests: `GetAffordanceTypes` returns both fixture
     types with `requires_zoning` and an etag that matches the writer's.
-17. Gateway handler tests map each RPC, return `Unavailable` for writes
+16. Gateway handler tests map each RPC, return `Unavailable` for writes
     without a writer, forward `traceparent`, and reject invalid requests
     before the mesh.
-18. The e2e smoke tests list, create, correct, read back and delete an
+17. The e2e smoke tests list, create, correct, read back and delete an
     affordance type through the gateway.
 
 ## Out of scope
@@ -532,7 +520,8 @@ And:
 
 ## Owner decisions
 
-To be answered by the owner before this spec merges.
+To be answered by the owner before this spec merges, except 3, which is
+decided.
 
 1. **Add `legacy_id`, `code` and `description` now.** The migration happens
    anyway, the other lookup tables have them, and the shared `create`
@@ -543,11 +532,8 @@ To be answered by the owner before this spec merges.
    `TestDefinerFunctions`), a composite foreign key (rewrites parcel
    history on a type correction) or no enforcement (the intent's
    fallback).
-3. **The owner hand-adds the backfill `UPDATE` to the generated
-   migration** and rehashes. The alternative, an operator step in the
-   release notes, leaves type 1 unchecked between the migration and that
-   step, which breaks the intent's constraint that no deployment loses the
-   rule in the migration.
+3. **No backfill** (decided 2026-12-12). The owner won't hand-edit the
+   migration, and no live deployment has affordances yet.
 4. **The writer moves the identity on every create, under a table lock.**
    It needs `UPDATE` on the sequence. Moving it once in the migration
    would miss later explicit-ID inserts.

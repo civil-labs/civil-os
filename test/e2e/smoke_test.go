@@ -34,6 +34,8 @@ import (
 
 	addressesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1/addressesv1connect"
+	affordancesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/affordances/v1"
+	"github.com/civil-labs/civil-os/api/gen/go/civil/public/affordances/v1/affordancesv1connect"
 	improvementsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/improvements/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/improvements/v1/improvementsv1connect"
 	instancev1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/instance/v1"
@@ -931,6 +933,67 @@ func TestSmoke(t *testing.T) {
 
 		if _, err := improvements.DeleteImprovementType(ctx, authed(token, &improvementsv1.DeleteImprovementTypeRequest{
 			ImprovementTypeId: id, Etag: new(corrected.Msg.GetImprovementType().GetEtag()),
+		})); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := read()[id]; ok {
+			t.Error("the type is still listed after its delete")
+		}
+	})
+
+	t.Run("affordance type writes", func(t *testing.T) {
+		// docs/affordance-type-writes/spec.md, acceptance criterion 16: list
+		// the affordance types, create one, correct it, read it back, and
+		// delete it. A run that failed part way may have left it behind, so
+		// it's deleted first.
+		affordances := affordancesv1connect.NewAffordancesServiceClient(httpClient, gatewayURL)
+		read := func() map[string]*affordancesv1.AffordanceType {
+			t.Helper()
+			res, err := affordances.GetAffordanceTypes(ctx, authed(token, &affordancesv1.GetAffordanceTypesRequest{}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return res.Msg.GetAffordanceTypes()
+		}
+		types := read()
+		if base := types[tu.FixtureID(tu.AffordanceTypePrefix, 1)]; base.GetName() != "Base zoning" || !base.GetRequiresZoning() {
+			t.Errorf("fixture Base zoning read as %v; want it requiring a zoning", base)
+		}
+		for id, at := range types {
+			if strings.HasPrefix(at.GetName(), "Smoke ") {
+				if _, err := affordances.DeleteAffordanceType(ctx, authed(token, &affordancesv1.DeleteAffordanceTypeRequest{AffordanceTypeId: id})); err != nil {
+					t.Fatalf("delete a leftover %q: %v", at.GetName(), err)
+				}
+			}
+		}
+
+		created, err := affordances.CreateAffordanceType(ctx, authed(token, &affordancesv1.CreateAffordanceTypeRequest{
+			Fields: &affordancesv1.AffordanceTypeFields{Name: new("  Smoke overlay "), Code: new("SMK")},
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := created.Msg.GetAffordanceType().GetId()
+		if at := created.Msg.GetAffordanceType(); at.GetName() != "Smoke overlay" || at.GetCode() != "SMK" || at.GetRequiresZoning() {
+			t.Errorf("created %v; want Smoke overlay, trimmed, code SMK, not requiring a zoning", at)
+		}
+
+		corrected, err := affordances.CorrectAffordanceType(ctx, authed(token, &affordancesv1.CorrectAffordanceTypeRequest{
+			AffordanceTypeId: id,
+			Fields:           &affordancesv1.AffordanceTypeFields{Name: new("Smoke base zoning"), RequiresZoning: new(true)},
+			UpdateMask:       &fieldmaskpb.FieldMask{Paths: []string{"name", "code", "requires_zoning"}},
+			Etag:             new(created.Msg.GetAffordanceType().GetEtag()),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if at := read()[id]; at.GetName() != "Smoke base zoning" || at.GetCode() != "" || !at.GetRequiresZoning() ||
+			at.GetEtag() != corrected.Msg.GetAffordanceType().GetEtag() {
+			t.Errorf("read back %v; want the renamed type, code cleared, requiring a zoning", at)
+		}
+
+		if _, err := affordances.DeleteAffordanceType(ctx, authed(token, &affordancesv1.DeleteAffordanceTypeRequest{
+			AffordanceTypeId: id, Etag: new(corrected.Msg.GetAffordanceType().GetEtag()),
 		})); err != nil {
 			t.Fatal(err)
 		}

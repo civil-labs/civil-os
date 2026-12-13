@@ -46,7 +46,7 @@ Today the only object read is the gateway's instance metadata, opened with
 | Signed-URL API | **Per-feature RPCs** (e.g. `CreateRollUploadUrl`), authorized by method in policy like every other RPC. The server chooses every key; a client never names one. They return shared messages from a new `civil.public.storage.v1` package. |
 | URL lifetime | **15 minutes** for upload and download URLs. A feature may choose shorter. |
 | Upload size | **One `PUT`, at most 5000 MiB**, the smaller of S3's single-`PUT` limit (5 GiB) and Azure's single `Put Blob` limit (5000 MiB). A feature may set a lower limit. No multipart yet ([Designed for multipart](#designed-for-multipart)). |
-| Checksums | **The client declares SHA-256 and size when it asks for an upload URL.** On S3 the signed URL binds both, so the store refuses a mismatched upload. On every host, the server streams the object and checks both before recording it. That check is the only one on Azure and on stores that ignore checksum headers. |
+| Checksums | **The client declares a checksum and the size when it asks for an upload URL. The server decides which algorithms it accepts**, per purpose, and today every purpose accepts only SHA-256. Messages carry the algorithm with the value, so adding one later is an enum value and code, not a message change ([Checksums](#checksums)). On S3 the signed URL binds the checksum and size, so the store refuses a mismatched upload. On every host, the server streams the object and checks both before recording it. That check is the only one on Azure and on stores that ignore checksum headers. |
 | Unused uploads | **Uploads land under `pending/`, which a lifecycle rule expires after 7 days.** Recording copies a verified upload to its permanent key and deletes the pending object. A cleanup job for orphans is added once the job service exists ([`../batch-jobs/intent.md`](../batch-jobs/intent.md)). |
 | Encryption at rest | **Required, with host-managed keys as the default.** Customer-managed keys are a deployment's choice, with the extra grants listed per host. SSE-C (keys sent by the client) is never used. |
 | CORS | **Set by infrastructure code, with the same origins the gateway allows**, for `PUT` and `GET` only. |
@@ -66,6 +66,8 @@ files. A purpose has:
 - a **bucket URL** setting;
 - a **maximum size** (at most 5000 MiB) and the **content types** it
   accepts;
+- the **checksum algorithms** it accepts, in order of preference (SHA-256
+  only, for every purpose so far);
 - the **bucket-wide needs** it has (none, for every purpose so far).
 
 Each service that runs a module's storage code reads the purpose's bucket
@@ -122,11 +124,11 @@ A new `internal/objectstore` package is the only code that talks to buckets
 for these purposes. It wraps `gocloud.dev/blob` and gives modules:
 
 - **Open** a purpose's bucket from its URL at startup.
-- **Issue an upload**: validate the declared size, SHA-256 and content type
-  against the purpose, insert a pending catalog row (through a callback the
-  module supplies, since the table is the module's), and return a signed
-  `PUT` URL for the pending key.
-- **Record an upload**: check the pending object's size and SHA-256 by
+- **Issue an upload**: validate the declared size, checksums and content
+  type against the purpose, choose the checksum to use, insert a pending
+  catalog row (through a callback the module supplies, since the table is
+  the module's), and return a signed `PUT` URL for the pending key.
+- **Record an upload**: check the pending object's size and checksum by
   streaming it, copy it to its permanent key, delete the pending object, and
   mark the row recorded.
 - **Issue a download**: return a signed `GET` URL for a recorded object.
@@ -141,15 +143,18 @@ gocloud's `As` escape hatch to reach the native client, in that one place.
 #### Uploading
 
 1. The client calls the feature's RPC (e.g. `CreateRollUploadUrl`) with the
-   file's size, SHA-256 and content type. The feature authorizes the call,
-   decides which record the upload is for, and calls the package.
-2. The package refuses a size over the purpose's limit, a malformed SHA-256
-   or a content type the purpose doesn't accept (`INVALID_ARGUMENT`). It
-   inserts a pending catalog row and signs a `PUT` for
-   `pending/<module>/<purpose>/<upload_id>`, valid for 15 minutes.
+   file's size, its checksums and its content type. The feature authorizes
+   the call, decides which record the upload is for, and calls the package.
+2. The package refuses a size over the purpose's limit, a malformed
+   checksum, or a content type the purpose doesn't accept
+   (`INVALID_ARGUMENT`). It chooses the checksum to use
+   ([Checksums](#checksums)), inserts a pending catalog row with it, and
+   signs a `PUT` for `pending/<module>/<purpose>/<upload_id>`, valid for 15
+   minutes.
    - **S3 and S3-compatible:** the signature covers `Content-Type`,
-     `Content-Length` and `x-amz-checksum-sha256`. S3 refuses an upload whose
-     length or SHA-256 differs.
+     `Content-Length` and the store's header for the chosen algorithm
+     (`x-amz-checksum-sha256` today). S3 refuses an upload whose length or
+     checksum differs.
    - **Azure:** a user delegation SAS with create and write permission on
      that one blob. It can't bind the size or checksum.
 3. The response is an `UploadTarget` ([Public messages](#public-messages)):
@@ -168,16 +173,16 @@ Record is safe to run twice, and may run in a job that restarts:
    permanent key and does nothing else.
 2. Stat the pending object. Missing is `FAILED_PRECONDITION` ("upload not
    found"). A size different from the declared one is `FAILED_PRECONDITION`.
-3. Stream the object and compute its SHA-256. A mismatch is
-   `FAILED_PRECONDITION`, and the pending object is deleted so it can't be
-   recorded later.
+3. Stream the object and compute its checksum with the row's algorithm. A
+   mismatch is `FAILED_PRECONDITION`, and the pending object is deleted so
+   it can't be recorded later.
 4. Copy it to the permanent key. The key names this upload, so an object
    already there can only be this upload's bytes, copied by an earlier
    attempt: one that crashed or rolled back between this step and step 5,
    or one racing this attempt (a client retry, a job claimed twice). If its
    size matches, go on without copying again; step 3 already verified the
-   bytes, so the SHA-256 isn't read twice. A size that doesn't match can't
-   happen and is `INTERNAL`.
+   bytes, so the checksum isn't computed twice. A size that doesn't match
+   can't happen and is `INTERNAL`.
 5. Mark the row recorded, with the permanent key, in the feature's
    transaction.
 6. Delete the pending object. If this fails, the lifecycle rule removes it.
@@ -196,7 +201,9 @@ exists ([Out of scope](#out-of-scope)). A retry of the same upload reuses it
 A feature's download RPC authorizes the call, finds a recorded row, and asks
 the package for a `DownloadTarget`: a signed `GET` valid for 15 minutes. It
 may set the file name the browser saves (`response-content-disposition` on
-S3, `rscd` on Azure). Pending objects are never downloadable.
+S3, `rscd` on Azure). The target carries the recorded checksum, so the
+client can check what it downloaded. Pending objects are never
+downloadable.
 
 ### Catalog rows
 
@@ -212,7 +219,8 @@ at least:
 | `object_key` | `text`, unique, null until recorded | The permanent key. |
 | `status` | `text`: `pending` or `recorded` | |
 | `size_bytes` | `bigint`, `> 0` | Declared, then verified. |
-| `sha256` | `bytea`, 32 bytes | Declared, then verified. |
+| `checksum_algorithm` | `text`, e.g. `sha256` | The algorithm the server chose. No check constraint lists the algorithms, so adding one needs no migration; the package validates it. |
+| `checksum` | `bytea` | Declared, then verified. Its length matches the algorithm (32 bytes for SHA-256). |
 | `content_type` | `text` | |
 | `created_at` | `timestamptz` | When the URL was issued. |
 | `recorded_at` | `timestamptz`, null until recorded | |
@@ -239,13 +247,30 @@ message UploadTarget {
 message DownloadTarget {
   string url = 1;
   google.protobuf.Timestamp expires_at = 2;
+  Checksum checksum = 3;                     // as recorded
+}
+
+enum ChecksumAlgorithm {
+  CHECKSUM_ALGORITHM_UNSPECIFIED = 0;
+  CHECKSUM_ALGORITHM_SHA256 = 1;             // the only one accepted today
+}
+
+message Checksum {
+  ChecksumAlgorithm algorithm = 1;
+  string value = 2;                          // lower-case hex
 }
 
 // Fields a feature's upload-URL request embeds.
 message UploadRequestFields {
-  int64 size_bytes = 1;     // 1 to 5000 MiB, or the purpose's lower limit
-  string sha256 = 2;        // lower-case hex, 64 characters
-  string content_type = 3;
+  int64 size_bytes = 1;                      // 1 to 5000 MiB, or the purpose's lower limit
+  string content_type = 2;
+  repeated Checksum checksums = 3;           // 1 to 4, distinct algorithms
+}
+
+// Detail on INVALID_ARGUMENT when no checksum in the request uses an
+// algorithm the purpose accepts.
+message UnsupportedChecksum {
+  repeated ChecksumAlgorithm accepted = 1;   // in the purpose's order of preference
 }
 ```
 
@@ -253,6 +278,54 @@ Clients follow `UploadTarget` without knowing the host: send `method` to `url`
 with `required_headers` and the file as the body. Field names and validation
 rules are settled in the plan. The package is new messages only, so the
 release is `feat:`.
+
+### Checksums
+
+The server, not the client, decides which checksum algorithms an upload may
+use, so a future algorithm is a cheap change:
+
+- **Each purpose lists the algorithms it accepts**, in order of
+  preference. Today every purpose accepts only SHA-256.
+- **A client sends one or more checksums** (`UploadRequestFields.checksums`),
+  each with its algorithm. The server uses the purpose's most preferred
+  algorithm among them, and ignores the rest.
+- **A request with none it accepts is `INVALID_ARGUMENT`**, with an
+  `UnsupportedChecksum` detail listing the accepted algorithms. A client
+  computes one of them and asks again. There's no separate discovery call.
+- **Moving a purpose to another algorithm doesn't strand clients.**
+  Updated clients send both the old and the new checksum during the change,
+  and the server can switch its preference whenever it's ready.
+- **The store's check follows the choice.** The signed URL binds the
+  store's header for the chosen algorithm, and `UploadTarget.required_headers`
+  tells the client to send it. An algorithm the store can't check is still
+  checked by record.
+- **Adding an algorithm** is an enum value (`feat:`), a hash in
+  `internal/objectstore`, its store headers, and a purpose accepting it. No
+  message changes and no migration: the catalog already stores the
+  algorithm.
+
+Why SHA-256 is the only one today:
+
+- **Legal records need a cryptographic hash.** A certified roll is the
+  official record, and exports go to other governments. SHA-256 makes
+  tampering detectable, so a recorded hash can be cited in an appeal or an
+  audit. A CRC only catches accidents. Purposes that hold legal records
+  accept only cryptographic hashes, whatever else is added later.
+- **Speed isn't the bottleneck.** Hashing 5000 MiB with SHA-256 takes
+  seconds on current hardware, less than reading the object back.
+- **Our clients can compute it.** Roll Reviewer and the modeling upload tool
+  are ours.
+
+The likely first addition is CRC64NVME, for multipart uploads
+([Designed for multipart](#designed-for-multipart)): S3 can check a whole
+multipart object against it, which it can't do with SHA-256. Such a purpose
+would accept it alongside SHA-256, so it keeps a cryptographic hash.
+
+**Browsers can't hash large files in one call.** `crypto.subtle.digest`
+hashes a buffer held whole in memory, which a 5000 MiB file can't be. Browser
+clients need a streaming hash (a WASM implementation such as `hash-wasm`,
+fed the file in chunks). Any other algorithm has the same constraint, so it
+isn't a reason to choose one.
 
 ### Host requirements
 
@@ -267,7 +340,7 @@ creates all of it; civil-os creates nothing.
 | Pending expiry | Lifecycle rule: prefix `pending/`, expire after 7 days. | The store's lifecycle or TTL on `pending/`, if it has one. If not, the deployment clears it until the cleanup job exists. | Lifecycle management rule: `prefixMatch` `<container>/pending/`, delete 7 days after creation. |
 | Unfinished multipart | Lifecycle rule: abort incomplete multipart uploads after 7 days (unused today; see [Designed for multipart](#designed-for-multipart)). | The equivalent, if supported. | None needed: uncommitted blocks are discarded after 7 days. |
 | Encryption | On by default (SSE-S3). With SSE-KMS, the identity also needs `kms:GenerateDataKey` and `kms:Decrypt` on the key, since a signed URL acts as its signer. Block SSE-C. | The store's at-rest encryption, if it has one; the deployment decides. | On by default. A customer-managed key in Key Vault is set on the account and needs nothing from the service. |
-| CORS | `PUT` and `GET` from the gateway's allowed origins. Allow headers `Content-Type`, `x-amz-checksum-sha256` and `x-amz-sdk-checksum-algorithm`. Expose `ETag`. | The same, where the store supports CORS. | `PUT` and `GET` from the gateway's allowed origins. Allow headers `Content-Type`, `x-ms-blob-type` and `x-ms-version`. Expose `ETag`. |
+| CORS | `PUT` and `GET` from the gateway's allowed origins. Allow headers `Content-Type`, `x-amz-sdk-checksum-algorithm` and the `x-amz-checksum-*` header of each accepted algorithm (`x-amz-checksum-sha256` today). Expose `ETag`. | The same, where the store supports CORS. | `PUT` and `GET` from the gateway's allowed origins. Allow headers `Content-Type`, `x-ms-blob-type` and `x-ms-version`. Expose `ETag`. |
 | Public access | Blocked. | Off. | Off. |
 
 The gateway allows any origin today (`services/gateway/main.go`), so the
@@ -307,7 +380,12 @@ That's left to a later spec.
 - Key layout: pending and permanent keys for a purpose, every permanent key
   ending in its upload ID; a feature path that tries to leave its prefix
   (`..`, a leading `/`) is refused.
-- Upload request validation: size bounds, SHA-256 format, content type.
+- Upload request validation: size bounds, checksum format per algorithm,
+  content type.
+- Checksum choice: the purpose's most preferred algorithm wins among several;
+  none accepted is `INVALID_ARGUMENT` with an `UnsupportedChecksum` detail
+  listing the accepted ones; duplicate algorithms and `UNSPECIFIED` are
+  refused.
 - Config: a missing bucket URL names the setting.
 
 ### Integration tests (testcontainers)
@@ -317,7 +395,7 @@ Run against **SeaweedFS** and **Azurite**, with the same cases on each:
 - Issue an upload, `PUT` the file with a plain HTTP client using exactly the
   returned method and headers, and record it. The object is at its permanent
   key, the pending object is gone, and the row is recorded.
-- A body whose SHA-256 differs from the declared one: refused by the store
+- A body whose checksum differs from the declared one: refused by the store
   where it binds the checksum, and by record on every host, which also
   deletes the pending object.
 - A body of a different size: refused at upload or by record.
@@ -372,7 +450,9 @@ What this spec does now to keep that cheap:
    fields.
 2. The client declares the size up front, so the server can choose single or
    multipart by size later without changing existing clients.
-3. The whole-file SHA-256 check is the server's, not the host's.
+3. The whole-file checksum check is the server's, not the host's, and the
+   server chooses the algorithm, so a purpose can add CRC64NVME for S3's
+   multipart check without a message change.
 4. The host sits behind one interface in `internal/objectstore`.
 5. The host table already asks for the abort-incomplete rule on S3.
 6. The pending catalog row is already the session record multipart needs.
@@ -384,7 +464,9 @@ What this spec does now to keep that cheap:
   a link to a `docs/object-storage.md` that holds it, if it's long). The
   config table gains the rule for `…_BUCKET_URL` settings.
 - `api/proto/public` README: how a client uses `UploadTarget` and
-  `DownloadTarget`.
+  `DownloadTarget`; how it picks a checksum and handles
+  `UnsupportedChecksum`; and that browser clients need a streaming hash for
+  large files ([Checksums](#checksums)).
 - The intent's status notes that this spec changes outcomes 1 and 3 (done
   in this spec's PR).
 
@@ -392,7 +474,9 @@ What this spec does now to keep that cheap:
 
 1. `internal/objectstore` issues, records and downloads uploads on SeaweedFS
    and Azurite, and the integration tests above pass on both.
-2. A mismatched SHA-256 or size is never recorded, on either host.
+2. A mismatched checksum or size is never recorded, on either host, and a
+   request with no accepted checksum algorithm is refused with the accepted
+   list.
 3. Record is safe to run twice and to resume after a crash between steps,
    and a new upload for the same record never collides with an earlier
    upload's copy.

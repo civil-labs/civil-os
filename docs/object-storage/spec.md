@@ -1,0 +1,407 @@
+# Spec: object storage
+
+| | |
+|---|---|
+| **Author / product owner** | Jackson |
+| **Date** | 2026-12-12 |
+| **Status** | Draft. Accepted when merged. |
+| **Intent** | [`intent.md`](intent.md) |
+| **Used by** | [`../valuation-certification/intent.md`](../valuation-certification/intent.md), [`../modeling-runs/intent.md`](../modeling-runs/intent.md), [`../batch-jobs/intent.md`](../batch-jobs/intent.md), [`../roll-exports/intent.md`](../roll-exports/intent.md) |
+
+This spec sets out how civil-os stores files: how a deployment provides
+buckets, how objects are laid out and catalogued, how clients upload and
+download through signed URLs, and what each host must grant. It covers the
+shared plumbing only. Each feature that stores files (certified rolls first)
+adds its own RPCs and catalog table in its own spec, following this one. The
+order of the work goes in `plan.md`, written after this spec is accepted.
+
+## Problem
+
+See the intent. In short: certified rolls and modeling runs need files too
+large for the API or for rows, later features will need more, and nothing
+says how a service gets a bucket, who may write to it, or how clients upload
+and download. Deployments may run on any cloud or their own hardware.
+
+Since the intent, [`../platform-architecture/intent.md`](../platform-architecture/intent.md)
+has made civil-os a shared core plus domain **modules**. Modules own their
+schemas and data, share the services, and may move to their own Postgres
+cluster later. This spec follows that model, which changes two of the
+intent's outcomes (below).
+
+Today the only object read is the gateway's instance metadata, opened with
+`gocloud.dev/blob` from `CIVIL_OS_GATEWAY_INSTANCE_METADATA_URL`
+(`services/gateway/instance.go`). Compose mounts it as a file.
+
+## Decisions
+
+| Question | Decision |
+|---|---|
+| Scope | **Shared plumbing.** The conventions, an internal Go package, a public message package, per-host requirements, and an S3-compatible store in compose. No feature RPCs and no catalog tables: each feature's spec adds its own. |
+| Hosts at launch | **AWS S3, S3-compatible stores, and Azure Blob Storage.** Google Cloud Storage is designed for but not built or tested ([Out of scope](#out-of-scope)). |
+| Buckets | **Bucket names are opaque, and buckets may be shared.** *Changes intent outcome 1.* Each purpose has its own bucket URL setting; a deployment may point any number of purposes, across modules, at the same bucket. civil-os keeps purposes apart by a reserved prefix layout ([Key layout](#key-layout)). |
+| Bucket-wide settings | **Documented per purpose, not checked.** Versioning, object lock, CORS and the default encryption key apply to a whole bucket. A bucket shared by several purposes must meet the strictest of them. Services don't probe bucket settings at startup. No purpose needs versioning or object lock yet. |
+| Ownership | **A module owns each purpose.** *Changes intent outcome 3.* Modules share services, so "one owning service" becomes "one owning module": the services that run a module's storage code get write credentials for its purposes, and nothing else does. Clients never get credentials. |
+| Credential scope | **Prefix-scoped credentials are recommended, not required.** A deployment may grant one identity a whole bucket. |
+| Catalog | **Per-module tables with a required shape.** Each feature keeps its objects' rows in its module's schema, with the columns in [Catalog rows](#catalog-rows). Modules register their purposes in code so later tooling (cleanup) can find them. There's no shared catalog table. |
+| Signed-URL API | **Per-feature RPCs** (e.g. `CreateRollUploadUrl`), authorized by method in policy like every other RPC. The server chooses every key; a client never names one. They return shared messages from a new `civil.public.storage.v1` package. |
+| URL lifetime | **15 minutes** for upload and download URLs. A feature may choose shorter. |
+| Upload size | **One `PUT`, at most 5000 MiB**, the smaller of S3's single-`PUT` limit (5 GiB) and Azure's single `Put Blob` limit (5000 MiB). A feature may set a lower limit. No multipart yet ([Designed for multipart](#designed-for-multipart)). |
+| Checksums | **The client declares SHA-256 and size when it asks for an upload URL.** On S3 the signed URL binds both, so the store refuses a mismatched upload. On every host, the server streams the object and checks both before recording it. That check is the only one on Azure and on stores that ignore checksum headers. |
+| Unused uploads | **Uploads land under `pending/`, which a lifecycle rule expires after 7 days.** Recording copies a verified upload to its permanent key and deletes the pending object. A cleanup job for orphans is added once the job service exists ([`../batch-jobs/intent.md`](../batch-jobs/intent.md)). |
+| Encryption at rest | **Required, with host-managed keys as the default.** Customer-managed keys are a deployment's choice, with the extra grants listed per host. SSE-C (keys sent by the client) is never used. |
+| CORS | **Set by infrastructure code, with the same origins the gateway allows**, for `PUT` and `GET` only. |
+| Local store | **SeaweedFS** in compose and in integration tests, in place of the intent's MinIO, which no longer publishes community images or binaries. **Azurite** tests the Azure path. |
+| Proof in the stack | **The gateway's instance metadata is served from SeaweedFS in compose**, so the stack exercises a real `s3://` bucket URL end to end. |
+
+## Design
+
+### Purposes and configuration
+
+A **purpose** is one kind of object a module stores, with one policy: the
+certified roll uploads of the assessment module, say, or a modeling run's
+files. A purpose has:
+
+- a **module** name and a **purpose** name, both lower-case
+  `[a-z][a-z0-9-]*`, unique together across the instance;
+- a **bucket URL** setting;
+- a **maximum size** (at most 5000 MiB) and the **content types** it
+  accepts;
+- the **bucket-wide needs** it has (none, for every purpose so far).
+
+Each service that runs a module's storage code reads the purpose's bucket
+URL from `CIVIL_OS_<SERVICE>_<MODULE>_<PURPOSE>_BUCKET_URL`, in the
+existing config naming. Names are upper-cased with `-` as `_`. For example
+`CIVIL_OS_JOB_RUNNER_ASSESSMENT_ROLL_UPLOADS_BUCKET_URL`. The value is a
+`gocloud.dev/blob` URL with no path:
+
+| Host | URL |
+|---|---|
+| AWS S3 | `s3://<bucket>?region=<region>` |
+| S3-compatible | `s3://<bucket>?endpoint=<url>&region=<region>&use_path_style=true` (plus whatever the store needs) |
+| Azure Blob | `azblob://<container>`, with the storage account from `AZURE_STORAGE_ACCOUNT` |
+
+The plan confirms the exact query parameters against the gocloud version in
+`go.mod`. A purpose's setting is required when its module is enabled; a
+service with a missing or unopenable bucket URL refuses to start, naming the
+setting. Each new setting goes in the table in `docs/architecture.md`.
+
+Purposes are declared in Go by the module that owns them, and registered
+with the storage package at startup. The registry is how later tooling, such
+as cleanup, finds every purpose, bucket and catalog table.
+
+### Key layout
+
+Every key civil-os writes is under a reserved, instance-wide layout, so
+purposes never collide in a shared bucket, and a purpose can move to a bucket
+of its own later by copying its prefix:
+
+| Prefix | Holds |
+|---|---|
+| `pending/<module>/<purpose>/<upload_id>` | Uploads not yet recorded. `<upload_id>` is a UUID the server generates. |
+| `<module>/<purpose>/<feature-defined path>` | Recorded objects. The feature's spec defines the path, built from public IDs (e.g. `assessment/rolls/<roll public_id>/roll.parquet`). |
+
+- `pending` is reserved and can't be a module name. So is any name the
+  layout may need later (`tmp`, `system`); the package refuses them.
+- `pending/` comes first so one lifecycle rule per bucket covers every
+  purpose. S3 lifecycle filters are literal prefixes, so
+  `<module>/<purpose>/pending/` would need a rule per purpose.
+- Recorded objects are **immutable**. A key is never written twice; a
+  changed file is a new object under a new key.
+- A bucket may also hold objects that aren't civil-os's (the instance
+  metadata file, for one). civil-os never lists, changes or deletes keys
+  outside its own prefixes.
+
+### The storage package
+
+A new `internal/objectstore` package is the only code that talks to buckets
+for these purposes. It wraps `gocloud.dev/blob` and gives modules:
+
+- **Open** a purpose's bucket from its URL at startup.
+- **Issue an upload**: validate the declared size, SHA-256 and content type
+  against the purpose, insert a pending catalog row (through a callback the
+  module supplies, since the table is the module's), and return a signed
+  `PUT` URL for the pending key.
+- **Record an upload**: check the pending object's size and SHA-256 by
+  streaming it, copy it to its permanent key, delete the pending object, and
+  mark the row recorded.
+- **Issue a download**: return a signed `GET` URL for a recorded object.
+- **Read and write directly** for server-side producers, such as an export
+  job writing a file it then offers for download.
+
+Host-specific behaviour (binding the checksum on S3, user delegation SAS on
+Azure) stays inside the package, behind one interface, so features never
+branch on the host. Where gocloud can't express something, the package uses
+gocloud's `As` escape hatch to reach the native client, in that one place.
+
+#### Uploading
+
+1. The client calls the feature's RPC (e.g. `CreateRollUploadUrl`) with the
+   file's size, SHA-256 and content type. The feature authorizes the call,
+   decides which record the upload is for, and calls the package.
+2. The package refuses a size over the purpose's limit, a malformed SHA-256
+   or a content type the purpose doesn't accept (`INVALID_ARGUMENT`). It
+   inserts a pending catalog row and signs a `PUT` for
+   `pending/<module>/<purpose>/<upload_id>`, valid for 15 minutes.
+   - **S3 and S3-compatible:** the signature covers `Content-Type`,
+     `Content-Length` and `x-amz-checksum-sha256`. S3 refuses an upload whose
+     length or SHA-256 differs.
+   - **Azure:** a user delegation SAS with create and write permission on
+     that one blob. It can't bind the size or checksum.
+3. The response is an `UploadTarget` ([Public messages](#public-messages)):
+   the URL, the method, the headers the client must send, the expiry and the
+   upload ID.
+4. The client `PUT`s the file directly to the store.
+5. The client calls the feature's RPC that uses the upload, naming the
+   upload ID (e.g. `CertifyRoll`). The feature, or the job it starts, calls
+   **record**.
+
+#### Recording
+
+Record is safe to run twice, and may run in a job that restarts:
+
+1. Find the pending row by upload ID. A row already recorded returns its
+   permanent key and does nothing else.
+2. Stat the pending object. Missing is `FAILED_PRECONDITION` ("upload not
+   found"). A size different from the declared one is `FAILED_PRECONDITION`.
+3. Stream the object and compute its SHA-256. A mismatch is
+   `FAILED_PRECONDITION`, and the pending object is deleted so it can't be
+   recorded later.
+4. Copy it to the permanent key. If the permanent key already holds an
+   object with the same size and SHA-256 (an earlier run that stopped after
+   copying), go on; if it holds anything else, it's `INTERNAL`, since keys
+   are never reused.
+5. Mark the row recorded, with the permanent key, in the feature's
+   transaction.
+6. Delete the pending object. If this fails, the lifecycle rule removes it.
+
+Step 3 reads the whole object, up to 5000 MiB. Features that record large
+files do it in a job, not in a request.
+
+#### Downloading
+
+A feature's download RPC authorizes the call, finds a recorded row, and asks
+the package for a `DownloadTarget`: a signed `GET` valid for 15 minutes. It
+may set the file name the browser saves (`response-content-disposition` on
+S3, `rscd` on Azure). Pending objects are never downloadable.
+
+### Catalog rows
+
+Each feature keeps its objects in a table in its module's schema. That way
+a module's file metadata moves, restores and is labelled with its records,
+and records can refer to their files with real foreign keys. A feature's
+table may have more columns, or be the feature's own record table, but it has
+at least:
+
+| Column | Type | Notes |
+|---|---|---|
+| `upload_id` | `uuid`, unique | Generated when the upload URL is issued. |
+| `object_key` | `text`, unique, null until recorded | The permanent key. |
+| `status` | `text`: `pending` or `recorded` | |
+| `size_bytes` | `bigint`, `> 0` | Declared, then verified. |
+| `sha256` | `bytea`, 32 bytes | Declared, then verified. |
+| `content_type` | `text` | |
+| `created_at` | `timestamptz` | When the URL was issued. |
+| `recorded_at` | `timestamptz`, null until recorded | |
+| `trace_id` | `varchar(32)` | As every other table. |
+
+Recorded rows are never updated, except by the feature's own correction
+rules. Deleting a catalog row doesn't delete its object; the cleanup job, when
+it exists, removes objects with no row.
+
+### Public messages
+
+A new `api/proto/public/civil/public/storage/v1/storage.proto` holds messages
+only, no service, as `pagination` and `recordings` do:
+
+```proto
+message UploadTarget {
+  string upload_id = 1;                      // UUID to pass to the feature's record RPC
+  string url = 2;
+  string method = 3;                         // "PUT"
+  map<string, string> required_headers = 4;  // send exactly these
+  google.protobuf.Timestamp expires_at = 5;
+}
+
+message DownloadTarget {
+  string url = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+// Fields a feature's upload-URL request embeds.
+message UploadRequestFields {
+  int64 size_bytes = 1;     // 1 to 5000 MiB, or the purpose's lower limit
+  string sha256 = 2;        // lower-case hex, 64 characters
+  string content_type = 3;
+}
+```
+
+Clients follow `UploadTarget` without knowing the host: send `method` to `url`
+with `required_headers` and the file as the body. Field names and validation
+rules are settled in the plan. The package is new messages only, so the
+release is `feat:`.
+
+### Host requirements
+
+What a deployment provides for each bucket, by host. Infrastructure code
+creates all of it; civil-os creates nothing.
+
+| | AWS S3 | S3-compatible | Azure Blob |
+|---|---|---|---|
+| Identity | EKS Pod Identity (or IRSA) for each service that runs a module's storage code. | An access key and secret per service, in a Kubernetes secret, as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. | AKS workload identity (a managed identity) per service. |
+| Object grants | `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` on `arn:…:<bucket>/pending/<module>/*` and `arn:…:<bucket>/<module>/*` for each module the service runs (or the whole bucket); `s3:ListBucket` on the bucket, so a missing key reads as not found rather than access denied. | The store's equivalent of the same. | `Storage Blob Data Contributor` on the container, optionally narrowed by an ABAC condition on the blob path to the module's prefixes. |
+| Signing | The signature acts as the signing identity: no extra grant. | Signed with the access key. | `Microsoft.Storage/storageAccounts/blobServices/generateUserDelegationKey` on the account (in `Storage Blob Delegator`) for user delegation SAS. No account keys. |
+| Pending expiry | Lifecycle rule: prefix `pending/`, expire after 7 days. | The store's lifecycle or TTL on `pending/`, if it has one. If not, the deployment clears it until the cleanup job exists. | Lifecycle management rule: `prefixMatch` `<container>/pending/`, delete 7 days after creation. |
+| Unfinished multipart | Lifecycle rule: abort incomplete multipart uploads after 7 days (unused today; see [Designed for multipart](#designed-for-multipart)). | The equivalent, if supported. | None needed: uncommitted blocks are discarded after 7 days. |
+| Encryption | On by default (SSE-S3). With SSE-KMS, the identity also needs `kms:GenerateDataKey` and `kms:Decrypt` on the key, since a signed URL acts as its signer. Block SSE-C. | The store's at-rest encryption, if it has one; the deployment decides. | On by default. A customer-managed key in Key Vault is set on the account and needs nothing from the service. |
+| CORS | `PUT` and `GET` from the gateway's allowed origins. Allow headers `Content-Type`, `x-amz-checksum-sha256` and `x-amz-sdk-checksum-algorithm`. Expose `ETag`. | The same, where the store supports CORS. | `PUT` and `GET` from the gateway's allowed origins. Allow headers `Content-Type`, `x-ms-blob-type` and `x-ms-version`. Expose `ETag`. |
+| Public access | Blocked. | Off. | Off. |
+
+The gateway allows any origin today (`services/gateway/main.go`), so the
+bucket rule is `*` until the gateway's origins become configurable. A signed
+URL is the credential, so an open origin doesn't let anyone without one
+upload. The rule is written down so that bucket CORS follows the gateway when
+the gateway narrows.
+
+Customer-managed keys could later be per office or per retention class, so an
+office can destroy its files at their retention date by destroying the key,
+which also covers copies in backups
+([`../platform-architecture/intent.md`](../platform-architecture/intent.md)).
+That's left to a later spec.
+
+### Local stack
+
+- **SeaweedFS** joins `compose.yaml` with its S3 gateway, in a single-node
+  setup, at a pinned image digest. A one-shot init service creates a
+  `civil-os-dev` bucket and uploads `dev/instance-metadata.json` to it.
+- **The gateway reads its instance metadata from SeaweedFS**:
+  `CIVIL_OS_GATEWAY_INSTANCE_METADATA_URL` becomes an `s3://` URL with the
+  local endpoint, and the gateway gets throwaway access keys. The file bind
+  mount goes. `GetInstanceMetadata`'s existing smoke test then proves that a
+  service in the stack reaches a bucket by URL.
+- Feature purposes later point their URLs at the same `civil-os-dev`
+  bucket, as a shared-bucket deployment would.
+- Signed URLs in compose name the SeaweedFS host as the services see it. The
+  plan makes that host reachable from the browser and from the e2e runner
+  too, as the gateway's host already is.
+
+## Testing
+
+### Unit tests (`internal/objectstore`)
+
+- Purpose validation: names, reserved names (`pending`), duplicate module and
+  purpose pairs, sizes over 5000 MiB.
+- Key layout: pending and permanent keys for a purpose; a feature path that
+  tries to leave its prefix (`..`, a leading `/`) is refused.
+- Upload request validation: size bounds, SHA-256 format, content type.
+- Config: a missing bucket URL names the setting.
+
+### Integration tests (testcontainers)
+
+Run against **SeaweedFS** and **Azurite**, with the same cases on each:
+
+- Issue an upload, `PUT` the file with a plain HTTP client using exactly the
+  returned method and headers, and record it. The object is at its permanent
+  key, the pending object is gone, and the row is recorded.
+- A body whose SHA-256 differs from the declared one: refused by the store
+  where it binds the checksum, and by record on every host, which also
+  deletes the pending object.
+- A body of a different size: refused at upload or by record.
+- An expired URL (issued with a short lifetime for the test) is refused.
+- Record run twice, and record resumed after the copy but before the row
+  update, both end recorded with one permanent object.
+- A download URL returns the recorded bytes; a pending object has none.
+- Two purposes in the same bucket don't see each other's keys, and nothing
+  outside civil-os's prefixes is touched.
+
+Tests skip themselves without Docker, as the database integration tests do.
+
+### e2e (local stack)
+
+- The stack starts with SeaweedFS, and `GetInstanceMetadata` returns the
+  metadata from the bucket.
+
+### Manual check (owner, before the first feature ships)
+
+- On an AWS deployment with Pod Identity: issue an upload URL, upload from a
+  browser page on an allowed origin, record it and download it. This proves
+  the IAM grants, the lifecycle rule and CORS as the host table describes.
+
+## Designed for multipart
+
+Single `PUT`s cap a file at 5000 MiB. When a feature needs more, multipart
+uploads can be added without breaking what this spec ships:
+
+- **S3** uploads in three steps: start (an upload ID), a signed `PUT` per
+  part (5 MiB to 5 GiB, up to 10,000 parts), and complete (the parts' numbers
+  and ETags). Unfinished parts are billed and invisible, and only an
+  abort-incomplete lifecycle rule removes them.
+- **Azure** uploads blocks with client-chosen IDs and commits them with one
+  `Put Block List`. One write SAS covers all of it.
+- **gocloud can't sign either.** The package would reach the native clients
+  through `As`, behind the same interface.
+- **Each feature would gain** a way to fetch more part URLs, complete and
+  abort, probably on a shared service that acts on upload sessions the
+  feature's own start RPC authorized.
+- **The host's whole-object SHA-256 disappears.** S3 reports a multipart
+  object's SHA-256 as a hash of its parts' hashes, so record's own check
+  becomes the only whole-file SHA-256 on every host.
+- **Copying past 5 GiB** needs a multipart copy (`UploadPartCopy`) on S3;
+  Azure's copy within an account is asynchronous and must be waited on.
+
+What this spec does now to keep that cheap:
+
+1. `UploadTarget` is a message, so a session ID and parts can be added as new
+   fields.
+2. The client declares the size up front, so the server can choose single or
+   multipart by size later without changing existing clients.
+3. The whole-file SHA-256 check is the server's, not the host's.
+4. The host sits behind one interface in `internal/objectstore`.
+5. The host table already asks for the abort-incomplete rule on S3.
+6. The pending catalog row is already the session record multipart needs.
+
+## Docs
+
+- `docs/architecture.md`: an "Object storage" section with the purpose
+  model, key layout, bucket URL settings and the host requirements table (or
+  a link to a `docs/object-storage.md` that holds it, if it's long). The
+  config table gains the rule for `…_BUCKET_URL` settings.
+- `api/proto/public` README: how a client uses `UploadTarget` and
+  `DownloadTarget`.
+- The intent's status notes that this spec changes outcomes 1 and 3 (done
+  in this spec's PR).
+
+## Acceptance criteria
+
+1. `internal/objectstore` issues, records and downloads uploads on SeaweedFS
+   and Azurite, and the integration tests above pass on both.
+2. A mismatched SHA-256 or size is never recorded, on either host.
+3. Record is safe to run twice and to resume after a crash between steps.
+4. Two purposes sharing a bucket stay inside their own prefixes.
+5. A service refuses to start without a required bucket URL, naming the
+   setting.
+6. `civil.public.storage.v1` exists with `UploadTarget`, `DownloadTarget` and
+   `UploadRequestFields`, and `buf breaking` passes.
+7. Compose runs SeaweedFS, the gateway reads instance metadata from it, and
+   `mise run test:e2e` passes.
+8. `docs/architecture.md` documents the conventions and host requirements.
+9. The owner's manual AWS check passes before the first feature that stores
+   files is released.
+
+## Out of scope
+
+- **Feature RPCs and catalog tables**, which each feature's spec adds, rolls
+  first.
+- **Multipart uploads**, designed for above.
+- **Google Cloud Storage.** It would need `iam.serviceAccountTokenCreator`
+  on the service's own account to sign under Workload Identity, a lifecycle
+  rule and CORS. Nothing in the design excludes it.
+- **The cleanup job** for orphaned objects and stale pending rows, which
+  needs the job service.
+- **Versioning and object lock.** No purpose needs them yet; a purpose that
+  does lists them as a bucket-wide need.
+- **Per-office or per-retention encryption keys.**
+- **Creating buckets, identities or lifecycle rules from civil-os.**
+  Infrastructure code owns them.
+- **Public buckets.** Basemaps and tiles have their own setup.
+- **Moving the instance metadata in deployments.** Deployments keep their
+  current URL; only compose changes.

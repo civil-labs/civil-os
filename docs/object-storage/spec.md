@@ -98,7 +98,7 @@ of its own later by copying its prefix:
 | Prefix | Holds |
 |---|---|
 | `pending/<module>/<purpose>/<upload_id>` | Uploads not yet recorded. `<upload_id>` is a UUID the server generates. |
-| `<module>/<purpose>/<feature-defined path>` | Recorded objects. The feature's spec defines the path, built from public IDs (e.g. `assessment/rolls/<roll public_id>/roll.parquet`). |
+| `<module>/<purpose>/<feature path>/<upload_id>[.<ext>]` | Recorded objects. The feature's spec defines the path, built from public IDs, and an optional extension; the package always ends the key with the upload ID (e.g. `assessment/rolls/<roll public_id>/<upload_id>.parquet`). |
 
 - `pending` is reserved and can't be a module name. So is any name the
   layout may need later (`tmp`, `system`); the package refuses them.
@@ -107,6 +107,11 @@ of its own later by copying its prefix:
   `<module>/<purpose>/pending/` would need a rule per purpose.
 - Recorded objects are **immutable**. A key is never written twice; a
   changed file is a new object under a new key.
+- **Every permanent key names its upload**, so two uploads never share
+  one, even when they're for the same record. A roll whose first upload
+  was copied but then failed validation can be uploaded again, corrected,
+  without colliding with the first copy. A feature finds its current
+  object through its catalog row, never by guessing a key.
 - A bucket may also hold objects that aren't civil-os's (the instance
   metadata file, for one). civil-os never lists, changes or deletes keys
   outside its own prefixes.
@@ -166,16 +171,25 @@ Record is safe to run twice, and may run in a job that restarts:
 3. Stream the object and compute its SHA-256. A mismatch is
    `FAILED_PRECONDITION`, and the pending object is deleted so it can't be
    recorded later.
-4. Copy it to the permanent key. If the permanent key already holds an
-   object with the same size and SHA-256 (an earlier run that stopped after
-   copying), go on; if it holds anything else, it's `INTERNAL`, since keys
-   are never reused.
+4. Copy it to the permanent key. The key names this upload, so an object
+   already there can only be this upload's bytes, copied by an earlier
+   attempt: one that crashed or rolled back between this step and step 5,
+   or one racing this attempt (a client retry, a job claimed twice). If its
+   size matches, go on without copying again; step 3 already verified the
+   bytes, so the SHA-256 isn't read twice. A size that doesn't match can't
+   happen and is `INTERNAL`.
 5. Mark the row recorded, with the permanent key, in the feature's
    transaction.
 6. Delete the pending object. If this fails, the lifecycle rule removes it.
 
 Step 3 reads the whole object, up to 5000 MiB. Features that record large
 files do it in a job, not in a request.
+
+If the feature's transaction rolls back after step 4 (its own validation
+fails, say), the copy stays at its permanent key with no recorded row. It's
+an orphan: nothing reads it, and the cleanup job deletes it once that job
+exists ([Out of scope](#out-of-scope)). A retry of the same upload reuses it
+(step 4); a new upload gets a key of its own.
 
 #### Downloading
 
@@ -290,8 +304,9 @@ That's left to a later spec.
 
 - Purpose validation: names, reserved names (`pending`), duplicate module and
   purpose pairs, sizes over 5000 MiB.
-- Key layout: pending and permanent keys for a purpose; a feature path that
-  tries to leave its prefix (`..`, a leading `/`) is refused.
+- Key layout: pending and permanent keys for a purpose, every permanent key
+  ending in its upload ID; a feature path that tries to leave its prefix
+  (`..`, a leading `/`) is refused.
 - Upload request validation: size bounds, SHA-256 format, content type.
 - Config: a missing bucket URL names the setting.
 
@@ -308,7 +323,10 @@ Run against **SeaweedFS** and **Azurite**, with the same cases on each:
 - A body of a different size: refused at upload or by record.
 - An expired URL (issued with a short lifetime for the test) is refused.
 - Record run twice, and record resumed after the copy but before the row
-  update, both end recorded with one permanent object.
+  update, both end recorded with one permanent object, copied once.
+- A record whose feature transaction rolls back after the copy, followed by
+  a second, different upload for the same record: the second records under
+  its own key, and the first copy is left unrecorded.
 - A download URL returns the recorded bytes; a pending object has none.
 - Two purposes in the same bucket don't see each other's keys, and nothing
   outside civil-os's prefixes is touched.
@@ -375,7 +393,9 @@ What this spec does now to keep that cheap:
 1. `internal/objectstore` issues, records and downloads uploads on SeaweedFS
    and Azurite, and the integration tests above pass on both.
 2. A mismatched SHA-256 or size is never recorded, on either host.
-3. Record is safe to run twice and to resume after a crash between steps.
+3. Record is safe to run twice and to resume after a crash between steps,
+   and a new upload for the same record never collides with an earlier
+   upload's copy.
 4. Two purposes sharing a bucket stay inside their own prefixes.
 5. A service refuses to start without a required bucket URL, naming the
    setting.

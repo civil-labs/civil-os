@@ -99,7 +99,7 @@ of its own later by copying its prefix:
 
 | Prefix | Holds |
 |---|---|
-| `pending/<module>/<purpose>/<upload_id>` | Uploads not yet recorded. `<upload_id>` is a UUID the server generates. |
+| `pending/<module>/<purpose>/<upload_id>` | Uploads not yet recorded. `<upload_id>` is the catalog row's `public_id` ([Catalog rows](#catalog-rows)). |
 | `<module>/<purpose>/<feature path>/<upload_id>[.<ext>]` | Recorded objects. The feature's spec defines the path, built from public IDs, and an optional extension; the package always ends the key with the upload ID (e.g. `assessment/rolls/<roll public_id>/<upload_id>.parquet`). |
 
 - `pending` is reserved and can't be a module name. So is any name the
@@ -169,7 +169,7 @@ gocloud's `As` escape hatch to reach the native client, in that one place.
 
 Record is safe to run twice, and may run in a job that restarts:
 
-1. Find the pending row by upload ID. A row already recorded returns its
+1. Find the catalog row by its `public_id`, the upload ID. A row already recorded returns its
    permanent key and does nothing else.
 2. Stat the pending object. Missing is `FAILED_PRECONDITION` ("upload not
    found"). A size different from the declared one is `FAILED_PRECONDITION`.
@@ -207,28 +207,45 @@ downloadable.
 
 ### Catalog rows
 
-Each feature keeps its objects in a table in its module's schema. That way
-a module's file metadata moves, restores and is labelled with its records,
-and records can refer to their files with real foreign keys. A feature's
-table may have more columns, or be the feature's own record table, but it has
-at least:
+Each feature keeps its objects in a catalog table in its module's schema,
+one row per upload. That way a module's file metadata moves, restores and is
+labelled with its records, and records refer to their files with ordinary
+foreign keys.
+
+The catalog is always a table of its own, never the feature's record table.
+One record can have several uploads (a roll whose first file failed
+validation, then a corrected one), so the record points to the catalog row
+it uses, and earlier attempts stay as their own rows.
+
+The table follows the existing table conventions, named for its purpose
+(e.g. `assessment.roll_uploads`, with `roll_upload_id`). It may have more
+columns, but it has at least:
 
 | Column | Type | Notes |
 |---|---|---|
-| `upload_id` | `uuid`, unique | Generated when the upload URL is issued. |
+| `<table>_id` | `bigint`, identity (`GENERATED ALWAYS`), primary key | What records' foreign keys refer to. |
+| `public_id` | `uuid`, unique, default `gen_random_uuid()` | The upload ID: the client's `upload_id`, and the last part of the object's keys. |
 | `object_key` | `text`, unique, null until recorded | The permanent key. |
 | `status` | `text`: `pending` or `recorded` | |
 | `size_bytes` | `bigint`, `> 0` | Declared, then verified. |
 | `checksum_algorithm` | `text`, e.g. `sha256` | The algorithm the server chose. No check constraint lists the algorithms, so adding one needs no migration; the package validates it. |
 | `checksum` | `bytea` | Declared, then verified. Its length matches the algorithm (32 bytes for SHA-256). |
 | `content_type` | `text` | |
-| `created_at` | `timestamptz` | When the URL was issued. |
-| `recorded_at` | `timestamptz`, null until recorded | |
+| `created_at` | `timestamptz`, default `now()` | When the URL was issued. Cleanup finds stale pending rows by it. |
+| `system_updated_at` | `timestamptz`, default `now()`, kept current by a touch trigger as on the lookup tables | When the row was recorded, its only update. |
 | `trace_id` | `varchar(32)` | As every other table. |
 
-Recorded rows are never updated, except by the feature's own correction
-rules. Deleting a catalog row doesn't delete its object; the cleanup job, when
-it exists, removes objects with no row.
+- **No `legacy_id`, legal time or voiding.** Files aren't loaded from source
+  systems and have no legal timeline.
+- **No history twin.** A row changes once, from pending to recorded, and
+  recorded rows are never updated. The lookup tables without history
+  (countries, land uses) are the precedent.
+- **The package inserts the row first**, with `RETURNING public_id`, and
+  signs the URL for that ID. If signing fails, the row is a pending row that
+  never gets an upload, which cleanup handles like any other.
+
+Deleting a catalog row doesn't delete its object; the cleanup job, when it
+exists, removes objects with no row.
 
 ### Public messages
 
@@ -237,7 +254,7 @@ only, no service, as `pagination` and `recordings` do:
 
 ```proto
 message UploadTarget {
-  string upload_id = 1;                      // UUID to pass to the feature's record RPC
+  string upload_id = 1;                      // the catalog row's public_id; pass it to the feature's record RPC
   string url = 2;
   string method = 3;                         // "PUT"
   map<string, string> required_headers = 4;  // send exactly these

@@ -4,6 +4,7 @@
 #   docker compose down -v       # stop and delete the database
 #
 # Gateway: http://localhost:8080   Dex (OIDC): http://localhost:5556/dex
+# SeaweedFS (S3): http://s3.localhost:8333
 # Every password and secret here is a local-development throwaway.
 name: civil-os
 
@@ -70,6 +71,44 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # S3-compatible object store. The alias s3.localhost gives containers,
+  # the browser (*.localhost is loopback) and the host one endpoint:
+  # http://s3.localhost:8333.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    volumes:
+      # Throwaway S3 identities, for local use only.
+      - ./dev/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro,z
+    ports:
+      - "127.0.0.1:8333:8333"
+    networks:
+      default:
+        aliases:
+          - s3.localhost
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Creates the civil-os-dev bucket and uploads the instance metadata.
+  seaweedfs-init:
+    image: amazon/aws-cli:2.43.7@sha256:7c55c4b0a46756763006bc78766dcbcbb30f1642f26a5ec73b31af255bff12bd
+    entrypoint: ["sh", "/dev-scripts/seaweedfs-init.sh"]
+    environment:
+      AWS_ACCESS_KEY_ID: civil-os-dev-setup
+      AWS_SECRET_ACCESS_KEY: civil-os-dev-setup-secret-local-only
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+    volumes:
+      - ./dev/seaweedfs/init.sh:/dev-scripts/seaweedfs-init.sh:ro,z
+      - ./dev/instance-metadata.json:/seed/instance-metadata.json:ro,z
+    restart: "no"
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
 
   database-reader:
     <<: *go-service

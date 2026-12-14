@@ -48,6 +48,18 @@ const (
 	// PartiesServiceChangePartyProcedure is the fully-qualified name of the PartiesService's
 	// ChangeParty RPC.
 	PartiesServiceChangePartyProcedure = "/civil.public.parties.v1.PartiesService/ChangeParty"
+	// PartiesServiceRetirePartyProcedure is the fully-qualified name of the PartiesService's
+	// RetireParty RPC.
+	PartiesServiceRetirePartyProcedure = "/civil.public.parties.v1.PartiesService/RetireParty"
+	// PartiesServiceVoidPartyProcedure is the fully-qualified name of the PartiesService's VoidParty
+	// RPC.
+	PartiesServiceVoidPartyProcedure = "/civil.public.parties.v1.PartiesService/VoidParty"
+	// PartiesServiceMovePartyBoundaryProcedure is the fully-qualified name of the PartiesService's
+	// MovePartyBoundary RPC.
+	PartiesServiceMovePartyBoundaryProcedure = "/civil.public.parties.v1.PartiesService/MovePartyBoundary"
+	// PartiesServiceRemovePartyBoundaryProcedure is the fully-qualified name of the PartiesService's
+	// RemovePartyBoundary RPC.
+	PartiesServiceRemovePartyBoundaryProcedure = "/civil.public.parties.v1.PartiesService/RemovePartyBoundary"
 )
 
 // PartiesServiceClient is a client for the civil.public.parties.v1.PartiesService service.
@@ -74,6 +86,32 @@ type PartiesServiceClient interface {
 	// change must name `name` in its mask, and an unmasked
 	// `mailing_address_id` is unset.
 	ChangeParty(context.Context, *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error)
+	// Records that the party stopped existing at `effective_to`, by ending
+	// the row containing it there. Reads at or after it leave the party out;
+	// a later `ChangeParty` reopens it. `FAILED_PRECONDITION` when no row
+	// contains it, when it's a row's start, when a later row exists, or while
+	// the party owns a parcel or improvement at or after it, or is named in a
+	// transfer then. The message names up to 10 of those records.
+	RetireParty(context.Context, *connect.Request[v1.RetirePartyRequest]) (*connect.Response[v1.RetirePartyResponse], error)
+	// Voids the party: a statement that it never existed. Reads then leave it
+	// out, and every write is `NOT_FOUND`. Permanent. `FAILED_PRECONDITION`
+	// while the party owns a parcel or improvement that isn't voided, at any
+	// legal time, or is named in any transfer.
+	VoidParty(context.Context, *connect.Request[v1.VoidPartyRequest]) (*connect.Response[v1.VoidPartyResponse], error)
+	// Corrects where a boundary between legal rows was recorded: it was
+	// really at `move_to`. Every row meeting at `boundary` moves with it, so
+	// the timeline never gains a gap or an overlap. `FAILED_PRECONDITION` when
+	// no row starts or ends at `boundary`, when the move would empty a row or
+	// pass another boundary, when it would uncover legal time in which the
+	// party owns something or is named in a transfer, or when a row that
+	// gains time has a mailing address that doesn't exist then.
+	MovePartyBoundary(context.Context, *connect.Request[v1.MovePartyBoundaryRequest]) (*connect.Response[v1.MovePartyBoundaryResponse], error)
+	// Corrects a boundary that was never real. Two rows meeting there merge
+	// into one, with the values of the row named by `keep` ("that change never
+	// happened"). A row ending there with no row after it extends to the next
+	// row, or stays open ("it was never retired"). A row starting after a gap
+	// extends back to close it. The party's first start can't be removed.
+	RemovePartyBoundary(context.Context, *connect.Request[v1.RemovePartyBoundaryRequest]) (*connect.Response[v1.RemovePartyBoundaryResponse], error)
 }
 
 // NewPartiesServiceClient constructs a client for the civil.public.parties.v1.PartiesService
@@ -119,6 +157,30 @@ func NewPartiesServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(partiesServiceMethods.ByName("ChangeParty")),
 			connect.WithClientOptions(opts...),
 		),
+		retireParty: connect.NewClient[v1.RetirePartyRequest, v1.RetirePartyResponse](
+			httpClient,
+			baseURL+PartiesServiceRetirePartyProcedure,
+			connect.WithSchema(partiesServiceMethods.ByName("RetireParty")),
+			connect.WithClientOptions(opts...),
+		),
+		voidParty: connect.NewClient[v1.VoidPartyRequest, v1.VoidPartyResponse](
+			httpClient,
+			baseURL+PartiesServiceVoidPartyProcedure,
+			connect.WithSchema(partiesServiceMethods.ByName("VoidParty")),
+			connect.WithClientOptions(opts...),
+		),
+		movePartyBoundary: connect.NewClient[v1.MovePartyBoundaryRequest, v1.MovePartyBoundaryResponse](
+			httpClient,
+			baseURL+PartiesServiceMovePartyBoundaryProcedure,
+			connect.WithSchema(partiesServiceMethods.ByName("MovePartyBoundary")),
+			connect.WithClientOptions(opts...),
+		),
+		removePartyBoundary: connect.NewClient[v1.RemovePartyBoundaryRequest, v1.RemovePartyBoundaryResponse](
+			httpClient,
+			baseURL+PartiesServiceRemovePartyBoundaryProcedure,
+			connect.WithSchema(partiesServiceMethods.ByName("RemovePartyBoundary")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -129,6 +191,10 @@ type partiesServiceClient struct {
 	createParty           *connect.Client[v1.CreatePartyRequest, v1.CreatePartyResponse]
 	correctParty          *connect.Client[v1.CorrectPartyRequest, v1.CorrectPartyResponse]
 	changeParty           *connect.Client[v1.ChangePartyRequest, v1.ChangePartyResponse]
+	retireParty           *connect.Client[v1.RetirePartyRequest, v1.RetirePartyResponse]
+	voidParty             *connect.Client[v1.VoidPartyRequest, v1.VoidPartyResponse]
+	movePartyBoundary     *connect.Client[v1.MovePartyBoundaryRequest, v1.MovePartyBoundaryResponse]
+	removePartyBoundary   *connect.Client[v1.RemovePartyBoundaryRequest, v1.RemovePartyBoundaryResponse]
 }
 
 // GetPartiesById calls civil.public.parties.v1.PartiesService.GetPartiesById.
@@ -156,6 +222,26 @@ func (c *partiesServiceClient) ChangeParty(ctx context.Context, req *connect.Req
 	return c.changeParty.CallUnary(ctx, req)
 }
 
+// RetireParty calls civil.public.parties.v1.PartiesService.RetireParty.
+func (c *partiesServiceClient) RetireParty(ctx context.Context, req *connect.Request[v1.RetirePartyRequest]) (*connect.Response[v1.RetirePartyResponse], error) {
+	return c.retireParty.CallUnary(ctx, req)
+}
+
+// VoidParty calls civil.public.parties.v1.PartiesService.VoidParty.
+func (c *partiesServiceClient) VoidParty(ctx context.Context, req *connect.Request[v1.VoidPartyRequest]) (*connect.Response[v1.VoidPartyResponse], error) {
+	return c.voidParty.CallUnary(ctx, req)
+}
+
+// MovePartyBoundary calls civil.public.parties.v1.PartiesService.MovePartyBoundary.
+func (c *partiesServiceClient) MovePartyBoundary(ctx context.Context, req *connect.Request[v1.MovePartyBoundaryRequest]) (*connect.Response[v1.MovePartyBoundaryResponse], error) {
+	return c.movePartyBoundary.CallUnary(ctx, req)
+}
+
+// RemovePartyBoundary calls civil.public.parties.v1.PartiesService.RemovePartyBoundary.
+func (c *partiesServiceClient) RemovePartyBoundary(ctx context.Context, req *connect.Request[v1.RemovePartyBoundaryRequest]) (*connect.Response[v1.RemovePartyBoundaryResponse], error) {
+	return c.removePartyBoundary.CallUnary(ctx, req)
+}
+
 // PartiesServiceHandler is an implementation of the civil.public.parties.v1.PartiesService service.
 type PartiesServiceHandler interface {
 	// Returns the requested parties. Unknown IDs, voided parties and parties
@@ -180,6 +266,32 @@ type PartiesServiceHandler interface {
 	// change must name `name` in its mask, and an unmasked
 	// `mailing_address_id` is unset.
 	ChangeParty(context.Context, *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error)
+	// Records that the party stopped existing at `effective_to`, by ending
+	// the row containing it there. Reads at or after it leave the party out;
+	// a later `ChangeParty` reopens it. `FAILED_PRECONDITION` when no row
+	// contains it, when it's a row's start, when a later row exists, or while
+	// the party owns a parcel or improvement at or after it, or is named in a
+	// transfer then. The message names up to 10 of those records.
+	RetireParty(context.Context, *connect.Request[v1.RetirePartyRequest]) (*connect.Response[v1.RetirePartyResponse], error)
+	// Voids the party: a statement that it never existed. Reads then leave it
+	// out, and every write is `NOT_FOUND`. Permanent. `FAILED_PRECONDITION`
+	// while the party owns a parcel or improvement that isn't voided, at any
+	// legal time, or is named in any transfer.
+	VoidParty(context.Context, *connect.Request[v1.VoidPartyRequest]) (*connect.Response[v1.VoidPartyResponse], error)
+	// Corrects where a boundary between legal rows was recorded: it was
+	// really at `move_to`. Every row meeting at `boundary` moves with it, so
+	// the timeline never gains a gap or an overlap. `FAILED_PRECONDITION` when
+	// no row starts or ends at `boundary`, when the move would empty a row or
+	// pass another boundary, when it would uncover legal time in which the
+	// party owns something or is named in a transfer, or when a row that
+	// gains time has a mailing address that doesn't exist then.
+	MovePartyBoundary(context.Context, *connect.Request[v1.MovePartyBoundaryRequest]) (*connect.Response[v1.MovePartyBoundaryResponse], error)
+	// Corrects a boundary that was never real. Two rows meeting there merge
+	// into one, with the values of the row named by `keep` ("that change never
+	// happened"). A row ending there with no row after it extends to the next
+	// row, or stays open ("it was never retired"). A row starting after a gap
+	// extends back to close it. The party's first start can't be removed.
+	RemovePartyBoundary(context.Context, *connect.Request[v1.RemovePartyBoundaryRequest]) (*connect.Response[v1.RemovePartyBoundaryResponse], error)
 }
 
 // NewPartiesServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -221,6 +333,30 @@ func NewPartiesServiceHandler(svc PartiesServiceHandler, opts ...connect.Handler
 		connect.WithSchema(partiesServiceMethods.ByName("ChangeParty")),
 		connect.WithHandlerOptions(opts...),
 	)
+	partiesServiceRetirePartyHandler := connect.NewUnaryHandler(
+		PartiesServiceRetirePartyProcedure,
+		svc.RetireParty,
+		connect.WithSchema(partiesServiceMethods.ByName("RetireParty")),
+		connect.WithHandlerOptions(opts...),
+	)
+	partiesServiceVoidPartyHandler := connect.NewUnaryHandler(
+		PartiesServiceVoidPartyProcedure,
+		svc.VoidParty,
+		connect.WithSchema(partiesServiceMethods.ByName("VoidParty")),
+		connect.WithHandlerOptions(opts...),
+	)
+	partiesServiceMovePartyBoundaryHandler := connect.NewUnaryHandler(
+		PartiesServiceMovePartyBoundaryProcedure,
+		svc.MovePartyBoundary,
+		connect.WithSchema(partiesServiceMethods.ByName("MovePartyBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
+	partiesServiceRemovePartyBoundaryHandler := connect.NewUnaryHandler(
+		PartiesServiceRemovePartyBoundaryProcedure,
+		svc.RemovePartyBoundary,
+		connect.WithSchema(partiesServiceMethods.ByName("RemovePartyBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.public.parties.v1.PartiesService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PartiesServiceGetPartiesByIdProcedure:
@@ -233,6 +369,14 @@ func NewPartiesServiceHandler(svc PartiesServiceHandler, opts ...connect.Handler
 			partiesServiceCorrectPartyHandler.ServeHTTP(w, r)
 		case PartiesServiceChangePartyProcedure:
 			partiesServiceChangePartyHandler.ServeHTTP(w, r)
+		case PartiesServiceRetirePartyProcedure:
+			partiesServiceRetirePartyHandler.ServeHTTP(w, r)
+		case PartiesServiceVoidPartyProcedure:
+			partiesServiceVoidPartyHandler.ServeHTTP(w, r)
+		case PartiesServiceMovePartyBoundaryProcedure:
+			partiesServiceMovePartyBoundaryHandler.ServeHTTP(w, r)
+		case PartiesServiceRemovePartyBoundaryProcedure:
+			partiesServiceRemovePartyBoundaryHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -260,4 +404,20 @@ func (UnimplementedPartiesServiceHandler) CorrectParty(context.Context, *connect
 
 func (UnimplementedPartiesServiceHandler) ChangeParty(context.Context, *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parties.v1.PartiesService.ChangeParty is not implemented"))
+}
+
+func (UnimplementedPartiesServiceHandler) RetireParty(context.Context, *connect.Request[v1.RetirePartyRequest]) (*connect.Response[v1.RetirePartyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parties.v1.PartiesService.RetireParty is not implemented"))
+}
+
+func (UnimplementedPartiesServiceHandler) VoidParty(context.Context, *connect.Request[v1.VoidPartyRequest]) (*connect.Response[v1.VoidPartyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parties.v1.PartiesService.VoidParty is not implemented"))
+}
+
+func (UnimplementedPartiesServiceHandler) MovePartyBoundary(context.Context, *connect.Request[v1.MovePartyBoundaryRequest]) (*connect.Response[v1.MovePartyBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parties.v1.PartiesService.MovePartyBoundary is not implemented"))
+}
+
+func (UnimplementedPartiesServiceHandler) RemovePartyBoundary(context.Context, *connect.Request[v1.RemovePartyBoundaryRequest]) (*connect.Response[v1.RemovePartyBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parties.v1.PartiesService.RemovePartyBoundary is not implemented"))
 }

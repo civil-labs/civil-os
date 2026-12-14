@@ -46,6 +46,36 @@ service PartiesService {
   // change must name `name` in its mask, and an unmasked
   // `mailing_address_id` is unset.
   rpc ChangeParty(ChangePartyRequest) returns (ChangePartyResponse) {}
+
+  // Records that the party stopped existing at `effective_to`, by ending
+  // the row containing it there. Reads at or after it leave the party out;
+  // a later `ChangeParty` reopens it. `FAILED_PRECONDITION` when no row
+  // contains it, when it's a row's start, when a later row exists, or while
+  // the party owns a parcel or improvement at or after it, or is named in a
+  // transfer then. The message names up to 10 of those records.
+  rpc RetireParty(RetirePartyRequest) returns (RetirePartyResponse) {}
+
+  // Voids the party: a statement that it never existed. Reads then leave it
+  // out, and every write is `NOT_FOUND`. Permanent. `FAILED_PRECONDITION`
+  // while the party owns a parcel or improvement that isn't voided, at any
+  // legal time, or is named in any transfer.
+  rpc VoidParty(VoidPartyRequest) returns (VoidPartyResponse) {}
+
+  // Corrects where a boundary between legal rows was recorded: it was
+  // really at `move_to`. Every row meeting at `boundary` moves with it, so
+  // the timeline never gains a gap or an overlap. `FAILED_PRECONDITION` when
+  // no row starts or ends at `boundary`, when the move would empty a row or
+  // pass another boundary, when it would uncover legal time in which the
+  // party owns something or is named in a transfer, or when a row that
+  // gains time has a mailing address that doesn't exist then.
+  rpc MovePartyBoundary(MovePartyBoundaryRequest) returns (MovePartyBoundaryResponse) {}
+
+  // Corrects a boundary that was never real. Two rows meeting there merge
+  // into one, with the values of the row named by `keep` ("that change never
+  // happened"). A row ending there with no row after it extends to the next
+  // row, or stays open ("it was never retired"). A row starting after a gap
+  // extends back to close it. The party's first start can't be removed.
+  rpc RemovePartyBoundary(RemovePartyBoundaryRequest) returns (RemovePartyBoundaryResponse) {}
 }
 
 // A party as of `legal_as_of`.
@@ -170,6 +200,91 @@ message ChangePartyRequest {
 
 message ChangePartyResponse {
   // The party as of the new row from `effective_from`.
+  Party party = 1;
+}
+
+message RetirePartyRequest {
+  string party_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // When the party stopped existing in legal time (exclusive).
+  google.protobuf.Timestamp effective_to = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The `etag` of the row containing `effective_to`, as read.
+  optional string etag = 3 [(buf.validate.field).string.max_len = 1000];
+}
+
+message RetirePartyResponse {
+  // The party as of the row that now ends at `effective_to`.
+  Party party = 1;
+}
+
+message VoidPartyRequest {
+  string party_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // A party etag. Its kind is checked, but not its row: voiding acts on the
+  // whole party.
+  optional string etag = 2 [(buf.validate.field).string.max_len = 1000];
+}
+
+message VoidPartyResponse {}
+
+message MovePartyBoundaryRequest {
+  string party_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // An existing start or end of one of the party's rows.
+  google.protobuf.Timestamp boundary = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // Where the boundary really was. Must differ from `boundary`, and fall
+  // strictly between the boundaries either side of it.
+  google.protobuf.Timestamp move_to = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The `etag` of either row meeting at `boundary`, as read.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message MovePartyBoundaryResponse {
+  // The one or two rows that meet at the moved boundary, ordered by
+  // `legal_valid_from`, each with its new bounds and etag.
+  repeated Party parties = 1;
+}
+
+message RemovePartyBoundaryRequest {
+  string party_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // An existing start or end of one of the party's rows.
+  google.protobuf.Timestamp boundary = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // Whose values span the merged range when two rows meet at `boundary`.
+  // Required then, and must be unspecified otherwise.
+  Keep keep = 3 [(buf.validate.field).enum.defined_only = true];
+
+  // The `etag` of the row that will span the boundary, as read: the kept
+  // row, or the one row at `boundary`.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message RemovePartyBoundaryResponse {
+  // The party as of the row that now spans the boundary.
   Party party = 1;
 }
 

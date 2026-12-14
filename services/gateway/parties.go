@@ -148,3 +148,72 @@ func (s *PartyServer) ChangeParty(
 	}
 	return connect.NewResponse(&publicpartiesv1.ChangePartyResponse{Party: mapWrittenParty(res.GetParty())}), nil
 }
+
+func (s *PartyServer) RetireParty(
+	ctx context.Context,
+	req *connect.Request[publicpartiesv1.RetirePartyRequest],
+) (*connect.Response[publicpartiesv1.RetirePartyResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "RetireParty", req, &meshpartiesv1.RetirePartyRequest{
+		PartyId:     req.Msg.PartyId,
+		EffectiveTo: req.Msg.EffectiveTo,
+		Etag:        req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshpartiesv1.RetirePartyRequest]) (*connect.Response[meshpartiesv1.RetirePartyResponse], error) {
+		return s.dbWriterClient.RetireParty(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicpartiesv1.RetirePartyResponse{Party: mapWrittenParty(res.GetParty())}), nil
+}
+
+func (s *PartyServer) VoidParty(
+	ctx context.Context,
+	req *connect.Request[publicpartiesv1.VoidPartyRequest],
+) (*connect.Response[publicpartiesv1.VoidPartyResponse], error) {
+	_, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "VoidParty", req, &meshpartiesv1.VoidPartyRequest{
+		PartyId: req.Msg.PartyId,
+		Etag:    req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshpartiesv1.VoidPartyRequest]) (*connect.Response[meshpartiesv1.VoidPartyResponse], error) {
+		return s.dbWriterClient.VoidParty(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicpartiesv1.VoidPartyResponse{}), nil
+}
+
+func (s *PartyServer) MovePartyBoundary(
+	ctx context.Context,
+	req *connect.Request[publicpartiesv1.MovePartyBoundaryRequest],
+) (*connect.Response[publicpartiesv1.MovePartyBoundaryResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "MovePartyBoundary", req, &meshpartiesv1.MovePartyBoundaryRequest{
+		PartyId:  req.Msg.PartyId,
+		Boundary: req.Msg.Boundary,
+		MoveTo:   req.Msg.MoveTo,
+		Etag:     req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshpartiesv1.MovePartyBoundaryRequest]) (*connect.Response[meshpartiesv1.MovePartyBoundaryResponse], error) {
+		return s.dbWriterClient.MovePartyBoundary(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicpartiesv1.MovePartyBoundaryResponse{Parties: mapSlice(res.GetParties(), mapParty)}), nil
+}
+
+func (s *PartyServer) RemovePartyBoundary(
+	ctx context.Context,
+	req *connect.Request[publicpartiesv1.RemovePartyBoundaryRequest],
+) (*connect.Response[publicpartiesv1.RemovePartyBoundaryResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "RemovePartyBoundary", req, &meshpartiesv1.RemovePartyBoundaryRequest{
+		PartyId:  req.Msg.PartyId,
+		Boundary: req.Msg.Boundary,
+		Keep:     meshpartiesv1.Keep(req.Msg.Keep), // the enums match: TestKeepValuesMatch
+		Etag:     req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshpartiesv1.RemovePartyBoundaryRequest]) (*connect.Response[meshpartiesv1.RemovePartyBoundaryResponse], error) {
+		return s.dbWriterClient.RemovePartyBoundary(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicpartiesv1.RemovePartyBoundaryResponse{Party: mapWrittenParty(res.GetParty())}), nil
+}

@@ -50,6 +50,18 @@ const (
 	// PartiesWriteServiceChangePartyProcedure is the fully-qualified name of the PartiesWriteService's
 	// ChangeParty RPC.
 	PartiesWriteServiceChangePartyProcedure = "/civil.mesh.parties.v1.PartiesWriteService/ChangeParty"
+	// PartiesWriteServiceRetirePartyProcedure is the fully-qualified name of the PartiesWriteService's
+	// RetireParty RPC.
+	PartiesWriteServiceRetirePartyProcedure = "/civil.mesh.parties.v1.PartiesWriteService/RetireParty"
+	// PartiesWriteServiceVoidPartyProcedure is the fully-qualified name of the PartiesWriteService's
+	// VoidParty RPC.
+	PartiesWriteServiceVoidPartyProcedure = "/civil.mesh.parties.v1.PartiesWriteService/VoidParty"
+	// PartiesWriteServiceMovePartyBoundaryProcedure is the fully-qualified name of the
+	// PartiesWriteService's MovePartyBoundary RPC.
+	PartiesWriteServiceMovePartyBoundaryProcedure = "/civil.mesh.parties.v1.PartiesWriteService/MovePartyBoundary"
+	// PartiesWriteServiceRemovePartyBoundaryProcedure is the fully-qualified name of the
+	// PartiesWriteService's RemovePartyBoundary RPC.
+	PartiesWriteServiceRemovePartyBoundaryProcedure = "/civil.mesh.parties.v1.PartiesWriteService/RemovePartyBoundary"
 )
 
 // PartiesReadServiceClient is a client for the civil.mesh.parties.v1.PartiesReadService service.
@@ -154,6 +166,10 @@ type PartiesWriteServiceClient interface {
 	CreateParty(context.Context, *connect.Request[v1.CreatePartyRequest]) (*connect.Response[v1.CreatePartyResponse], error)
 	CorrectParty(context.Context, *connect.Request[v1.CorrectPartyRequest]) (*connect.Response[v1.CorrectPartyResponse], error)
 	ChangeParty(context.Context, *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error)
+	RetireParty(context.Context, *connect.Request[v1.RetirePartyRequest]) (*connect.Response[v1.RetirePartyResponse], error)
+	VoidParty(context.Context, *connect.Request[v1.VoidPartyRequest]) (*connect.Response[v1.VoidPartyResponse], error)
+	MovePartyBoundary(context.Context, *connect.Request[v1.MovePartyBoundaryRequest]) (*connect.Response[v1.MovePartyBoundaryResponse], error)
+	RemovePartyBoundary(context.Context, *connect.Request[v1.RemovePartyBoundaryRequest]) (*connect.Response[v1.RemovePartyBoundaryResponse], error)
 }
 
 // NewPartiesWriteServiceClient constructs a client for the
@@ -185,14 +201,42 @@ func NewPartiesWriteServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(partiesWriteServiceMethods.ByName("ChangeParty")),
 			connect.WithClientOptions(opts...),
 		),
+		retireParty: connect.NewClient[v1.RetirePartyRequest, v1.RetirePartyResponse](
+			httpClient,
+			baseURL+PartiesWriteServiceRetirePartyProcedure,
+			connect.WithSchema(partiesWriteServiceMethods.ByName("RetireParty")),
+			connect.WithClientOptions(opts...),
+		),
+		voidParty: connect.NewClient[v1.VoidPartyRequest, v1.VoidPartyResponse](
+			httpClient,
+			baseURL+PartiesWriteServiceVoidPartyProcedure,
+			connect.WithSchema(partiesWriteServiceMethods.ByName("VoidParty")),
+			connect.WithClientOptions(opts...),
+		),
+		movePartyBoundary: connect.NewClient[v1.MovePartyBoundaryRequest, v1.MovePartyBoundaryResponse](
+			httpClient,
+			baseURL+PartiesWriteServiceMovePartyBoundaryProcedure,
+			connect.WithSchema(partiesWriteServiceMethods.ByName("MovePartyBoundary")),
+			connect.WithClientOptions(opts...),
+		),
+		removePartyBoundary: connect.NewClient[v1.RemovePartyBoundaryRequest, v1.RemovePartyBoundaryResponse](
+			httpClient,
+			baseURL+PartiesWriteServiceRemovePartyBoundaryProcedure,
+			connect.WithSchema(partiesWriteServiceMethods.ByName("RemovePartyBoundary")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // partiesWriteServiceClient implements PartiesWriteServiceClient.
 type partiesWriteServiceClient struct {
-	createParty  *connect.Client[v1.CreatePartyRequest, v1.CreatePartyResponse]
-	correctParty *connect.Client[v1.CorrectPartyRequest, v1.CorrectPartyResponse]
-	changeParty  *connect.Client[v1.ChangePartyRequest, v1.ChangePartyResponse]
+	createParty         *connect.Client[v1.CreatePartyRequest, v1.CreatePartyResponse]
+	correctParty        *connect.Client[v1.CorrectPartyRequest, v1.CorrectPartyResponse]
+	changeParty         *connect.Client[v1.ChangePartyRequest, v1.ChangePartyResponse]
+	retireParty         *connect.Client[v1.RetirePartyRequest, v1.RetirePartyResponse]
+	voidParty           *connect.Client[v1.VoidPartyRequest, v1.VoidPartyResponse]
+	movePartyBoundary   *connect.Client[v1.MovePartyBoundaryRequest, v1.MovePartyBoundaryResponse]
+	removePartyBoundary *connect.Client[v1.RemovePartyBoundaryRequest, v1.RemovePartyBoundaryResponse]
 }
 
 // CreateParty calls civil.mesh.parties.v1.PartiesWriteService.CreateParty.
@@ -210,12 +254,36 @@ func (c *partiesWriteServiceClient) ChangeParty(ctx context.Context, req *connec
 	return c.changeParty.CallUnary(ctx, req)
 }
 
+// RetireParty calls civil.mesh.parties.v1.PartiesWriteService.RetireParty.
+func (c *partiesWriteServiceClient) RetireParty(ctx context.Context, req *connect.Request[v1.RetirePartyRequest]) (*connect.Response[v1.RetirePartyResponse], error) {
+	return c.retireParty.CallUnary(ctx, req)
+}
+
+// VoidParty calls civil.mesh.parties.v1.PartiesWriteService.VoidParty.
+func (c *partiesWriteServiceClient) VoidParty(ctx context.Context, req *connect.Request[v1.VoidPartyRequest]) (*connect.Response[v1.VoidPartyResponse], error) {
+	return c.voidParty.CallUnary(ctx, req)
+}
+
+// MovePartyBoundary calls civil.mesh.parties.v1.PartiesWriteService.MovePartyBoundary.
+func (c *partiesWriteServiceClient) MovePartyBoundary(ctx context.Context, req *connect.Request[v1.MovePartyBoundaryRequest]) (*connect.Response[v1.MovePartyBoundaryResponse], error) {
+	return c.movePartyBoundary.CallUnary(ctx, req)
+}
+
+// RemovePartyBoundary calls civil.mesh.parties.v1.PartiesWriteService.RemovePartyBoundary.
+func (c *partiesWriteServiceClient) RemovePartyBoundary(ctx context.Context, req *connect.Request[v1.RemovePartyBoundaryRequest]) (*connect.Response[v1.RemovePartyBoundaryResponse], error) {
+	return c.removePartyBoundary.CallUnary(ctx, req)
+}
+
 // PartiesWriteServiceHandler is an implementation of the civil.mesh.parties.v1.PartiesWriteService
 // service.
 type PartiesWriteServiceHandler interface {
 	CreateParty(context.Context, *connect.Request[v1.CreatePartyRequest]) (*connect.Response[v1.CreatePartyResponse], error)
 	CorrectParty(context.Context, *connect.Request[v1.CorrectPartyRequest]) (*connect.Response[v1.CorrectPartyResponse], error)
 	ChangeParty(context.Context, *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error)
+	RetireParty(context.Context, *connect.Request[v1.RetirePartyRequest]) (*connect.Response[v1.RetirePartyResponse], error)
+	VoidParty(context.Context, *connect.Request[v1.VoidPartyRequest]) (*connect.Response[v1.VoidPartyResponse], error)
+	MovePartyBoundary(context.Context, *connect.Request[v1.MovePartyBoundaryRequest]) (*connect.Response[v1.MovePartyBoundaryResponse], error)
+	RemovePartyBoundary(context.Context, *connect.Request[v1.RemovePartyBoundaryRequest]) (*connect.Response[v1.RemovePartyBoundaryResponse], error)
 }
 
 // NewPartiesWriteServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -243,6 +311,30 @@ func NewPartiesWriteServiceHandler(svc PartiesWriteServiceHandler, opts ...conne
 		connect.WithSchema(partiesWriteServiceMethods.ByName("ChangeParty")),
 		connect.WithHandlerOptions(opts...),
 	)
+	partiesWriteServiceRetirePartyHandler := connect.NewUnaryHandler(
+		PartiesWriteServiceRetirePartyProcedure,
+		svc.RetireParty,
+		connect.WithSchema(partiesWriteServiceMethods.ByName("RetireParty")),
+		connect.WithHandlerOptions(opts...),
+	)
+	partiesWriteServiceVoidPartyHandler := connect.NewUnaryHandler(
+		PartiesWriteServiceVoidPartyProcedure,
+		svc.VoidParty,
+		connect.WithSchema(partiesWriteServiceMethods.ByName("VoidParty")),
+		connect.WithHandlerOptions(opts...),
+	)
+	partiesWriteServiceMovePartyBoundaryHandler := connect.NewUnaryHandler(
+		PartiesWriteServiceMovePartyBoundaryProcedure,
+		svc.MovePartyBoundary,
+		connect.WithSchema(partiesWriteServiceMethods.ByName("MovePartyBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
+	partiesWriteServiceRemovePartyBoundaryHandler := connect.NewUnaryHandler(
+		PartiesWriteServiceRemovePartyBoundaryProcedure,
+		svc.RemovePartyBoundary,
+		connect.WithSchema(partiesWriteServiceMethods.ByName("RemovePartyBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.mesh.parties.v1.PartiesWriteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PartiesWriteServiceCreatePartyProcedure:
@@ -251,6 +343,14 @@ func NewPartiesWriteServiceHandler(svc PartiesWriteServiceHandler, opts ...conne
 			partiesWriteServiceCorrectPartyHandler.ServeHTTP(w, r)
 		case PartiesWriteServiceChangePartyProcedure:
 			partiesWriteServiceChangePartyHandler.ServeHTTP(w, r)
+		case PartiesWriteServiceRetirePartyProcedure:
+			partiesWriteServiceRetirePartyHandler.ServeHTTP(w, r)
+		case PartiesWriteServiceVoidPartyProcedure:
+			partiesWriteServiceVoidPartyHandler.ServeHTTP(w, r)
+		case PartiesWriteServiceMovePartyBoundaryProcedure:
+			partiesWriteServiceMovePartyBoundaryHandler.ServeHTTP(w, r)
+		case PartiesWriteServiceRemovePartyBoundaryProcedure:
+			partiesWriteServiceRemovePartyBoundaryHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -270,4 +370,20 @@ func (UnimplementedPartiesWriteServiceHandler) CorrectParty(context.Context, *co
 
 func (UnimplementedPartiesWriteServiceHandler) ChangeParty(context.Context, *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parties.v1.PartiesWriteService.ChangeParty is not implemented"))
+}
+
+func (UnimplementedPartiesWriteServiceHandler) RetireParty(context.Context, *connect.Request[v1.RetirePartyRequest]) (*connect.Response[v1.RetirePartyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parties.v1.PartiesWriteService.RetireParty is not implemented"))
+}
+
+func (UnimplementedPartiesWriteServiceHandler) VoidParty(context.Context, *connect.Request[v1.VoidPartyRequest]) (*connect.Response[v1.VoidPartyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parties.v1.PartiesWriteService.VoidParty is not implemented"))
+}
+
+func (UnimplementedPartiesWriteServiceHandler) MovePartyBoundary(context.Context, *connect.Request[v1.MovePartyBoundaryRequest]) (*connect.Response[v1.MovePartyBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parties.v1.PartiesWriteService.MovePartyBoundary is not implemented"))
+}
+
+func (UnimplementedPartiesWriteServiceHandler) RemovePartyBoundary(context.Context, *connect.Request[v1.RemovePartyBoundaryRequest]) (*connect.Response[v1.RemovePartyBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parties.v1.PartiesWriteService.RemovePartyBoundary is not implemented"))
 }

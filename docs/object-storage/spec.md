@@ -126,8 +126,10 @@ for these purposes. It wraps `gocloud.dev/blob` and gives modules:
 - **Open** a purpose's bucket from its URL at startup.
 - **Issue an upload**: validate the declared size, checksums and content
   type against the purpose, choose the checksum to use, insert a pending
-  catalog row (through a callback the module supplies, since the table is
-  the module's), and return a signed `PUT` URL for the pending key.
+  catalog row in the purpose's catalog table, inside the feature's
+  transaction (the package runs that SQL against the required columns, and
+  the feature fills any extra columns in the same transaction; amended by
+  [`plan.md`](plan.md)), and return a signed `PUT` URL for the pending key.
 - **Record an upload**: check the pending object's size and checksum by
   streaming it, copy it to its permanent key, delete the pending object, and
   mark the row recorded.

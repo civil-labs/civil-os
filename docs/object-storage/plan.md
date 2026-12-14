@@ -213,6 +213,24 @@ create and write permission, and upload through it.
 
 The commit amends this plan with the result.
 
+*Amended in PR 2, with the result.* **It works.** Azurite 3.38.0, with
+`--oauth basic` over HTTPS (a certificate made by the test at run time),
+issues a user delegation key to a test token credential. A user delegation
+SAS signed with it, with create and write permission on one blob, uploads
+that blob (`201`). It is refused for another blob, once expired, and with
+read permission only (`403`). So the Azure integration tests in step 2.7 use
+user delegation throughout, the signer needs no account-key source, and no
+manual Azure check is needed for the delegation key itself.
+
+One trap: the Azure SDK takes the account name it signs for from the first
+label of the service URL's host. Azurite's usual path-style URL
+(`https://127.0.0.1:10000/devstoreaccount1/`) therefore signs for the wrong
+account and every SAS fails. The tests use Azurite's production-style host,
+`devstoreaccount1.blob.localhost`, with an HTTP client that dials the
+container whatever the name. Deployments use `<account>.blob.core.windows.net`,
+which is already that shape, and the package builds its service URL in the
+same form.
+
 ### Step 2.3: `chore: add object storage purposes, keys and checksums`
 
 Pure Go, no host or database:

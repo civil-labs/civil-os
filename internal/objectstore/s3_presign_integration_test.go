@@ -2,7 +2,7 @@
 
 package objectstore
 
-// Step 2.1 of docs/object-storage/plan.md: what an S3 presigned PUT made
+// Step 2.1 of docs/archive/object-storage/plan.md: what an S3 presigned PUT made
 // through gocloud's BeforeSign binds, and what SeaweedFS enforces. Kept as a
 // test so an SDK upgrade that changes either fails here first.
 

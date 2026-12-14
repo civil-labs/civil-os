@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-10 |
-| **Status** | Draft, written with [`../object-storage/intent.md`](../object-storage/intent.md). Accepted when merged. |
+| **Status** | Draft, written with [`../archive/object-storage/intent.md`](../archive/object-storage/intent.md). Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem
@@ -27,7 +27,7 @@ schedules them.
 ## Proposed outcome
 
 - **A new service** (working name `job-runner`) runs batch jobs. It owns the
-  buckets they use ([`../object-storage/intent.md`](../object-storage/intent.md))
+  buckets they use ([`../archive/object-storage/intent.md`](../archive/object-storage/intent.md))
   and issues their signed URLs. database-writer stays the home of short
   synchronous writes.
 - **A queue in Postgres** that workers claim with `FOR UPDATE SKIP LOCKED`, or

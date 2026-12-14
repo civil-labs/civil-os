@@ -2,7 +2,7 @@
 
 package objectstore
 
-// Step 2.2 of docs/object-storage/plan.md: whether Azurite issues user
+// Step 2.2 of docs/archive/object-storage/plan.md: whether Azurite issues user
 // delegation keys and honours a user delegation SAS signed with one. Kept as
 // a test so the Azure path is exercised without an Azure account.
 //

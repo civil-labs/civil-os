@@ -2,8 +2,8 @@
 
 package objectstore
 
-// Step 2.7 of docs/object-storage/plan.md: the spec's integration cases
-// (docs/object-storage/spec.md#integration-tests-testcontainers), run the
+// Step 2.7 of docs/archive/object-storage/plan.md: the spec's integration cases
+// (docs/archive/object-storage/spec.md#integration-tests-testcontainers), run the
 // same way on SeaweedFS and on Azurite.
 
 import (

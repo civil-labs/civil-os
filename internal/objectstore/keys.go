@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// Key layout (docs/object-storage/spec.md#key-layout):
+// Key layout (docs/archive/object-storage/spec.md#key-layout):
 //
 //	pending/<module>/<purpose>/<upload_id>                  not yet recorded
 //	<module>/<purpose>/<feature path>/<upload_id>[.<ext>]   recorded

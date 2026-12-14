@@ -43,7 +43,7 @@ type Purpose struct {
 
 	// CatalogTable is the purpose's catalog table as schema.table, and
 	// CatalogID its bigint identity column (e.g. assessment.roll_uploads
-	// and roll_upload_id). See docs/object-storage/spec.md#catalog-rows.
+	// and roll_upload_id). See docs/archive/object-storage/spec.md#catalog-rows.
 	CatalogTable string
 	CatalogID    string
 

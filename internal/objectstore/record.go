@@ -13,7 +13,7 @@ import (
 	"gocloud.dev/gcerrors"
 )
 
-// Recording follows docs/object-storage/spec.md#recording, split so no
+// Recording follows docs/archive/object-storage/spec.md#recording, split so no
 // database transaction stays open while a file is hashed:
 //
 //  1. VerifyAndCopy, outside any transaction: check the pending object's

@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-10 |
-| **Status** | Draft. Depends on [`../object-storage/intent.md`](../object-storage/intent.md) and [`../batch-jobs/intent.md`](../batch-jobs/intent.md). Accepted when merged. |
+| **Status** | Draft. Depends on [`../archive/object-storage/intent.md`](../archive/object-storage/intent.md) and [`../batch-jobs/intent.md`](../batch-jobs/intent.md). Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem
@@ -42,7 +42,7 @@ Runs aren't certified values and must stay out of the legal valuation tables
    - the run it was based on, if any;
    - free-text notes.
 2. **Run files in object storage**
-   ([`../object-storage/intent.md`](../object-storage/intent.md)) as parquet, in
+   ([`../archive/object-storage/intent.md`](../archive/object-storage/intent.md)) as parquet, in
    the shape the tools read and write. Each file has a catalog row with its kind,
    subset, model, checksum and row count. Wide SHAP tables stay in files, not rows.
 3. **Keys are civil-os public_ids.** openavmkit's `key` is the parcel's

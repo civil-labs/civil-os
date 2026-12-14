@@ -12,7 +12,7 @@ import (
 )
 
 // The package runs the catalog SQL against the columns every catalog table
-// has (docs/object-storage/spec.md#catalog-rows), inside the caller's
+// has (docs/archive/object-storage/spec.md#catalog-rows), inside the caller's
 // transaction. A feature fills its own extra columns in the same
 // transaction, by the catalog ID the package returns.
 

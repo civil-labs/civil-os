@@ -288,8 +288,10 @@ etag cases of 7:
   `FailedPrecondition`.
 - Change as criterion 3. The reopening case retires a test party by SQL,
   since `RetireParty` arrives in PR 3.
-- Etags: a parcel etag is `InvalidArgument`; stale and wrong-row tokens are
-  `Aborted`.
+- Etags: a parcel etag is `InvalidArgument`; a stale token, or one naming
+  a row that's gone, is `Aborted`; a current token of another row, or any
+  token on a reopening change, is `FailedPrecondition`, as the template
+  says.
 - `trace_id` comes from `traceparent`.
 
 **2.4 Personal data test** (`test: party writes keep names out of messages and logs`).

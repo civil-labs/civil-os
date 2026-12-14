@@ -25,7 +25,7 @@ import (
 )
 
 // Tests for the party writes (docs/party-writes/spec.md, acceptance criteria
-// 1 to 3 and 7).
+// 1 to 3, 7 and 8; party_lifecycle_integration_test.go has 4 to 6).
 
 // writeTraceID is the trace ID in traceparent, which every written row must
 // carry.
@@ -152,14 +152,51 @@ func (w partyWriter) endAddressAt(n int, to time.Time) {
 		tu.AddressID(n), to)
 }
 
-// retireAt ends party id's open row at `to`, by SQL, until RetireParty
-// exists.
-func (w partyWriter) retireAt(id string, to time.Time) {
+func (w partyWriter) retire(id string, at time.Time, tag *string) (*partiesv1.Party, error) {
 	w.t.Helper()
-	w.exec(`
-		UPDATE core.party_attributes pa SET legal_valid_range = tstzrange(lower(pa.legal_valid_range), $2)
-		FROM core.parties p
-		WHERE p.party_id = pa.party_id AND p.public_id = $1 AND upper_inf(pa.legal_valid_range)`, id, to)
+	res, err := w.c.RetireParty(context.Background(), withTrace(&partiesv1.RetirePartyRequest{
+		PartyId: id, EffectiveTo: timestamppb.New(at), Etag: tag,
+	}))
+	if err != nil {
+		return nil, err
+	}
+	return res.Msg.GetParty(), nil
+}
+
+// mustRetire retires party id at `at`.
+func (w partyWriter) mustRetire(id string, at time.Time) {
+	w.t.Helper()
+	if _, err := w.retire(id, at, nil); err != nil {
+		w.t.Fatalf("retire %s: %v", id, err)
+	}
+}
+
+func (w partyWriter) void(id string, tag *string) error {
+	w.t.Helper()
+	_, err := w.c.VoidParty(context.Background(), withTrace(&partiesv1.VoidPartyRequest{PartyId: id, Etag: tag}))
+	return err
+}
+
+func (w partyWriter) move(id string, boundary, to time.Time, tag *string) ([]*partiesv1.Party, error) {
+	w.t.Helper()
+	res, err := w.c.MovePartyBoundary(context.Background(), withTrace(&partiesv1.MovePartyBoundaryRequest{
+		PartyId: id, Boundary: timestamppb.New(boundary), MoveTo: timestamppb.New(to), Etag: tag,
+	}))
+	if err != nil {
+		return nil, err
+	}
+	return res.Msg.GetParties(), nil
+}
+
+func (w partyWriter) remove(id string, boundary time.Time, keep partiesv1.Keep, tag *string) (*partiesv1.Party, error) {
+	w.t.Helper()
+	res, err := w.c.RemovePartyBoundary(context.Background(), withTrace(&partiesv1.RemovePartyBoundaryRequest{
+		PartyId: id, Boundary: timestamppb.New(boundary), Keep: keep, Etag: tag,
+	}))
+	if err != nil {
+		return nil, err
+	}
+	return res.Msg.GetParty(), nil
 }
 
 // partyRow is one attribute row as stored.
@@ -520,7 +557,7 @@ func TestChangeParty(t *testing.T) {
 	// A party retired in 2022 reopens in 2023. Without name in the mask
 	// that's refused, since nothing is copied.
 	id := w.mustCreate("Fixture Owner 93", y2020)
-	w.retireAt(id, y2022)
+	w.mustRetire(id, y2022)
 	before = w.snapshot(id)
 	_, err = w.change(id, y2023, &partiesv1.PartyFields{MailingAddressId: &addr21}, nil, "mailing_address_id")
 	w.refused("a reopening change without name", id, before, err, connect.CodeInvalidArgument, "name")
@@ -591,7 +628,7 @@ func TestPartyEtags(t *testing.T) {
 
 	// A reopening change acts on no row, so it takes no etag.
 	id := w.mustCreate("Fixture Owner 95", y2020)
-	w.retireAt(id, y2022)
+	w.mustRetire(id, y2022)
 	tag = w.partyEtag(id, y2021)
 	before = w.snapshot(id)
 	_, err = w.change(id, y2023, &partiesv1.PartyFields{Name: ptr("Fixture Owner 95")}, &tag, "name")

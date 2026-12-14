@@ -1121,8 +1121,9 @@ func TestSmoke(t *testing.T) {
 
 	t.Run("party writes", func(t *testing.T) {
 		// Create a party at address 21, move its mailing address to address
-		// 19 a year later, and read both versions back
-		// (docs/party-writes/spec.md, criterion 11).
+		// 19 a year later, and read both versions back; then move that
+		// boundary, retire the party and void it (docs/party-writes/spec.md,
+		// criterion 11).
 		parties := partiesv1connect.NewPartiesServiceClient(httpClient, gatewayURL)
 		read := func(id string, at time.Time) *partiesv1.Party {
 			t.Helper()
@@ -1183,6 +1184,50 @@ func TestSmoke(t *testing.T) {
 		}))
 		if code := connect.CodeOf(err); code != connect.CodeAborted {
 			t.Errorf("stale etag: got %v (%v), want Aborted", code, err)
+		}
+
+		// The change was really in 2023: move the boundary, with the later
+		// row's etag.
+		moveTo := time.Date(2023, 1, 1, 0, 0, 0, 0, time.UTC)
+		moved, err := parties.MovePartyBoundary(ctx, authed(token, &partiesv1.MovePartyBoundaryRequest{
+			PartyId: id, Boundary: timestamppb.New(change), MoveTo: timestamppb.New(moveTo),
+			Etag: proto.String(after.GetEtag()),
+		}))
+		if err != nil {
+			t.Fatalf("MovePartyBoundary: %v", err)
+		}
+		if n := len(moved.Msg.GetParties()); n != 2 {
+			t.Fatalf("MovePartyBoundary returned %d rows, want 2", n)
+		}
+		if p := read(id, change); p.GetMailingAddressId() != tu.AddressID(21) || !p.GetLegalValidTo().AsTime().Equal(moveTo) {
+			t.Errorf("after the move, the party reads back in 2022 as %v", p)
+		}
+
+		// Retire it in 2025; reads from then leave it out.
+		retire := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+		if _, err := parties.RetireParty(ctx, authed(token, &partiesv1.RetirePartyRequest{
+			PartyId: id, EffectiveTo: timestamppb.New(retire), Etag: proto.String(moved.Msg.GetParties()[1].GetEtag()),
+		})); err != nil {
+			t.Fatalf("RetireParty: %v", err)
+		}
+		if p := read(id, retire); p != nil {
+			t.Errorf("a retired party reads back in 2025 as %v", p)
+		}
+		if p := read(id, moveTo); p.GetMailingAddressId() != tu.AddressID(19) || !p.GetLegalValidTo().AsTime().Equal(retire) {
+			t.Errorf("the retired party reads back in 2023 as %v", p)
+		}
+
+		// Void it, so repeated runs don't leave parties behind. Party 1
+		// owns parcels, so voiding it is refused.
+		if _, err := parties.VoidParty(ctx, authed(token, &partiesv1.VoidPartyRequest{PartyId: id})); err != nil {
+			t.Fatalf("VoidParty: %v", err)
+		}
+		if p := read(id, moveTo); p != nil {
+			t.Errorf("a voided party reads back as %v", p)
+		}
+		_, err = parties.VoidParty(ctx, authed(token, &partiesv1.VoidPartyRequest{PartyId: tu.PartyID(1)}))
+		if code := connect.CodeOf(err); code != connect.CodeFailedPrecondition {
+			t.Errorf("voiding an owner: got %v (%v), want FailedPrecondition", code, err)
 		}
 	})
 

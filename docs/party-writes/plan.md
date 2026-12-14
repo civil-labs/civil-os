@@ -362,7 +362,8 @@ refusals:
 **3.4 e2e and docs** (`docs: retire and void parties, and correct their boundaries`):
 
 - The smoke test moves the created party's boundary, retires it, and voids
-  a second party created for the purpose, reading back after each step.
+  it, reading back after each step, so repeated runs leave no party
+  behind. Voiding party 1 is refused.
 - `api/proto/public/README.md`: the four RPCs, and that a retire, a
   boundary move or a void is refused while ownership or a transfer depends
   on the party.

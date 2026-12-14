@@ -315,10 +315,12 @@ description.
 ## PR 3: retire, void and boundaries (`feat/retire-void-party-boundaries`)
 
 **3.1 Ownership check** (`feat: the party ownership check`): `partyBlockers(ctx,
-tx, partyID, u *interval)` in `party_ownership.go`, as finding 5 says. A nil
-`u` means any time (void). Unit tests for building the range from
-`interval` values with unbounded ends. No RPC uses it yet, so this commit
-is dead code that builds and is tested in 3.3.
+tx, partyID, u interval)` in `party_ownership.go`, as finding 5 says, and
+`checkPartyBlockers`, which makes the refusal. `interval{}` means all time
+(void), as `transfersIn` takes it for `VoidParcel`. Postgres builds the
+range from the bounds, with a nil bound unbounded, so there's no Go range
+logic to unit-test: 3.3 covers unbounded ends through the RPCs. No RPC uses
+it yet, so this commit is dead code that builds and is tested in 3.3.
 
 **3.2 Protos, writer and gateway** (`feat: retire and void parties, and correct their boundaries`),
 one commit:

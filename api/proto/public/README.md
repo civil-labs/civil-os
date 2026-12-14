@@ -177,7 +177,7 @@ Writes need a database writer: without one, they return `Unavailable`.
   Removing a parcel's first start, or its first shape's start, is refused:
   move it instead.
 - **Parties follow the address pattern**
-  ([`docs/party-writes/spec.md`](../../../docs/party-writes/spec.md)), on
+  ([`docs/archive/party-writes/spec.md`](../../../docs/archive/party-writes/spec.md)), on
   one timeline of name and mailing address. A name is stored trimmed of
   whitespace at either end, 1 to 500 characters, and needn't be unique. It
   can't be cleared, so a reopening `ChangeParty` must name it. A masked

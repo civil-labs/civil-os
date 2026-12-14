@@ -10,7 +10,7 @@ import (
 )
 
 // partyBlockers names up to maxBlockers+1 records whose ownership or
-// transfer rows depend on party partyID in u (docs/party-writes/spec.md,
+// transfer rows depend on party partyID in u (docs/archive/party-writes/spec.md,
 // Ownership in uncovered time): a parcel or improvement, not voided, whose
 // ownership row naming the party overlaps u, and a transfer naming the
 // party, voided record or not, with a transfer_timestamp in u. interval{}

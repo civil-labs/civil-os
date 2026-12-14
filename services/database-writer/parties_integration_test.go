@@ -24,7 +24,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for the party writes (docs/party-writes/spec.md, acceptance criteria
+// Tests for the party writes (docs/archive/party-writes/spec.md, acceptance criteria
 // 1 to 3, 7 and 8; party_lifecycle_integration_test.go has 4 to 6).
 
 // writeTraceID is the trace ID in traceparent, which every written row must
@@ -273,7 +273,7 @@ func (w partyWriter) snapshot(id string) string {
 
 // personalData is text that only a fixture party's name or address
 // contains. No error message or log line may contain it
-// (docs/party-writes/spec.md, Decisions: Personal data).
+// (docs/archive/party-writes/spec.md, Decisions: Personal data).
 var personalData = []string{"Fixture Owner", "Fixture Way"}
 
 // expect is expectCode, and checks that the error doesn't contain a name or
@@ -663,7 +663,7 @@ func TestPartyWriteTraceIDs(t *testing.T) {
 }
 
 // TestPartyWriteFailureLogs checks the one path that logs a database error,
-// an unexpected failure, for names (criterion 8; docs/party-writes/plan.md,
+// an unexpected failure, for names (criterion 8; docs/archive/party-writes/plan.md,
 // finding 7). Postgres refuses a NUL in text, which nothing maps to a code,
 // so the write is Internal and its error is logged.
 func TestPartyWriteFailureLogs(t *testing.T) {

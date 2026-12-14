@@ -18,7 +18,7 @@ import (
 )
 
 // Tests for the legal bounds and etag on party reads, and for parties with
-// no mailing address (docs/party-writes/spec.md, acceptance criterion 9).
+// no mailing address (docs/archive/party-writes/spec.md, acceptance criterion 9).
 
 // partyVersion reads the system_updated_at of party n's attribute row
 // starting at from (nil: unbounded below).
@@ -131,7 +131,7 @@ func TestPartyUnboundedStart(t *testing.T) {
 }
 
 // A party with no mailing address is still read, and still an owner and a
-// transfer party everywhere, with no address (docs/party-writes/plan.md,
+// transfer party everywhere, with no address (docs/archive/party-writes/plan.md,
 // finding 1). Party 3 owns parcel 3 alone, half of parcel 2, improvements 2
 // and 3, and is in transfers 2 and 7.
 func TestPartyWithoutMailingAddress(t *testing.T) {

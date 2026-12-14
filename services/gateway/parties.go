@@ -12,7 +12,7 @@ import (
 )
 
 // PartyServer serves PartiesService: party reads, and party writes
-// (docs/party-writes/spec.md).
+// (docs/archive/party-writes/spec.md).
 type PartyServer struct {
 	dbReaderClient meshpartiesv1connect.PartiesReadServiceClient
 	dbWriterClient meshpartiesv1connect.PartiesWriteServiceClient // nil when writes are disabled

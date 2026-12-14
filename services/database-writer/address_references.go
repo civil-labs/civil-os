@@ -30,7 +30,7 @@ func lockLiveAddress(ctx context.Context, tx pgx.Tx, field, publicID string) (in
 // checkAddressCovers fails a write that would have a record refer to an
 // address at a legal time the address doesn't exist: the address's rows must
 // cover [from, to) with no gap (docs/archive/parcel-writes/spec.md and
-// docs/party-writes/spec.md, References). addressID is the address's internal
+// docs/archive/party-writes/spec.md, References). addressID is the address's internal
 // ID and publicID its public one, for the message; kind names the referring
 // record ("parcel", "party").
 func checkAddressCovers(ctx context.Context, tx pgx.Tx, addressID int64, publicID, kind string, from, to *time.Time) error {

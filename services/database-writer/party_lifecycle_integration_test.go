@@ -15,7 +15,7 @@ import (
 )
 
 // Tests for RetireParty, VoidParty, MovePartyBoundary and
-// RemovePartyBoundary (docs/party-writes/spec.md, acceptance criteria 4 to
+// RemovePartyBoundary (docs/archive/party-writes/spec.md, acceptance criteria 4 to
 // 6, the rest of 7, and 8 through partyWriter.expect and checkLogs).
 
 // addTransfer records, by SQL, a transfer at `at` naming party id as the

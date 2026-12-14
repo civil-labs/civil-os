@@ -1,5 +1,5 @@
 // Package partyrow reads one party as of one legal row, with its legal bounds
-// and etag (docs/party-writes/spec.md). The database reader uses it for reads
+// and etag (docs/archive/party-writes/spec.md). The database reader uses it for reads
 // and the database writer to return the row it wrote, so a write returns
 // exactly what a read would.
 package partyrow
@@ -19,7 +19,7 @@ import (
 // the legal time $1 and the mailing address ma and maa. The address is set
 // only when it is visible at $1: not voided, with a record then
 // (docs/archive/address-party-read-api/spec.md, rules 1-2). A party with no
-// mailing address has none (docs/party-writes/spec.md, Reads).
+// mailing address has none (docs/archive/party-writes/spec.md, Reads).
 const Columns = `pt.public_id::text, pa.name,
 		CASE WHEN maa.address_id IS NOT NULL THEN ma.public_id::text END, maa.formatted_address,
 		lower(pa.legal_valid_range), upper(pa.legal_valid_range), pa.system_updated_at`

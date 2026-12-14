@@ -15,7 +15,7 @@ import (
 // RetireParty records that the party stopped existing at effective_to, by
 // ending the row containing it there. It's refused while the party owns
 // something, or is named in a transfer, at or after effective_to
-// (docs/party-writes/spec.md, Retire and void).
+// (docs/archive/party-writes/spec.md, Retire and void).
 func (s *PartyServer) RetireParty(
 	ctx context.Context,
 	req *connect.Request[partiesv1.RetirePartyRequest],

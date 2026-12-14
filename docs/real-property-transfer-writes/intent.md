@@ -7,7 +7,7 @@
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Template** | [`../archive/address-writes/spec.md`](../archive/address-writes/spec.md) for ownership rows; [`../archive/country-writes/spec.md`](../archive/country-writes/spec.md) for transfers and codes, which have no legal time |
-| **Siblings** | [`../party-writes/intent.md`](../party-writes/intent.md); [`../transfer-amount-check/intent.md`](../transfer-amount-check/intent.md); [`../archive/parcel-writes/spec.md`](../archive/parcel-writes/spec.md), which left ownership "through transfers" out of scope |
+| **Siblings** | [`../archive/party-writes/intent.md`](../archive/party-writes/intent.md); [`../transfer-amount-check/intent.md`](../transfer-amount-check/intent.md); [`../archive/parcel-writes/spec.md`](../archive/parcel-writes/spec.md), which left ownership "through transfers" out of scope |
 
 ## Problem
 

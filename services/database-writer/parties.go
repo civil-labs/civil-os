@@ -20,7 +20,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/partyrow"
 )
 
-// PartyServer implements PartiesWriteService (docs/party-writes/spec.md).
+// PartyServer implements PartiesWriteService (docs/archive/party-writes/spec.md).
 // Every write runs in one transaction that first locks the party's identity
 // row, so writes to one party are serialized, and sets trace_id on every row
 // it writes. Messages and log lines name a party by its public_id only,
@@ -126,7 +126,7 @@ func applyPartyFields(ctx context.Context, tx pgx.Tx, base partyAttrs, f *partie
 
 // checkPartyAddress fails a write that would have the party's row refer to
 // its mailing address over [from, to) where the address doesn't exist
-// (docs/party-writes/spec.md, References). A row with no address isn't
+// (docs/archive/party-writes/spec.md, References). A row with no address isn't
 // checked.
 func checkPartyAddress(ctx context.Context, tx pgx.Tx, a partyAttrs, from, to *time.Time) error {
 	if a.addressID == nil {
@@ -272,7 +272,7 @@ func (s *PartyServer) CorrectParty(
 
 // ChangeParty records that the masked fields took new values at
 // effective_from. It splits the attribute row containing it, or reopens the
-// party where no row does (docs/party-writes/spec.md, Attribute writes).
+// party where no row does (docs/archive/party-writes/spec.md, Attribute writes).
 func (s *PartyServer) ChangeParty(
 	ctx context.Context,
 	req *connect.Request[partiesv1.ChangePartyRequest],

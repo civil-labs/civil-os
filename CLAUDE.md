@@ -86,7 +86,7 @@ test reads, run `mise run check` yourself.
 - Assuming a parcel has geometry. It may not, and reads return it with no
   `feature_id` (`docs/archive/parcel-writes/spec.md`).
 - Assuming a party has a mailing address. It may not, and reads return it
-  with none (`docs/party-writes/spec.md`).
+  with none (`docs/archive/party-writes/spec.md`).
 - Forgetting that current reads hide voided parcels (`NOT p.is_voided`). Every
   new query needs that filter too.
 - Assuming the tile server only serves `get_parcel_tiles`. Martin publishes

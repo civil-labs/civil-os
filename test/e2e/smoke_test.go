@@ -1122,7 +1122,7 @@ func TestSmoke(t *testing.T) {
 	t.Run("party writes", func(t *testing.T) {
 		// Create a party at address 21, move its mailing address to address
 		// 19 a year later, and read both versions back; then move that
-		// boundary, retire the party and void it (docs/party-writes/spec.md,
+		// boundary, retire the party and void it (docs/archive/party-writes/spec.md,
 		// criterion 11).
 		parties := partiesv1connect.NewPartiesServiceClient(httpClient, gatewayURL)
 		read := func(id string, at time.Time) *partiesv1.Party {

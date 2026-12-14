@@ -430,6 +430,21 @@ without Docker, as the database tests do.
   Connect error). Features call these, so none re-implements them.
 - Unit tests for the converters, including the error detail round trip.
 
+*Amended in PR 3:*
+- **Field 4 of `UploadTarget` is kept by a comment, not declared
+  `reserved`.** Declaring the multipart field later would mean deleting the
+  reservation, and `buf breaking` (the `FILE` rules) refuses that. A comment
+  keeps the number free without the trap, as the spec's own sketch does.
+- Validation beyond the plan's list: `Checksum.algorithm` must be a defined,
+  non-zero value; its `value` is lower-case hex of whole bytes (2 to 128
+  digits). `UploadRequestFields.checksums` refuses two checksums with the
+  same algorithm (a CEL rule using `unique()`). `content_type` is 1 to 255
+  characters. The message has no UUID fields to validate: the upload ID is
+  only in responses.
+- `ConnectError` turns any package error into a `*connect.Error` with its
+  code. An unsupported checksum carries the `UnsupportedChecksum` detail,
+  and `UnsupportedChecksumDetail` reads it back.
+
 ### Step 3.2: `docs: document object storage`
 
 - `docs/architecture.md`: an "Object storage" section with purposes, the key

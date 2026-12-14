@@ -1,0 +1,114 @@
+syntax = "proto3";
+
+package civil.public.storage.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// Messages for uploading and downloading files through signed URLs.
+//
+// This package has no service. Each feature that stores files has its own
+// RPCs (for example, one that issues an upload URL for a roll and one that
+// certifies it), and they embed or return these messages. The server
+// chooses every object key; a client never names one.
+
+// One HTTP request the client makes directly to the store.
+message SignedRequest {
+  // The URL to send the request to. It carries its own authorization, so
+  // send no bearer token with it.
+  string url = 1;
+  // The HTTP method: "PUT" for an upload, "GET" for a download.
+  string method = 2;
+  // The headers to send, exactly as given, and no others the store would
+  // check. For an upload the body's length must be the declared size;
+  // HTTP clients set Content-Length from the body themselves.
+  map<string, string> required_headers = 3;
+}
+
+// Where and how to upload one file.
+message UploadTarget {
+  // The upload's ID. Pass it to the feature's RPC that uses the upload.
+  string upload_id = 1;
+  // When the upload URL stops working.
+  google.protobuf.Timestamp expires_at = 2;
+  // How to upload. A client that finds no case it knows must fail with an
+  // "unsupported upload method" error, never guess.
+  oneof method {
+    // One request with the whole file as its body. The only method today.
+    SignedRequest single = 3;
+    // Field 4 is kept for a multipart method. It isn't declared reserved,
+    // because declaring the multipart field later would then have to
+    // remove the reservation, which buf breaking refuses.
+  }
+}
+
+// Where to download one recorded file.
+message DownloadTarget {
+  // A GET request. Range requests work on it.
+  SignedRequest request = 1;
+  // When the download URL stops working.
+  google.protobuf.Timestamp expires_at = 2;
+  // The file's checksum as recorded, to check what was downloaded.
+  Checksum checksum = 3;
+}
+
+// A checksum algorithm. The server decides which ones each kind of file
+// accepts.
+enum ChecksumAlgorithm {
+  CHECKSUM_ALGORITHM_UNSPECIFIED = 0;
+  // SHA-256. The only algorithm accepted today.
+  CHECKSUM_ALGORITHM_SHA256 = 1;
+}
+
+// A file's checksum and the algorithm that made it.
+message Checksum {
+  ChecksumAlgorithm algorithm = 1 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+  // The digest as lower-case hex.
+  string value = 2 [(buf.validate.field).string = {
+    min_len: 2
+    max_len: 128
+    pattern: "^([0-9a-f]{2})+$"
+  }];
+}
+
+// The fields a feature's upload-URL request embeds: what the client
+// declares about the file before it uploads it.
+message UploadRequestFields {
+  // The file's size in bytes: 1 to 5000 MiB, or the feature's lower limit.
+  int64 size_bytes = 1 [(buf.validate.field).int64 = {
+    gte: 1
+    lte: 5242880000
+  }];
+  // The file's media type, such as "text/csv". The feature lists the ones
+  // it accepts.
+  string content_type = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 255
+  }];
+  // One or more checksums of the file, each with a different algorithm.
+  // The server uses the one it prefers and ignores the rest. If none uses
+  // an algorithm it accepts, the request fails with INVALID_ARGUMENT and
+  // an UnsupportedChecksum detail.
+  repeated Checksum checksums = 3 [
+    (buf.validate.field).repeated = {
+      min_items: 1
+      max_items: 4
+    },
+    (buf.validate.field).cel = {
+      id: "checksums.distinct_algorithms"
+      message: "each checksum must use a different algorithm"
+      expression: "this.map(c, c.algorithm).unique()"
+    }
+  ];
+}
+
+// The detail on an INVALID_ARGUMENT error when no checksum in an upload
+// request uses an algorithm the server accepts. Compute one of these and
+// ask again.
+message UnsupportedChecksum {
+  // The accepted algorithms, most preferred first.
+  repeated ChecksumAlgorithm accepted = 1;
+}

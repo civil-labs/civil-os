@@ -22,7 +22,9 @@ type s3Signer struct {
 // s3Checksums sets each algorithm's checksum field on a PutObjectInput. An
 // algorithm S3 can't check is left to record's own check.
 var s3Checksums = map[Algorithm]func(*s3.PutObjectInput, []byte){
-	SHA256: func(in *s3.PutObjectInput, v []byte) { in.ChecksumSHA256 = aws.String(base64.StdEncoding.EncodeToString(v)) },
+	SHA256: func(in *s3.PutObjectInput, v []byte) {
+		in.ChecksumSHA256 = aws.String(base64.StdEncoding.EncodeToString(v))
+	},
 }
 
 func (s s3Signer) signPut(ctx context.Context, key string, p putParams) (SignedRequest, error) {

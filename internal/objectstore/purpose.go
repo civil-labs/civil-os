@@ -36,7 +36,7 @@ type Purpose struct {
 	// MaxSize is the largest upload accepted, in bytes, at most
 	// MaxUploadSize.
 	MaxSize int64
-	// ContentTypes are the media types an upload may declare.
+	// ContentTypes are the media types an upload may declare, lower case.
 	ContentTypes []string
 	// Checksums are the algorithms an upload may use, most preferred first.
 	Checksums []Algorithm
@@ -93,8 +93,8 @@ func (p Purpose) validate() error {
 		errs = append(errs, "no content types")
 	}
 	for _, ct := range p.ContentTypes {
-		if ct == "" || strings.ContainsAny(ct, " \t\r\n;,") || strings.Count(ct, "/") != 1 {
-			errs = append(errs, fmt.Sprintf("content type %q must be type/subtype with no parameters", ct))
+		if ct == "" || strings.ContainsAny(ct, " \t\r\n;,") || strings.Count(ct, "/") != 1 || ct != strings.ToLower(ct) {
+			errs = append(errs, fmt.Sprintf("content type %q must be a lower-case type/subtype with no parameters", ct))
 		}
 	}
 	if len(p.Checksums) == 0 {

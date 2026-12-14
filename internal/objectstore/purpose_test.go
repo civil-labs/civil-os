@@ -42,6 +42,7 @@ func TestPurposeValidation(t *testing.T) {
 		{"zero size", func(p *Purpose) { p.MaxSize = 0 }, "maximum size"},
 		{"no content types", func(p *Purpose) { p.ContentTypes = nil }, "no content types"},
 		{"content type with parameters", func(p *Purpose) { p.ContentTypes = []string{"text/csv; charset=utf-8"} }, "content type"},
+		{"upper-case content type", func(p *Purpose) { p.ContentTypes = []string{"Text/CSV"} }, "lower-case"},
 		{"no checksum algorithm", func(p *Purpose) { p.Checksums = nil }, "no checksum algorithm"},
 		{"unknown checksum algorithm", func(p *Purpose) { p.Checksums = []Algorithm{"md5"} }, "unknown checksum algorithm"},
 		{"repeated checksum algorithm", func(p *Purpose) { p.Checksums = []Algorithm{SHA256, SHA256} }, "listed twice"},

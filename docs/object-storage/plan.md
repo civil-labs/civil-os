@@ -337,6 +337,22 @@ the Azure key cache renews before expiry (fake clock and key source).
   (`InvalidArgument`, `FailedPrecondition`, `Internal`), so features return
   them as they are.
 
+*Amended in PR 2:*
+- `IssueUpload` and `MarkRecorded` take a `pgx.Tx`. Reads that need no
+  transaction (`IssueDownload`, and step 2.6's `VerifyAndCopy`) take a
+  `Querier` (a `pgx.Tx`, `*pgx.Conn` or `*pgxpool.Pool`).
+- The upload target also returns the row's `bigint` catalog ID, so the
+  feature fills its own columns and foreign keys without another query.
+- `trace_id` is set when the row is inserted and again when it is recorded,
+  as on every other table.
+- A purpose's content types are lower case. The request's type is trimmed
+  and lower-cased before it is compared, signed and stored.
+- `Write` only writes under the purpose's recorded prefix, with
+  `IfNotExist`, so a recorded object is never overwritten. `Read` only reads
+  there. `RecordedKey` is exported so producers name keys by the layout.
+  A missing row is `NotFound`; a pending row has no download
+  (`FailedPrecondition`).
+
 ### Step 2.6: `chore: record uploads`
 
 `Record` follows the spec's steps ([spec](spec.md#recording)), split so no

@@ -259,6 +259,19 @@ Pure Go, no host or database:
 Unit tests for each, as the spec lists
 ([spec](spec.md#unit-tests-internalobjectstore)).
 
+*Amended in PR 2:*
+- A purpose also names its catalog's identity column (`CatalogID`, e.g.
+  `roll_upload_id` for `assessment.roll_uploads`), because the spec's names
+  are singular and can't be derived from the table's.
+- `Register` also refuses a purpose with no content types, and two purposes
+  whose settings would collide (`land-use`/`x` and `land`/`use-x` both
+  become `…_LAND_USE_X_BUCKET_URL`).
+- A feature path may be empty (`<module>/<purpose>/<upload_id>`). A bad
+  feature path or extension is the feature's bug, so it is `Internal`.
+- `config.go` holds the setting names and the check that names every
+  missing setting. `OpenAll` moves to step 2.4, because opening an Azure
+  bucket needs the signer's credential.
+
 ### Step 2.4: `chore: sign object store requests per host`
 
 - `signer.go`: a `signer` interface with `signPut(ctx, key, putParams)` and

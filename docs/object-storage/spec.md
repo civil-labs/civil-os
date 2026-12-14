@@ -232,14 +232,21 @@ columns, but it has at least:
 | `checksum` | `bytea` | Declared, then verified. Its length matches the algorithm (32 bytes for SHA-256). |
 | `content_type` | `text` | |
 | `created_at` | `timestamptz`, default `now()` | When the URL was issued. Cleanup finds stale pending rows by it. |
-| `system_updated_at` | `timestamptz`, default `now()`, kept current by a touch trigger as on the lookup tables | When the row was recorded, its only update. |
+| `recorded_at` | `timestamptz`, null until recorded | When the upload was verified and copied. Set once and never changed, so it keeps its meaning even if a later rule allows updates to recorded rows. |
+| `system_updated_at` | `timestamptz`, default `now()`, kept current by a touch trigger as on the lookup tables | When the row last changed. Today that's the recording, but unlike `recorded_at` it would move with any later update. |
 | `trace_id` | `varchar(32)` | As every other table. |
 
 - **No `legacy_id`, legal time or voiding.** Files aren't loaded from source
   systems and have no legal timeline.
 - **No history twin.** A row changes once, from pending to recorded, and
   recorded rows are never updated. The lookup tables without history
-  (countries, land uses) are the precedent.
+  (countries, land uses) are the precedent. If a later rule ever allows
+  updates to recorded rows, `recorded_at` still says when the file was
+  recorded, and that rule's spec decides whether the table then needs
+  history.
+- **A check constraint ties the status to its columns**, as
+  `chk_voided_logic` does elsewhere: a `pending` row has no `object_key` or
+  `recorded_at`, and a `recorded` row has both.
 - **The package inserts the row first**, with `RETURNING public_id`, and
   signs the URL for that ID. If signing fails, the row is a pending row that
   never gets an upload, which cleanup handles like any other.

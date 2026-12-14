@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-10 |
-| **Status** | Draft. Supersedes [`../valuation-legal-time/intent.md`](../valuation-legal-time/intent.md). Depends on [`../object-storage/intent.md`](../object-storage/intent.md) and [`../batch-jobs/intent.md`](../batch-jobs/intent.md). Accepted when merged. |
+| **Status** | Draft. Supersedes [`../valuation-legal-time/intent.md`](../valuation-legal-time/intent.md). Depends on [`../archive/object-storage/intent.md`](../archive/object-storage/intent.md) and [`../batch-jobs/intent.md`](../batch-jobs/intent.md). Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem

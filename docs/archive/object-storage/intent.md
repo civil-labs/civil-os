@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-10 |
-| **Status** | Draft, written with [`../batch-jobs/intent.md`](../batch-jobs/intent.md), [`../valuation-certification/intent.md`](../valuation-certification/intent.md) and [`../modeling-runs/intent.md`](../modeling-runs/intent.md). Accepted when merged. [`spec.md`](spec.md) changes outcomes 1 (buckets may be shared, with purposes kept apart by prefix) and 3 (a module, not a service, owns each purpose). |
+| **Status** | Draft, written with [`../../batch-jobs/intent.md`](../../batch-jobs/intent.md), [`../../valuation-certification/intent.md`](../../valuation-certification/intent.md) and [`../../modeling-runs/intent.md`](../../modeling-runs/intent.md). Accepted when merged. [`spec.md`](spec.md) changes outcomes 1 (buckets may be shared, with purposes kept apart by prefix) and 3 (a module, not a service, owns each purpose). |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem
@@ -74,4 +74,4 @@ One strategy that every feature needing files follows:
 
 - Creating buckets from civil-os. Infrastructure code owns that.
 - Public buckets. Basemaps and tiles have their own setup.
-- The batch service itself ([`../batch-jobs/intent.md`](../batch-jobs/intent.md)).
+- The batch service itself ([`../../batch-jobs/intent.md`](../../batch-jobs/intent.md)).

@@ -188,7 +188,7 @@ exports) are kept in buckets. `internal/objectstore` is the only code that
 talks to them. Clients upload and download directly to the store through
 short-lived signed URLs. A service never streams a client's file through
 itself, and clients never get store credentials. The design is in
-`docs/object-storage/spec.md`.
+`docs/archive/object-storage/spec.md`.
 
 **Purposes.** A purpose is one kind of object a module stores, with one
 policy: a maximum size (at most 5000 MiB), the content types and checksum

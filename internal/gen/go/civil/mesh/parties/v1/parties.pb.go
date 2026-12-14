@@ -29,6 +29,9 @@ type Party struct {
 	Name             string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	MailingAddressId *string                `protobuf:"bytes,3,opt,name=mailing_address_id,json=mailingAddressId,proto3,oneof" json:"mailing_address_id,omitempty"`
 	MailingAddress   *string                `protobuf:"bytes,4,opt,name=mailing_address,json=mailingAddress,proto3,oneof" json:"mailing_address,omitempty"`
+	Etag             string                 `protobuf:"bytes,5,opt,name=etag,proto3" json:"etag,omitempty"`
+	LegalValidFrom   *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=legal_valid_from,json=legalValidFrom,proto3,oneof" json:"legal_valid_from,omitempty"` // unset when unbounded below
+	LegalValidTo     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=legal_valid_to,json=legalValidTo,proto3,oneof" json:"legal_valid_to,omitempty"`       // unset when open
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -89,6 +92,27 @@ func (x *Party) GetMailingAddress() string {
 		return *x.MailingAddress
 	}
 	return ""
+}
+
+func (x *Party) GetEtag() string {
+	if x != nil {
+		return x.Etag
+	}
+	return ""
+}
+
+func (x *Party) GetLegalValidFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LegalValidFrom
+	}
+	return nil
+}
+
+func (x *Party) GetLegalValidTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LegalValidTo
+	}
+	return nil
 }
 
 type GetPartiesByIdRequest struct {
@@ -311,14 +335,19 @@ var File_civil_mesh_parties_v1_parties_proto protoreflect.FileDescriptor
 
 const file_civil_mesh_parties_v1_parties_proto_rawDesc = "" +
 	"\n" +
-	"#civil/mesh/parties/v1/parties.proto\x12\x15civil.mesh.parties.v1\x1a)civil/mesh/pagination/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc2\x01\n" +
+	"#civil/mesh/parties/v1/parties.proto\x12\x15civil.mesh.parties.v1\x1a)civil/mesh/pagination/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x90\x03\n" +
 	"\x05Party\x12\x19\n" +
 	"\bparty_id\x18\x01 \x01(\tR\apartyId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x121\n" +
 	"\x12mailing_address_id\x18\x03 \x01(\tH\x00R\x10mailingAddressId\x88\x01\x01\x12,\n" +
-	"\x0fmailing_address\x18\x04 \x01(\tH\x01R\x0emailingAddress\x88\x01\x01B\x15\n" +
+	"\x0fmailing_address\x18\x04 \x01(\tH\x01R\x0emailingAddress\x88\x01\x01\x12\x12\n" +
+	"\x04etag\x18\x05 \x01(\tR\x04etag\x12I\n" +
+	"\x10legal_valid_from\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampH\x02R\x0elegalValidFrom\x88\x01\x01\x12E\n" +
+	"\x0elegal_valid_to\x18\a \x01(\v2\x1a.google.protobuf.TimestampH\x03R\flegalValidTo\x88\x01\x01B\x15\n" +
 	"\x13_mailing_address_idB\x12\n" +
-	"\x10_mailing_address\"\x85\x01\n" +
+	"\x10_mailing_addressB\x13\n" +
+	"\x11_legal_valid_fromB\x11\n" +
+	"\x0f_legal_valid_to\"\x85\x01\n" +
 	"\x15GetPartiesByIdRequest\x12\x1b\n" +
 	"\tparty_ids\x18\x01 \x03(\tR\bpartyIds\x12?\n" +
 	"\vlegal_as_of\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\tlegalAsOf\x88\x01\x01B\x0e\n" +
@@ -369,21 +398,23 @@ var file_civil_mesh_parties_v1_parties_proto_goTypes = []any{
 	(*v1.PageInfo)(nil),                   // 7: civil.mesh.pagination.v1.PageInfo
 }
 var file_civil_mesh_parties_v1_parties_proto_depIdxs = []int32{
-	6, // 0: civil.mesh.parties.v1.GetPartiesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	5, // 1: civil.mesh.parties.v1.GetPartiesByIdResponse.parties:type_name -> civil.mesh.parties.v1.GetPartiesByIdResponse.PartiesEntry
-	6, // 2: civil.mesh.parties.v1.GetPartiesByAddressIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	0, // 3: civil.mesh.parties.v1.GetPartiesByAddressIdResponse.parties:type_name -> civil.mesh.parties.v1.Party
-	7, // 4: civil.mesh.parties.v1.GetPartiesByAddressIdResponse.page_info:type_name -> civil.mesh.pagination.v1.PageInfo
-	0, // 5: civil.mesh.parties.v1.GetPartiesByIdResponse.PartiesEntry.value:type_name -> civil.mesh.parties.v1.Party
-	1, // 6: civil.mesh.parties.v1.PartiesReadService.GetPartiesById:input_type -> civil.mesh.parties.v1.GetPartiesByIdRequest
-	3, // 7: civil.mesh.parties.v1.PartiesReadService.GetPartiesByAddressId:input_type -> civil.mesh.parties.v1.GetPartiesByAddressIdRequest
-	2, // 8: civil.mesh.parties.v1.PartiesReadService.GetPartiesById:output_type -> civil.mesh.parties.v1.GetPartiesByIdResponse
-	4, // 9: civil.mesh.parties.v1.PartiesReadService.GetPartiesByAddressId:output_type -> civil.mesh.parties.v1.GetPartiesByAddressIdResponse
-	8, // [8:10] is the sub-list for method output_type
-	6, // [6:8] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	6,  // 0: civil.mesh.parties.v1.Party.legal_valid_from:type_name -> google.protobuf.Timestamp
+	6,  // 1: civil.mesh.parties.v1.Party.legal_valid_to:type_name -> google.protobuf.Timestamp
+	6,  // 2: civil.mesh.parties.v1.GetPartiesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	5,  // 3: civil.mesh.parties.v1.GetPartiesByIdResponse.parties:type_name -> civil.mesh.parties.v1.GetPartiesByIdResponse.PartiesEntry
+	6,  // 4: civil.mesh.parties.v1.GetPartiesByAddressIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	0,  // 5: civil.mesh.parties.v1.GetPartiesByAddressIdResponse.parties:type_name -> civil.mesh.parties.v1.Party
+	7,  // 6: civil.mesh.parties.v1.GetPartiesByAddressIdResponse.page_info:type_name -> civil.mesh.pagination.v1.PageInfo
+	0,  // 7: civil.mesh.parties.v1.GetPartiesByIdResponse.PartiesEntry.value:type_name -> civil.mesh.parties.v1.Party
+	1,  // 8: civil.mesh.parties.v1.PartiesReadService.GetPartiesById:input_type -> civil.mesh.parties.v1.GetPartiesByIdRequest
+	3,  // 9: civil.mesh.parties.v1.PartiesReadService.GetPartiesByAddressId:input_type -> civil.mesh.parties.v1.GetPartiesByAddressIdRequest
+	2,  // 10: civil.mesh.parties.v1.PartiesReadService.GetPartiesById:output_type -> civil.mesh.parties.v1.GetPartiesByIdResponse
+	4,  // 11: civil.mesh.parties.v1.PartiesReadService.GetPartiesByAddressId:output_type -> civil.mesh.parties.v1.GetPartiesByAddressIdResponse
+	10, // [10:12] is the sub-list for method output_type
+	8,  // [8:10] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_civil_mesh_parties_v1_parties_proto_init() }

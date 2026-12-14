@@ -13,6 +13,7 @@ import (
 	improvementsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/improvements/v1"
 	parcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
 	partiesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parties/v1"
+	"github.com/civil-labs/civil-os/internal/partyrow"
 )
 
 // Addresses are read at a legal time t ($1). An address is visible when it
@@ -152,8 +153,8 @@ func (s *APIServer) GetPartiesByAddressId(
 		// Visible parties whose attributes at t give the address as their
 		// mailing address (rules 2 and 5).
 		rows, err := s.db.Query(ctx, visibleAddressCTE+`
-			SELECT `+visiblePartyColumnsSQL+`
-			FROM core.parties pt`+visiblePartyJoinsSQL+`
+			SELECT `+partyrow.Columns+`
+			FROM core.parties pt`+partyrow.Joins+`
 			JOIN addr ON addr.address_id = pa.address_id
 			WHERE NOT pt.is_voided AND ($3::uuid IS NULL OR pt.public_id > $3::uuid)
 			ORDER BY pt.public_id

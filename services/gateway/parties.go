@@ -43,6 +43,9 @@ func mapParty(m *meshpartiesv1.Party) *publicpartiesv1.Party {
 		Name:             m.GetName(),
 		MailingAddressId: m.MailingAddressId,
 		MailingAddress:   m.MailingAddress,
+		Etag:             m.GetEtag(),
+		LegalValidFrom:   m.LegalValidFrom,
+		LegalValidTo:     m.LegalValidTo,
 	}
 }
 

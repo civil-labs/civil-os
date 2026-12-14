@@ -34,14 +34,27 @@ message Party {
   // The party's name.
   string name = 2;
 
-  // The UUID of the party's mailing address. Unset when that address is
-  // voided or has no record at `legal_as_of`, so a set ID can always be
-  // read with `AddressesService.GetAddressesById`.
+  // The UUID of the party's mailing address. Unset when the address is
+  // unknown, or voided, or has no record at `legal_as_of`, so a set ID can
+  // always be read with `AddressesService.GetAddressesById`.
   optional string mailing_address_id = 3;
 
   // The mailing address's formatted text. Set exactly when
   // `mailing_address_id` is.
   optional string mailing_address = 4;
+
+  // The etag of the legal row this party was read from. Send it back on a
+  // write to that row to fail with `ABORTED` if the row has changed since.
+  // Opaque: don't parse it.
+  string etag = 5;
+
+  // When the legal row this party was read from starts. Unset when the row
+  // has no recorded start.
+  optional google.protobuf.Timestamp legal_valid_from = 6;
+
+  // When the legal row this party was read from ends (exclusive). Unset
+  // when the row is open, valid until further notice.
+  optional google.protobuf.Timestamp legal_valid_to = 7;
 }
 
 message GetPartiesByIdRequest {

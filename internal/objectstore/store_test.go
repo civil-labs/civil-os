@@ -22,7 +22,7 @@ func offlineStore(t *testing.T) *Store {
 	s3s := offlineS3Signer(t)
 	return &Store{
 		registry: r,
-		buckets:  map[string]*bucket{testPurpose().String(): {blob: s3s.bucket, signer: s3s}},
+		buckets:  map[string]*bucket{testPurpose().String(): {blob: s3s.bucket, host: s3s}},
 		now:      time.Now,
 	}
 }

@@ -73,3 +73,25 @@ func (s s3Signer) sign(ctx context.Context, key, method string, lifetime time.Du
 	}
 	return SignedRequest{URL: u, Method: method, Headers: headers}, nil
 }
+
+func (s3Signer) readIfMatch(etag string) func(func(any) bool) error {
+	return func(as func(any) bool) error {
+		var in *s3.GetObjectInput
+		if !as(&in) {
+			return newError(connect.CodeInternal, "s3: BeforeRead got no GetObjectInput")
+		}
+		in.IfMatch = aws.String(etag)
+		return nil
+	}
+}
+
+func (s3Signer) copyIfMatch(etag string) func(func(any) bool) error {
+	return func(as func(any) bool) error {
+		var in *s3.CopyObjectInput
+		if !as(&in) {
+			return newError(connect.CodeInternal, "s3: BeforeCopy got no CopyObjectInput")
+		}
+		in.CopySourceIfMatch = aws.String(etag)
+		return nil
+	}
+}

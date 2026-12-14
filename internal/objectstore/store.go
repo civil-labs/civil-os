@@ -88,7 +88,7 @@ func (s *Store) IssueUpload(ctx context.Context, tx pgx.Tx, p Purpose, req Uploa
 	}
 	lifetime := p.urlLifetime()
 	expires := s.now().Add(lifetime)
-	signed, err := b.signer.signPut(ctx, pendingKey(p, uploadID), putParams{
+	signed, err := b.host.signPut(ctx, pendingKey(p, uploadID), putParams{
 		contentType: ct,
 		size:        req.Size,
 		checksum:    checksum,
@@ -117,7 +117,7 @@ func (s *Store) IssueDownload(ctx context.Context, q Querier, p Purpose, uploadI
 	}
 	lifetime := p.urlLifetime()
 	expires := s.now().Add(lifetime)
-	signed, err := b.signer.signGet(ctx, row.objectKey, getParams{fileName: fileName, lifetime: lifetime})
+	signed, err := b.host.signGet(ctx, row.objectKey, getParams{fileName: fileName, lifetime: lifetime})
 	if err != nil {
 		return DownloadTarget{}, err
 	}

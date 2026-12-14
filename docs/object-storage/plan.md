@@ -368,6 +368,24 @@ database transaction stays open while a file is hashed:
 - The pending object is deleted after the transaction commits; a failure
   there is logged, and the lifecycle rule cleans up.
 
+*Amended in PR 2:*
+- **The read and the copy are pinned to the ETag** seen when the pending
+  object is first inspected (`IfMatch` on the read, a source `IfMatch` on
+  the copy, through gocloud's `BeforeRead` and `BeforeCopy`). On Azure the
+  SAS can't bind the bytes, and the URL stays valid for 15 minutes, so a
+  client could otherwise upload again between the hash and the copy, and
+  the permanent object would hold bytes nobody checked. If the object
+  changed, record is `FailedPrecondition` and may be run again.
+- A pending object of the wrong size is deleted as well as one with the
+  wrong checksum. Neither can ever be recorded.
+- If the pending object is missing, the row is read again: a racing attempt
+  that recorded the upload and deleted the object returns its key rather
+  than failing.
+- The delete after commit is `DeletePending`, which the feature calls once
+  its transaction has committed. `MarkRecorded` also takes the trace ID
+  (step 2.5), and checks the key is under the purpose's recorded prefix and
+  ends with this upload's ID.
+
 ### Step 2.7: `test: object storage integration tests on SeaweedFS and Azurite`
 
 `internal/objectstore/*_integration_test.go`, behind the `integration` tag,

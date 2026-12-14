@@ -29,11 +29,17 @@ type getParams struct {
 	lifetime time.Duration
 }
 
-// signer signs requests for one bucket. The host sits behind it, so
-// features never branch on the host.
-type signer interface {
+// host is what differs between stores for one bucket: signing, and the
+// conditions record uses so it copies the very bytes it checked. Features
+// never branch on the host.
+type host interface {
 	signPut(ctx context.Context, key string, p putParams) (SignedRequest, error)
 	signGet(ctx context.Context, key string, p getParams) (SignedRequest, error)
+	// readIfMatch and copyIfMatch return gocloud BeforeRead and BeforeCopy
+	// hooks that make the read, or the copy's source, fail with
+	// FailedPrecondition unless the object's ETag is etag.
+	readIfMatch(etag string) func(as func(any) bool) error
+	copyIfMatch(etag string) func(as func(any) bool) error
 }
 
 // contentDisposition is the attachment header for a download's file name,

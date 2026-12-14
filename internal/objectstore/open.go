@@ -22,10 +22,10 @@ import (
 	"github.com/civil-labs/civil-os/internal/envconfig"
 )
 
-// bucket is one opened bucket and the signer for its host.
+// bucket is one opened bucket and its host.
 type bucket struct {
-	blob   *blob.Bucket
-	signer signer
+	blob *blob.Bucket
+	host host
 }
 
 // openOptions are for tests: production opens with none.
@@ -38,7 +38,7 @@ type openOptions struct {
 	now func() time.Time
 }
 
-// openBucket opens a bucket URL with no path and picks its signer. Only S3
+// openBucket opens a bucket URL with no path and picks its host. Only S3
 // (and S3-compatible) and Azure buckets can be signed; any other scheme is
 // refused.
 func openBucket(ctx context.Context, rawURL string, o openOptions) (*bucket, error) {
@@ -63,7 +63,7 @@ func openBucket(ctx context.Context, rawURL string, o openOptions) (*bucket, err
 			b.Close()
 			return nil, errors.New("s3 bucket opened without an AWS SDK v2 client")
 		}
-		return &bucket{blob: b, signer: s3Signer{bucket: b}}, nil
+		return &bucket{blob: b, host: s3Signer{bucket: b}}, nil
 	default: // azblob
 		return openAzure(ctx, u, o)
 	}
@@ -132,7 +132,7 @@ func openAzure(ctx context.Context, u *url.URL, o openOptions) (*bucket, error) 
 	if opts.Protocol == "http" {
 		protocol = sas.ProtocolHTTPSandHTTP
 	}
-	return &bucket{blob: b, signer: &azureSigner{
+	return &bucket{blob: b, host: &azureSigner{
 		container:     cc,
 		containerName: name,
 		keys:          &delegationKeyCache{source: svc, now: now},

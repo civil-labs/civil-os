@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
+	"github.com/Azure/azure-sdk-for-go/sdk/storage/azblob/blob"
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azblob/container"
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azblob/sas"
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azblob/service"
@@ -114,4 +116,28 @@ func (s *azureSigner) sign(ctx context.Context, key string, perms sas.BlobPermis
 		return "", wrapError(connect.CodeInternal, err, "azure: sign SAS for %s", key)
 	}
 	return s.container.NewBlobClient(key).URL() + "?" + qp.Encode(), nil
+}
+
+func (*azureSigner) readIfMatch(etag string) func(func(any) bool) error {
+	return func(as func(any) bool) error {
+		var o *blob.DownloadStreamOptions
+		if !as(&o) {
+			return newError(connect.CodeInternal, "azure: BeforeRead got no DownloadStreamOptions")
+		}
+		o.AccessConditions = &blob.AccessConditions{
+			ModifiedAccessConditions: &blob.ModifiedAccessConditions{IfMatch: to.Ptr(azcore.ETag(etag))},
+		}
+		return nil
+	}
+}
+
+func (*azureSigner) copyIfMatch(etag string) func(func(any) bool) error {
+	return func(as func(any) bool) error {
+		var o *blob.StartCopyFromURLOptions
+		if !as(&o) {
+			return newError(connect.CodeInternal, "azure: BeforeCopy got no StartCopyFromURLOptions")
+		}
+		o.SourceModifiedAccessConditions = &blob.SourceModifiedAccessConditions{SourceIfMatch: to.Ptr(azcore.ETag(etag))}
+		return nil
+	}
 }

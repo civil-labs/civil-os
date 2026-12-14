@@ -39,6 +39,15 @@ const (
 	// PartiesServiceGetPartiesByAddressIdProcedure is the fully-qualified name of the PartiesService's
 	// GetPartiesByAddressId RPC.
 	PartiesServiceGetPartiesByAddressIdProcedure = "/civil.public.parties.v1.PartiesService/GetPartiesByAddressId"
+	// PartiesServiceCreatePartyProcedure is the fully-qualified name of the PartiesService's
+	// CreateParty RPC.
+	PartiesServiceCreatePartyProcedure = "/civil.public.parties.v1.PartiesService/CreateParty"
+	// PartiesServiceCorrectPartyProcedure is the fully-qualified name of the PartiesService's
+	// CorrectParty RPC.
+	PartiesServiceCorrectPartyProcedure = "/civil.public.parties.v1.PartiesService/CorrectParty"
+	// PartiesServiceChangePartyProcedure is the fully-qualified name of the PartiesService's
+	// ChangeParty RPC.
+	PartiesServiceChangePartyProcedure = "/civil.public.parties.v1.PartiesService/ChangeParty"
 )
 
 // PartiesServiceClient is a client for the civil.public.parties.v1.PartiesService service.
@@ -50,6 +59,21 @@ type PartiesServiceClient interface {
 	// one, ordered by `party_id`. Voided parties are left out. An unknown or
 	// voided address has no parties.
 	GetPartiesByAddressId(context.Context, *connect.Request[v1.GetPartiesByAddressIdRequest]) (*connect.Response[v1.GetPartiesByAddressIdResponse], error)
+	// Creates a party with one open legal row from `effective_from`. `name`
+	// is required. Not safe to retry: a retry creates a second party. A
+	// `legacy_id` already in use, by a voided party or not, is
+	// `ALREADY_EXISTS`.
+	CreateParty(context.Context, *connect.Request[v1.CreatePartyRequest]) (*connect.Response[v1.CreatePartyResponse], error)
+	// Rewrites, in place, the fields named in `update_mask` on the legal row
+	// containing `legal_as_of`. The row's legal bounds don't change.
+	CorrectParty(context.Context, *connect.Request[v1.CorrectPartyRequest]) (*connect.Response[v1.CorrectPartyResponse], error)
+	// Records that the fields named in `update_mask` took new values at
+	// `effective_from`: the row containing it is split there, and the new row
+	// copies the unmasked fields. Where no row contains `effective_from`, the
+	// party is reopened with a new row up to the next one's start; that
+	// change must name `name` in its mask, and an unmasked
+	// `mailing_address_id` is unset.
+	ChangeParty(context.Context, *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error)
 }
 
 // NewPartiesServiceClient constructs a client for the civil.public.parties.v1.PartiesService
@@ -77,6 +101,24 @@ func NewPartiesServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		createParty: connect.NewClient[v1.CreatePartyRequest, v1.CreatePartyResponse](
+			httpClient,
+			baseURL+PartiesServiceCreatePartyProcedure,
+			connect.WithSchema(partiesServiceMethods.ByName("CreateParty")),
+			connect.WithClientOptions(opts...),
+		),
+		correctParty: connect.NewClient[v1.CorrectPartyRequest, v1.CorrectPartyResponse](
+			httpClient,
+			baseURL+PartiesServiceCorrectPartyProcedure,
+			connect.WithSchema(partiesServiceMethods.ByName("CorrectParty")),
+			connect.WithClientOptions(opts...),
+		),
+		changeParty: connect.NewClient[v1.ChangePartyRequest, v1.ChangePartyResponse](
+			httpClient,
+			baseURL+PartiesServiceChangePartyProcedure,
+			connect.WithSchema(partiesServiceMethods.ByName("ChangeParty")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -84,6 +126,9 @@ func NewPartiesServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 type partiesServiceClient struct {
 	getPartiesById        *connect.Client[v1.GetPartiesByIdRequest, v1.GetPartiesByIdResponse]
 	getPartiesByAddressId *connect.Client[v1.GetPartiesByAddressIdRequest, v1.GetPartiesByAddressIdResponse]
+	createParty           *connect.Client[v1.CreatePartyRequest, v1.CreatePartyResponse]
+	correctParty          *connect.Client[v1.CorrectPartyRequest, v1.CorrectPartyResponse]
+	changeParty           *connect.Client[v1.ChangePartyRequest, v1.ChangePartyResponse]
 }
 
 // GetPartiesById calls civil.public.parties.v1.PartiesService.GetPartiesById.
@@ -96,6 +141,21 @@ func (c *partiesServiceClient) GetPartiesByAddressId(ctx context.Context, req *c
 	return c.getPartiesByAddressId.CallUnary(ctx, req)
 }
 
+// CreateParty calls civil.public.parties.v1.PartiesService.CreateParty.
+func (c *partiesServiceClient) CreateParty(ctx context.Context, req *connect.Request[v1.CreatePartyRequest]) (*connect.Response[v1.CreatePartyResponse], error) {
+	return c.createParty.CallUnary(ctx, req)
+}
+
+// CorrectParty calls civil.public.parties.v1.PartiesService.CorrectParty.
+func (c *partiesServiceClient) CorrectParty(ctx context.Context, req *connect.Request[v1.CorrectPartyRequest]) (*connect.Response[v1.CorrectPartyResponse], error) {
+	return c.correctParty.CallUnary(ctx, req)
+}
+
+// ChangeParty calls civil.public.parties.v1.PartiesService.ChangeParty.
+func (c *partiesServiceClient) ChangeParty(ctx context.Context, req *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error) {
+	return c.changeParty.CallUnary(ctx, req)
+}
+
 // PartiesServiceHandler is an implementation of the civil.public.parties.v1.PartiesService service.
 type PartiesServiceHandler interface {
 	// Returns the requested parties. Unknown IDs, voided parties and parties
@@ -105,6 +165,21 @@ type PartiesServiceHandler interface {
 	// one, ordered by `party_id`. Voided parties are left out. An unknown or
 	// voided address has no parties.
 	GetPartiesByAddressId(context.Context, *connect.Request[v1.GetPartiesByAddressIdRequest]) (*connect.Response[v1.GetPartiesByAddressIdResponse], error)
+	// Creates a party with one open legal row from `effective_from`. `name`
+	// is required. Not safe to retry: a retry creates a second party. A
+	// `legacy_id` already in use, by a voided party or not, is
+	// `ALREADY_EXISTS`.
+	CreateParty(context.Context, *connect.Request[v1.CreatePartyRequest]) (*connect.Response[v1.CreatePartyResponse], error)
+	// Rewrites, in place, the fields named in `update_mask` on the legal row
+	// containing `legal_as_of`. The row's legal bounds don't change.
+	CorrectParty(context.Context, *connect.Request[v1.CorrectPartyRequest]) (*connect.Response[v1.CorrectPartyResponse], error)
+	// Records that the fields named in `update_mask` took new values at
+	// `effective_from`: the row containing it is split there, and the new row
+	// copies the unmasked fields. Where no row contains `effective_from`, the
+	// party is reopened with a new row up to the next one's start; that
+	// change must name `name` in its mask, and an unmasked
+	// `mailing_address_id` is unset.
+	ChangeParty(context.Context, *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error)
 }
 
 // NewPartiesServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -128,12 +203,36 @@ func NewPartiesServiceHandler(svc PartiesServiceHandler, opts ...connect.Handler
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	partiesServiceCreatePartyHandler := connect.NewUnaryHandler(
+		PartiesServiceCreatePartyProcedure,
+		svc.CreateParty,
+		connect.WithSchema(partiesServiceMethods.ByName("CreateParty")),
+		connect.WithHandlerOptions(opts...),
+	)
+	partiesServiceCorrectPartyHandler := connect.NewUnaryHandler(
+		PartiesServiceCorrectPartyProcedure,
+		svc.CorrectParty,
+		connect.WithSchema(partiesServiceMethods.ByName("CorrectParty")),
+		connect.WithHandlerOptions(opts...),
+	)
+	partiesServiceChangePartyHandler := connect.NewUnaryHandler(
+		PartiesServiceChangePartyProcedure,
+		svc.ChangeParty,
+		connect.WithSchema(partiesServiceMethods.ByName("ChangeParty")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.public.parties.v1.PartiesService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PartiesServiceGetPartiesByIdProcedure:
 			partiesServiceGetPartiesByIdHandler.ServeHTTP(w, r)
 		case PartiesServiceGetPartiesByAddressIdProcedure:
 			partiesServiceGetPartiesByAddressIdHandler.ServeHTTP(w, r)
+		case PartiesServiceCreatePartyProcedure:
+			partiesServiceCreatePartyHandler.ServeHTTP(w, r)
+		case PartiesServiceCorrectPartyProcedure:
+			partiesServiceCorrectPartyHandler.ServeHTTP(w, r)
+		case PartiesServiceChangePartyProcedure:
+			partiesServiceChangePartyHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -149,4 +248,16 @@ func (UnimplementedPartiesServiceHandler) GetPartiesById(context.Context, *conne
 
 func (UnimplementedPartiesServiceHandler) GetPartiesByAddressId(context.Context, *connect.Request[v1.GetPartiesByAddressIdRequest]) (*connect.Response[v1.GetPartiesByAddressIdResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parties.v1.PartiesService.GetPartiesByAddressId is not implemented"))
+}
+
+func (UnimplementedPartiesServiceHandler) CreateParty(context.Context, *connect.Request[v1.CreatePartyRequest]) (*connect.Response[v1.CreatePartyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parties.v1.PartiesService.CreateParty is not implemented"))
+}
+
+func (UnimplementedPartiesServiceHandler) CorrectParty(context.Context, *connect.Request[v1.CorrectPartyRequest]) (*connect.Response[v1.CorrectPartyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parties.v1.PartiesService.CorrectParty is not implemented"))
+}
+
+func (UnimplementedPartiesServiceHandler) ChangeParty(context.Context, *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.parties.v1.PartiesService.ChangeParty is not implemented"))
 }

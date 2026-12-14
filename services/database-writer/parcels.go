@@ -128,14 +128,7 @@ func applyParcelFields(ctx context.Context, tx pgx.Tx, base parcelAttrs, f *parc
 			if f.AddressId == nil {
 				return a, false, connect.NewError(connect.CodeInvalidArgument, errors.New("address_id is required"))
 			}
-			var id int64
-			err := tx.QueryRow(ctx,
-				`SELECT address_id FROM core.addresses WHERE public_id = $1::uuid AND NOT is_voided FOR KEY SHARE`,
-				*f.AddressId).Scan(&id)
-			if errors.Is(err, pgx.ErrNoRows) {
-				return a, false, connect.NewError(connect.CodeInvalidArgument,
-					fmt.Errorf("address_id %s not found, or voided", *f.AddressId))
-			}
+			id, err := lockLiveAddress(ctx, tx, "address_id", *f.AddressId)
 			if err != nil {
 				return a, false, err
 			}
@@ -192,20 +185,11 @@ func convertNonNegative(field string, value *float64, unitsPerStorageUnit float6
 	return &converted, nil
 }
 
-// checkAddressCovers fails a write that would have the parcel refer to its
-// address at a legal time the address doesn't exist: the address's rows
-// must cover [from, to) with no gap (docs/archive/parcel-writes/spec.md, References).
-// The plan's finding 9 says when it runs.
-func checkAddressCovers(ctx context.Context, tx pgx.Tx, a parcelAttrs, from, to *time.Time) error {
-	rows, err := addressTimeline.load(ctx, tx, *a.addressID)
-	if err != nil {
-		return err
-	}
-	if gap := uncovered(rows, from, to); gap != nil {
-		return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
-			"address %s doesn't exist over %s, which the parcel's row would refer to it for", a.addressPublicID, gap))
-	}
-	return nil
+// checkParcelAddress fails a write that would have the parcel's row refer
+// to its address where the address doesn't exist (checkAddressCovers). The
+// plan's finding 9 says when it runs.
+func checkParcelAddress(ctx context.Context, tx pgx.Tx, a parcelAttrs, from, to *time.Time) error {
+	return checkAddressCovers(ctx, tx, *a.addressID, a.addressPublicID, "parcel", from, to)
 }
 
 // landArea is the spheroidal area, in square metres, of the parcel's
@@ -324,7 +308,7 @@ func (s *ParcelServer) CreateParcel(
 		if err != nil {
 			return nil, err
 		}
-		if err := checkAddressCovers(ctx, tx, a, &from, nil); err != nil {
+		if err := checkParcelAddress(ctx, tx, a, &from, nil); err != nil {
 			return nil, err
 		}
 
@@ -414,7 +398,7 @@ func (s *ParcelServer) CorrectParcel(
 		}
 		// A new address must exist over the whole row (finding 9).
 		if slices.Contains(paths, "address_id") {
-			if err := checkAddressCovers(ctx, tx, a, target.from, target.to); err != nil {
+			if err := checkParcelAddress(ctx, tx, a, target.from, target.to); err != nil {
 				return nil, err
 			}
 		}
@@ -559,7 +543,7 @@ func (s *ParcelServer) ChangeParcel(
 		// change, the only one that adds legal time, always sets one
 		// (docs/archive/parcel-writes/plan.md, finding 9).
 		if slices.Contains(paths, "address_id") {
-			if err := checkAddressCovers(ctx, tx, a, &at, to); err != nil {
+			if err := checkParcelAddress(ctx, tx, a, &at, to); err != nil {
 				return nil, err
 			}
 		}

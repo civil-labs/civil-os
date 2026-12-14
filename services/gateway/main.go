@@ -395,6 +395,14 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 		dbReaderClient: meshpartiesv1connect.NewPartiesReadServiceClient(http.DefaultClient, dbReaderAddress),
 		logger:         logger,
 	}
+	// Party writes are optional too: without a writer host they return
+	// Unavailable.
+	if config.DBWriterHost != "" {
+		partiesServer.dbWriterClient = meshpartiesv1connect.NewPartiesWriteServiceClient(
+			http.DefaultClient,
+			"http://"+config.DBWriterHost,
+		)
+	}
 	partiesPath, partiesHandler := publicpartiesv1connect.NewPartiesServiceHandler(
 		partiesServer,
 		authed,

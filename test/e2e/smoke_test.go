@@ -1119,6 +1119,73 @@ func TestSmoke(t *testing.T) {
 		}
 	})
 
+	t.Run("party writes", func(t *testing.T) {
+		// Create a party at address 21, move its mailing address to address
+		// 19 a year later, and read both versions back
+		// (docs/party-writes/spec.md, criterion 11).
+		parties := partiesv1connect.NewPartiesServiceClient(httpClient, gatewayURL)
+		read := func(id string, at time.Time) *partiesv1.Party {
+			t.Helper()
+			res, err := parties.GetPartiesById(ctx, authed(token, &partiesv1.GetPartiesByIdRequest{
+				PartyIds: []string{id}, LegalAsOf: timestamppb.New(at),
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return res.Msg.GetParties()[id]
+		}
+		from := time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC)
+		change := time.Date(2022, 1, 1, 0, 0, 0, 0, time.UTC)
+
+		created, err := parties.CreateParty(ctx, authed(token, &partiesv1.CreatePartyRequest{
+			Fields: &partiesv1.PartyFields{
+				Name:             proto.String(" Smoke Test Owner "),
+				MailingAddressId: proto.String(tu.AddressID(21)),
+			},
+			EffectiveFrom: timestamppb.New(from),
+		}))
+		if err != nil {
+			t.Fatalf("CreateParty: %v", err)
+		}
+		id := created.Msg.GetParty().GetPartyId()
+		p := read(id, from)
+		if p.GetName() != "Smoke Test Owner" || p.GetMailingAddressId() != tu.AddressID(21) ||
+			!p.GetLegalValidFrom().AsTime().Equal(from) || p.LegalValidTo != nil || p.GetEtag() != created.Msg.GetParty().GetEtag() {
+			t.Fatalf("created party reads back as %v", p)
+		}
+
+		changed, err := parties.ChangeParty(ctx, authed(token, &partiesv1.ChangePartyRequest{
+			PartyId:       id,
+			Fields:        &partiesv1.PartyFields{MailingAddressId: proto.String(tu.AddressID(19))},
+			UpdateMask:    &fieldmaskpb.FieldMask{Paths: []string{"mailing_address_id"}},
+			EffectiveFrom: timestamppb.New(change),
+			Etag:          proto.String(p.GetEtag()),
+		}))
+		if err != nil {
+			t.Fatalf("ChangeParty: %v", err)
+		}
+		before, after := read(id, from), read(id, change)
+		if before.GetMailingAddressId() != tu.AddressID(21) || !before.GetLegalValidTo().AsTime().Equal(change) {
+			t.Errorf("before the change, the party reads back as %v", before)
+		}
+		if after.GetName() != "Smoke Test Owner" || after.GetMailingAddressId() != tu.AddressID(19) ||
+			after.GetMailingAddress() != "19 Fixture Way, Testville ZZ000" || after.GetEtag() != changed.Msg.GetParty().GetEtag() {
+			t.Errorf("after the change, the party reads back as %v", after)
+		}
+
+		// The etag read before the change is now stale.
+		_, err = parties.CorrectParty(ctx, authed(token, &partiesv1.CorrectPartyRequest{
+			PartyId:    id,
+			Fields:     &partiesv1.PartyFields{Name: proto.String("Smoke Test Owner Corrected")},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"name"}},
+			LegalAsOf:  timestamppb.New(from),
+			Etag:       proto.String(p.GetEtag()),
+		}))
+		if code := connect.CodeOf(err); code != connect.CodeAborted {
+			t.Errorf("stale etag: got %v (%v), want Aborted", code, err)
+		}
+	})
+
 	t.Run("parcel extents", func(t *testing.T) {
 		parcels := parcelsv1connect.NewParcelsServiceClient(httpClient, gatewayURL)
 		res, err := parcels.GetParcelExtentsWGS84ByParcelId(ctx, authed(token, &parcelsv1.GetParcelExtentsWGS84ByParcelIdRequest{

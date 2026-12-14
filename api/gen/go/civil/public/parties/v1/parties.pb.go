@@ -11,6 +11,7 @@ import (
 	v1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/pagination/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -23,6 +24,58 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
+
+// Whose values span the range when two adjacent rows merge.
+type Keep int32
+
+const (
+	Keep_KEEP_UNSPECIFIED Keep = 0
+	// The earlier row's values: the later change never happened.
+	Keep_KEEP_EARLIER Keep = 1
+	// The later row's values: they were true all along.
+	Keep_KEEP_LATER Keep = 2
+)
+
+// Enum value maps for Keep.
+var (
+	Keep_name = map[int32]string{
+		0: "KEEP_UNSPECIFIED",
+		1: "KEEP_EARLIER",
+		2: "KEEP_LATER",
+	}
+	Keep_value = map[string]int32{
+		"KEEP_UNSPECIFIED": 0,
+		"KEEP_EARLIER":     1,
+		"KEEP_LATER":       2,
+	}
+)
+
+func (x Keep) Enum() *Keep {
+	p := new(Keep)
+	*p = x
+	return p
+}
+
+func (x Keep) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Keep) Descriptor() protoreflect.EnumDescriptor {
+	return file_civil_public_parties_v1_parties_proto_enumTypes[0].Descriptor()
+}
+
+func (Keep) Type() protoreflect.EnumType {
+	return &file_civil_public_parties_v1_parties_proto_enumTypes[0]
+}
+
+func (x Keep) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Keep.Descriptor instead.
+func (Keep) EnumDescriptor() ([]byte, []int) {
+	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{0}
+}
 
 // A party as of `legal_as_of`.
 type Party struct {
@@ -131,6 +184,431 @@ func (x *Party) GetLegalValidTo() *timestamppb.Timestamp {
 	return nil
 }
 
+// The writable fields of a party.
+type PartyFields struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The party's name, 1 to 500 characters. Leading and trailing whitespace
+	// is removed before it's stored. Required on create, and on a reopening
+	// change, and can't be cleared. Names needn't be unique.
+	Name *string `protobuf:"bytes,1,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	// The UUID of the party's mailing address. It must exist, not be voided,
+	// and exist over the whole legal range of the row written. Unset means
+	// the address is unknown.
+	MailingAddressId *string `protobuf:"bytes,2,opt,name=mailing_address_id,json=mailingAddressId,proto3,oneof" json:"mailing_address_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *PartyFields) Reset() {
+	*x = PartyFields{}
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PartyFields) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PartyFields) ProtoMessage() {}
+
+func (x *PartyFields) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PartyFields.ProtoReflect.Descriptor instead.
+func (*PartyFields) Descriptor() ([]byte, []int) {
+	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *PartyFields) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+func (x *PartyFields) GetMailingAddressId() string {
+	if x != nil && x.MailingAddressId != nil {
+		return *x.MailingAddressId
+	}
+	return ""
+}
+
+type CreatePartyRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The new party's fields. `name` is required.
+	Fields *PartyFields `protobuf:"bytes,1,opt,name=fields,proto3" json:"fields,omitempty"`
+	// When the party starts existing in legal time.
+	EffectiveFrom *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=effective_from,json=effectiveFrom,proto3" json:"effective_from,omitempty"`
+	// The party's ID in the system it was imported from. Unique. It can only
+	// be set here.
+	LegacyId      *string `protobuf:"bytes,3,opt,name=legacy_id,json=legacyId,proto3,oneof" json:"legacy_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreatePartyRequest) Reset() {
+	*x = CreatePartyRequest{}
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreatePartyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreatePartyRequest) ProtoMessage() {}
+
+func (x *CreatePartyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreatePartyRequest.ProtoReflect.Descriptor instead.
+func (*CreatePartyRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *CreatePartyRequest) GetFields() *PartyFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CreatePartyRequest) GetEffectiveFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EffectiveFrom
+	}
+	return nil
+}
+
+func (x *CreatePartyRequest) GetLegacyId() string {
+	if x != nil && x.LegacyId != nil {
+		return *x.LegacyId
+	}
+	return ""
+}
+
+type CreatePartyResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The new party, as of its one legal row.
+	Party         *Party `protobuf:"bytes,1,opt,name=party,proto3" json:"party,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreatePartyResponse) Reset() {
+	*x = CreatePartyResponse{}
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreatePartyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreatePartyResponse) ProtoMessage() {}
+
+func (x *CreatePartyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreatePartyResponse.ProtoReflect.Descriptor instead.
+func (*CreatePartyResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *CreatePartyResponse) GetParty() *Party {
+	if x != nil {
+		return x.Party
+	}
+	return nil
+}
+
+type CorrectPartyRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	PartyId string                 `protobuf:"bytes,1,opt,name=party_id,json=partyId,proto3" json:"party_id,omitempty"`
+	// The new values of the fields named in `update_mask`.
+	Fields *PartyFields `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	// The `PartyFields` paths to write. A masked, unset `mailing_address_id`
+	// clears it; a masked, unset `name` is `INVALID_ARGUMENT`. An unknown
+	// path is `INVALID_ARGUMENT`. Required and non-empty.
+	UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	// A legal time in the row to correct. Defaults to now.
+	LegalAsOf *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=legal_as_of,json=legalAsOf,proto3,oneof" json:"legal_as_of,omitempty"`
+	// The `etag` of the row to correct, as read. The write fails with
+	// `ABORTED` if that row has changed since, and with `FAILED_PRECONDITION`
+	// if it isn't the row at `legal_as_of`. Without it, the last write wins.
+	Etag          *string `protobuf:"bytes,5,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectPartyRequest) Reset() {
+	*x = CorrectPartyRequest{}
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectPartyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectPartyRequest) ProtoMessage() {}
+
+func (x *CorrectPartyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectPartyRequest.ProtoReflect.Descriptor instead.
+func (*CorrectPartyRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *CorrectPartyRequest) GetPartyId() string {
+	if x != nil {
+		return x.PartyId
+	}
+	return ""
+}
+
+func (x *CorrectPartyRequest) GetFields() *PartyFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CorrectPartyRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+func (x *CorrectPartyRequest) GetLegalAsOf() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LegalAsOf
+	}
+	return nil
+}
+
+func (x *CorrectPartyRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type CorrectPartyResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The party as of the corrected row.
+	Party         *Party `protobuf:"bytes,1,opt,name=party,proto3" json:"party,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectPartyResponse) Reset() {
+	*x = CorrectPartyResponse{}
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectPartyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectPartyResponse) ProtoMessage() {}
+
+func (x *CorrectPartyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectPartyResponse.ProtoReflect.Descriptor instead.
+func (*CorrectPartyResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *CorrectPartyResponse) GetParty() *Party {
+	if x != nil {
+		return x.Party
+	}
+	return nil
+}
+
+type ChangePartyRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	PartyId string                 `protobuf:"bytes,1,opt,name=party_id,json=partyId,proto3" json:"party_id,omitempty"`
+	// The new values of the fields named in `update_mask`. Unmasked fields
+	// keep the values of the row being split.
+	Fields *PartyFields `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	// The `PartyFields` paths that change, as for `CorrectParty`. Required and
+	// non-empty.
+	UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	// When the change took effect in legal time. May be in the future.
+	EffectiveFrom *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=effective_from,json=effectiveFrom,proto3" json:"effective_from,omitempty"`
+	// The `etag` of the row containing `effective_from`, as read. Must be
+	// left out when no row contains it.
+	Etag          *string `protobuf:"bytes,5,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangePartyRequest) Reset() {
+	*x = ChangePartyRequest{}
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangePartyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangePartyRequest) ProtoMessage() {}
+
+func (x *ChangePartyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangePartyRequest.ProtoReflect.Descriptor instead.
+func (*ChangePartyRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ChangePartyRequest) GetPartyId() string {
+	if x != nil {
+		return x.PartyId
+	}
+	return ""
+}
+
+func (x *ChangePartyRequest) GetFields() *PartyFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *ChangePartyRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+func (x *ChangePartyRequest) GetEffectiveFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EffectiveFrom
+	}
+	return nil
+}
+
+func (x *ChangePartyRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type ChangePartyResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The party as of the new row from `effective_from`.
+	Party         *Party `protobuf:"bytes,1,opt,name=party,proto3" json:"party,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangePartyResponse) Reset() {
+	*x = ChangePartyResponse{}
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangePartyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangePartyResponse) ProtoMessage() {}
+
+func (x *ChangePartyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangePartyResponse.ProtoReflect.Descriptor instead.
+func (*ChangePartyResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ChangePartyResponse) GetParty() *Party {
+	if x != nil {
+		return x.Party
+	}
+	return nil
+}
+
 type GetPartiesByIdRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 1 to 100 unique party UUIDs.
@@ -143,7 +621,7 @@ type GetPartiesByIdRequest struct {
 
 func (x *GetPartiesByIdRequest) Reset() {
 	*x = GetPartiesByIdRequest{}
-	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[1]
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -155,7 +633,7 @@ func (x *GetPartiesByIdRequest) String() string {
 func (*GetPartiesByIdRequest) ProtoMessage() {}
 
 func (x *GetPartiesByIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[1]
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -168,7 +646,7 @@ func (x *GetPartiesByIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPartiesByIdRequest.ProtoReflect.Descriptor instead.
 func (*GetPartiesByIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{1}
+	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetPartiesByIdRequest) GetPartyIds() []string {
@@ -195,7 +673,7 @@ type GetPartiesByIdResponse struct {
 
 func (x *GetPartiesByIdResponse) Reset() {
 	*x = GetPartiesByIdResponse{}
-	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[2]
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -207,7 +685,7 @@ func (x *GetPartiesByIdResponse) String() string {
 func (*GetPartiesByIdResponse) ProtoMessage() {}
 
 func (x *GetPartiesByIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[2]
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -220,7 +698,7 @@ func (x *GetPartiesByIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPartiesByIdResponse.ProtoReflect.Descriptor instead.
 func (*GetPartiesByIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{2}
+	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetPartiesByIdResponse) GetParties() map[string]*Party {
@@ -247,7 +725,7 @@ type GetPartiesByAddressIdRequest struct {
 
 func (x *GetPartiesByAddressIdRequest) Reset() {
 	*x = GetPartiesByAddressIdRequest{}
-	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[3]
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -259,7 +737,7 @@ func (x *GetPartiesByAddressIdRequest) String() string {
 func (*GetPartiesByAddressIdRequest) ProtoMessage() {}
 
 func (x *GetPartiesByAddressIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[3]
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -272,7 +750,7 @@ func (x *GetPartiesByAddressIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPartiesByAddressIdRequest.ProtoReflect.Descriptor instead.
 func (*GetPartiesByAddressIdRequest) Descriptor() ([]byte, []int) {
-	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{3}
+	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetPartiesByAddressIdRequest) GetAddressId() string {
@@ -315,7 +793,7 @@ type GetPartiesByAddressIdResponse struct {
 
 func (x *GetPartiesByAddressIdResponse) Reset() {
 	*x = GetPartiesByAddressIdResponse{}
-	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[4]
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -327,7 +805,7 @@ func (x *GetPartiesByAddressIdResponse) String() string {
 func (*GetPartiesByAddressIdResponse) ProtoMessage() {}
 
 func (x *GetPartiesByAddressIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[4]
+	mi := &file_civil_public_parties_v1_parties_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -340,7 +818,7 @@ func (x *GetPartiesByAddressIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPartiesByAddressIdResponse.ProtoReflect.Descriptor instead.
 func (*GetPartiesByAddressIdResponse) Descriptor() ([]byte, []int) {
-	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{4}
+	return file_civil_public_parties_v1_parties_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetPartiesByAddressIdResponse) GetParties() []*Party {
@@ -361,7 +839,7 @@ var File_civil_public_parties_v1_parties_proto protoreflect.FileDescriptor
 
 const file_civil_public_parties_v1_parties_proto_rawDesc = "" +
 	"\n" +
-	"%civil/public/parties/v1/parties.proto\x12\x17civil.public.parties.v1\x1a\x1bbuf/validate/validate.proto\x1a+civil/public/pagination/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x90\x03\n" +
+	"%civil/public/parties/v1/parties.proto\x12\x17civil.public.parties.v1\x1a\x1bbuf/validate/validate.proto\x1a+civil/public/pagination/v1/pagination.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x90\x03\n" +
 	"\x05Party\x12\x19\n" +
 	"\bparty_id\x18\x01 \x01(\tR\apartyId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x121\n" +
@@ -373,7 +851,42 @@ const file_civil_public_parties_v1_parties_proto_rawDesc = "" +
 	"\x13_mailing_address_idB\x12\n" +
 	"\x10_mailing_addressB\x13\n" +
 	"\x11_legal_valid_fromB\x11\n" +
-	"\x0f_legal_valid_to\"\xaf\x01\n" +
+	"\x0f_legal_valid_to\"\x8f\x01\n" +
+	"\vPartyFields\x12#\n" +
+	"\x04name\x18\x01 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xf4\x03H\x00R\x04name\x88\x01\x01\x12;\n" +
+	"\x12mailing_address_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01H\x01R\x10mailingAddressId\x88\x01\x01B\a\n" +
+	"\x05_nameB\x15\n" +
+	"\x13_mailing_address_id\"\xe7\x01\n" +
+	"\x12CreatePartyRequest\x12<\n" +
+	"\x06fields\x18\x01 \x01(\v2$.civil.public.parties.v1.PartyFieldsR\x06fields\x12Y\n" +
+	"\x0eeffective_from\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x16\xbaH\x13\xc8\x01\x01\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01R\reffectiveFrom\x12*\n" +
+	"\tlegacy_id\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\blegacyId\x88\x01\x01B\f\n" +
+	"\n" +
+	"_legacy_id\"K\n" +
+	"\x13CreatePartyResponse\x124\n" +
+	"\x05party\x18\x01 \x01(\v2\x1e.civil.public.parties.v1.PartyR\x05party\"\xcf\x02\n" +
+	"\x13CorrectPartyRequest\x12#\n" +
+	"\bparty_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\apartyId\x12<\n" +
+	"\x06fields\x18\x02 \x01(\v2$.civil.public.parties.v1.PartyFieldsR\x06fields\x12C\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
+	"updateMask\x12T\n" +
+	"\vlegal_as_of\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x13\xbaH\x10\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01H\x00R\tlegalAsOf\x88\x01\x01\x12!\n" +
+	"\x04etag\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x01R\x04etag\x88\x01\x01B\x0e\n" +
+	"\f_legal_as_ofB\a\n" +
+	"\x05_etag\"L\n" +
+	"\x14CorrectPartyResponse\x124\n" +
+	"\x05party\x18\x01 \x01(\v2\x1e.civil.public.parties.v1.PartyR\x05party\"\xc3\x02\n" +
+	"\x12ChangePartyRequest\x12#\n" +
+	"\bparty_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\apartyId\x12<\n" +
+	"\x06fields\x18\x02 \x01(\v2$.civil.public.parties.v1.PartyFieldsR\x06fields\x12C\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
+	"updateMask\x12Y\n" +
+	"\x0eeffective_from\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x16\xbaH\x13\xc8\x01\x01\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01R\reffectiveFrom\x12!\n" +
+	"\x04etag\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"K\n" +
+	"\x13ChangePartyResponse\x124\n" +
+	"\x05party\x18\x01 \x01(\v2\x1e.civil.public.parties.v1.PartyR\x05party\"\xaf\x01\n" +
 	"\x15GetPartiesByIdRequest\x120\n" +
 	"\tparty_ids\x18\x01 \x03(\tB\x13\xbaH\x10\x92\x01\r\b\x01\x10d\x18\x01\"\x05r\x03\xb0\x01\x01R\bpartyIds\x12T\n" +
 	"\vlegal_as_of\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x13\xbaH\x10\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01H\x00R\tlegalAsOf\x88\x01\x01B\x0e\n" +
@@ -395,10 +908,18 @@ const file_civil_public_parties_v1_parties_proto_rawDesc = "" +
 	"\x06_after\"\x9c\x01\n" +
 	"\x1dGetPartiesByAddressIdResponse\x128\n" +
 	"\aparties\x18\x01 \x03(\v2\x1e.civil.public.parties.v1.PartyR\aparties\x12A\n" +
-	"\tpage_info\x18\x02 \x01(\v2$.civil.public.pagination.v1.PageInfoR\bpageInfo2\x96\x02\n" +
+	"\tpage_info\x18\x02 \x01(\v2$.civil.public.pagination.v1.PageInfoR\bpageInfo*>\n" +
+	"\x04Keep\x12\x14\n" +
+	"\x10KEEP_UNSPECIFIED\x10\x00\x12\x10\n" +
+	"\fKEEP_EARLIER\x10\x01\x12\x0e\n" +
+	"\n" +
+	"KEEP_LATER\x10\x022\xdd\x04\n" +
 	"\x0ePartiesService\x12v\n" +
 	"\x0eGetPartiesById\x12..civil.public.parties.v1.GetPartiesByIdRequest\x1a/.civil.public.parties.v1.GetPartiesByIdResponse\"\x03\x90\x02\x01\x12\x8b\x01\n" +
-	"\x15GetPartiesByAddressId\x125.civil.public.parties.v1.GetPartiesByAddressIdRequest\x1a6.civil.public.parties.v1.GetPartiesByAddressIdResponse\"\x03\x90\x02\x01B\xf9\x01\n" +
+	"\x15GetPartiesByAddressId\x125.civil.public.parties.v1.GetPartiesByAddressIdRequest\x1a6.civil.public.parties.v1.GetPartiesByAddressIdResponse\"\x03\x90\x02\x01\x12j\n" +
+	"\vCreateParty\x12+.civil.public.parties.v1.CreatePartyRequest\x1a,.civil.public.parties.v1.CreatePartyResponse\"\x00\x12m\n" +
+	"\fCorrectParty\x12,.civil.public.parties.v1.CorrectPartyRequest\x1a-.civil.public.parties.v1.CorrectPartyResponse\"\x00\x12j\n" +
+	"\vChangeParty\x12+.civil.public.parties.v1.ChangePartyRequest\x1a,.civil.public.parties.v1.ChangePartyResponse\"\x00B\xf9\x01\n" +
 	"\x1bcom.civil.public.parties.v1B\fPartiesProtoP\x01ZKgithub.com/civil-labs/civil-os/api/gen/go/civil/public/parties/v1;partiesv1\xa2\x02\x03CPP\xaa\x02\x17Civil.Public.Parties.V1\xca\x02\x18Civil\\Public_\\Parties\\V1\xe2\x02$Civil\\Public_\\Parties\\V1\\GPBMetadata\xea\x02\x1aCivil::Public::Parties::V1b\x06proto3"
 
 var (
@@ -413,35 +934,62 @@ func file_civil_public_parties_v1_parties_proto_rawDescGZIP() []byte {
 	return file_civil_public_parties_v1_parties_proto_rawDescData
 }
 
-var file_civil_public_parties_v1_parties_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_civil_public_parties_v1_parties_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_civil_public_parties_v1_parties_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_civil_public_parties_v1_parties_proto_goTypes = []any{
-	(*Party)(nil),                         // 0: civil.public.parties.v1.Party
-	(*GetPartiesByIdRequest)(nil),         // 1: civil.public.parties.v1.GetPartiesByIdRequest
-	(*GetPartiesByIdResponse)(nil),        // 2: civil.public.parties.v1.GetPartiesByIdResponse
-	(*GetPartiesByAddressIdRequest)(nil),  // 3: civil.public.parties.v1.GetPartiesByAddressIdRequest
-	(*GetPartiesByAddressIdResponse)(nil), // 4: civil.public.parties.v1.GetPartiesByAddressIdResponse
-	nil,                                   // 5: civil.public.parties.v1.GetPartiesByIdResponse.PartiesEntry
-	(*timestamppb.Timestamp)(nil),         // 6: google.protobuf.Timestamp
-	(*v1.PageInfo)(nil),                   // 7: civil.public.pagination.v1.PageInfo
+	(Keep)(0),                             // 0: civil.public.parties.v1.Keep
+	(*Party)(nil),                         // 1: civil.public.parties.v1.Party
+	(*PartyFields)(nil),                   // 2: civil.public.parties.v1.PartyFields
+	(*CreatePartyRequest)(nil),            // 3: civil.public.parties.v1.CreatePartyRequest
+	(*CreatePartyResponse)(nil),           // 4: civil.public.parties.v1.CreatePartyResponse
+	(*CorrectPartyRequest)(nil),           // 5: civil.public.parties.v1.CorrectPartyRequest
+	(*CorrectPartyResponse)(nil),          // 6: civil.public.parties.v1.CorrectPartyResponse
+	(*ChangePartyRequest)(nil),            // 7: civil.public.parties.v1.ChangePartyRequest
+	(*ChangePartyResponse)(nil),           // 8: civil.public.parties.v1.ChangePartyResponse
+	(*GetPartiesByIdRequest)(nil),         // 9: civil.public.parties.v1.GetPartiesByIdRequest
+	(*GetPartiesByIdResponse)(nil),        // 10: civil.public.parties.v1.GetPartiesByIdResponse
+	(*GetPartiesByAddressIdRequest)(nil),  // 11: civil.public.parties.v1.GetPartiesByAddressIdRequest
+	(*GetPartiesByAddressIdResponse)(nil), // 12: civil.public.parties.v1.GetPartiesByAddressIdResponse
+	nil,                                   // 13: civil.public.parties.v1.GetPartiesByIdResponse.PartiesEntry
+	(*timestamppb.Timestamp)(nil),         // 14: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),         // 15: google.protobuf.FieldMask
+	(*v1.PageInfo)(nil),                   // 16: civil.public.pagination.v1.PageInfo
 }
 var file_civil_public_parties_v1_parties_proto_depIdxs = []int32{
-	6,  // 0: civil.public.parties.v1.Party.legal_valid_from:type_name -> google.protobuf.Timestamp
-	6,  // 1: civil.public.parties.v1.Party.legal_valid_to:type_name -> google.protobuf.Timestamp
-	6,  // 2: civil.public.parties.v1.GetPartiesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	5,  // 3: civil.public.parties.v1.GetPartiesByIdResponse.parties:type_name -> civil.public.parties.v1.GetPartiesByIdResponse.PartiesEntry
-	6,  // 4: civil.public.parties.v1.GetPartiesByAddressIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	0,  // 5: civil.public.parties.v1.GetPartiesByAddressIdResponse.parties:type_name -> civil.public.parties.v1.Party
-	7,  // 6: civil.public.parties.v1.GetPartiesByAddressIdResponse.page_info:type_name -> civil.public.pagination.v1.PageInfo
-	0,  // 7: civil.public.parties.v1.GetPartiesByIdResponse.PartiesEntry.value:type_name -> civil.public.parties.v1.Party
-	1,  // 8: civil.public.parties.v1.PartiesService.GetPartiesById:input_type -> civil.public.parties.v1.GetPartiesByIdRequest
-	3,  // 9: civil.public.parties.v1.PartiesService.GetPartiesByAddressId:input_type -> civil.public.parties.v1.GetPartiesByAddressIdRequest
-	2,  // 10: civil.public.parties.v1.PartiesService.GetPartiesById:output_type -> civil.public.parties.v1.GetPartiesByIdResponse
-	4,  // 11: civil.public.parties.v1.PartiesService.GetPartiesByAddressId:output_type -> civil.public.parties.v1.GetPartiesByAddressIdResponse
-	10, // [10:12] is the sub-list for method output_type
-	8,  // [8:10] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	14, // 0: civil.public.parties.v1.Party.legal_valid_from:type_name -> google.protobuf.Timestamp
+	14, // 1: civil.public.parties.v1.Party.legal_valid_to:type_name -> google.protobuf.Timestamp
+	2,  // 2: civil.public.parties.v1.CreatePartyRequest.fields:type_name -> civil.public.parties.v1.PartyFields
+	14, // 3: civil.public.parties.v1.CreatePartyRequest.effective_from:type_name -> google.protobuf.Timestamp
+	1,  // 4: civil.public.parties.v1.CreatePartyResponse.party:type_name -> civil.public.parties.v1.Party
+	2,  // 5: civil.public.parties.v1.CorrectPartyRequest.fields:type_name -> civil.public.parties.v1.PartyFields
+	15, // 6: civil.public.parties.v1.CorrectPartyRequest.update_mask:type_name -> google.protobuf.FieldMask
+	14, // 7: civil.public.parties.v1.CorrectPartyRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	1,  // 8: civil.public.parties.v1.CorrectPartyResponse.party:type_name -> civil.public.parties.v1.Party
+	2,  // 9: civil.public.parties.v1.ChangePartyRequest.fields:type_name -> civil.public.parties.v1.PartyFields
+	15, // 10: civil.public.parties.v1.ChangePartyRequest.update_mask:type_name -> google.protobuf.FieldMask
+	14, // 11: civil.public.parties.v1.ChangePartyRequest.effective_from:type_name -> google.protobuf.Timestamp
+	1,  // 12: civil.public.parties.v1.ChangePartyResponse.party:type_name -> civil.public.parties.v1.Party
+	14, // 13: civil.public.parties.v1.GetPartiesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	13, // 14: civil.public.parties.v1.GetPartiesByIdResponse.parties:type_name -> civil.public.parties.v1.GetPartiesByIdResponse.PartiesEntry
+	14, // 15: civil.public.parties.v1.GetPartiesByAddressIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	1,  // 16: civil.public.parties.v1.GetPartiesByAddressIdResponse.parties:type_name -> civil.public.parties.v1.Party
+	16, // 17: civil.public.parties.v1.GetPartiesByAddressIdResponse.page_info:type_name -> civil.public.pagination.v1.PageInfo
+	1,  // 18: civil.public.parties.v1.GetPartiesByIdResponse.PartiesEntry.value:type_name -> civil.public.parties.v1.Party
+	9,  // 19: civil.public.parties.v1.PartiesService.GetPartiesById:input_type -> civil.public.parties.v1.GetPartiesByIdRequest
+	11, // 20: civil.public.parties.v1.PartiesService.GetPartiesByAddressId:input_type -> civil.public.parties.v1.GetPartiesByAddressIdRequest
+	3,  // 21: civil.public.parties.v1.PartiesService.CreateParty:input_type -> civil.public.parties.v1.CreatePartyRequest
+	5,  // 22: civil.public.parties.v1.PartiesService.CorrectParty:input_type -> civil.public.parties.v1.CorrectPartyRequest
+	7,  // 23: civil.public.parties.v1.PartiesService.ChangeParty:input_type -> civil.public.parties.v1.ChangePartyRequest
+	10, // 24: civil.public.parties.v1.PartiesService.GetPartiesById:output_type -> civil.public.parties.v1.GetPartiesByIdResponse
+	12, // 25: civil.public.parties.v1.PartiesService.GetPartiesByAddressId:output_type -> civil.public.parties.v1.GetPartiesByAddressIdResponse
+	4,  // 26: civil.public.parties.v1.PartiesService.CreateParty:output_type -> civil.public.parties.v1.CreatePartyResponse
+	6,  // 27: civil.public.parties.v1.PartiesService.CorrectParty:output_type -> civil.public.parties.v1.CorrectPartyResponse
+	8,  // 28: civil.public.parties.v1.PartiesService.ChangeParty:output_type -> civil.public.parties.v1.ChangePartyResponse
+	24, // [24:29] is the sub-list for method output_type
+	19, // [19:24] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_civil_public_parties_v1_parties_proto_init() }
@@ -451,19 +999,24 @@ func file_civil_public_parties_v1_parties_proto_init() {
 	}
 	file_civil_public_parties_v1_parties_proto_msgTypes[0].OneofWrappers = []any{}
 	file_civil_public_parties_v1_parties_proto_msgTypes[1].OneofWrappers = []any{}
-	file_civil_public_parties_v1_parties_proto_msgTypes[3].OneofWrappers = []any{}
+	file_civil_public_parties_v1_parties_proto_msgTypes[2].OneofWrappers = []any{}
+	file_civil_public_parties_v1_parties_proto_msgTypes[4].OneofWrappers = []any{}
+	file_civil_public_parties_v1_parties_proto_msgTypes[6].OneofWrappers = []any{}
+	file_civil_public_parties_v1_parties_proto_msgTypes[8].OneofWrappers = []any{}
+	file_civil_public_parties_v1_parties_proto_msgTypes[10].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_civil_public_parties_v1_parties_proto_rawDesc), len(file_civil_public_parties_v1_parties_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   6,
+			NumEnums:      1,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_civil_public_parties_v1_parties_proto_goTypes,
 		DependencyIndexes: file_civil_public_parties_v1_parties_proto_depIdxs,
+		EnumInfos:         file_civil_public_parties_v1_parties_proto_enumTypes,
 		MessageInfos:      file_civil_public_parties_v1_parties_proto_msgTypes,
 	}.Build()
 	File_civil_public_parties_v1_parties_proto = out.File

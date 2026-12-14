@@ -3,6 +3,7 @@ syntax = "proto3";
 package civil.mesh.parties.v1;
 
 import "civil/mesh/pagination/v1/pagination.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
 // Reads parties. Served by the database reader; see
@@ -11,6 +12,14 @@ service PartiesReadService {
   rpc GetPartiesById(GetPartiesByIdRequest) returns (GetPartiesByIdResponse) {}
 
   rpc GetPartiesByAddressId(GetPartiesByAddressIdRequest) returns (GetPartiesByAddressIdResponse) {}
+}
+
+// Writes parties. Served by the database writer; see
+// docs/party-writes/spec.md for the contract.
+service PartiesWriteService {
+  rpc CreateParty(CreatePartyRequest) returns (CreatePartyResponse) {}
+  rpc CorrectParty(CorrectPartyRequest) returns (CorrectPartyResponse) {}
+  rpc ChangeParty(ChangePartyRequest) returns (ChangePartyResponse) {}
 }
 
 message Party {
@@ -42,4 +51,43 @@ message GetPartiesByAddressIdRequest {
 message GetPartiesByAddressIdResponse {
   repeated Party parties = 1;
   civil.mesh.pagination.v1.PageInfo page_info = 2;
+}
+
+message PartyFields {
+  optional string name = 1;
+  optional string mailing_address_id = 2;
+}
+
+message CreatePartyRequest {
+  PartyFields fields = 1;
+  google.protobuf.Timestamp effective_from = 2;
+  optional string legacy_id = 3;
+}
+
+message CreatePartyResponse {
+  Party party = 1;
+}
+
+message CorrectPartyRequest {
+  string party_id = 1;
+  PartyFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  optional google.protobuf.Timestamp legal_as_of = 4;
+  optional string etag = 5;
+}
+
+message CorrectPartyResponse {
+  Party party = 1;
+}
+
+message ChangePartyRequest {
+  string party_id = 1;
+  PartyFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  google.protobuf.Timestamp effective_from = 4;
+  optional string etag = 5;
+}
+
+message ChangePartyResponse {
+  Party party = 1;
 }

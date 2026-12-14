@@ -11,8 +11,11 @@ import (
 	meshpartiesv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parties/v1/partiesv1connect"
 )
 
+// PartyServer serves PartiesService: party reads, and party writes
+// (docs/party-writes/spec.md).
 type PartyServer struct {
 	dbReaderClient meshpartiesv1connect.PartiesReadServiceClient
+	dbWriterClient meshpartiesv1connect.PartiesWriteServiceClient // nil when writes are disabled
 	logger         *slog.Logger
 }
 
@@ -67,4 +70,81 @@ func (s *PartyServer) GetPartiesByAddressId(
 		Parties:  mapSlice(meshRes.Msg.Parties, mapParty),
 		PageInfo: mapPageInfo(meshRes.Msg.PageInfo),
 	}), nil
+}
+
+func mapPartyFields(f *publicpartiesv1.PartyFields) *meshpartiesv1.PartyFields {
+	if f == nil {
+		return nil
+	}
+	return &meshpartiesv1.PartyFields{
+		Name:             f.Name,
+		MailingAddressId: f.MailingAddressId,
+	}
+}
+
+// mapWrittenParty maps the party a write returns, which is unset only when
+// the writer sent none.
+func mapWrittenParty(m *meshpartiesv1.Party) *publicpartiesv1.Party {
+	if m == nil {
+		return nil
+	}
+	return mapParty(m)
+}
+
+// Party writes go to the database writer through forwardWrite: Unavailable
+// without one, traceparent forwarded.
+
+func (s *PartyServer) CreateParty(
+	ctx context.Context,
+	req *connect.Request[publicpartiesv1.CreatePartyRequest],
+) (*connect.Response[publicpartiesv1.CreatePartyResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CreateParty", req, &meshpartiesv1.CreatePartyRequest{
+		Fields:        mapPartyFields(req.Msg.Fields),
+		EffectiveFrom: req.Msg.EffectiveFrom,
+		LegacyId:      req.Msg.LegacyId,
+	}, func(ctx context.Context, r *connect.Request[meshpartiesv1.CreatePartyRequest]) (*connect.Response[meshpartiesv1.CreatePartyResponse], error) {
+		return s.dbWriterClient.CreateParty(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicpartiesv1.CreatePartyResponse{Party: mapWrittenParty(res.GetParty())}), nil
+}
+
+func (s *PartyServer) CorrectParty(
+	ctx context.Context,
+	req *connect.Request[publicpartiesv1.CorrectPartyRequest],
+) (*connect.Response[publicpartiesv1.CorrectPartyResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CorrectParty", req, &meshpartiesv1.CorrectPartyRequest{
+		PartyId:    req.Msg.PartyId,
+		Fields:     mapPartyFields(req.Msg.Fields),
+		UpdateMask: req.Msg.UpdateMask,
+		LegalAsOf:  req.Msg.LegalAsOf,
+		Etag:       req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshpartiesv1.CorrectPartyRequest]) (*connect.Response[meshpartiesv1.CorrectPartyResponse], error) {
+		return s.dbWriterClient.CorrectParty(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicpartiesv1.CorrectPartyResponse{Party: mapWrittenParty(res.GetParty())}), nil
+}
+
+func (s *PartyServer) ChangeParty(
+	ctx context.Context,
+	req *connect.Request[publicpartiesv1.ChangePartyRequest],
+) (*connect.Response[publicpartiesv1.ChangePartyResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "ChangeParty", req, &meshpartiesv1.ChangePartyRequest{
+		PartyId:       req.Msg.PartyId,
+		Fields:        mapPartyFields(req.Msg.Fields),
+		UpdateMask:    req.Msg.UpdateMask,
+		EffectiveFrom: req.Msg.EffectiveFrom,
+		Etag:          req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshpartiesv1.ChangePartyRequest]) (*connect.Response[meshpartiesv1.ChangePartyResponse], error) {
+		return s.dbWriterClient.ChangeParty(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicpartiesv1.ChangePartyResponse{Party: mapWrittenParty(res.GetParty())}), nil
 }

@@ -234,7 +234,7 @@ Spec acceptance criterion 9:
 
 **2.1 Shared address check** (`refactor: share the address coverage check`).
 No behaviour change. `checkAddressCovers(ctx, tx, addressID, publicID, kind,
-from, to)` and a `lockLiveAddress(ctx, tx, publicID)` that returns the
+from, to)` and a `lockLiveAddress(ctx, tx, field, publicID)` that returns the
 internal ID under `FOR KEY SHARE`, or `InvalidArgument` when it's unknown or
 voided, both moved out of `parcels.go` (finding 4). The parcel integration
 tests pass unchanged.
@@ -288,8 +288,10 @@ etag cases of 7:
   `FailedPrecondition`.
 - Change as criterion 3. The reopening case retires a test party by SQL,
   since `RetireParty` arrives in PR 3.
-- Etags: a parcel etag is `InvalidArgument`; stale and wrong-row tokens are
-  `Aborted`.
+- Etags: a parcel etag is `InvalidArgument`; a stale token, or one naming
+  a row that's gone, is `Aborted`; a current token of another row, or any
+  token on a reopening change, is `FailedPrecondition`, as the template
+  says.
 - `trace_id` comes from `traceparent`.
 
 **2.4 Personal data test** (`test: party writes keep names out of messages and logs`).

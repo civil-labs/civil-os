@@ -3070,9 +3070,10 @@ table "party_attributes" {
     null = false
   }
 
+  // The mailing address. Null when it's unknown (docs/party-writes/spec.md).
   column "address_id" {
     type = bigint
-    null = false
+    null = true
   }
 
   column "legal_valid_range" {
@@ -3157,7 +3158,7 @@ table "party_attributes_history" {
 
   column "address_id" {
     type = bigint
-    null = false
+    null = true
   }
 
   column "legal_valid_range" {

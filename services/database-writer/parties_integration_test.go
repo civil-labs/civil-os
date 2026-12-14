@@ -66,7 +66,26 @@ func startPartyWriter(t *testing.T) partyWriter {
 	logger := slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	srv := httptest.NewServer(newHandler(pool, logger))
 	t.Cleanup(srv.Close)
+	// After every test, the writer's log, at every level, has no name or
+	// address in it (criterion 8). Cleanups run last first, so the server
+	// has stopped and logged its last line.
+	t.Cleanup(func() { checkLogs(t, logs.String()) })
 	return partyWriter{t, partiesv1connect.NewPartiesWriteServiceClient(http.DefaultClient, srv.URL), pool, logs}
+}
+
+// checkLogs fails the test if the writer's log contains a name or an
+// address, or holds no party write at all, which would mean it wasn't
+// captured.
+func checkLogs(t *testing.T, logs string) {
+	t.Helper()
+	if !strings.Contains(logs, `"msg":"received party write"`) {
+		t.Errorf("the writer logged no party write; is the log captured?\n%s", logs)
+	}
+	for _, p := range personalData {
+		if strings.Contains(logs, p) {
+			t.Errorf("the writer's log contains %q:\n%s", p, logs)
+		}
+	}
 }
 
 func (w partyWriter) create(name, address *string, from time.Time, legacyID *string) (*partiesv1.Party, error) {
@@ -215,11 +234,31 @@ func (w partyWriter) snapshot(id string) string {
 	return fmt.Sprintf("%s\nhistory %d", rows, w.history(id))
 }
 
+// personalData is text that only a fixture party's name or address
+// contains. No error message or log line may contain it
+// (docs/party-writes/spec.md, Decisions: Personal data).
+var personalData = []string{"Fixture Owner", "Fixture Way"}
+
+// expect is expectCode, and checks that the error doesn't contain a name or
+// an address (criterion 8).
+func (w partyWriter) expect(label string, err error, want connect.Code, mentions ...string) {
+	w.t.Helper()
+	expectCode(w.t, label, err, want, mentions...)
+	if err == nil {
+		return
+	}
+	for _, p := range personalData {
+		if strings.Contains(err.Error(), p) {
+			w.t.Errorf("%s: error %q contains %q", label, err, p)
+		}
+	}
+}
+
 // refused checks that a write failed with want, mentioning each of
 // mentions, and left party id's rows as they were in before.
 func (w partyWriter) refused(label, id, before string, err error, want connect.Code, mentions ...string) {
 	w.t.Helper()
-	expectCode(w.t, label, err, want, mentions...)
+	w.expect(label, err, want, mentions...)
 	if id != "" {
 		if after := w.snapshot(id); after != before {
 			w.t.Errorf("%s: the refused write changed party %s:\nbefore %s\nafter  %s", label, id, before, after)
@@ -343,22 +382,22 @@ func TestCreateParty(t *testing.T) {
 	parties := count()
 
 	_, err = w.create(ptr(" \t "), nil, y2021, nil)
-	expectCode(t, "a name of spaces", err, connect.CodeInvalidArgument, "name")
+	w.expect("a name of spaces", err, connect.CodeInvalidArgument, "name")
 	_, err = w.create(nil, nil, y2021, nil)
-	expectCode(t, "no name", err, connect.CodeInvalidArgument, "name")
+	w.expect("no name", err, connect.CodeInvalidArgument, "name")
 	_, err = w.create(ptr("Fixture Owner 92"), nil, y2021, ptr("FX-PARTY-90"))
-	expectCode(t, "a repeated legacy_id", err, connect.CodeAlreadyExists, "legacy_id")
+	w.expect("a repeated legacy_id", err, connect.CodeAlreadyExists, "legacy_id")
 	// Address 5's rows start in 2020.
 	_, err = w.create(ptr("Fixture Owner 92"), ptr(tu.AddressID(5)), y2019, nil)
-	expectCode(t, "an address that starts later", err, connect.CodeFailedPrecondition,
+	w.expect("an address that starts later", err, connect.CodeFailedPrecondition,
 		tu.AddressID(5), "[2019-01-01T00:00:00Z, 2020-01-01T00:00:00Z)")
 	_, err = w.create(ptr("Fixture Owner 92"), ptr(tu.AddressID(99)), y2021, nil)
-	expectCode(t, "an unknown address", err, connect.CodeInvalidArgument, "mailing_address_id", tu.AddressID(99))
+	w.expect("an unknown address", err, connect.CodeInvalidArgument, "mailing_address_id", tu.AddressID(99))
 	w.exec(`UPDATE core.addresses SET is_voided = true, voided_at = now() WHERE public_id = $1`, tu.AddressID(20))
 	_, err = w.create(ptr("Fixture Owner 92"), ptr(tu.AddressID(20)), y2021, nil)
-	expectCode(t, "a voided address", err, connect.CodeInvalidArgument, "mailing_address_id", tu.AddressID(20))
+	w.expect("a voided address", err, connect.CodeInvalidArgument, "mailing_address_id", tu.AddressID(20))
 	_, err = w.c.CreateParty(ctx, withTrace(&partiesv1.CreatePartyRequest{Fields: &partiesv1.PartyFields{Name: ptr("Fixture Owner 92")}}))
-	expectCode(t, "no effective_from", err, connect.CodeInvalidArgument, "effective_from")
+	w.expect("no effective_from", err, connect.CodeInvalidArgument, "effective_from")
 	if n := count(); n != parties {
 		t.Errorf("refused creates left %d parties, want %d", n, parties)
 	}
@@ -420,9 +459,9 @@ func TestCorrectParty(t *testing.T) {
 	_, err = w.correct(party8, y2019, &partiesv1.PartyFields{Name: ptr("x")}, nil, "name")
 	w.refused("no row at legal_as_of", party8, before, err, connect.CodeFailedPrecondition, "2019-01-01T00:00:00Z")
 	_, err = w.correct(tu.PartyID(11), y2021, &partiesv1.PartyFields{Name: ptr("x")}, nil, "name")
-	expectCode(t, "a voided party", err, connect.CodeNotFound, tu.PartyID(11))
+	w.expect("a voided party", err, connect.CodeNotFound, tu.PartyID(11))
 	_, err = w.correct(tu.PartyID(99), y2021, &partiesv1.PartyFields{Name: ptr("x")}, nil, "name")
-	expectCode(t, "an unknown party", err, connect.CodeNotFound, tu.PartyID(99))
+	w.expect("an unknown party", err, connect.CodeNotFound, tu.PartyID(99))
 
 	// Address 2 ends in 2024. Party 2, which refers to it from 2020 on, can
 	// still have its name corrected: the address isn't written, so it isn't
@@ -510,7 +549,7 @@ func TestChangeParty(t *testing.T) {
 	checkParty(t, "reopened before", p, &y2021, &y2022, "Fixture Owner 94 Earlier", &addr5)
 
 	_, err = w.change(tu.PartyID(11), y2024, &partiesv1.PartyFields{Name: ptr("x")}, nil, "name")
-	expectCode(t, "a voided party", err, connect.CodeNotFound, tu.PartyID(11))
+	w.expect("a voided party", err, connect.CodeNotFound, tu.PartyID(11))
 }
 
 // TestPartyEtags covers criterion 7 for CorrectParty and ChangeParty.
@@ -584,4 +623,19 @@ func TestPartyWriteTraceIDs(t *testing.T) {
 	if len(rows) != 1 || len(identity) != 32 || rows[0].traceID != identity || strings.Trim(identity, "0123456789abcdef") != "" {
 		t.Errorf("trace IDs: identity %q, rows %v", identity, rows)
 	}
+}
+
+// TestPartyWriteFailureLogs checks the one path that logs a database error,
+// an unexpected failure, for names (criterion 8; docs/party-writes/plan.md,
+// finding 7). Postgres refuses a NUL in text, which nothing maps to a code,
+// so the write is Internal and its error is logged.
+func TestPartyWriteFailureLogs(t *testing.T) {
+	w := startPartyWriter(t)
+	_, err := w.create(ptr("Fixture Owner 97\x00"), ptr(tu.AddressID(21)), y2021, nil)
+	w.expect("a name Postgres refuses", err, connect.CodeInternal)
+	logs := w.logs.String()
+	if !strings.Contains(logs, `"msg":"party write failed"`) || !strings.Contains(logs, "SQLSTATE") {
+		t.Errorf("the failure wasn't logged with its SQLSTATE:\n%s", logs)
+	}
+	// checkLogs, at cleanup, finds no name in that line.
 }

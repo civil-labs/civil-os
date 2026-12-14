@@ -104,7 +104,7 @@ func (s *ParcelServer) MoveParcelBoundary(
 			if err != nil {
 				return nil, err
 			}
-			if err := checkAddressCovers(ctx, tx, a, gained.from, gained.to); err != nil {
+			if err := checkParcelAddress(ctx, tx, a, gained.from, gained.to); err != nil {
 				return nil, err
 			}
 		}
@@ -168,7 +168,7 @@ func (s *ParcelServer) RemoveParcelBoundary(
 		if err != nil {
 			return nil, err
 		}
-		if err := checkAddressCovers(ctx, tx, a, plan.gained.from, plan.gained.to); err != nil {
+		if err := checkParcelAddress(ctx, tx, a, plan.gained.from, plan.gained.to); err != nil {
 			return nil, err
 		}
 		kept, err := parcelAttributes.remove(ctx, tx, plan, traceID)

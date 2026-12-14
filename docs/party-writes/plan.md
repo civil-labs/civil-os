@@ -234,7 +234,7 @@ Spec acceptance criterion 9:
 
 **2.1 Shared address check** (`refactor: share the address coverage check`).
 No behaviour change. `checkAddressCovers(ctx, tx, addressID, publicID, kind,
-from, to)` and a `lockLiveAddress(ctx, tx, publicID)` that returns the
+from, to)` and a `lockLiveAddress(ctx, tx, field, publicID)` that returns the
 internal ID under `FOR KEY SHARE`, or `InvalidArgument` when it's unknown or
 voided, both moved out of `parcels.go` (finding 4). The parcel integration
 tests pass unchanged.

@@ -21,7 +21,7 @@ import (
 )
 
 // partyWrites are the PartiesService RPCs served by the database writer
-// (docs/party-writes/spec.md).
+// (docs/archive/party-writes/spec.md).
 var partyWrites = []string{"CreateParty", "CorrectParty", "ChangeParty", "RetireParty", "VoidParty", "MovePartyBoundary", "RemovePartyBoundary"}
 
 func partiesClient(g *gateway) partiesv1connect.PartiesServiceClient {
@@ -111,7 +111,7 @@ func TestPartyWritesWithoutWriter(t *testing.T) {
 }
 
 // TestPartyWriteValidation checks the protovalidate rules on the party
-// writes (docs/party-writes/spec.md, Validation): each invalid request is
+// writes (docs/archive/party-writes/spec.md, Validation): each invalid request is
 // InvalidArgument and never reaches the mesh, and the limits themselves
 // pass.
 func TestPartyWriteValidation(t *testing.T) {

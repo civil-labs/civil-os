@@ -15,7 +15,7 @@ service PartiesReadService {
 }
 
 // Writes parties. Served by the database writer; see
-// docs/party-writes/spec.md for the contract.
+// docs/archive/party-writes/spec.md for the contract.
 service PartiesWriteService {
   rpc CreateParty(CreatePartyRequest) returns (CreatePartyResponse) {}
   rpc CorrectParty(CorrectPartyRequest) returns (CorrectPartyResponse) {}

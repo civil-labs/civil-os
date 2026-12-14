@@ -6,8 +6,8 @@
 | **Date** | 2026-12-12 |
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **Template** | [`../archive/address-writes/spec.md`](../archive/address-writes/spec.md), the write pattern for records with legal time |
-| **Siblings** | [`../real-property-transfer-writes/intent.md`](../real-property-transfer-writes/intent.md), which writes ownership |
+| **Template** | [`../archive/address-writes/spec.md`](../address-writes/spec.md), the write pattern for records with legal time |
+| **Siblings** | [`../real-property-transfer-writes/intent.md`](../../real-property-transfer-writes/intent.md), which writes ownership |
 
 ## Problem
 
@@ -38,7 +38,7 @@ The tables today:
 3. **The mailing address must exist and be live** over the attribute row's
    whole legal range, as for parcels.
 4. **Ownership isn't written here.** Who owns what changes through
-   transfers ([`../real-property-transfer-writes/intent.md`](../real-property-transfer-writes/intent.md)).
+   transfers ([`../real-property-transfer-writes/intent.md`](../../real-property-transfer-writes/intent.md)).
    These writes change only who a party is and where they're reached.
 5. **Void respects references.** Voiding a party that any ownership or
    transfer row names is `FAILED_PRECONDITION`, naming up to 10 records.

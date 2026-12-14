@@ -9,7 +9,7 @@
 
 This spec adds write APIs for parties: create, correct, change, retire and
 void a party, and correct its legal boundaries. It applies the write
-pattern in [`../archive/address-writes/spec.md`](../archive/address-writes/spec.md#the-write-pattern).
+pattern in [`../archive/address-writes/spec.md`](../address-writes/spec.md#the-write-pattern).
 Rules that the pattern already states aren't repeated here. This spec
 covers what is different about parties. The order of the work goes in
 `plan.md`.
@@ -43,10 +43,10 @@ covers what is different about parties. The order of the work goes in
 | Question | Decision |
 |---|---|
 | Mailing address | **Optional.** `party_attributes.address_id` and its history twin become nullable. A null address means "unknown". The liveness check runs only on rows that have one ([References](#references)). |
-| Merging duplicate parties | **Out of scope**, in its own intent, [`../party-merge/intent.md`](../party-merge/intent.md). It repoints ownership and transfer rows, so it depends on the transfer writes. Until then, a duplicate party that owns anything can't be voided. |
+| Merging duplicate parties | **Out of scope**, in its own intent, [`../party-merge/intent.md`](../../party-merge/intent.md). It repoints ownership and transfer rows, so it depends on the transfer writes. Until then, a duplicate party that owns anything can't be voided. |
 | Party kind | **Not added.** A kind (person, organization, trust, government) can be added later as a new optional field without breaking anything. Loaders have no source for it yet. |
 | Retiring a party | **`RetireParty` stays**, for the template's uniform verb set. It ends the attribute timeline and is refused while the party owns something or is named in a transfer at or after T ([Ownership in uncovered time](#ownership-in-uncovered-time)). A later `ChangeParty` reopens the party. |
-| Ownership | **Not written here.** Ownership rows change through the transfer writes ([`../real-property-transfer-writes/intent.md`](../real-property-transfer-writes/intent.md)). Party writes never touch them. |
+| Ownership | **Not written here.** Ownership rows change through the transfer writes ([`../real-property-transfer-writes/intent.md`](../../real-property-transfer-writes/intent.md)). Party writes never touch them. |
 | Shortening a party's life | **Refused, not cascaded.** Unlike parcels, a retire or boundary move that uncovers time in which the party owns something is `FailedPrecondition`. Ownership has its own writes, and silently ending an owner's share would leave a record's shares short. |
 | Void | **Refused while anything names the party.** `FailedPrecondition` if any ownership row on a non-voided parcel or improvement, or any transfer row, names it ([Retire and void](#retire-and-void)). |
 | Ownership on voided records | *Proposed:* **ignored.** An ownership row on a voided parcel or improvement records something that never existed, and reads hide it. Transfer rows count whatever they name, as for `VoidParcel`. |
@@ -369,9 +369,9 @@ history rows written:
 
 ## Out of scope
 
-- Merging duplicate parties ([`../party-merge/intent.md`](../party-merge/intent.md)).
+- Merging duplicate parties ([`../party-merge/intent.md`](../../party-merge/intent.md)).
 - Ownership writes and transfers
-  ([`../real-property-transfer-writes/intent.md`](../real-property-transfer-writes/intent.md)).
+  ([`../real-property-transfer-writes/intent.md`](../../real-property-transfer-writes/intent.md)).
 - A party kind.
 - Searching parties by name.
 - `UnvoidParty`.

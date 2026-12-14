@@ -43,23 +43,43 @@ keys sort after old ones and inserts go to the end of the index, as with
 
 ## Proposed outcome
 
-1. **New rows get UUIDv7 public IDs.** The default on `public_id` becomes
-   `uuidv7()` on the tables where the creation time isn't sensitive
-   (outcome 3).
+1. **New rows get UUIDv7 public IDs where it pays.** The default on
+   `public_id` becomes `uuidv7()` on tables that are large and written
+   often, and whose IDs stay inside civil-os (outcome 3). Parcels,
+   improvements and transfers are the likely candidates.
 2. **Existing IDs never change.** A `public_id` is how clients, other
    modules and other instances refer to a record, so rows keep the IDs they
    have. Old and new UUIDs mix in one column; both are valid UUIDs and sort
    together.
-3. **Tables where creation time is sensitive keep UUIDv4.** A UUIDv7 reveals
-   when its record was created to anyone who holds the ID. For a parcel or an
-   upload that's harmless. For a party, or anything under address
-   confidentiality, it can tell someone when a person was entered into the
-   system. The spec lists each table and its choice; the default is v7 unless
-   a reason is written down.
+3. **The rule for choosing a version.** UUIDv7 for large, write-heavy tables
+   whose IDs stay inside civil-os. UUIDv4 when any of these holds:
+   - **The creation time is sensitive.** A UUIDv7 reveals when its record was
+     created to anyone who holds the ID. For a party, or anything under
+     address confidentiality, it can tell someone when a person was entered
+     into the system.
+   - **The ID travels.** IDs that end up in URLs, object keys, file names or
+     other systems' logs are copied far beyond the database, and their
+     creation time with them.
+   - **The table is small.** v7 only pays off on indexes too large to stay in
+     memory. A table of thousands of rows gains nothing.
+
+   The spec lists each table and its choice, with the reason.
 4. **No public API change.** IDs stay UUID strings. The API never promised
    which version they are, and clients must not parse them.
-5. **New tables follow the rule:** UUIDv7 unless the spec for that table says
-   why not. The object storage catalog tables are the first.
+5. **New tables follow the rule**, and their spec states the choice.
+6. **Object catalogs keep UUIDv4.** The object storage catalog tables (the
+   object storage spec, PR #195) fail all three tests for v7:
+   - **Their IDs travel furthest.** An upload ID is in the signed URL, which
+     browsers, proxies and the store's access logs see, and in both of the
+     object's keys, which go wherever the file or its key is passed on.
+   - **Their timing can be sensitive** in later modules: when a document was
+     filed for a protected person, or when a parking photo was taken.
+   - **They're small.** One row per upload, a few rolls a year and tens of
+     files per modeling run, so the index fits in memory either way.
+
+   v7 keys would also concentrate new writes on one range of object names,
+   which S3 and Azure both spread load by. That's irrelevant at today's
+   upload rate, but it's a cost with no benefit to set against it.
 
 ## Constraints
 
@@ -81,7 +101,8 @@ keys sort after old ones and inserts go to the end of the index, as with
 ## Success criteria
 
 - New rows in each v7 table get version 7 public IDs; existing rows keep
-  theirs; the sensitive tables still get version 4.
+  theirs; every table the rule keeps on v4 (sensitive, travelling or small)
+  still gets version 4.
 - Every existing test passes, including paging and cursor tests, with a mix
   of v4 and v7 IDs in the fixtures.
 - A benchmark at a synthetic scale the spec sets shows the index size and

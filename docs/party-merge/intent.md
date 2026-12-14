@@ -6,7 +6,7 @@
 | **Date** | 2026-12-14 |
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **Siblings** | [`../party-writes/intent.md`](../party-writes/intent.md), which left merging out; [`../real-property-transfer-writes/intent.md`](../real-property-transfer-writes/intent.md), which writes ownership; [`../parcel-lineage/intent.md`](../parcel-lineage/intent.md), a similar record of one thing becoming another |
+| **Siblings** | [`../archive/party-writes/intent.md`](../archive/party-writes/intent.md), which left merging out; [`../real-property-transfer-writes/intent.md`](../real-property-transfer-writes/intent.md), which writes ownership; [`../parcel-lineage/intent.md`](../parcel-lineage/intent.md), a similar record of one thing becoming another |
 
 ## Problem
 

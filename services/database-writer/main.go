@@ -22,6 +22,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/improvements/v1/improvementsv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/landuses/v1/landusesv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1/parcelsv1connect"
+	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parties/v1/partiesv1connect"
 )
 
 func main() {
@@ -128,6 +129,8 @@ func newHandler(pool *pgxpool.Pool, logger *slog.Logger) http.Handler {
 	mux.Handle(path, handler)
 	path, handler = affordancesv1connect.NewAffordancesWriteServiceHandler(&AffordanceServer{db: pool, logger: logger})
 	mux.Handle(path, handler)
+	path, handler = partiesv1connect.NewPartiesWriteServiceHandler(&PartyServer{db: pool, logger: logger})
+	mux.Handle(path, handler)
 
 	// Pass the fully qualified name of the service so the health check
 	// can report on this specific service, as well as the global server status.
@@ -137,6 +140,7 @@ func newHandler(pool *pgxpool.Pool, logger *slog.Logger) http.Handler {
 		landusesv1connect.LandUsesWriteServiceName,
 		improvementsv1connect.ImprovementsWriteServiceName,
 		affordancesv1connect.AffordancesWriteServiceName,
+		partiesv1connect.PartiesWriteServiceName,
 	)
 
 	healthPath, healthHandler := grpchealth.NewHandler(checker)

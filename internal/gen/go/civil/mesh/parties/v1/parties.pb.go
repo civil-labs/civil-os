@@ -10,6 +10,7 @@ import (
 	v1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/pagination/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -331,11 +332,407 @@ func (x *GetPartiesByAddressIdResponse) GetPageInfo() *v1.PageInfo {
 	return nil
 }
 
+type PartyFields struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Name             *string                `protobuf:"bytes,1,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	MailingAddressId *string                `protobuf:"bytes,2,opt,name=mailing_address_id,json=mailingAddressId,proto3,oneof" json:"mailing_address_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *PartyFields) Reset() {
+	*x = PartyFields{}
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PartyFields) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PartyFields) ProtoMessage() {}
+
+func (x *PartyFields) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PartyFields.ProtoReflect.Descriptor instead.
+func (*PartyFields) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_parties_v1_parties_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *PartyFields) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+func (x *PartyFields) GetMailingAddressId() string {
+	if x != nil && x.MailingAddressId != nil {
+		return *x.MailingAddressId
+	}
+	return ""
+}
+
+type CreatePartyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Fields        *PartyFields           `protobuf:"bytes,1,opt,name=fields,proto3" json:"fields,omitempty"`
+	EffectiveFrom *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=effective_from,json=effectiveFrom,proto3" json:"effective_from,omitempty"`
+	LegacyId      *string                `protobuf:"bytes,3,opt,name=legacy_id,json=legacyId,proto3,oneof" json:"legacy_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreatePartyRequest) Reset() {
+	*x = CreatePartyRequest{}
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreatePartyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreatePartyRequest) ProtoMessage() {}
+
+func (x *CreatePartyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreatePartyRequest.ProtoReflect.Descriptor instead.
+func (*CreatePartyRequest) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_parties_v1_parties_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *CreatePartyRequest) GetFields() *PartyFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CreatePartyRequest) GetEffectiveFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EffectiveFrom
+	}
+	return nil
+}
+
+func (x *CreatePartyRequest) GetLegacyId() string {
+	if x != nil && x.LegacyId != nil {
+		return *x.LegacyId
+	}
+	return ""
+}
+
+type CreatePartyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Party         *Party                 `protobuf:"bytes,1,opt,name=party,proto3" json:"party,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreatePartyResponse) Reset() {
+	*x = CreatePartyResponse{}
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreatePartyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreatePartyResponse) ProtoMessage() {}
+
+func (x *CreatePartyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreatePartyResponse.ProtoReflect.Descriptor instead.
+func (*CreatePartyResponse) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_parties_v1_parties_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CreatePartyResponse) GetParty() *Party {
+	if x != nil {
+		return x.Party
+	}
+	return nil
+}
+
+type CorrectPartyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PartyId       string                 `protobuf:"bytes,1,opt,name=party_id,json=partyId,proto3" json:"party_id,omitempty"`
+	Fields        *PartyFields           `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	LegalAsOf     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=legal_as_of,json=legalAsOf,proto3,oneof" json:"legal_as_of,omitempty"`
+	Etag          *string                `protobuf:"bytes,5,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectPartyRequest) Reset() {
+	*x = CorrectPartyRequest{}
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectPartyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectPartyRequest) ProtoMessage() {}
+
+func (x *CorrectPartyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectPartyRequest.ProtoReflect.Descriptor instead.
+func (*CorrectPartyRequest) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_parties_v1_parties_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CorrectPartyRequest) GetPartyId() string {
+	if x != nil {
+		return x.PartyId
+	}
+	return ""
+}
+
+func (x *CorrectPartyRequest) GetFields() *PartyFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CorrectPartyRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+func (x *CorrectPartyRequest) GetLegalAsOf() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LegalAsOf
+	}
+	return nil
+}
+
+func (x *CorrectPartyRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type CorrectPartyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Party         *Party                 `protobuf:"bytes,1,opt,name=party,proto3" json:"party,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectPartyResponse) Reset() {
+	*x = CorrectPartyResponse{}
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectPartyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectPartyResponse) ProtoMessage() {}
+
+func (x *CorrectPartyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectPartyResponse.ProtoReflect.Descriptor instead.
+func (*CorrectPartyResponse) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_parties_v1_parties_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *CorrectPartyResponse) GetParty() *Party {
+	if x != nil {
+		return x.Party
+	}
+	return nil
+}
+
+type ChangePartyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PartyId       string                 `protobuf:"bytes,1,opt,name=party_id,json=partyId,proto3" json:"party_id,omitempty"`
+	Fields        *PartyFields           `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	EffectiveFrom *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=effective_from,json=effectiveFrom,proto3" json:"effective_from,omitempty"`
+	Etag          *string                `protobuf:"bytes,5,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangePartyRequest) Reset() {
+	*x = ChangePartyRequest{}
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangePartyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangePartyRequest) ProtoMessage() {}
+
+func (x *ChangePartyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangePartyRequest.ProtoReflect.Descriptor instead.
+func (*ChangePartyRequest) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_parties_v1_parties_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ChangePartyRequest) GetPartyId() string {
+	if x != nil {
+		return x.PartyId
+	}
+	return ""
+}
+
+func (x *ChangePartyRequest) GetFields() *PartyFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *ChangePartyRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+func (x *ChangePartyRequest) GetEffectiveFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EffectiveFrom
+	}
+	return nil
+}
+
+func (x *ChangePartyRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type ChangePartyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Party         *Party                 `protobuf:"bytes,1,opt,name=party,proto3" json:"party,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangePartyResponse) Reset() {
+	*x = ChangePartyResponse{}
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangePartyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangePartyResponse) ProtoMessage() {}
+
+func (x *ChangePartyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_parties_v1_parties_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangePartyResponse.ProtoReflect.Descriptor instead.
+func (*ChangePartyResponse) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_parties_v1_parties_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ChangePartyResponse) GetParty() *Party {
+	if x != nil {
+		return x.Party
+	}
+	return nil
+}
+
 var File_civil_mesh_parties_v1_parties_proto protoreflect.FileDescriptor
 
 const file_civil_mesh_parties_v1_parties_proto_rawDesc = "" +
 	"\n" +
-	"#civil/mesh/parties/v1/parties.proto\x12\x15civil.mesh.parties.v1\x1a)civil/mesh/pagination/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x90\x03\n" +
+	"#civil/mesh/parties/v1/parties.proto\x12\x15civil.mesh.parties.v1\x1a)civil/mesh/pagination/v1/pagination.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x90\x03\n" +
 	"\x05Party\x12\x19\n" +
 	"\bparty_id\x18\x01 \x01(\tR\apartyId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x121\n" +
@@ -368,10 +765,48 @@ const file_civil_mesh_parties_v1_parties_proto_rawDesc = "" +
 	"\x06_after\"\x98\x01\n" +
 	"\x1dGetPartiesByAddressIdResponse\x126\n" +
 	"\aparties\x18\x01 \x03(\v2\x1c.civil.mesh.parties.v1.PartyR\aparties\x12?\n" +
-	"\tpage_info\x18\x02 \x01(\v2\".civil.mesh.pagination.v1.PageInfoR\bpageInfo2\x8c\x02\n" +
+	"\tpage_info\x18\x02 \x01(\v2\".civil.mesh.pagination.v1.PageInfoR\bpageInfo\"y\n" +
+	"\vPartyFields\x12\x17\n" +
+	"\x04name\x18\x01 \x01(\tH\x00R\x04name\x88\x01\x01\x121\n" +
+	"\x12mailing_address_id\x18\x02 \x01(\tH\x01R\x10mailingAddressId\x88\x01\x01B\a\n" +
+	"\x05_nameB\x15\n" +
+	"\x13_mailing_address_id\"\xc3\x01\n" +
+	"\x12CreatePartyRequest\x12:\n" +
+	"\x06fields\x18\x01 \x01(\v2\".civil.mesh.parties.v1.PartyFieldsR\x06fields\x12A\n" +
+	"\x0eeffective_from\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\reffectiveFrom\x12 \n" +
+	"\tlegacy_id\x18\x03 \x01(\tH\x00R\blegacyId\x88\x01\x01B\f\n" +
+	"\n" +
+	"_legacy_id\"I\n" +
+	"\x13CreatePartyResponse\x122\n" +
+	"\x05party\x18\x01 \x01(\v2\x1c.civil.mesh.parties.v1.PartyR\x05party\"\x9c\x02\n" +
+	"\x13CorrectPartyRequest\x12\x19\n" +
+	"\bparty_id\x18\x01 \x01(\tR\apartyId\x12:\n" +
+	"\x06fields\x18\x02 \x01(\v2\".civil.mesh.parties.v1.PartyFieldsR\x06fields\x12;\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMask\x12?\n" +
+	"\vlegal_as_of\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\tlegalAsOf\x88\x01\x01\x12\x17\n" +
+	"\x04etag\x18\x05 \x01(\tH\x01R\x04etag\x88\x01\x01B\x0e\n" +
+	"\f_legal_as_ofB\a\n" +
+	"\x05_etag\"J\n" +
+	"\x14CorrectPartyResponse\x122\n" +
+	"\x05party\x18\x01 \x01(\v2\x1c.civil.mesh.parties.v1.PartyR\x05party\"\x8d\x02\n" +
+	"\x12ChangePartyRequest\x12\x19\n" +
+	"\bparty_id\x18\x01 \x01(\tR\apartyId\x12:\n" +
+	"\x06fields\x18\x02 \x01(\v2\".civil.mesh.parties.v1.PartyFieldsR\x06fields\x12;\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMask\x12A\n" +
+	"\x0eeffective_from\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\reffectiveFrom\x12\x17\n" +
+	"\x04etag\x18\x05 \x01(\tH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"I\n" +
+	"\x13ChangePartyResponse\x122\n" +
+	"\x05party\x18\x01 \x01(\v2\x1c.civil.mesh.parties.v1.PartyR\x05party2\x8c\x02\n" +
 	"\x12PartiesReadService\x12o\n" +
 	"\x0eGetPartiesById\x12,.civil.mesh.parties.v1.GetPartiesByIdRequest\x1a-.civil.mesh.parties.v1.GetPartiesByIdResponse\"\x00\x12\x84\x01\n" +
-	"\x15GetPartiesByAddressId\x123.civil.mesh.parties.v1.GetPartiesByAddressIdRequest\x1a4.civil.mesh.parties.v1.GetPartiesByAddressIdResponse\"\x00B\xf0\x01\n" +
+	"\x15GetPartiesByAddressId\x123.civil.mesh.parties.v1.GetPartiesByAddressIdRequest\x1a4.civil.mesh.parties.v1.GetPartiesByAddressIdResponse\"\x002\xd0\x02\n" +
+	"\x13PartiesWriteService\x12f\n" +
+	"\vCreateParty\x12).civil.mesh.parties.v1.CreatePartyRequest\x1a*.civil.mesh.parties.v1.CreatePartyResponse\"\x00\x12i\n" +
+	"\fCorrectParty\x12*.civil.mesh.parties.v1.CorrectPartyRequest\x1a+.civil.mesh.parties.v1.CorrectPartyResponse\"\x00\x12f\n" +
+	"\vChangeParty\x12).civil.mesh.parties.v1.ChangePartyRequest\x1a*.civil.mesh.parties.v1.ChangePartyResponse\"\x00B\xf0\x01\n" +
 	"\x19com.civil.mesh.parties.v1B\fPartiesProtoP\x01ZNgithub.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parties/v1;partiesv1\xa2\x02\x03CMP\xaa\x02\x15Civil.Mesh.Parties.V1\xca\x02\x15Civil\\Mesh\\Parties\\V1\xe2\x02!Civil\\Mesh\\Parties\\V1\\GPBMetadata\xea\x02\x18Civil::Mesh::Parties::V1b\x06proto3"
 
 var (
@@ -386,35 +821,60 @@ func file_civil_mesh_parties_v1_parties_proto_rawDescGZIP() []byte {
 	return file_civil_mesh_parties_v1_parties_proto_rawDescData
 }
 
-var file_civil_mesh_parties_v1_parties_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_civil_mesh_parties_v1_parties_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_civil_mesh_parties_v1_parties_proto_goTypes = []any{
 	(*Party)(nil),                         // 0: civil.mesh.parties.v1.Party
 	(*GetPartiesByIdRequest)(nil),         // 1: civil.mesh.parties.v1.GetPartiesByIdRequest
 	(*GetPartiesByIdResponse)(nil),        // 2: civil.mesh.parties.v1.GetPartiesByIdResponse
 	(*GetPartiesByAddressIdRequest)(nil),  // 3: civil.mesh.parties.v1.GetPartiesByAddressIdRequest
 	(*GetPartiesByAddressIdResponse)(nil), // 4: civil.mesh.parties.v1.GetPartiesByAddressIdResponse
-	nil,                                   // 5: civil.mesh.parties.v1.GetPartiesByIdResponse.PartiesEntry
-	(*timestamppb.Timestamp)(nil),         // 6: google.protobuf.Timestamp
-	(*v1.PageInfo)(nil),                   // 7: civil.mesh.pagination.v1.PageInfo
+	(*PartyFields)(nil),                   // 5: civil.mesh.parties.v1.PartyFields
+	(*CreatePartyRequest)(nil),            // 6: civil.mesh.parties.v1.CreatePartyRequest
+	(*CreatePartyResponse)(nil),           // 7: civil.mesh.parties.v1.CreatePartyResponse
+	(*CorrectPartyRequest)(nil),           // 8: civil.mesh.parties.v1.CorrectPartyRequest
+	(*CorrectPartyResponse)(nil),          // 9: civil.mesh.parties.v1.CorrectPartyResponse
+	(*ChangePartyRequest)(nil),            // 10: civil.mesh.parties.v1.ChangePartyRequest
+	(*ChangePartyResponse)(nil),           // 11: civil.mesh.parties.v1.ChangePartyResponse
+	nil,                                   // 12: civil.mesh.parties.v1.GetPartiesByIdResponse.PartiesEntry
+	(*timestamppb.Timestamp)(nil),         // 13: google.protobuf.Timestamp
+	(*v1.PageInfo)(nil),                   // 14: civil.mesh.pagination.v1.PageInfo
+	(*fieldmaskpb.FieldMask)(nil),         // 15: google.protobuf.FieldMask
 }
 var file_civil_mesh_parties_v1_parties_proto_depIdxs = []int32{
-	6,  // 0: civil.mesh.parties.v1.Party.legal_valid_from:type_name -> google.protobuf.Timestamp
-	6,  // 1: civil.mesh.parties.v1.Party.legal_valid_to:type_name -> google.protobuf.Timestamp
-	6,  // 2: civil.mesh.parties.v1.GetPartiesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	5,  // 3: civil.mesh.parties.v1.GetPartiesByIdResponse.parties:type_name -> civil.mesh.parties.v1.GetPartiesByIdResponse.PartiesEntry
-	6,  // 4: civil.mesh.parties.v1.GetPartiesByAddressIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	13, // 0: civil.mesh.parties.v1.Party.legal_valid_from:type_name -> google.protobuf.Timestamp
+	13, // 1: civil.mesh.parties.v1.Party.legal_valid_to:type_name -> google.protobuf.Timestamp
+	13, // 2: civil.mesh.parties.v1.GetPartiesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	12, // 3: civil.mesh.parties.v1.GetPartiesByIdResponse.parties:type_name -> civil.mesh.parties.v1.GetPartiesByIdResponse.PartiesEntry
+	13, // 4: civil.mesh.parties.v1.GetPartiesByAddressIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
 	0,  // 5: civil.mesh.parties.v1.GetPartiesByAddressIdResponse.parties:type_name -> civil.mesh.parties.v1.Party
-	7,  // 6: civil.mesh.parties.v1.GetPartiesByAddressIdResponse.page_info:type_name -> civil.mesh.pagination.v1.PageInfo
-	0,  // 7: civil.mesh.parties.v1.GetPartiesByIdResponse.PartiesEntry.value:type_name -> civil.mesh.parties.v1.Party
-	1,  // 8: civil.mesh.parties.v1.PartiesReadService.GetPartiesById:input_type -> civil.mesh.parties.v1.GetPartiesByIdRequest
-	3,  // 9: civil.mesh.parties.v1.PartiesReadService.GetPartiesByAddressId:input_type -> civil.mesh.parties.v1.GetPartiesByAddressIdRequest
-	2,  // 10: civil.mesh.parties.v1.PartiesReadService.GetPartiesById:output_type -> civil.mesh.parties.v1.GetPartiesByIdResponse
-	4,  // 11: civil.mesh.parties.v1.PartiesReadService.GetPartiesByAddressId:output_type -> civil.mesh.parties.v1.GetPartiesByAddressIdResponse
-	10, // [10:12] is the sub-list for method output_type
-	8,  // [8:10] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	14, // 6: civil.mesh.parties.v1.GetPartiesByAddressIdResponse.page_info:type_name -> civil.mesh.pagination.v1.PageInfo
+	5,  // 7: civil.mesh.parties.v1.CreatePartyRequest.fields:type_name -> civil.mesh.parties.v1.PartyFields
+	13, // 8: civil.mesh.parties.v1.CreatePartyRequest.effective_from:type_name -> google.protobuf.Timestamp
+	0,  // 9: civil.mesh.parties.v1.CreatePartyResponse.party:type_name -> civil.mesh.parties.v1.Party
+	5,  // 10: civil.mesh.parties.v1.CorrectPartyRequest.fields:type_name -> civil.mesh.parties.v1.PartyFields
+	15, // 11: civil.mesh.parties.v1.CorrectPartyRequest.update_mask:type_name -> google.protobuf.FieldMask
+	13, // 12: civil.mesh.parties.v1.CorrectPartyRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	0,  // 13: civil.mesh.parties.v1.CorrectPartyResponse.party:type_name -> civil.mesh.parties.v1.Party
+	5,  // 14: civil.mesh.parties.v1.ChangePartyRequest.fields:type_name -> civil.mesh.parties.v1.PartyFields
+	15, // 15: civil.mesh.parties.v1.ChangePartyRequest.update_mask:type_name -> google.protobuf.FieldMask
+	13, // 16: civil.mesh.parties.v1.ChangePartyRequest.effective_from:type_name -> google.protobuf.Timestamp
+	0,  // 17: civil.mesh.parties.v1.ChangePartyResponse.party:type_name -> civil.mesh.parties.v1.Party
+	0,  // 18: civil.mesh.parties.v1.GetPartiesByIdResponse.PartiesEntry.value:type_name -> civil.mesh.parties.v1.Party
+	1,  // 19: civil.mesh.parties.v1.PartiesReadService.GetPartiesById:input_type -> civil.mesh.parties.v1.GetPartiesByIdRequest
+	3,  // 20: civil.mesh.parties.v1.PartiesReadService.GetPartiesByAddressId:input_type -> civil.mesh.parties.v1.GetPartiesByAddressIdRequest
+	6,  // 21: civil.mesh.parties.v1.PartiesWriteService.CreateParty:input_type -> civil.mesh.parties.v1.CreatePartyRequest
+	8,  // 22: civil.mesh.parties.v1.PartiesWriteService.CorrectParty:input_type -> civil.mesh.parties.v1.CorrectPartyRequest
+	10, // 23: civil.mesh.parties.v1.PartiesWriteService.ChangeParty:input_type -> civil.mesh.parties.v1.ChangePartyRequest
+	2,  // 24: civil.mesh.parties.v1.PartiesReadService.GetPartiesById:output_type -> civil.mesh.parties.v1.GetPartiesByIdResponse
+	4,  // 25: civil.mesh.parties.v1.PartiesReadService.GetPartiesByAddressId:output_type -> civil.mesh.parties.v1.GetPartiesByAddressIdResponse
+	7,  // 26: civil.mesh.parties.v1.PartiesWriteService.CreateParty:output_type -> civil.mesh.parties.v1.CreatePartyResponse
+	9,  // 27: civil.mesh.parties.v1.PartiesWriteService.CorrectParty:output_type -> civil.mesh.parties.v1.CorrectPartyResponse
+	11, // 28: civil.mesh.parties.v1.PartiesWriteService.ChangeParty:output_type -> civil.mesh.parties.v1.ChangePartyResponse
+	24, // [24:29] is the sub-list for method output_type
+	19, // [19:24] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_civil_mesh_parties_v1_parties_proto_init() }
@@ -425,15 +885,19 @@ func file_civil_mesh_parties_v1_parties_proto_init() {
 	file_civil_mesh_parties_v1_parties_proto_msgTypes[0].OneofWrappers = []any{}
 	file_civil_mesh_parties_v1_parties_proto_msgTypes[1].OneofWrappers = []any{}
 	file_civil_mesh_parties_v1_parties_proto_msgTypes[3].OneofWrappers = []any{}
+	file_civil_mesh_parties_v1_parties_proto_msgTypes[5].OneofWrappers = []any{}
+	file_civil_mesh_parties_v1_parties_proto_msgTypes[6].OneofWrappers = []any{}
+	file_civil_mesh_parties_v1_parties_proto_msgTypes[8].OneofWrappers = []any{}
+	file_civil_mesh_parties_v1_parties_proto_msgTypes[10].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_civil_mesh_parties_v1_parties_proto_rawDesc), len(file_civil_mesh_parties_v1_parties_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   13,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   2,
 		},
 		GoTypes:           file_civil_mesh_parties_v1_parties_proto_goTypes,
 		DependencyIndexes: file_civil_mesh_parties_v1_parties_proto_depIdxs,

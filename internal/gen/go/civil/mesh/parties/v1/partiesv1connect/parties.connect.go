@@ -23,6 +23,8 @@ const _ = connect.IsAtLeastVersion1_13_0
 const (
 	// PartiesReadServiceName is the fully-qualified name of the PartiesReadService service.
 	PartiesReadServiceName = "civil.mesh.parties.v1.PartiesReadService"
+	// PartiesWriteServiceName is the fully-qualified name of the PartiesWriteService service.
+	PartiesWriteServiceName = "civil.mesh.parties.v1.PartiesWriteService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -39,6 +41,15 @@ const (
 	// PartiesReadServiceGetPartiesByAddressIdProcedure is the fully-qualified name of the
 	// PartiesReadService's GetPartiesByAddressId RPC.
 	PartiesReadServiceGetPartiesByAddressIdProcedure = "/civil.mesh.parties.v1.PartiesReadService/GetPartiesByAddressId"
+	// PartiesWriteServiceCreatePartyProcedure is the fully-qualified name of the PartiesWriteService's
+	// CreateParty RPC.
+	PartiesWriteServiceCreatePartyProcedure = "/civil.mesh.parties.v1.PartiesWriteService/CreateParty"
+	// PartiesWriteServiceCorrectPartyProcedure is the fully-qualified name of the PartiesWriteService's
+	// CorrectParty RPC.
+	PartiesWriteServiceCorrectPartyProcedure = "/civil.mesh.parties.v1.PartiesWriteService/CorrectParty"
+	// PartiesWriteServiceChangePartyProcedure is the fully-qualified name of the PartiesWriteService's
+	// ChangeParty RPC.
+	PartiesWriteServiceChangePartyProcedure = "/civil.mesh.parties.v1.PartiesWriteService/ChangeParty"
 )
 
 // PartiesReadServiceClient is a client for the civil.mesh.parties.v1.PartiesReadService service.
@@ -136,4 +147,127 @@ func (UnimplementedPartiesReadServiceHandler) GetPartiesById(context.Context, *c
 
 func (UnimplementedPartiesReadServiceHandler) GetPartiesByAddressId(context.Context, *connect.Request[v1.GetPartiesByAddressIdRequest]) (*connect.Response[v1.GetPartiesByAddressIdResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parties.v1.PartiesReadService.GetPartiesByAddressId is not implemented"))
+}
+
+// PartiesWriteServiceClient is a client for the civil.mesh.parties.v1.PartiesWriteService service.
+type PartiesWriteServiceClient interface {
+	CreateParty(context.Context, *connect.Request[v1.CreatePartyRequest]) (*connect.Response[v1.CreatePartyResponse], error)
+	CorrectParty(context.Context, *connect.Request[v1.CorrectPartyRequest]) (*connect.Response[v1.CorrectPartyResponse], error)
+	ChangeParty(context.Context, *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error)
+}
+
+// NewPartiesWriteServiceClient constructs a client for the
+// civil.mesh.parties.v1.PartiesWriteService service. By default, it uses the Connect protocol with
+// the binary Protobuf Codec, asks for gzipped responses, and sends uncompressed requests. To use
+// the gRPC or gRPC-Web protocols, supply the connect.WithGRPC() or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewPartiesWriteServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) PartiesWriteServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	partiesWriteServiceMethods := v1.File_civil_mesh_parties_v1_parties_proto.Services().ByName("PartiesWriteService").Methods()
+	return &partiesWriteServiceClient{
+		createParty: connect.NewClient[v1.CreatePartyRequest, v1.CreatePartyResponse](
+			httpClient,
+			baseURL+PartiesWriteServiceCreatePartyProcedure,
+			connect.WithSchema(partiesWriteServiceMethods.ByName("CreateParty")),
+			connect.WithClientOptions(opts...),
+		),
+		correctParty: connect.NewClient[v1.CorrectPartyRequest, v1.CorrectPartyResponse](
+			httpClient,
+			baseURL+PartiesWriteServiceCorrectPartyProcedure,
+			connect.WithSchema(partiesWriteServiceMethods.ByName("CorrectParty")),
+			connect.WithClientOptions(opts...),
+		),
+		changeParty: connect.NewClient[v1.ChangePartyRequest, v1.ChangePartyResponse](
+			httpClient,
+			baseURL+PartiesWriteServiceChangePartyProcedure,
+			connect.WithSchema(partiesWriteServiceMethods.ByName("ChangeParty")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// partiesWriteServiceClient implements PartiesWriteServiceClient.
+type partiesWriteServiceClient struct {
+	createParty  *connect.Client[v1.CreatePartyRequest, v1.CreatePartyResponse]
+	correctParty *connect.Client[v1.CorrectPartyRequest, v1.CorrectPartyResponse]
+	changeParty  *connect.Client[v1.ChangePartyRequest, v1.ChangePartyResponse]
+}
+
+// CreateParty calls civil.mesh.parties.v1.PartiesWriteService.CreateParty.
+func (c *partiesWriteServiceClient) CreateParty(ctx context.Context, req *connect.Request[v1.CreatePartyRequest]) (*connect.Response[v1.CreatePartyResponse], error) {
+	return c.createParty.CallUnary(ctx, req)
+}
+
+// CorrectParty calls civil.mesh.parties.v1.PartiesWriteService.CorrectParty.
+func (c *partiesWriteServiceClient) CorrectParty(ctx context.Context, req *connect.Request[v1.CorrectPartyRequest]) (*connect.Response[v1.CorrectPartyResponse], error) {
+	return c.correctParty.CallUnary(ctx, req)
+}
+
+// ChangeParty calls civil.mesh.parties.v1.PartiesWriteService.ChangeParty.
+func (c *partiesWriteServiceClient) ChangeParty(ctx context.Context, req *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error) {
+	return c.changeParty.CallUnary(ctx, req)
+}
+
+// PartiesWriteServiceHandler is an implementation of the civil.mesh.parties.v1.PartiesWriteService
+// service.
+type PartiesWriteServiceHandler interface {
+	CreateParty(context.Context, *connect.Request[v1.CreatePartyRequest]) (*connect.Response[v1.CreatePartyResponse], error)
+	CorrectParty(context.Context, *connect.Request[v1.CorrectPartyRequest]) (*connect.Response[v1.CorrectPartyResponse], error)
+	ChangeParty(context.Context, *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error)
+}
+
+// NewPartiesWriteServiceHandler builds an HTTP handler from the service implementation. It returns
+// the path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewPartiesWriteServiceHandler(svc PartiesWriteServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	partiesWriteServiceMethods := v1.File_civil_mesh_parties_v1_parties_proto.Services().ByName("PartiesWriteService").Methods()
+	partiesWriteServiceCreatePartyHandler := connect.NewUnaryHandler(
+		PartiesWriteServiceCreatePartyProcedure,
+		svc.CreateParty,
+		connect.WithSchema(partiesWriteServiceMethods.ByName("CreateParty")),
+		connect.WithHandlerOptions(opts...),
+	)
+	partiesWriteServiceCorrectPartyHandler := connect.NewUnaryHandler(
+		PartiesWriteServiceCorrectPartyProcedure,
+		svc.CorrectParty,
+		connect.WithSchema(partiesWriteServiceMethods.ByName("CorrectParty")),
+		connect.WithHandlerOptions(opts...),
+	)
+	partiesWriteServiceChangePartyHandler := connect.NewUnaryHandler(
+		PartiesWriteServiceChangePartyProcedure,
+		svc.ChangeParty,
+		connect.WithSchema(partiesWriteServiceMethods.ByName("ChangeParty")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/civil.mesh.parties.v1.PartiesWriteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case PartiesWriteServiceCreatePartyProcedure:
+			partiesWriteServiceCreatePartyHandler.ServeHTTP(w, r)
+		case PartiesWriteServiceCorrectPartyProcedure:
+			partiesWriteServiceCorrectPartyHandler.ServeHTTP(w, r)
+		case PartiesWriteServiceChangePartyProcedure:
+			partiesWriteServiceChangePartyHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedPartiesWriteServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedPartiesWriteServiceHandler struct{}
+
+func (UnimplementedPartiesWriteServiceHandler) CreateParty(context.Context, *connect.Request[v1.CreatePartyRequest]) (*connect.Response[v1.CreatePartyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parties.v1.PartiesWriteService.CreateParty is not implemented"))
+}
+
+func (UnimplementedPartiesWriteServiceHandler) CorrectParty(context.Context, *connect.Request[v1.CorrectPartyRequest]) (*connect.Response[v1.CorrectPartyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parties.v1.PartiesWriteService.CorrectParty is not implemented"))
+}
+
+func (UnimplementedPartiesWriteServiceHandler) ChangeParty(context.Context, *connect.Request[v1.ChangePartyRequest]) (*connect.Response[v1.ChangePartyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.parties.v1.PartiesWriteService.ChangeParty is not implemented"))
 }

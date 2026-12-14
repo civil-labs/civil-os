@@ -4,13 +4,17 @@ package civil.public.parties.v1;
 
 import "buf/validate/validate.proto";
 import "civil/public/pagination/v1/pagination.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
-// Reads parties: the owners, grantors and grantees that parcels and
-// transfers refer to by `party_id`.
+// Reads and writes parties: the owners, grantors and grantees that parcels
+// and transfers refer to by `party_id`.
 //
 // Every read takes an optional `legal_as_of`, defaulting to now. A party is
 // returned only when it isn't voided and has a record at that time.
+//
+// Writes follow the legal-time write pattern of `AddressesService`. They
+// never change who owns what: ownership changes through transfers.
 service PartiesService {
   // Returns the requested parties. Unknown IDs, voided parties and parties
   // with no record at `legal_as_of` are left out.
@@ -24,6 +28,24 @@ service PartiesService {
   rpc GetPartiesByAddressId(GetPartiesByAddressIdRequest) returns (GetPartiesByAddressIdResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Creates a party with one open legal row from `effective_from`. `name`
+  // is required. Not safe to retry: a retry creates a second party. A
+  // `legacy_id` already in use, by a voided party or not, is
+  // `ALREADY_EXISTS`.
+  rpc CreateParty(CreatePartyRequest) returns (CreatePartyResponse) {}
+
+  // Rewrites, in place, the fields named in `update_mask` on the legal row
+  // containing `legal_as_of`. The row's legal bounds don't change.
+  rpc CorrectParty(CorrectPartyRequest) returns (CorrectPartyResponse) {}
+
+  // Records that the fields named in `update_mask` took new values at
+  // `effective_from`: the row containing it is split there, and the new row
+  // copies the unmasked fields. Where no row contains `effective_from`, the
+  // party is reopened with a new row up to the next one's start; that
+  // change must name `name` in its mask, and an unmasked
+  // `mailing_address_id` is unset.
+  rpc ChangeParty(ChangePartyRequest) returns (ChangePartyResponse) {}
 }
 
 // A party as of `legal_as_of`.
@@ -55,6 +77,109 @@ message Party {
   // When the legal row this party was read from ends (exclusive). Unset
   // when the row is open, valid until further notice.
   optional google.protobuf.Timestamp legal_valid_to = 7;
+}
+
+// The writable fields of a party.
+message PartyFields {
+  // The party's name, 1 to 500 characters. Leading and trailing whitespace
+  // is removed before it's stored. Required on create, and on a reopening
+  // change, and can't be cleared. Names needn't be unique.
+  optional string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+
+  // The UUID of the party's mailing address. It must exist, not be voided,
+  // and exist over the whole legal range of the row written. Unset means
+  // the address is unknown.
+  optional string mailing_address_id = 2 [(buf.validate.field).string.uuid = true];
+}
+
+message CreatePartyRequest {
+  // The new party's fields. `name` is required.
+  PartyFields fields = 1;
+
+  // When the party starts existing in legal time.
+  google.protobuf.Timestamp effective_from = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The party's ID in the system it was imported from. Unique. It can only
+  // be set here.
+  optional string legacy_id = 3 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CreatePartyResponse {
+  // The new party, as of its one legal row.
+  Party party = 1;
+}
+
+message CorrectPartyRequest {
+  string party_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  PartyFields fields = 2;
+
+  // The `PartyFields` paths to write. A masked, unset `mailing_address_id`
+  // clears it; a masked, unset `name` is `INVALID_ARGUMENT`. An unknown
+  // path is `INVALID_ARGUMENT`. Required and non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // A legal time in the row to correct. Defaults to now.
+  optional google.protobuf.Timestamp legal_as_of = 4 [(buf.validate.field).timestamp = {
+    gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+  }];
+
+  // The `etag` of the row to correct, as read. The write fails with
+  // `ABORTED` if that row has changed since, and with `FAILED_PRECONDITION`
+  // if it isn't the row at `legal_as_of`. Without it, the last write wins.
+  optional string etag = 5 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CorrectPartyResponse {
+  // The party as of the corrected row.
+  Party party = 1;
+}
+
+message ChangePartyRequest {
+  string party_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`. Unmasked fields
+  // keep the values of the row being split.
+  PartyFields fields = 2;
+
+  // The `PartyFields` paths that change, as for `CorrectParty`. Required and
+  // non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // When the change took effect in legal time. May be in the future.
+  google.protobuf.Timestamp effective_from = 4 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The `etag` of the row containing `effective_from`, as read. Must be
+  // left out when no row contains it.
+  optional string etag = 5 [(buf.validate.field).string.max_len = 1000];
+}
+
+message ChangePartyResponse {
+  // The party as of the new row from `effective_from`.
+  Party party = 1;
+}
+
+// Whose values span the range when two adjacent rows merge.
+enum Keep {
+  KEEP_UNSPECIFIED = 0;
+  // The earlier row's values: the later change never happened.
+  KEEP_EARLIER = 1;
+  // The later row's values: they were true all along.
+  KEEP_LATER = 2;
 }
 
 message GetPartiesByIdRequest {

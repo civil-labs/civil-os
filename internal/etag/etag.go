@@ -52,6 +52,8 @@ const (
 	// Affordance types have no legal time either
 	// (docs/archive/affordance-type-writes/spec.md, Etag).
 	KindAffordanceType Kind = 9
+	// A party's attribute rows (docs/party-writes/spec.md, Etags).
+	KindPartyAttributes Kind = 10
 )
 
 // Flag byte values: whether the row's legal range is bounded below, or the

@@ -18,6 +18,9 @@ message Party {
   string name = 2;
   optional string mailing_address_id = 3;
   optional string mailing_address = 4;
+  string etag = 5;
+  optional google.protobuf.Timestamp legal_valid_from = 6; // unset when unbounded below
+  optional google.protobuf.Timestamp legal_valid_to = 7; // unset when open
 }
 
 message GetPartiesByIdRequest {

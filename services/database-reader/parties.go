@@ -10,19 +10,11 @@ import (
 
 	parcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
 	partiesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parties/v1"
+	"github.com/civil-labs/civil-os/internal/partyrow"
 )
 
-// Parties are read at a legal time t ($1). A party is visible when it isn't
-// voided and has attributes at t; its mailing address is set only when that
-// address is visible too (docs/archive/address-party-read-api/spec.md, rules 1-2).
-const (
-	visiblePartyColumnsSQL = `pt.public_id::text, pa.name,
-		CASE WHEN maa.address_id IS NOT NULL THEN ma.public_id::text END, maa.formatted_address`
-	visiblePartyJoinsSQL = `
-	JOIN core.party_attributes pa ON pa.party_id = pt.party_id AND pa.legal_valid_range @> $1::timestamptz
-	LEFT JOIN core.addresses ma ON ma.address_id = pa.address_id AND NOT ma.is_voided
-	LEFT JOIN core.address_attributes maa ON maa.address_id = ma.address_id AND maa.legal_valid_range @> $1::timestamptz`
-)
+// Parties are read at a legal time t ($1) through internal/partyrow. A
+// party is visible when it isn't voided and has attributes at t.
 
 // visibleParcelJoinsSQL joins parcel p to the rows that make it visible at
 // $1 (not voided, with attributes then) and gives pg, its geometry then,
@@ -36,8 +28,8 @@ func scanParties(rows pgx.Rows) ([]*partiesv1.Party, error) {
 	defer rows.Close()
 	var out []*partiesv1.Party
 	for rows.Next() {
-		p := &partiesv1.Party{}
-		if err := rows.Scan(&p.PartyId, &p.Name, &p.MailingAddressId, &p.MailingAddress); err != nil {
+		p, err := partyrow.Scan(rows)
+		if err != nil {
 			return nil, err
 		}
 		out = append(out, p)
@@ -61,8 +53,8 @@ func (s *APIServer) GetPartiesById(
 		return connect.NewResponse(res), nil
 	}
 	rows, err := s.db.Query(ctx, `
-		SELECT `+visiblePartyColumnsSQL+`
-		FROM core.parties pt`+visiblePartyJoinsSQL+`
+		SELECT `+partyrow.Columns+`
+		FROM core.parties pt`+partyrow.Joins+`
 		WHERE NOT pt.is_voided AND pt.public_id = ANY($2::uuid[])`,
 		getTargetTime(req.Msg.LegalAsOf), req.Msg.PartyIds)
 	if err != nil {

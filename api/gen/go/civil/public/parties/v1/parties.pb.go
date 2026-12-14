@@ -31,15 +31,25 @@ type Party struct {
 	PartyId string `protobuf:"bytes,1,opt,name=party_id,json=partyId,proto3" json:"party_id,omitempty"`
 	// The party's name.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// The UUID of the party's mailing address. Unset when that address is
-	// voided or has no record at `legal_as_of`, so a set ID can always be
-	// read with `AddressesService.GetAddressesById`.
+	// The UUID of the party's mailing address. Unset when the address is
+	// unknown, or voided, or has no record at `legal_as_of`, so a set ID can
+	// always be read with `AddressesService.GetAddressesById`.
 	MailingAddressId *string `protobuf:"bytes,3,opt,name=mailing_address_id,json=mailingAddressId,proto3,oneof" json:"mailing_address_id,omitempty"`
 	// The mailing address's formatted text. Set exactly when
 	// `mailing_address_id` is.
 	MailingAddress *string `protobuf:"bytes,4,opt,name=mailing_address,json=mailingAddress,proto3,oneof" json:"mailing_address,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The etag of the legal row this party was read from. Send it back on a
+	// write to that row to fail with `ABORTED` if the row has changed since.
+	// Opaque: don't parse it.
+	Etag string `protobuf:"bytes,5,opt,name=etag,proto3" json:"etag,omitempty"`
+	// When the legal row this party was read from starts. Unset when the row
+	// has no recorded start.
+	LegalValidFrom *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=legal_valid_from,json=legalValidFrom,proto3,oneof" json:"legal_valid_from,omitempty"`
+	// When the legal row this party was read from ends (exclusive). Unset
+	// when the row is open, valid until further notice.
+	LegalValidTo  *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=legal_valid_to,json=legalValidTo,proto3,oneof" json:"legal_valid_to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Party) Reset() {
@@ -98,6 +108,27 @@ func (x *Party) GetMailingAddress() string {
 		return *x.MailingAddress
 	}
 	return ""
+}
+
+func (x *Party) GetEtag() string {
+	if x != nil {
+		return x.Etag
+	}
+	return ""
+}
+
+func (x *Party) GetLegalValidFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LegalValidFrom
+	}
+	return nil
+}
+
+func (x *Party) GetLegalValidTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LegalValidTo
+	}
+	return nil
 }
 
 type GetPartiesByIdRequest struct {
@@ -330,14 +361,19 @@ var File_civil_public_parties_v1_parties_proto protoreflect.FileDescriptor
 
 const file_civil_public_parties_v1_parties_proto_rawDesc = "" +
 	"\n" +
-	"%civil/public/parties/v1/parties.proto\x12\x17civil.public.parties.v1\x1a\x1bbuf/validate/validate.proto\x1a+civil/public/pagination/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc2\x01\n" +
+	"%civil/public/parties/v1/parties.proto\x12\x17civil.public.parties.v1\x1a\x1bbuf/validate/validate.proto\x1a+civil/public/pagination/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x90\x03\n" +
 	"\x05Party\x12\x19\n" +
 	"\bparty_id\x18\x01 \x01(\tR\apartyId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x121\n" +
 	"\x12mailing_address_id\x18\x03 \x01(\tH\x00R\x10mailingAddressId\x88\x01\x01\x12,\n" +
-	"\x0fmailing_address\x18\x04 \x01(\tH\x01R\x0emailingAddress\x88\x01\x01B\x15\n" +
+	"\x0fmailing_address\x18\x04 \x01(\tH\x01R\x0emailingAddress\x88\x01\x01\x12\x12\n" +
+	"\x04etag\x18\x05 \x01(\tR\x04etag\x12I\n" +
+	"\x10legal_valid_from\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampH\x02R\x0elegalValidFrom\x88\x01\x01\x12E\n" +
+	"\x0elegal_valid_to\x18\a \x01(\v2\x1a.google.protobuf.TimestampH\x03R\flegalValidTo\x88\x01\x01B\x15\n" +
 	"\x13_mailing_address_idB\x12\n" +
-	"\x10_mailing_address\"\xaf\x01\n" +
+	"\x10_mailing_addressB\x13\n" +
+	"\x11_legal_valid_fromB\x11\n" +
+	"\x0f_legal_valid_to\"\xaf\x01\n" +
 	"\x15GetPartiesByIdRequest\x120\n" +
 	"\tparty_ids\x18\x01 \x03(\tB\x13\xbaH\x10\x92\x01\r\b\x01\x10d\x18\x01\"\x05r\x03\xb0\x01\x01R\bpartyIds\x12T\n" +
 	"\vlegal_as_of\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x13\xbaH\x10\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01H\x00R\tlegalAsOf\x88\x01\x01B\x0e\n" +
@@ -389,21 +425,23 @@ var file_civil_public_parties_v1_parties_proto_goTypes = []any{
 	(*v1.PageInfo)(nil),                   // 7: civil.public.pagination.v1.PageInfo
 }
 var file_civil_public_parties_v1_parties_proto_depIdxs = []int32{
-	6, // 0: civil.public.parties.v1.GetPartiesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	5, // 1: civil.public.parties.v1.GetPartiesByIdResponse.parties:type_name -> civil.public.parties.v1.GetPartiesByIdResponse.PartiesEntry
-	6, // 2: civil.public.parties.v1.GetPartiesByAddressIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	0, // 3: civil.public.parties.v1.GetPartiesByAddressIdResponse.parties:type_name -> civil.public.parties.v1.Party
-	7, // 4: civil.public.parties.v1.GetPartiesByAddressIdResponse.page_info:type_name -> civil.public.pagination.v1.PageInfo
-	0, // 5: civil.public.parties.v1.GetPartiesByIdResponse.PartiesEntry.value:type_name -> civil.public.parties.v1.Party
-	1, // 6: civil.public.parties.v1.PartiesService.GetPartiesById:input_type -> civil.public.parties.v1.GetPartiesByIdRequest
-	3, // 7: civil.public.parties.v1.PartiesService.GetPartiesByAddressId:input_type -> civil.public.parties.v1.GetPartiesByAddressIdRequest
-	2, // 8: civil.public.parties.v1.PartiesService.GetPartiesById:output_type -> civil.public.parties.v1.GetPartiesByIdResponse
-	4, // 9: civil.public.parties.v1.PartiesService.GetPartiesByAddressId:output_type -> civil.public.parties.v1.GetPartiesByAddressIdResponse
-	8, // [8:10] is the sub-list for method output_type
-	6, // [6:8] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	6,  // 0: civil.public.parties.v1.Party.legal_valid_from:type_name -> google.protobuf.Timestamp
+	6,  // 1: civil.public.parties.v1.Party.legal_valid_to:type_name -> google.protobuf.Timestamp
+	6,  // 2: civil.public.parties.v1.GetPartiesByIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	5,  // 3: civil.public.parties.v1.GetPartiesByIdResponse.parties:type_name -> civil.public.parties.v1.GetPartiesByIdResponse.PartiesEntry
+	6,  // 4: civil.public.parties.v1.GetPartiesByAddressIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	0,  // 5: civil.public.parties.v1.GetPartiesByAddressIdResponse.parties:type_name -> civil.public.parties.v1.Party
+	7,  // 6: civil.public.parties.v1.GetPartiesByAddressIdResponse.page_info:type_name -> civil.public.pagination.v1.PageInfo
+	0,  // 7: civil.public.parties.v1.GetPartiesByIdResponse.PartiesEntry.value:type_name -> civil.public.parties.v1.Party
+	1,  // 8: civil.public.parties.v1.PartiesService.GetPartiesById:input_type -> civil.public.parties.v1.GetPartiesByIdRequest
+	3,  // 9: civil.public.parties.v1.PartiesService.GetPartiesByAddressId:input_type -> civil.public.parties.v1.GetPartiesByAddressIdRequest
+	2,  // 10: civil.public.parties.v1.PartiesService.GetPartiesById:output_type -> civil.public.parties.v1.GetPartiesByIdResponse
+	4,  // 11: civil.public.parties.v1.PartiesService.GetPartiesByAddressId:output_type -> civil.public.parties.v1.GetPartiesByAddressIdResponse
+	10, // [10:12] is the sub-list for method output_type
+	8,  // [8:10] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_civil_public_parties_v1_parties_proto_init() }

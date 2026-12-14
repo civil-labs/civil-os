@@ -15,7 +15,7 @@ one port.
 | `civil.public.valuations.v1` | `ValuationsService` | Valuations |
 | `civil.public.transfers.v1` | `RealPropertyTransfersService` | Real property transfers by transfer, parcel, map feature or party, with grantors, grantees, shares, codes and recordings. Paginated. |
 | `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s; the area also carries its own country's `id`. Countries (`GetCountries`, `GetCountriesByName`), each with an `etag` of its own; one country's names (`GetCountryNames`), with `own` marking its own name; and one country's administrative areas (`GetAdministrativeAreas`), each with an `etag`, all unpaginated. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary`; and for countries, `CreateCountry`, `CorrectCountry`, `DeleteCountry`, `AddCountryName`, `RemoveCountryName`; and for administrative areas, `CreateAdministrativeArea`, `CorrectAdministrativeArea`, `DeleteAdministrativeArea` (see [Writes](#writes)). |
-| `civil.public.parties.v1` | `PartiesService` | Parties (owners, grantors, grantees) by ID, and the parties with a mailing address (paginated) |
+| `civil.public.parties.v1` | `PartiesService` | Parties (owners, grantors, grantees) by ID, each with the legal bounds and `etag` of the row it was read from, and the parties with a mailing address (paginated). See [Parties without a mailing address](#parties-without-a-mailing-address). |
 | `civil.public.instance.v1` | `InstanceService` | Instance metadata and auth issuer (no token needed) |
 
 Two packages only hold messages that other services share:
@@ -232,6 +232,14 @@ A parcel's shape is a legal timeline of its own, and a parcel may have no
 shape at a legal time: a condominium unit, or one not yet drawn. Parcel reads
 still return such a parcel, with no `feature_id`. It has no extent, no tile,
 and isn't found by the `...ByFeatureId` lookups.
+
+## Parties without a mailing address
+
+A party's mailing address may be unknown. Party reads still return such a
+party, with no `mailing_address_id` or `mailing_address`, and it is still an
+owner, grantor or grantee wherever it was one. `GetPartiesByAddressId` never
+returns it. A party whose address is voided or has no record at the legal
+time is read the same way.
 
 ## Neighborhoods
 

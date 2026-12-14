@@ -175,6 +175,25 @@ what SeaweedFS doesn't), record's check covers it on every host
 ([spec](spec.md#manual-check-owner-before-the-first-feature-ships)) confirms
 what AWS enforces. The test then asserts only what SeaweedFS does.
 
+*Amended in PR 2, with the result.* With `ContentType`, `ContentLength` and
+`ChecksumSHA256` set in `BeforeSign` (and `request_checksum_calculation=
+when_required` on the bucket URL), the SDK signs `content-length`,
+`content-type` and `host` as headers and **hoists the checksum into the
+query string** as `X-Amz-Checksum-Sha256`, where the signature covers it.
+No SDK checksum parameter of its own is added. SeaweedFS enforces all three:
+a longer or shorter body or another content type fails the signature
+(`403`), and a body of the right length with other bytes is `400
+BadDigest`. A client that also sends `x-amz-checksum-sha256` as a header is
+refused (`403`), since that header isn't signed. So on S3 the signed
+request's `required_headers` hold `Content-Type` only. `Content-Length` is
+the body's length, which HTTP clients and browsers set themselves (browsers
+forbid setting it). The checksum travels in the URL. gocloud returns only
+the URL, not the SDK's signed headers, so the package builds
+`required_headers` from what it set. The spec still holds: the store binds
+the size and checksum. Only its wording that the client sends the checksum
+header, and the CORS row's `x-amz-checksum-*` allow-header, describe a
+header the client no longer needs. Allowing it is harmless.
+
 ### Step 2.2: `test: check whether Azurite signs user delegation SAS`
 
 A second spike (`azure_sas_integration_test.go`): start Azurite with OAuth
@@ -229,7 +248,8 @@ Unit tests for each, as the spec lists
   `SignedRequest` (URL, method, required headers) and expiry.
 - `s3_signer.go`: gocloud `SignedURL` with `BeforeSign` setting the fields
   step 2.1 found binding. `required_headers` lists every header the client
-  must send (`Content-Type`, the checksum header). `signGet` sets
+  must send: `Content-Type` only, since the checksum is in the signed URL
+  (*amended in PR 2*, step 2.1). `signGet` sets
   `ResponseContentDisposition` when the caller gives a file name.
 - `azure_signer.go`: the Azure SDK path from finding 4, with the user
   delegation key cache and the key source from step 2.2. `required_headers`

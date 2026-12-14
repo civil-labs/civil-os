@@ -15,7 +15,7 @@ one port.
 | `civil.public.valuations.v1` | `ValuationsService` | Valuations |
 | `civil.public.transfers.v1` | `RealPropertyTransfersService` | Real property transfers by transfer, parcel, map feature or party, with grantors, grantees, shares, codes and recordings. Paginated. |
 | `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s; the area also carries its own country's `id`. Countries (`GetCountries`, `GetCountriesByName`), each with an `etag` of its own; one country's names (`GetCountryNames`), with `own` marking its own name; and one country's administrative areas (`GetAdministrativeAreas`), each with an `etag`, all unpaginated. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary`; and for countries, `CreateCountry`, `CorrectCountry`, `DeleteCountry`, `AddCountryName`, `RemoveCountryName`; and for administrative areas, `CreateAdministrativeArea`, `CorrectAdministrativeArea`, `DeleteAdministrativeArea` (see [Writes](#writes)). |
-| `civil.public.parties.v1` | `PartiesService` | Parties (owners, grantors, grantees) by ID, each with the legal bounds and `etag` of the row it was read from, and the parties with a mailing address (paginated). See [Parties without a mailing address](#parties-without-a-mailing-address). |
+| `civil.public.parties.v1` | `PartiesService` | Parties (owners, grantors, grantees) by ID, each with the legal bounds and `etag` of the row it was read from, and the parties with a mailing address (paginated). See [Parties without a mailing address](#parties-without-a-mailing-address). Writes: `CreateParty`, `CorrectParty`, `ChangeParty` (see [Writes](#writes)). |
 | `civil.public.instance.v1` | `InstanceService` | Instance metadata and auth issuer (no token needed) |
 
 Two packages only hold messages that other services share:
@@ -176,6 +176,15 @@ Writes need a database writer: without one, they return `Unavailable`.
   time; a geometry row that gains time must stay inside the attribute rows.
   Removing a parcel's first start, or its first shape's start, is refused:
   move it instead.
+- **Parties follow the address pattern**
+  ([`docs/party-writes/spec.md`](../../../docs/party-writes/spec.md)), on
+  one timeline of name and mailing address. A name is stored trimmed of
+  whitespace at either end, 1 to 500 characters, and needn't be unique. It
+  can't be cleared, so a reopening `ChangeParty` must name it. A masked
+  `mailing_address_id` left unset clears it: the address is unknown. A set
+  one must exist over the whole row written. Party writes never change who
+  owns what, which changes through transfers. Messages name parties only by
+  `party_id`, never by name or address.
 - **Every etag names the type of row it came from.** Sending a country's
   etag to an area write, or any other mix, is `InvalidArgument`.
 

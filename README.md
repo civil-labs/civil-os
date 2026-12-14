@@ -32,8 +32,19 @@ This starts the following, all on fictional data in open ocean:
 
 - PostGIS, with every migration applied and a synthetic dataset of 20 parcels;
 - a local [Dex](https://dexidp.io) OIDC server;
+- [SeaweedFS](https://github.com/seaweedfs/seaweedfs), an S3-compatible
+  object store, at <http://s3.localhost:8333>, holding the instance metadata
+  in a `civil-os-dev` bucket;
 - the gateway on <http://localhost:8080>, with the reader, writer and tile
   server behind it.
+
+Containers reach SeaweedFS by the same name. If your host's resolver doesn't
+answer `*.localhost` names (some Linux and WSL setups don't), add this line
+to your hosts file:
+
+```text
+127.0.0.1 s3.localhost
+```
 
 `docker compose down -v` stops everything and deletes the database.
 

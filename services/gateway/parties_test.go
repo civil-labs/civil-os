@@ -22,7 +22,7 @@ import (
 
 // partyWrites are the PartiesService RPCs served by the database writer
 // (docs/party-writes/spec.md).
-var partyWrites = []string{"CreateParty", "CorrectParty", "ChangeParty"}
+var partyWrites = []string{"CreateParty", "CorrectParty", "ChangeParty", "RetireParty", "VoidParty", "MovePartyBoundary", "RemovePartyBoundary"}
 
 func partiesClient(g *gateway) partiesv1connect.PartiesServiceClient {
 	return partiesv1connect.NewPartiesServiceClient(http.DefaultClient, g.url,
@@ -162,6 +162,16 @@ func TestPartyWriteValidation(t *testing.T) {
 		_, err := c.ChangeParty(ctx, connect.NewRequest(req))
 		check("change, "+what, err)
 	}
+
+	g.mesh.reset(0)
+	_, err := c.RetireParty(ctx, connect.NewRequest(&publicpartiesv1.RetirePartyRequest{PartyId: id}))
+	check("retire, no effective_to", err)
+	_, err = c.VoidParty(ctx, connect.NewRequest(&publicpartiesv1.VoidPartyRequest{PartyId: "nope"}))
+	check("void, non-UUID id", err)
+	_, err = c.MovePartyBoundary(ctx, connect.NewRequest(&publicpartiesv1.MovePartyBoundaryRequest{PartyId: id, Boundary: from}))
+	check("move, no move_to", err)
+	_, err = c.RemovePartyBoundary(ctx, connect.NewRequest(&publicpartiesv1.RemovePartyBoundaryRequest{PartyId: id, Boundary: from, Keep: 99}))
+	check("remove, undefined keep", err)
 
 	// The limits themselves are allowed: 500 characters, not bytes.
 	g.mesh.reset(0)

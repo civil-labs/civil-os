@@ -20,6 +20,10 @@ service PartiesWriteService {
   rpc CreateParty(CreatePartyRequest) returns (CreatePartyResponse) {}
   rpc CorrectParty(CorrectPartyRequest) returns (CorrectPartyResponse) {}
   rpc ChangeParty(ChangePartyRequest) returns (ChangePartyResponse) {}
+  rpc RetireParty(RetirePartyRequest) returns (RetirePartyResponse) {}
+  rpc VoidParty(VoidPartyRequest) returns (VoidPartyResponse) {}
+  rpc MovePartyBoundary(MovePartyBoundaryRequest) returns (MovePartyBoundaryResponse) {}
+  rpc RemovePartyBoundary(RemovePartyBoundaryRequest) returns (RemovePartyBoundaryResponse) {}
 }
 
 message Party {
@@ -90,4 +94,50 @@ message ChangePartyRequest {
 
 message ChangePartyResponse {
   Party party = 1;
+}
+
+message RetirePartyRequest {
+  string party_id = 1;
+  google.protobuf.Timestamp effective_to = 2;
+  optional string etag = 3;
+}
+
+message RetirePartyResponse {
+  Party party = 1;
+}
+
+message VoidPartyRequest {
+  string party_id = 1;
+  optional string etag = 2;
+}
+
+message VoidPartyResponse {}
+
+message MovePartyBoundaryRequest {
+  string party_id = 1;
+  google.protobuf.Timestamp boundary = 2;
+  google.protobuf.Timestamp move_to = 3;
+  optional string etag = 4;
+}
+
+message MovePartyBoundaryResponse {
+  repeated Party parties = 1;
+}
+
+message RemovePartyBoundaryRequest {
+  string party_id = 1;
+  google.protobuf.Timestamp boundary = 2;
+  Keep keep = 3;
+  optional string etag = 4;
+}
+
+message RemovePartyBoundaryResponse {
+  Party party = 1;
+}
+
+// Mirrors civil.public.parties.v1.Keep; TestKeepValuesMatch checks it.
+enum Keep {
+  KEEP_UNSPECIFIED = 0;
+  KEEP_EARLIER = 1;
+  KEEP_LATER = 2;
 }

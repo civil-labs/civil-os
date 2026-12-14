@@ -33,12 +33,14 @@ import (
 	publicneighborhoodsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1/neighborhoodsv1connect"
 	publicparcelsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/parcels/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/parcels/v1/parcelsv1connect"
+	publicpartiesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/parties/v1"
 	publicpartiesv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/parties/v1/partiesv1connect"
 	publictransfersv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/transfers/v1/transfersv1connect"
 	publicvaluationsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/valuations/v1/valuationsv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/zoning/v1/zoningv1connect"
 	meshaddressesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1"
 	meshparcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
+	meshpartiesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parties/v1"
 	"github.com/civil-labs/civil-os/internal/testutil"
 )
 
@@ -581,6 +583,7 @@ func TestKeepValuesMatch(t *testing.T) {
 	}{
 		{"addresses", publicaddressesv1.Keep(0).Descriptor().Values(), meshaddressesv1.Keep(0).Descriptor().Values()},
 		{"parcels", publicparcelsv1.Keep(0).Descriptor().Values(), meshparcelsv1.Keep(0).Descriptor().Values()},
+		{"parties", publicpartiesv1.Keep(0).Descriptor().Values(), meshpartiesv1.Keep(0).Descriptor().Values()},
 	} {
 		if c.pub.Len() != c.mesh.Len() {
 			t.Fatalf("%s: public Keep has %d values, mesh %d", c.name, c.pub.Len(), c.mesh.Len())

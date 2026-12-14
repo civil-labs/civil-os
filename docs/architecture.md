@@ -170,7 +170,10 @@ and variables together.
 | writer | `CIVIL_OS_WRITER_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | `CIVIL_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | yes (port defaults to `5432`) | |
 | tile-server | `CIVIL_OS_TILE_SERVER_DATABASE_URL` | `DATABASE_URL` | yes | |
 
-`compose.yaml` is a complete working example of this configuration.
+`compose.yaml` is a complete working example of this configuration. Besides
+the four services it runs PostGIS, Dex, and SeaweedFS, an S3-compatible
+object store at `http://s3.localhost:8333`. The gateway reads its instance
+metadata from SeaweedFS through an `s3://` URL with the local endpoint.
 
 ## Request log
 

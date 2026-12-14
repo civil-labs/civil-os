@@ -294,6 +294,24 @@ Unit tests for each, as the spec lists
 Unit tests: the S3 signer's `BeforeSign` callback sets the expected fields;
 the Azure key cache renews before expiry (fake clock and key source).
 
+*Amended in PR 2:*
+- The host is chosen by the URL's scheme, not found afterwards. `s3://`
+  opens through gocloud's URL opener, and `bucket.As` confirms an AWS SDK
+  v2 client. `azblob://` is opened by the package itself: it builds the
+  service URL as gocloud does (`AZURE_STORAGE_ACCOUNT`,
+  `AZURE_STORAGE_DOMAIN`, `AZURE_STORAGE_PROTOCOL`, or the URL's
+  `storage_account`, `domain` and `protocol`), makes one `service.Client`
+  with `DefaultAzureCredential`, and gives gocloud its container client. So
+  reads, writes and signing share one identity and no account key is ever
+  read. A path-style emulator URL (`localemu`, or a `localhost` or
+  `127.0.0.1` domain) is refused, because it can't sign (step 2.2). Any
+  other scheme, or a bucket URL with a path, is an error at open time.
+- `OpenAll` lives here (step 2.3). Purposes that share a URL share one
+  opened bucket. One error names every missing or unopenable setting.
+- User delegation keys are fetched for an hour, and renewed when a SAS of
+  the requested lifetime, plus five minutes of clock skew, would outlive
+  the cached one. SAS and key start times are backdated five minutes.
+
 ### Step 2.5: `chore: add the upload catalog, issue and download`
 
 - `catalog.go`: SQL against the purpose's catalog table, quoted with

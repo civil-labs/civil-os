@@ -300,6 +300,52 @@ guaranteed contract, is decided by
 [`docs/tile-source-allowlist`](../../../docs/tile-source-allowlist/intent.md).
 Until then, treat `get_parcel_tiles` as the only supported source.
 
+## Uploading and downloading files
+
+Features that store files (certified rolls first) have their own RPCs, one
+to ask for an upload URL and one that uses the upload. They share the
+messages in `civil.public.storage.v1`. Files go straight between the client
+and the store through signed URLs, never through the API, and the server
+chooses every object key.
+
+**Uploading:**
+
+1. Call the feature's upload-URL RPC with its `UploadRequestFields`: the
+   file's `size_bytes` (1 to 5000 MiB, or the feature's lower limit), its
+   `content_type`, and one or more `checksums`, each with a different
+   algorithm.
+2. The response holds an `UploadTarget`. Its `method` is a `oneof`. Today
+   the server only answers with `single`: one request with the whole file
+   as its body. Send `single.method` to `single.url` with exactly
+   `single.required_headers` and the file as the body. Send no bearer token:
+   the URL is its own authorization. HTTP clients and browsers set
+   `Content-Length` from the body, and it must be the declared size.
+3. **A client that finds no method it knows must fail** with an "unsupported
+   upload method" error, never guess. Later methods (multipart, for files
+   over 5000 MiB) will only be sent to clients that say they accept them.
+4. Upload before `expires_at` (15 minutes). Then call the feature's RPC that
+   uses the upload, with `upload_id`. The server checks the file's size and
+   checksum before it records it. A file that doesn't match is refused
+   (`FailedPrecondition`), and you must ask for a new upload URL.
+
+**Checksums.** The server decides which algorithms it accepts, per kind of
+file. Today that's SHA-256 only (`CHECKSUM_ALGORITHM_SHA256`), as lower-case
+hex. Send every algorithm you can compute; the server uses the one it
+prefers and ignores the rest. If none is accepted, the RPC fails with
+`InvalidArgument` and an `UnsupportedChecksum` error detail that lists the
+accepted algorithms, most preferred first: compute one and ask again. There
+is no separate call to discover them.
+
+**Browsers need a streaming hash.** `crypto.subtle.digest` hashes a buffer
+held whole in memory, which a large file can't be. Use a streaming
+implementation, such as a WebAssembly one (`hash-wasm`), fed the file in
+chunks.
+
+**Downloading.** A feature's download RPC returns a `DownloadTarget`: a
+`GET` in `request`, valid until `expires_at` (15 minutes), and the file's
+`checksum` as recorded, to check what you downloaded. Range requests work
+on it. A file that hasn't been recorded has no download.
+
 ## Versioning and compatibility
 
 This directory is released on its own, separately from the app:

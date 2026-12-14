@@ -145,6 +145,12 @@ The rules:
   case, or an offset such as `INFO+2`. A service's own
   `CIVIL_OS_<SERVICE>_LOG_LEVEL` overrides the shared one. The tile server uses
   Martin's `RUST_LOG` instead.
+- **Bucket URLs** are one setting per object storage purpose a service runs:
+  `CIVIL_OS_<SERVICE>_<MODULE>_<PURPOSE>_BUCKET_URL`, upper case with `-` as
+  `_` (for example `CIVIL_OS_JOB_RUNNER_ASSESSMENT_ROLL_UPLOADS_BUCKET_URL`).
+  Each is required when its module is enabled. See
+  [Object storage](#object-storage). No purpose exists yet, so the table
+  below has none.
 
 The Old name column maps each variable to the pre-monorepo name it replaced.
 The rename isn't backwards compatible, so deployments must switch image names
@@ -174,6 +180,96 @@ and variables together.
 the four services it runs PostGIS, Dex, and SeaweedFS, an S3-compatible
 object store at `http://s3.localhost:8333`. The gateway reads its instance
 metadata from SeaweedFS through an `s3://` URL with the local endpoint.
+
+## Object storage
+
+Files too large for the API or for rows (certified rolls, modeling runs,
+exports) are kept in buckets. `internal/objectstore` is the only code that
+talks to them. Clients upload and download directly to the store through
+short-lived signed URLs. A service never streams a client's file through
+itself, and clients never get store credentials. The design is in
+`docs/object-storage/spec.md`.
+
+**Purposes.** A purpose is one kind of object a module stores, with one
+policy: a maximum size (at most 5000 MiB), the content types and checksum
+algorithms it accepts, and its catalog table. The module that owns it
+declares it in Go and registers it at startup. A service refuses to start
+if a registered purpose's bucket URL is missing or can't be opened, and
+names every such setting.
+
+**Buckets are opaque and may be shared.** Each purpose has its own bucket
+URL setting, and a deployment may point any number of purposes, across
+modules, at one bucket. civil-os keeps them apart by a reserved key layout:
+
+| Prefix | Holds |
+|---|---|
+| `pending/<module>/<purpose>/<upload_id>` | Uploads not yet recorded. One lifecycle rule on `pending/` expires them for every purpose. |
+| `<module>/<purpose>/<feature path>/<upload_id>[.<ext>]` | Recorded objects. Immutable, and every key names its upload, so two uploads never share one. |
+
+`pending`, `tmp` and `system` can't be module names. civil-os never lists,
+changes or deletes keys outside its own prefixes, so a bucket may hold
+other objects too.
+
+**Catalog.** Each feature keeps a catalog table in its module's schema, one
+row per upload: a `bigint` identity primary key, `public_id` (the upload
+ID), `object_key`, `status` (`pending` or `recorded`, tied to `object_key`
+and `recorded_at` by a check constraint), `size_bytes`,
+`checksum_algorithm`, `checksum`, `content_type`, `created_at`,
+`recorded_at`, `system_updated_at` and `trace_id`. The package runs the
+SQL for those columns inside the feature's transaction.
+
+**Uploads.** The client declares the size, content type and one or more
+checksums. The server picks the purpose's preferred algorithm among them
+(SHA-256 only, today), inserts a pending row, and returns a signed `PUT`,
+valid for 15 minutes. Recording streams the object and checks its size
+and checksum, copies it to its permanent key, and marks the row recorded
+in the feature's transaction. The read and the copy are pinned to the
+object's ETag, so the bytes copied are the bytes checked. Recording is safe
+to run twice and to resume. Downloads are a signed `GET` for a recorded
+row, also valid for 15 minutes.
+
+**Bucket URLs** are `gocloud.dev/blob` URLs with no path:
+
+| Host | URL |
+|---|---|
+| AWS S3 | `s3://<bucket>?region=<region>&request_checksum_calculation=when_required` |
+| S3-compatible | `s3://<bucket>?endpoint=<url>&region=<region>&use_path_style=true&request_checksum_calculation=when_required` |
+| Azure Blob | `azblob://<container>`, with the account in `AZURE_STORAGE_ACCOUNT` (or `storage_account=`), and optionally `domain=` and `protocol=` |
+
+`request_checksum_calculation=when_required` is required on S3: without it
+the AWS SDK adds a CRC32 checksum to every request, which a presigned URL
+can't carry from a browser. Azure URLs must give a production-style host
+(`<account>.<domain>`). The SDK signs for the account named by the host's
+first label, so the emulator's path-style form (`localemu`, a `localhost`
+domain) is refused. Only `s3://` and `azblob://` buckets can be signed.
+
+### Host requirements
+
+What a deployment provides for each bucket. Infrastructure code creates all
+of it; civil-os creates nothing.
+
+| | AWS S3 | S3-compatible | Azure Blob |
+|---|---|---|---|
+| Identity | EKS Pod Identity (or IRSA) for each service that runs a module's storage code. | An access key and secret per service, in a Kubernetes secret, as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. | AKS workload identity (a managed identity) per service, found by `DefaultAzureCredential`. No account keys. |
+| Object grants | `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` on `<bucket>/pending/<module>/*` and `<bucket>/<module>/*` for each module the service runs (or the whole bucket); `s3:ListBucket` on the bucket, so a missing key reads as not found. | The store's equivalent. | `Storage Blob Data Contributor` on the container, optionally narrowed by an ABAC condition to the module's prefixes. |
+| Signing | No extra grant: the URL acts as the signing identity. | Signed with the access key. | `Microsoft.Storage/storageAccounts/blobServices/generateUserDelegationKey` on the account (in `Storage Blob Delegator`), for user delegation SAS. |
+| Pending expiry | Lifecycle rule: prefix `pending/`, expire after 7 days. | The store's lifecycle or TTL on `pending/`, if any; otherwise the deployment clears it until the cleanup job exists. | Lifecycle management rule: `prefixMatch` `<container>/pending/`, delete 7 days after creation. |
+| Unfinished multipart | Lifecycle rule: abort incomplete multipart uploads after 7 days (unused today). | The equivalent, if supported. | None needed. |
+| Encryption | On by default (SSE-S3). With SSE-KMS, the identity also needs `kms:GenerateDataKey` and `kms:Decrypt` on the key. Block SSE-C. | The store's at-rest encryption, if any. | On by default. A customer-managed key is set on the account and needs nothing from the service. |
+| CORS | `PUT` and `GET` from the gateway's allowed origins. Allow header `Content-Type`. Expose `ETag`. | The same, where supported. | `PUT` and `GET` from the gateway's allowed origins. Allow headers `Content-Type`, `x-ms-blob-type` and `x-ms-version`. Expose `ETag`. |
+| Public access | Blocked. | Off. | Off. |
+
+On S3 the signed URL binds the content type and length as signed headers,
+and the SHA-256 checksum in its query string, so the store refuses a
+mismatched upload. Clients send only `Content-Type`. Allowing
+`x-amz-checksum-*` headers in CORS does no harm, but no client needs them.
+A SAS on Azure can't bind the size or checksum, so recording's own check is
+the only one there. The gateway allows any origin today, so the bucket
+rule is `*` until the gateway's origins become configurable. A signed URL
+is the credential, so an open origin lets no one upload without one.
+
+In compose, SeaweedFS serves the `civil-os-dev` bucket at
+`http://s3.localhost:8333`, and feature purposes point their URLs at it.
 
 ## Request log
 

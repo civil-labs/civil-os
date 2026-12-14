@@ -153,10 +153,12 @@ gocloud's `As` escape hatch to reach the native client, in that one place.
    ([Checksums](#checksums)), inserts a pending catalog row with it, and
    signs a `PUT` for `pending/<module>/<purpose>/<upload_id>`, valid for 15
    minutes.
-   - **S3 and S3-compatible:** the signature covers `Content-Type`,
-     `Content-Length` and the store's header for the chosen algorithm
-     (`x-amz-checksum-sha256` today). S3 refuses an upload whose length or
-     checksum differs.
+   - **S3 and S3-compatible:** the signature covers `Content-Type` and
+     `Content-Length` as signed headers, and the chosen algorithm's checksum
+     (`X-Amz-Checksum-Sha256` today) in the URL's signed query string. S3
+     refuses an upload whose length, type or checksum differs. The client
+     sends only `Content-Type`; it doesn't send the checksum as a header
+     (amended by [`plan.md`](plan.md), step 2.1).
    - **Azure:** a user delegation SAS with create and write permission on
      that one blob. It can't bind the size or checksum.
 3. The response is an `UploadTarget` ([Public messages](#public-messages)):
@@ -188,6 +190,13 @@ Record is safe to run twice, and may run in a job that restarts:
 5. Mark the row recorded, with the permanent key, in the feature's
    transaction.
 6. Delete the pending object. If this fails, the lifecycle rule removes it.
+
+Steps 3 and 4 are pinned to the object's ETag from step 2: the read and the
+copy each fail if the object has changed since. On Azure the SAS can't bind
+the bytes and stays valid for 15 minutes, so a client could otherwise upload
+again between the check and the copy, and the permanent object would hold
+bytes nobody checked. A changed object is `FAILED_PRECONDITION`, and record
+may run again (amended by [`plan.md`](plan.md), step 2.6).
 
 Step 3 reads the whole object, up to 5000 MiB. Features that record large
 files do it in a job, not in a request.
@@ -347,11 +356,12 @@ use, so a future algorithm is a cheap change:
   Updated clients send both the old and the new checksum during the change,
   and the server can switch its preference whenever it's ready.
 - **The store's check follows the choice.** The signed URL binds the
-  store's header for the chosen algorithm, and the signed request's
-  `required_headers` tell the client to send it. An algorithm the store can't check is still
-  checked by record.
+  chosen algorithm's checksum where the store can check it (on S3, in the
+  signed query string, so the client sends no checksum header). An
+  algorithm the store can't check is still checked by record.
 - **Adding an algorithm** is an enum value (`feat:`), a hash in
-  `internal/objectstore`, its store headers, and a purpose accepting it. No
+  `internal/objectstore`, how each store binds it, and a purpose accepting
+  it. No
   message changes and no migration: the catalog already stores the
   algorithm.
 
@@ -391,7 +401,7 @@ creates all of it; civil-os creates nothing.
 | Pending expiry | Lifecycle rule: prefix `pending/`, expire after 7 days. | The store's lifecycle or TTL on `pending/`, if it has one. If not, the deployment clears it until the cleanup job exists. | Lifecycle management rule: `prefixMatch` `<container>/pending/`, delete 7 days after creation. |
 | Unfinished multipart | Lifecycle rule: abort incomplete multipart uploads after 7 days (unused today; see [Designed for multipart](#designed-for-multipart)). | The equivalent, if supported. | None needed: uncommitted blocks are discarded after 7 days. |
 | Encryption | On by default (SSE-S3). With SSE-KMS, the identity also needs `kms:GenerateDataKey` and `kms:Decrypt` on the key, since a signed URL acts as its signer. Block SSE-C. | The store's at-rest encryption, if it has one; the deployment decides. | On by default. A customer-managed key in Key Vault is set on the account and needs nothing from the service. |
-| CORS | `PUT` and `GET` from the gateway's allowed origins. Allow headers `Content-Type`, `x-amz-sdk-checksum-algorithm` and the `x-amz-checksum-*` header of each accepted algorithm (`x-amz-checksum-sha256` today). Expose `ETag`. | The same, where the store supports CORS. | `PUT` and `GET` from the gateway's allowed origins. Allow headers `Content-Type`, `x-ms-blob-type` and `x-ms-version`. Expose `ETag`. |
+| CORS | `PUT` and `GET` from the gateway's allowed origins. Allow header `Content-Type`. Expose `ETag`. (The checksum is in the signed URL, so clients send no `x-amz-checksum-*` header; allowing one does no harm.) | The same, where the store supports CORS. | `PUT` and `GET` from the gateway's allowed origins. Allow headers `Content-Type`, `x-ms-blob-type` and `x-ms-version`. Expose `ETag`. |
 | Public access | Blocked. | Off. | Off. |
 
 The gateway allows any origin today (`services/gateway/main.go`), so the

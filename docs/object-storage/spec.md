@@ -158,8 +158,8 @@ gocloud's `As` escape hatch to reach the native client, in that one place.
    - **Azure:** a user delegation SAS with create and write permission on
      that one blob. It can't bind the size or checksum.
 3. The response is an `UploadTarget` ([Public messages](#public-messages)):
-   the URL, the method, the headers the client must send, the expiry and the
-   upload ID.
+   the upload ID, the expiry, and a `single` signed request with the URL, the
+   method and the headers the client must send.
 4. The client `PUT`s the file directly to the store.
 5. The client calls the feature's RPC that uses the upload, naming the
    upload ID (e.g. `CertifyRoll`). The feature, or the job it starts, calls
@@ -260,16 +260,26 @@ A new `api/proto/public/civil/public/storage/v1/storage.proto` holds messages
 only, no service, as `pagination` and `recordings` do:
 
 ```proto
+// One HTTP request the client makes directly to the store.
+message SignedRequest {
+  string url = 1;
+  string method = 2;                         // "PUT" or "GET"
+  map<string, string> required_headers = 3;  // send exactly these
+}
+
 message UploadTarget {
   string upload_id = 1;                      // the catalog row's public_id; pass it to the feature's record RPC
-  string url = 2;
-  string method = 3;                         // "PUT"
-  map<string, string> required_headers = 4;  // send exactly these
-  google.protobuf.Timestamp expires_at = 5;
+  google.protobuf.Timestamp expires_at = 2;
+  // How to upload. A client that finds no case it knows must fail with
+  // an "unsupported upload method" error, never guess.
+  oneof method {
+    SignedRequest single = 3;                // one request with the whole file; the only method today
+    // Reserved for later: MultipartUpload multipart = 4;
+  }
 }
 
 message DownloadTarget {
-  string url = 1;
+  SignedRequest request = 1;                 // a GET; range requests work on it
   google.protobuf.Timestamp expires_at = 2;
   Checksum checksum = 3;                     // as recorded
 }
@@ -298,9 +308,24 @@ message UnsupportedChecksum {
 }
 ```
 
-Clients follow `UploadTarget` without knowing the host: send `method` to `url`
-with `required_headers` and the file as the body. Field names and validation
-rules are settled in the plan. The package is new messages only, so the
+Clients follow `UploadTarget` without knowing the host: for `single`, send
+its `method` to its `url` with its `required_headers` and the file as the
+body. Field names and validation rules are settled in the plan.
+
+**The upload method is a `oneof` from the start** so the server can hand out
+other methods later without old clients misreading them. Moving fields into
+a `oneof` after release fails `buf breaking` (`FIELD_SAME_ONEOF`), so the
+shape is fixed now. Two rules go with it:
+
+- **The server only answers with a method the client accepts.** Today every
+  client accepts `single` and nothing else. When another method is added,
+  `UploadRequestFields` gains a list of the methods the client accepts; an
+  absent list means `single` only, which is what every older client
+  effectively says, so the field is non-breaking. A file that needs a method
+  the client hasn't accepted is `INVALID_ARGUMENT` with a detail naming the
+  method it needs, as `UnsupportedChecksum` does for checksums.
+- **A client that finds no case it knows fails clearly.** That covers a
+  server bug or a client that sends the list wrongly; the README says so. The package is new messages only, so the
 release is `feat:`.
 
 ### Checksums
@@ -320,8 +345,8 @@ use, so a future algorithm is a cheap change:
   Updated clients send both the old and the new checksum during the change,
   and the server can switch its preference whenever it's ready.
 - **The store's check follows the choice.** The signed URL binds the
-  store's header for the chosen algorithm, and `UploadTarget.required_headers`
-  tells the client to send it. An algorithm the store can't check is still
+  store's header for the chosen algorithm, and the signed request's
+  `required_headers` tell the client to send it. An algorithm the store can't check is still
   checked by record.
 - **Adding an algorithm** is an enum value (`feat:`), a hash in
   `internal/objectstore`, its store headers, and a purpose accepting it. No
@@ -470,10 +495,15 @@ uploads can be added without breaking what this spec ships:
 
 What this spec does now to keep that cheap:
 
-1. `UploadTarget` is a message, so a session ID and parts can be added as new
-   fields.
-2. The client declares the size up front, so the server can choose single or
-   multipart by size later without changing existing clients.
+1. `UploadTarget` holds the method in a `oneof`, with `single` its only
+   case. Multipart becomes a new case (a session and a list of
+   `SignedRequest`s for the parts) without a breaking change, and old clients
+   that meet it fail clearly instead of uploading to the wrong place.
+2. The server only answers with a method the client accepts, and clients
+   declare multipart support with a new, optional request field. Old clients
+   stay on `single`; a file too large for it is refused with the method it
+   needs. The client also declares the size up front, so the server chooses
+   by size.
 3. The whole-file checksum check is the server's, not the host's, and the
    server chooses the algorithm, so a purpose can add CRC64NVME for S3's
    multipart check without a message change.
@@ -488,7 +518,8 @@ What this spec does now to keep that cheap:
   a link to a `docs/object-storage.md` that holds it, if it's long). The
   config table gains the rule for `…_BUCKET_URL` settings.
 - `api/proto/public` README: how a client uses `UploadTarget` and
-  `DownloadTarget`; how it picks a checksum and handles
+  `DownloadTarget`, including failing on an upload method it doesn't know;
+  how it picks a checksum and handles
   `UnsupportedChecksum`; and that browser clients need a streaming hash for
   large files ([Checksums](#checksums)).
 - The intent's status notes that this spec changes outcomes 1 and 3 (done
@@ -507,8 +538,9 @@ What this spec does now to keep that cheap:
 4. Two purposes sharing a bucket stay inside their own prefixes.
 5. A service refuses to start without a required bucket URL, naming the
    setting.
-6. `civil.public.storage.v1` exists with `UploadTarget`, `DownloadTarget` and
-   `UploadRequestFields`, and `buf breaking` passes.
+6. `civil.public.storage.v1` exists with `SignedRequest`, `UploadTarget`
+   (with its `method` `oneof`), `DownloadTarget` and `UploadRequestFields`,
+   and `buf breaking` passes.
 7. Compose runs SeaweedFS, the gateway reads instance metadata from it, and
    `mise run test:e2e` passes.
 8. `docs/architecture.md` documents the conventions and host requirements.

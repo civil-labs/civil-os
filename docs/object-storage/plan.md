@@ -175,6 +175,25 @@ what SeaweedFS doesn't), record's check covers it on every host
 ([spec](spec.md#manual-check-owner-before-the-first-feature-ships)) confirms
 what AWS enforces. The test then asserts only what SeaweedFS does.
 
+*Amended in PR 2, with the result.* With `ContentType`, `ContentLength` and
+`ChecksumSHA256` set in `BeforeSign` (and `request_checksum_calculation=
+when_required` on the bucket URL), the SDK signs `content-length`,
+`content-type` and `host` as headers and **hoists the checksum into the
+query string** as `X-Amz-Checksum-Sha256`, where the signature covers it.
+No SDK checksum parameter of its own is added. SeaweedFS enforces all three:
+a longer or shorter body or another content type fails the signature
+(`403`), and a body of the right length with other bytes is `400
+BadDigest`. A client that also sends `x-amz-checksum-sha256` as a header is
+refused (`403`), since that header isn't signed. So on S3 the signed
+request's `required_headers` hold `Content-Type` only. `Content-Length` is
+the body's length, which HTTP clients and browsers set themselves (browsers
+forbid setting it). The checksum travels in the URL. gocloud returns only
+the URL, not the SDK's signed headers, so the package builds
+`required_headers` from what it set. The spec still holds: the store binds
+the size and checksum. Only its wording that the client sends the checksum
+header, and the CORS row's `x-amz-checksum-*` allow-header, describe a
+header the client no longer needs. Allowing it is harmless.
+
 ### Step 2.2: `test: check whether Azurite signs user delegation SAS`
 
 A second spike (`azure_sas_integration_test.go`): start Azurite with OAuth
@@ -193,6 +212,24 @@ create and write permission, and upload through it.
   (none exists yet, [owner decisions](#owner-decisions)).
 
 The commit amends this plan with the result.
+
+*Amended in PR 2, with the result.* **It works.** Azurite 3.38.0, with
+`--oauth basic` over HTTPS (a certificate made by the test at run time),
+issues a user delegation key to a test token credential. A user delegation
+SAS signed with it, with create and write permission on one blob, uploads
+that blob (`201`). It is refused for another blob, once expired, and with
+read permission only (`403`). So the Azure integration tests in step 2.7 use
+user delegation throughout, the signer needs no account-key source, and no
+manual Azure check is needed for the delegation key itself.
+
+One trap: the Azure SDK takes the account name it signs for from the first
+label of the service URL's host. Azurite's usual path-style URL
+(`https://127.0.0.1:10000/devstoreaccount1/`) therefore signs for the wrong
+account and every SAS fails. The tests use Azurite's production-style host,
+`devstoreaccount1.blob.localhost`, with an HTTP client that dials the
+container whatever the name. Deployments use `<account>.blob.core.windows.net`,
+which is already that shape, and the package builds its service URL in the
+same form.
 
 ### Step 2.3: `chore: add object storage purposes, keys and checksums`
 
@@ -222,6 +259,19 @@ Pure Go, no host or database:
 Unit tests for each, as the spec lists
 ([spec](spec.md#unit-tests-internalobjectstore)).
 
+*Amended in PR 2:*
+- A purpose also names its catalog's identity column (`CatalogID`, e.g.
+  `roll_upload_id` for `assessment.roll_uploads`), because the spec's names
+  are singular and can't be derived from the table's.
+- `Register` also refuses a purpose with no content types, and two purposes
+  whose settings would collide (`land-use`/`x` and `land`/`use-x` both
+  become `…_LAND_USE_X_BUCKET_URL`).
+- A feature path may be empty (`<module>/<purpose>/<upload_id>`). A bad
+  feature path or extension is the feature's bug, so it is `Internal`.
+- `config.go` holds the setting names and the check that names every
+  missing setting. `OpenAll` moves to step 2.4, because opening an Azure
+  bucket needs the signer's credential.
+
 ### Step 2.4: `chore: sign object store requests per host`
 
 - `signer.go`: a `signer` interface with `signPut(ctx, key, putParams)` and
@@ -229,7 +279,8 @@ Unit tests for each, as the spec lists
   `SignedRequest` (URL, method, required headers) and expiry.
 - `s3_signer.go`: gocloud `SignedURL` with `BeforeSign` setting the fields
   step 2.1 found binding. `required_headers` lists every header the client
-  must send (`Content-Type`, the checksum header). `signGet` sets
+  must send: `Content-Type` only, since the checksum is in the signed URL
+  (*amended in PR 2*, step 2.1). `signGet` sets
   `ResponseContentDisposition` when the caller gives a file name.
 - `azure_signer.go`: the Azure SDK path from finding 4, with the user
   delegation key cache and the key source from step 2.2. `required_headers`
@@ -242,6 +293,24 @@ Unit tests for each, as the spec lists
 
 Unit tests: the S3 signer's `BeforeSign` callback sets the expected fields;
 the Azure key cache renews before expiry (fake clock and key source).
+
+*Amended in PR 2:*
+- The host is chosen by the URL's scheme, not found afterwards. `s3://`
+  opens through gocloud's URL opener, and `bucket.As` confirms an AWS SDK
+  v2 client. `azblob://` is opened by the package itself: it builds the
+  service URL as gocloud does (`AZURE_STORAGE_ACCOUNT`,
+  `AZURE_STORAGE_DOMAIN`, `AZURE_STORAGE_PROTOCOL`, or the URL's
+  `storage_account`, `domain` and `protocol`), makes one `service.Client`
+  with `DefaultAzureCredential`, and gives gocloud its container client. So
+  reads, writes and signing share one identity and no account key is ever
+  read. A path-style emulator URL (`localemu`, or a `localhost` or
+  `127.0.0.1` domain) is refused, because it can't sign (step 2.2). Any
+  other scheme, or a bucket URL with a path, is an error at open time.
+- `OpenAll` lives here (step 2.3). Purposes that share a URL share one
+  opened bucket. One error names every missing or unopenable setting.
+- User delegation keys are fetched for an hour, and renewed when a SAS of
+  the requested lifetime, plus five minutes of clock skew, would outlive
+  the cached one. SAS and key start times are backdated five minutes.
 
 ### Step 2.5: `chore: add the upload catalog, issue and download`
 
@@ -268,6 +337,22 @@ the Azure key cache renews before expiry (fake clock and key source).
   (`InvalidArgument`, `FailedPrecondition`, `Internal`), so features return
   them as they are.
 
+*Amended in PR 2:*
+- `IssueUpload` and `MarkRecorded` take a `pgx.Tx`. Reads that need no
+  transaction (`IssueDownload`, and step 2.6's `VerifyAndCopy`) take a
+  `Querier` (a `pgx.Tx`, `*pgx.Conn` or `*pgxpool.Pool`).
+- The upload target also returns the row's `bigint` catalog ID, so the
+  feature fills its own columns and foreign keys without another query.
+- `trace_id` is set when the row is inserted and again when it is recorded,
+  as on every other table.
+- A purpose's content types are lower case. The request's type is trimmed
+  and lower-cased before it is compared, signed and stored.
+- `Write` only writes under the purpose's recorded prefix, with
+  `IfNotExist`, so a recorded object is never overwritten. `Read` only reads
+  there. `RecordedKey` is exported so producers name keys by the layout.
+  A missing row is `NotFound`; a pending row has no download
+  (`FailedPrecondition`).
+
 ### Step 2.6: `chore: record uploads`
 
 `Record` follows the spec's steps ([spec](spec.md#recording)), split so no
@@ -282,6 +367,24 @@ database transaction stays open while a file is hashed:
   writes. A second attempt that finds the row already recorded is a no-op.
 - The pending object is deleted after the transaction commits; a failure
   there is logged, and the lifecycle rule cleans up.
+
+*Amended in PR 2:*
+- **The read and the copy are pinned to the ETag** seen when the pending
+  object is first inspected (`IfMatch` on the read, a source `IfMatch` on
+  the copy, through gocloud's `BeforeRead` and `BeforeCopy`). On Azure the
+  SAS can't bind the bytes, and the URL stays valid for 15 minutes, so a
+  client could otherwise upload again between the hash and the copy, and
+  the permanent object would hold bytes nobody checked. If the object
+  changed, record is `FailedPrecondition` and may be run again.
+- A pending object of the wrong size is deleted as well as one with the
+  wrong checksum. Neither can ever be recorded.
+- If the pending object is missing, the row is read again: a racing attempt
+  that recorded the upload and deleted the object returns its key rather
+  than failing.
+- The delete after commit is `DeletePending`, which the feature calls once
+  its transaction has committed. `MarkRecorded` also takes the trace ID
+  (step 2.5), and checks the key is under the purpose's recorded prefix and
+  ends with this upload's ID.
 
 ### Step 2.7: `test: object storage integration tests on SeaweedFS and Azurite`
 

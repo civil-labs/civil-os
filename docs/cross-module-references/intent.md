@@ -88,6 +88,14 @@ federation is specced.
 - **The same interface in-process and across services.** The write check
   calls the owning module's read interface; it mustn't matter whether that's
   a function call or a mesh call (the cross-module read question in PR #196).
+- **Cross-module lookups are batched.** Every read one module offers
+  another takes a list of `public_id`s (bounded, as the reverse-lookup reads
+  take 1 to 100) and returns them in one call. No module looks up references
+  one row at a time: in-process that's a loop of queries, and across
+  services it's a round trip per row. The owning module turns the
+  `public_id`s into its own `bigint` IDs once, at its edge, and joins on
+  `bigint` inside its schema, so the UUID is paid for once per call, not once
+  per join.
 - **Loaders keep writing by SQL.** They skip layer 1, so layers 2 and 3 must
   cover their writes.
 - **No public API change is required.** Reconciliation reports and flags may
@@ -107,8 +115,21 @@ federation is specced.
   whose rule says to, and flags them in modules whose rule says to flag.
 - The same tests pass with the two modules in one process and in separate
   services.
+- A batched cross-module lookup of a full batch, at a synthetic scale the
+  spec sets, is benchmarked against the same lookup by `bigint` in one
+  schema, in one process and across services, so the cost of resolving
+  `public_id`s is known rather than assumed.
 
 ## Open questions (carry into spec)
+
+- **Hot paths across modules.** Some reads need another module's fields on
+  every call, such as a search in one module filtered by a field another
+  module owns. A batched call per request may still be too slow there. Should
+  a module keep a local, read-only copy of the few fields it needs, kept
+  current by the same layer 2 event consumer? If so: which fields may be
+  copied (the source module's classification and confidentiality labels
+  travel with them), how stale a copy may be, and how one is rebuilt from
+  scratch.
 
 - **A database backstop for loaders.** A one-way constraint trigger on the
   referencing table (checking the other schema on insert and update, nothing

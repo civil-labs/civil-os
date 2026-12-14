@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-10 |
-| **Status** | Draft, written with [`../batch-jobs/intent.md`](../batch-jobs/intent.md), [`../valuation-certification/intent.md`](../valuation-certification/intent.md) and [`../modeling-runs/intent.md`](../modeling-runs/intent.md). Accepted when merged. |
+| **Status** | Draft, written with [`../batch-jobs/intent.md`](../batch-jobs/intent.md), [`../valuation-certification/intent.md`](../valuation-certification/intent.md) and [`../modeling-runs/intent.md`](../modeling-runs/intent.md). Accepted when merged. [`spec.md`](spec.md) changes outcomes 1 (buckets may be shared, with purposes kept apart by prefix) and 3 (a module, not a service, owns each purpose). |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem

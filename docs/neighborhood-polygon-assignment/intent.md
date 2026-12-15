@@ -6,13 +6,13 @@
 | **Date** | 2026-12-14 |
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **Siblings** | [`../neighborhood-writes/intent.md`](../neighborhood-writes/intent.md), which assigns one parcel at a time and leaves this out; [`../batch-jobs/intent.md`](../batch-jobs/intent.md), for work too large for one call |
+| **Siblings** | [`../archive/neighborhood-writes/intent.md`](../archive/neighborhood-writes/intent.md), which assigns one parcel at a time and leaves this out; [`../batch-jobs/intent.md`](../batch-jobs/intent.md), for work too large for one call |
 
 ## Problem
 
 Planners draw neighborhoods with legal standing, such as wards and
 districts, as shapes on a map. The neighborhood writes
-([`../neighborhood-writes/intent.md`](../neighborhood-writes/intent.md))
+([`../archive/neighborhood-writes/intent.md`](../archive/neighborhood-writes/intent.md))
 put one parcel in a neighborhood per call. To redraw a ward, the
 caller works out which parcels fall inside the new shape, and then makes
 one write for each, with no single preview and no atomic result: a

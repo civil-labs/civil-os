@@ -145,7 +145,7 @@ Writes need a database writer: without one, they return `Unavailable`.
   naming up to 10 of their parcels. Masking it without a value is
   `InvalidArgument`; on create it defaults to false.
 - **Neighborhoods and neighborhood definitions follow the land use
-  pattern** ([`docs/neighborhood-writes/spec.md`](../../../docs/neighborhood-writes/spec.md)),
+  pattern** ([`docs/archive/neighborhood-writes/spec.md`](../../../docs/archive/neighborhood-writes/spec.md)),
   with the same name rules, except that a neighborhood's name need only be
   unique within its definition. `CreateNeighborhood` fixes the
   neighborhood's definition for its life; an unknown one is

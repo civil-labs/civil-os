@@ -102,7 +102,7 @@ const (
 )
 
 // Neighborhoods; see the header of database/fixtures/synthetic.sql and
-// docs/neighborhood-writes/spec.md. Every definition is dated, and each
+// docs/archive/neighborhood-writes/spec.md. Every definition is dated, and each
 // neighborhood belongs to one definition.
 const (
 	DistrictDefinition        = 1  // 'Fixture districts'

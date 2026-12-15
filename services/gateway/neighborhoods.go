@@ -11,7 +11,7 @@ import (
 )
 
 // NeighborhoodServer serves NeighborhoodsService: neighborhood reads, and
-// neighborhood and definition writes (docs/neighborhood-writes/spec.md).
+// neighborhood and definition writes (docs/archive/neighborhood-writes/spec.md).
 type NeighborhoodServer struct {
 	dbReaderClient meshneighborhoodsv1connect.NeighborhoodsReadServiceClient
 	dbWriterClient meshneighborhoodsv1connect.NeighborhoodsWriteServiceClient // nil when writes are disabled

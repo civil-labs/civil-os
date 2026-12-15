@@ -21,7 +21,7 @@ import (
 )
 
 // neighborhoodWrites are the NeighborhoodsService RPCs served by the
-// database writer (docs/neighborhood-writes/spec.md).
+// database writer (docs/archive/neighborhood-writes/spec.md).
 var neighborhoodWrites = []string{
 	"CreateNeighborhood", "CorrectNeighborhood", "DeleteNeighborhood",
 	"CreateNeighborhoodDefinition", "CorrectNeighborhoodDefinition", "DeleteNeighborhoodDefinition",
@@ -115,7 +115,7 @@ func TestNeighborhoodWritesWithoutWriter(t *testing.T) {
 }
 
 // TestNeighborhoodWriteValidation checks the protovalidate rules on the
-// writes (docs/neighborhood-writes/spec.md, Validation): each invalid
+// writes (docs/archive/neighborhood-writes/spec.md, Validation): each invalid
 // request is InvalidArgument and never reaches the mesh, and the limits
 // themselves pass.
 func TestNeighborhoodWriteValidation(t *testing.T) {

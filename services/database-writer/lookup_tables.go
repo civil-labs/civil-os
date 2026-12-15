@@ -18,7 +18,7 @@ import (
 // (docs/archive/land-use-writes/spec.md), improvement types
 // (docs/archive/improvement-type-writes/spec.md), affordance types
 // (docs/archive/affordance-type-writes/spec.md), and neighborhoods and their
-// definitions (docs/neighborhood-writes/spec.md). Each table is a
+// definitions (docs/archive/neighborhood-writes/spec.md). Each table is a
 // lookupTable; its server converts the request's fields and reads the row
 // back.
 
@@ -41,7 +41,7 @@ type lookupTable struct {
 	groups []referrerGroup
 	// scope, when set, is the column names are unique within: a
 	// neighborhood's name need only be free in its own definition
-	// (docs/neighborhood-writes/plan.md, finding 6). Every row of a
+	// (docs/archive/neighborhood-writes/plan.md, finding 6). Every row of a
 	// scoped table has a scope value, fixed for its life.
 	scope string
 	// beforeCorrect, when set, runs in correct after the lock and etag

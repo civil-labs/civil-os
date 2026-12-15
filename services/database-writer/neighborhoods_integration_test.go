@@ -20,7 +20,7 @@ import (
 )
 
 // Tests for the neighborhood and definition writes
-// (docs/neighborhood-writes/spec.md, acceptance criteria 1-4), on the
+// (docs/archive/neighborhood-writes/spec.md, acceptance criteria 1-4), on the
 // fixtures: definition 1 'Fixture districts' with North (1), South (2) and
 // Unused (4) Fixture; definition 2 'Fixture wards' with Fixture Ward A (3)
 // and its own North Fixture (5).

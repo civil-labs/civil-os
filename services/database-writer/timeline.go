@@ -25,7 +25,7 @@ type timeline struct {
 	owner string    // the column naming the record the row belongs to
 	kind  etag.Kind // the kind of the rows' etags
 	// scope, when set, is a second column a record's rows share: a parcel's
-	// neighborhood rows under one definition (docs/neighborhood-writes/plan.md,
+	// neighborhood rows under one definition (docs/archive/neighborhood-writes/plan.md,
 	// finding 5). scopeID is its value; in sets it.
 	scope   string
 	scopeID int64

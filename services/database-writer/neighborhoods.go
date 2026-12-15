@@ -14,7 +14,7 @@ import (
 	neighborhoodsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/neighborhoods/v1"
 )
 
-// Neighborhood and definition writes (docs/neighborhood-writes/spec.md,
+// Neighborhood and definition writes (docs/archive/neighborhood-writes/spec.md,
 // Neighborhoods and definitions), through the shared reference table code
 // in lookup_tables.go, as the land use writes are. A neighborhood's name is
 // unique within its definition, so its table is scoped by it.

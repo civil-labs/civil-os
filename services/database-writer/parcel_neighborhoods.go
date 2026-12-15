@@ -14,7 +14,7 @@ import (
 	neighborhoodsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/neighborhoods/v1"
 )
 
-// Assignment writes (docs/neighborhood-writes/spec.md, Assignments). An
+// Assignment writes (docs/archive/neighborhood-writes/spec.md, Assignments). An
 // assignment timeline is a parcel's rows under one definition, so the
 // shared timeline code works on parcelNeighborhoods.in(definitionID). Every
 // write locks the parcel's identity row first, as the parcel writes do,

@@ -416,7 +416,7 @@ if 3.3 set it up by SQL, switches to `RetireParcelNeighborhood`.
 
 `docs: archive the neighborhood writes docs`, after PR 4 merges:
 `docs/neighborhood-writes/` moves to `docs/archive/neighborhood-writes/`.
-Relative links inside the three files are updated (`../archive/…` becomes
+Relative links inside the three files are updated (`../…` becomes
 `../…`, and links to live docs gain a `../`). So are links to them from
 elsewhere, such as `docs/neighborhood-polygon-assignment/intent.md` and
 `docs/modeling-runs/intent.md`. A `grep -rn "neighborhood-writes/" docs
@@ -432,7 +432,7 @@ CLAUDE.md` before and after confirms no link is left dangling.
 | 4 Definitions | 2.3 |
 | 5 Create an assignment | 3.3 |
 | 6 Correct an assignment | 3.3 |
-| 7 Change an assignment | 3.3 (reopening via `RetireParcelNeighborhood` in 4.2) |
+| 7 Change an assignment | 3.3 (reopening a fixture row that ends in 2023) |
 | 8 Retire and reopen | 4.2 |
 | 9 Boundaries | 4.2 |
 | 10 Delete an assignment | 3.3 |

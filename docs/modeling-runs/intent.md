@@ -35,7 +35,7 @@ So:
   they are evidence for the values in a roll, and must outlive the run
   unchanged. Today they live on the modeler's disk, in each tool's own
   export format. The neighborhood tables hold only neighborhoods with legal
-  standing ([`../neighborhood-writes/intent.md`](../neighborhood-writes/intent.md)).
+  standing ([`../archive/neighborhood-writes/intent.md`](../archive/neighborhood-writes/intent.md)).
 
 Runs aren't certified values and must stay out of the legal valuation tables
 ([`../valuation-certification/intent.md`](../valuation-certification/intent.md)).
@@ -146,5 +146,5 @@ Added 2026-12-14, for a run's inputs:
 - Generating neighborhoods or land tables in civil-os, and converters for
   particular tools' exports.
 - Writes to neighborhoods with legal standing
-  ([`../neighborhood-writes/intent.md`](../neighborhood-writes/intent.md)).
+  ([`../archive/neighborhood-writes/intent.md`](../archive/neighborhood-writes/intent.md)).
 - Certified values ([`../valuation-certification/intent.md`](../valuation-certification/intent.md)).

@@ -54,6 +54,12 @@ const (
 	KindAffordanceType Kind = 9
 	// A party's attribute rows (docs/archive/party-writes/spec.md, Etags).
 	KindPartyAttributes Kind = 10
+	// Neighborhoods and their definitions have no legal time; a parcel's
+	// neighborhood assignments under one definition are a legal timeline
+	// (docs/neighborhood-writes/spec.md, Etags).
+	KindNeighborhood           Kind = 11
+	KindNeighborhoodDefinition Kind = 12
+	KindParcelNeighborhood     Kind = 13
 )
 
 // Flag byte values: whether the row's legal range is bounded below, or the

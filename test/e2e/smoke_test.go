@@ -1328,8 +1328,10 @@ func TestSmoke(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if d := defs.Msg.NeighborhoodDefinitions[tu.NeighborhoodDefinitionID(tu.WardDefinition)]; d.GetName() != "Fixture wards" {
-			t.Errorf("ward definition = %v", d)
+		for n, name := range map[int]string{tu.DistrictDefinition: "Fixture districts", tu.WardDefinition: "Fixture wards"} {
+			if d := defs.Msg.NeighborhoodDefinitions[tu.NeighborhoodDefinitionID(n)]; d.GetName() != name || d.GetEtag() == "" {
+				t.Errorf("definition %d = %v", n, d)
+			}
 		}
 
 		wards := tu.NeighborhoodDefinitionID(tu.WardDefinition)
@@ -1340,6 +1342,11 @@ func TestSmoke(t *testing.T) {
 			t.Fatal(err)
 		}
 		got := slices.Sorted(maps.Keys(res.Msg.Neighborhoods))
+		for id, n := range res.Msg.Neighborhoods {
+			if n.GetNeighborhoodDefinitionId() != wards {
+				t.Errorf("neighborhood %s has definition %q, want the wards", id, n.GetNeighborhoodDefinitionId())
+			}
+		}
 		want := []string{tu.NeighborhoodID(tu.WardANeighborhood), tu.NeighborhoodID(tu.WardNorthNeighborhood)}
 		slices.Sort(want)
 		if !slices.Equal(got, want) {
@@ -1354,6 +1361,17 @@ func TestSmoke(t *testing.T) {
 		}
 		if got := p.Msg.Parcels[tu.ParcelID(3)].GetParcelDetails().GetNeighborhoodId(); got != tu.NeighborhoodID(tu.WardANeighborhood) {
 			t.Errorf("parcel 3 ward = %q", got)
+		}
+
+		pn, err := nbhds.GetParcelNeighborhoodsByParcelId(ctx, authed(token, &neighborhoodsv1.GetParcelNeighborhoodsByParcelIdRequest{
+			ParcelIds: []string{tu.ParcelID(3)}, NeighborhoodDefinitionId: &wards,
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rows := pn.Msg.ParcelNeighborhoods; len(rows) != 1 || rows[0].GetNeighborhoodId() != tu.NeighborhoodID(tu.WardANeighborhood) ||
+			rows[0].GetEtag() == "" || rows[0].GetLegalValidFrom() == nil || rows[0].LegalValidTo != nil {
+			t.Errorf("parcel 3's ward rows = %v", rows)
 		}
 	})
 

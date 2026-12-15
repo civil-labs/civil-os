@@ -11,7 +11,7 @@ one port.
 | `civil.public.landuses.v1` | `LandUsesService` | Land uses and land-use types, each with an `etag` of its own (`GetLandUses`, `GetLandUseTypes`), unpaginated. Writes: `CreateLandUse`, `CorrectLandUse`, `DeleteLandUse`, `CreateLandUseType`, `CorrectLandUseType`, `DeleteLandUseType` (see [Writes](#writes)). |
 | `civil.public.zoning.v1` | `ZoningService` | Zoning designations |
 | `civil.public.affordances.v1` | `AffordancesService` | Affordance types (the kinds of right a parcel has, such as base zoning or an overlay), each with `requires_zoning` and an `etag` of its own (`GetAffordanceTypes`), unpaginated. Writes: `CreateAffordanceType`, `CorrectAffordanceType`, `DeleteAffordanceType` (see [Writes](#writes)). |
-| `civil.public.neighborhoods.v1` | `NeighborhoodsService` | Neighborhood definitions (with `is_legal`), and neighborhoods with the definitions that use them, optionally filtered by definition. Both RPCs accept Connect GET. |
+| `civil.public.neighborhoods.v1` | `NeighborhoodsService` | Neighborhood definitions, and neighborhoods with their definition, optionally filtered by definition, each with an `etag` of its own; and parcels' dated neighborhood assignments (`GetParcelNeighborhoodsByParcelId`). Every RPC accepts Connect GET. |
 | `civil.public.valuations.v1` | `ValuationsService` | Valuations |
 | `civil.public.transfers.v1` | `RealPropertyTransfersService` | Real property transfers by transfer, parcel, map feature or party, with grantors, grantees, shares, codes and recordings. Paginated. |
 | `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s; the area also carries its own country's `id`. Countries (`GetCountries`, `GetCountriesByName`), each with an `etag` of its own; one country's names (`GetCountryNames`), with `own` marking its own name; and one country's administrative areas (`GetAdministrativeAreas`), each with an `etag`, all unpaginated. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary`; and for countries, `CreateCountry`, `CorrectCountry`, `DeleteCountry`, `AddCountryName`, `RemoveCountryName`; and for administrative areas, `CreateAdministrativeArea`, `CorrectAdministrativeArea`, `DeleteAdministrativeArea` (see [Writes](#writes)). |
@@ -159,7 +159,7 @@ Writes need a database writer: without one, they return `Unavailable`.
   the parcel's attribute rows. A parcel's shape keeps its `feature_id`
   across changes, so a map feature follows the parcel.
 - **Retiring a parcel ends its child rows.** `RetireParcel` at T also ends,
-  at T, the parcel's geometry, ownership, affordance, legal neighborhood,
+  at T, the parcel's geometry, ownership, affordance, neighborhood,
   improvement and valuation rows that contain T. It's refused, changing
   nothing, when one of those rows starts at or after T (it would be
   emptied), or a transfer names the parcel at or after T; the message names
@@ -259,29 +259,33 @@ time is read the same way.
 
 ## Neighborhoods
 
-Parcels are grouped into neighborhoods under one or more *neighborhood
-definitions*. An instance can have several definitions, and none, one or
-several of them can be legal. A parcel has at most one neighborhood per
-definition at a time.
+Parcels are grouped into neighborhoods under *neighborhood definitions*,
+such as wards or planning districts. An instance can have several
+definitions. Every definition is dated: a parcel's neighborhood under it
+depends on the legal time. Each neighborhood belongs to one definition, and
+its name is unique within it, so two definitions can each have a "North".
+A parcel has at most one neighborhood per definition at a time.
 
 1. **Pick a definition.** `NeighborhoodsService.GetNeighborhoodDefinitions`
-   returns every definition, keyed by ID, with its `name` and `is_legal`.
-   A legal definition's assignments are dated, so a parcel's neighborhood
-   under it depends on the legal time. A non-legal one's usually aren't.
+   returns every definition, keyed by ID, with its `name`.
 2. **List its neighborhoods.** `GetNeighborhoods` with
-   `neighborhood_definition_id` returns the neighborhoods that definition
-   uses. Without it, you get every neighborhood. Either way, each neighborhood
-   lists all the definitions that use it in `neighborhood_definition_ids`. A
-   definition "uses" a neighborhood when it has ever assigned a parcel to it,
-   so a neighborhood with no parcels yet belongs to no definition.
-3. **Read a parcel's neighborhood.** Pass the same `neighborhood_definition_id`
-   on `ParcelsService.GetParcelsWithImprovementSummaryByParcelId` (or
-   `...ByFeatureId`). For a legal definition, also set `legal_as_of`, which
-   defaults to now. `ParcelDetails.neighborhood_id` is unset when no
-   definition is requested, or the parcel has no neighborhood under it then.
-   There is no default definition.
+   `neighborhood_definition_id` returns that definition's neighborhoods,
+   including any it assigns no parcel to. Without it, you get every
+   neighborhood. Each carries its `neighborhood_definition_id`.
+3. **Read a parcel's neighborhood.** Either:
+   - `GetParcelNeighborhoodsByParcelId` with up to 100 parcel IDs returns
+     each parcel's assignment row under every definition, or only under
+     `neighborhood_definition_id`, at `legal_as_of` (defaults to now), with
+     the row's legal bounds and `etag`. A parcel with no row under a
+     definition then has none listed; unknown and voided parcels are left
+     out.
+   - Or pass the definition's ID on
+     `ParcelsService.GetParcelsWithImprovementSummaryByParcelId` (or
+     `...ByFeatureId`), with `legal_as_of`. `ParcelDetails.neighborhood_id`
+     is unset when no definition is requested, or the parcel has no
+     neighborhood under it then. There is no default definition.
 
-Both `NeighborhoodsService` RPCs have no side effects, so they can be called
+Every `NeighborhoodsService` read has no side effects, so it can be called
 with Connect GET and cached.
 
 ## Vector tiles

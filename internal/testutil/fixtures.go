@@ -102,17 +102,19 @@ const (
 )
 
 // Neighborhoods; see the header of database/fixtures/synthetic.sql and
-// docs/archive/neighborhoods-api-fixes/spec.md.
+// docs/neighborhood-writes/spec.md. Every definition is dated, and each
+// neighborhood belongs to one definition.
 const (
-	LegalNeighborhoodDefinition    = 1  // 'Fixture districts'
-	NonLegalNeighborhoodDefinition = 2  // 'Fixture market areas'
-	NorthNeighborhood              = 1  // used by definitions 1 and 2
-	SouthNeighborhood              = 2  // used by definition 1 only
-	MarketAreaNeighborhood         = 3  // used by definition 2 only
-	UnusedNeighborhood             = 4  // no assignments
-	NeighborhoodHistoryParcel      = 10 // definition 1: South until HistoryChange, North from then
-	DatedNonLegalParcel            = 6  // definition 2: neighborhood 3 until HistoryChange, none from then
-	SharedNeighborhoodParcel       = 7  // definition 2: North, null range
+	DistrictDefinition        = 1  // 'Fixture districts'
+	WardDefinition            = 2  // 'Fixture wards'
+	NorthNeighborhood         = 1  // definition 1
+	SouthNeighborhood         = 2  // definition 1
+	WardANeighborhood         = 3  // definition 2, 'Fixture Ward A'
+	UnusedNeighborhood        = 4  // definition 1, no assignments
+	WardNorthNeighborhood     = 5  // definition 2, also named 'North Fixture'
+	NeighborhoodHistoryParcel = 10 // definition 1: South until HistoryChange, North from then
+	DatedWardParcel           = 6  // definition 2: Ward A until HistoryChange, none from then
+	WardNorthParcel           = 7  // definition 2: the ward's North Fixture from 2020
 )
 
 // FixtureID returns the public ID of row n with the given prefix.

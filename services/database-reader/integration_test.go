@@ -162,7 +162,7 @@ func TestReferenceData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(nd.Msg.NeighborhoodDefinitions) != 2 || nd.Msg.NeighborhoodDefinitions[tu.FixtureID(tu.NeighborhoodDefPrefix, 1)].GetName() != "Fixture districts" || !nd.Msg.NeighborhoodDefinitions[tu.FixtureID(tu.NeighborhoodDefPrefix, 1)].GetIsLegal() {
+	if len(nd.Msg.NeighborhoodDefinitions) != 2 || nd.Msg.NeighborhoodDefinitions[tu.FixtureID(tu.NeighborhoodDefPrefix, 1)].GetName() != "Fixture districts" || nd.Msg.NeighborhoodDefinitions[tu.FixtureID(tu.NeighborhoodDefPrefix, 1)].GetEtag() == "" {
 		t.Errorf("neighborhood definitions = %v", nd.Msg.NeighborhoodDefinitions)
 	}
 
@@ -170,7 +170,7 @@ func TestReferenceData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(n.Msg.Neighborhoods) != 4 || n.Msg.Neighborhoods[tu.FixtureID(tu.NeighborhoodPrefix, 2)].GetName() != "South Fixture" {
+	if len(n.Msg.Neighborhoods) != 5 || n.Msg.Neighborhoods[tu.FixtureID(tu.NeighborhoodPrefix, 2)].GetName() != "South Fixture" {
 		t.Errorf("neighborhoods = %v", n.Msg.Neighborhoods)
 	}
 }

@@ -271,7 +271,7 @@ type ParcelsServiceClient interface {
 	ChangeParcelGeometry(context.Context, *connect.Request[v1.ChangeParcelGeometryRequest]) (*connect.Response[v1.ChangeParcelGeometryResponse], error)
 	// Records that the parcel stopped existing at `effective_to`, by ending
 	// the attribute row containing it there. Its geometry, ownership,
-	// affordance, legal neighborhood, improvement and valuation rows that
+	// affordance, neighborhood, improvement and valuation rows that
 	// contain it end there too. `FAILED_PRECONDITION`, changing nothing, when
 	// no row contains it, when it's a row's start, when a later row exists,
 	// when one of those child rows starts at or after it, or when a transfer
@@ -1051,7 +1051,7 @@ type ParcelsServiceHandler interface {
 	ChangeParcelGeometry(context.Context, *connect.Request[v1.ChangeParcelGeometryRequest]) (*connect.Response[v1.ChangeParcelGeometryResponse], error)
 	// Records that the parcel stopped existing at `effective_to`, by ending
 	// the attribute row containing it there. Its geometry, ownership,
-	// affordance, legal neighborhood, improvement and valuation rows that
+	// affordance, neighborhood, improvement and valuation rows that
 	// contain it end there too. `FAILED_PRECONDITION`, changing nothing, when
 	// no row contains it, when it's a row's start, when a later row exists,
 	// when one of those child rows starts at or after it, or when a transfer

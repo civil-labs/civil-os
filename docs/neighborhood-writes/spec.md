@@ -404,10 +404,10 @@ In `database/schema/schema.pg.hcl`:
   trigger copies it.
 - **`core.parcel_neighborhood_definitions` is renamed
   `core.parcel_neighborhoods`**, and its twin
-  `core.parcel_neighborhoods_history`. The generated migration must rename
-  them (`ALTER TABLE … RENAME`), not drop and create them: the twin keeps
-  its legal rows. The owner checks this when generating it, as for the
-  full and half bathrooms. With the tables:
+  `core.parcel_neighborhoods_history`. Atlas generates this as a drop of
+  the old tables and a create of the new ones, so every assignment and its
+  history is lost. The owner accepted that on 2026-12-15: the API is alpha,
+  and no deployment's data needs keeping. With the tables:
   - the identity columns become `parcel_neighborhood_id` and
     `parcel_neighborhood_history_id`;
   - the indexes, constraints, trigger and history function named after
@@ -428,8 +428,8 @@ In `database/schema/schema.pg.hcl`:
     the column: the exclusion constraint on `(parcel_id,
     neighborhood_definition_id, legal_valid_range)` can't look through to
     the neighborhood.
-- **`core.parcel_neighborhoods_history`** loses `is_legal`, and
-  its `legal_valid_range` becomes `NOT NULL`.
+- **`core.parcel_neighborhoods_history`** has no `is_legal`, and its
+  `legal_valid_range` is `NOT NULL`.
 - **The history trigger functions** of definitions and assignments stop
   copying `is_legal`, and the neighborhoods' starts copying
   `neighborhood_definition_id`.
@@ -439,34 +439,52 @@ Agents don't run Atlas.
 
 ## Migration
 
-The migration takes no data steps. Before it, operators clear the rows it
-can't take, and the loaders reload afterwards. Where a step is skipped,
-the migration fails and changes nothing:
+The change is two generated migrations, applied in order, each in its own
+transaction:
 
-| Left behind | The migration fails on |
+1. **Drop** the old assignment tables and their history function. It
+   comes first because the old table's composite foreign key uses
+   `neighborhood_definitions.is_legal`, which the second drops.
+2. **Everything else:** definitions, neighborhoods, and the new assignment
+   tables.
+
+They take no data steps. Before them, operators clear the rows the second
+can't take, and the loaders reload afterwards. Where a step is skipped,
+the second migration fails and changes nothing. The first has already
+applied by then, and the deployment stays between them until the step is
+done and the migrations are run again:
+
+| Left behind | The second migration fails on |
 |---|---|
 | any neighborhood | `ADD COLUMN … NOT NULL` on `core.neighborhoods` |
-| an assignment with no range, current or in history | `SET NOT NULL` on `legal_valid_range` |
 | two definitions whose names normalize alike | `idx_neighborhood_definitions_name_unique` |
 
-A non-legal definition, or a non-legal row with a range, would pass the
-migration silently and become legal. The script deletes them by
-`is_legal`, before the column goes.
+A non-legal definition would pass the migration silently and become
+legal. The script deletes them by `is_legal`, before the column goes.
 
 **Before migrating**, in one transaction, as the database owner. The
-script uses the old table names, since it runs on the old schema:
+script uses the old schema's names, and runs before the first migration:
 
 ```sql
 BEGIN;
--- Current rows. The history triggers copy each deleted row.
+-- Assignments first: they refer to neighborhoods. The first migration
+-- drops their tables, history included.
 DELETE FROM core.parcel_neighborhood_definitions;
 DELETE FROM core.neighborhoods;
 DELETE FROM core.neighborhood_definitions WHERE NOT is_legal;
--- Non-legal history, including the copies the deletes above just made.
-DELETE FROM core.parcel_neighborhood_definitions_history WHERE NOT is_legal;
+-- Non-legal definition history, including copies the delete above made.
+-- history_immutable refuses every delete, so it's off for this one.
+ALTER TABLE core.neighborhood_definitions_history DISABLE TRIGGER history_immutable;
 DELETE FROM core.neighborhood_definitions_history WHERE NOT is_legal;
+ALTER TABLE core.neighborhood_definitions_history ENABLE TRIGGER history_immutable;
 COMMIT;
 ```
+
+The script must be run by the owner of the definitions' history table,
+the only role that can turn its trigger off.
+
+On a deployment where the first migration has already applied, the first
+`DELETE` names a table that's gone: leave it out.
 
 Then this lists definition names that would clash, and an operator renames
 one of each pair first:
@@ -525,8 +543,11 @@ delete to `FailedPrecondition`, as the land use writes do.
     `core.neighborhood_definitions` and `core.parcel_neighborhoods`;
   - `SELECT` on `core.parcel_neighborhoods_history`.
 
-  A grant follows its table through a rename, so a deployment's existing
-  grants on the old names carry over.
+  The migration drops the old tables and creates new ones, so grants on
+  the old tables don't carry over. Unless a deployment's default
+  privileges cover new tables, the reader needs `SELECT` on both new
+  tables, and the writer `SELECT` and `UPDATE` on `core.parcel_neighborhoods`
+  for the parcel cascade, granted again after the migration.
 
   The implementation PRs list them.
 - **Fixtures** (`database/fixtures/synthetic.sql`, `internal/testutil`):

@@ -118,21 +118,17 @@ These were checked against the code on `main` at `fe9ceb3`.
    `neighborhood_definition_ids` is a list of one. So step 1.2 changes the
    schema and the SQL behind the old messages, and step 1.3 changes the
    messages. Neither is a stub.
-3. **Expected migration.** The owner checks that Atlas generates renames,
-   not drops and creates:
-   - `ALTER TABLE … RENAME TO "parcel_neighborhoods"` and
-     `"parcel_neighborhoods_history"`;
-   - `RENAME COLUMN` for `parcel_neighborhood_definition_id` (both tables)
-     and `parcel_neighborhood_definition_history_id`;
-   - renamed indexes and constraints, or dropped and recreated ones: both
-     keep the data;
-   - `DROP COLUMN "is_legal"` on four tables, `SET NOT NULL` on both
-     `legal_valid_range` columns, and `ADD COLUMN "neighborhood_definition_id"
-     bigint NOT NULL` on `core.neighborhoods`.
+3. **The migration is two files, and drops the old tables.** Atlas
+   generated the table rename as a drop and a create, with no rename
+   prompt. The owner accepted losing every assignment and its history on
+   2026-12-15 (spec, Schema). Generated in one pass, Atlas dropped
+   `neighborhood_definitions.is_legal` before the old assignment table
+   whose composite key uses it, and `db:validate` failed. So:
+   - **Pass A** is `main`'s schema without the old assignment tables,
+     their trigger and function: three `DROP` statements.
+   - **Pass B** is the full HCL.
 
-   A `DROP TABLE` of either assignment table is a mistake: the history
-   twin's legal rows would be lost. If Atlas can't be made to rename, the
-   agent stops and asks the owner.
+   Both are committed with the HCL in step 1.2.
 4. **Testing the pre-migration script** (spec criterion 13) uses the
    existing `migrated(t, marker)` helper in
    `database/countries_areas_integration_test.go`, which applies every
@@ -174,10 +170,11 @@ These were checked against the code on `main` at `fe9ceb3`.
 11. **Writer grants.** Compose runs the writer as `postgres`. Elsewhere its
     role needs `INSERT`, `UPDATE` and `DELETE` on `core.neighborhoods`,
     `core.neighborhood_definitions` and `core.parcel_neighborhoods`, and
-    `SELECT` on `core.parcel_neighborhoods_history`. The cascade already
-    updates the assignment table, and that grant follows the rename. PRs 2
-    and 3 list what each needs in their descriptions, and the owner applies
-    them. Nothing here touches the deployment repos.
+    `SELECT` on `core.parcel_neighborhoods_history`. The migration drops
+    and recreates the assignment tables, so their grants go with them
+    (spec, Mesh, reader, writer and gateway): PR 1's description lists
+    what the reader and the cascade need again. PRs 2 and 3 list what each
+    needs in their descriptions, and the owner applies them. Nothing here touches the deployment repos.
 
 ## PR 1: legal-only neighborhoods (`feat/legal-only-neighborhoods`)
 
@@ -213,7 +210,9 @@ one commit, protos unchanged (finding 2):
   and labels a row `'neighborhood assignment under definition ' ||
   j.public_id`.
 - The tests of finding 1 move to the new fixtures and names.
-  `TestFixturesLoad` passes.
+  `TestFixturesLoad` passes. The cascade test helper drops its non-legal
+  filter, and orders rows by both bounds so two rows with the same start
+  compare stably.
 
 **1.3 Protos and the new read** (`feat!: neighborhood messages without is_legal, and parcel neighborhood reads`),
 one commit:
@@ -244,18 +243,24 @@ one commit:
   `database/neighborhoods_migration_integration_test.go`:
   - **The new schema:** each refused insert of the criterion fails with
     its SQLSTATE, and North Fixture in a new definition succeeds.
-  - **The old schema** (finding 4): seed two definitions, one non-legal;
-    three neighborhoods, one used by both definitions; legal and non-legal
-    assignments, one non-legal with a range; and history rows of both
-    kinds by updating a row. Then:
-    - the migration alone fails, and leaves no part of itself behind;
-    - after the spec's pre-migration script, it applies;
-    - afterwards no non-legal definition, assignment or history row is
-      left, and the legal history rows survive with their ranges.
-    - Each step of the script left out in turn fails the migration with
-      the SQLSTATE of the spec's table.
-- The cascade case in `parcels_lifecycle_integration_test.go`: retiring
-  parcel 7 trims its definition 2 row (part of spec criterion 11).
+  - **The old schema** (finding 4), stopped before pass A: seed two
+    definitions, one non-legal; three neighborhoods, one used by both
+    definitions; legal and non-legal assignments; and a non-legal
+    definition history row, by updating the definition. Then:
+    - without the script, pass A applies and pass B fails on the `ADD
+      COLUMN`, leaving no part of itself behind;
+    - on a fresh copy, after the spec's pre-migration script, both apply,
+      and no non-legal definition or definition history row is left;
+    - with a second definition whose name normalizes alike, the spec's
+      clash query lists it, pass B fails with `23505`, and applies after
+      a rename.
+
+    The spec's script deletes from a history table, which
+    `history_immutable` refuses, so it turns that trigger off for the one
+    delete. The test checks it's back on afterwards.
+- The cascade case of spec criterion 11 is in step 1.2:
+  `TestRetireParcel` retires parcel 2, which has a row under each
+  definition, and checks both are trimmed.
 
 **1.5 e2e and docs** (`docs: legal-only neighborhoods`):
 

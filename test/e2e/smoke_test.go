@@ -1328,32 +1328,50 @@ func TestSmoke(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if d := defs.Msg.NeighborhoodDefinitions[tu.NeighborhoodDefinitionID(tu.LegalNeighborhoodDefinition)]; !d.GetIsLegal() {
-			t.Errorf("legal definition = %v, want is_legal", d)
+		for n, name := range map[int]string{tu.DistrictDefinition: "Fixture districts", tu.WardDefinition: "Fixture wards"} {
+			if d := defs.Msg.NeighborhoodDefinitions[tu.NeighborhoodDefinitionID(n)]; d.GetName() != name || d.GetEtag() == "" {
+				t.Errorf("definition %d = %v", n, d)
+			}
 		}
 
-		nonLegal := tu.NeighborhoodDefinitionID(tu.NonLegalNeighborhoodDefinition)
+		wards := tu.NeighborhoodDefinitionID(tu.WardDefinition)
 		res, err := nbhds.GetNeighborhoods(ctx, authed(token, &neighborhoodsv1.GetNeighborhoodsRequest{
-			NeighborhoodDefinitionId: &nonLegal,
+			NeighborhoodDefinitionId: &wards,
 		}))
 		if err != nil {
 			t.Fatal(err)
 		}
 		got := slices.Sorted(maps.Keys(res.Msg.Neighborhoods))
-		want := []string{tu.NeighborhoodID(tu.NorthNeighborhood), tu.NeighborhoodID(tu.MarketAreaNeighborhood)}
+		for id, n := range res.Msg.Neighborhoods {
+			if n.GetNeighborhoodDefinitionId() != wards {
+				t.Errorf("neighborhood %s has definition %q, want the wards", id, n.GetNeighborhoodDefinitionId())
+			}
+		}
+		want := []string{tu.NeighborhoodID(tu.WardANeighborhood), tu.NeighborhoodID(tu.WardNorthNeighborhood)}
 		slices.Sort(want)
 		if !slices.Equal(got, want) {
-			t.Errorf("neighborhoods for the non-legal definition = %v, want %v", got, want)
+			t.Errorf("neighborhoods for the wards = %v, want %v", got, want)
 		}
 
 		p, err := parcels.GetParcelsWithImprovementSummaryByParcelId(ctx, authed(token, &parcelsv1.GetParcelsWithImprovementSummaryByParcelIdRequest{
-			ParcelIds: []string{tu.ParcelID(3)}, NeighborhoodDefinitionId: &nonLegal,
+			ParcelIds: []string{tu.ParcelID(3)}, NeighborhoodDefinitionId: &wards,
 		}))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := p.Msg.Parcels[tu.ParcelID(3)].GetParcelDetails().GetNeighborhoodId(); got != tu.NeighborhoodID(tu.MarketAreaNeighborhood) {
-			t.Errorf("parcel 3 neighborhood under the non-legal definition = %q", got)
+		if got := p.Msg.Parcels[tu.ParcelID(3)].GetParcelDetails().GetNeighborhoodId(); got != tu.NeighborhoodID(tu.WardANeighborhood) {
+			t.Errorf("parcel 3 ward = %q", got)
+		}
+
+		pn, err := nbhds.GetParcelNeighborhoodsByParcelId(ctx, authed(token, &neighborhoodsv1.GetParcelNeighborhoodsByParcelIdRequest{
+			ParcelIds: []string{tu.ParcelID(3)}, NeighborhoodDefinitionId: &wards,
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rows := pn.Msg.ParcelNeighborhoods; len(rows) != 1 || rows[0].GetNeighborhoodId() != tu.NeighborhoodID(tu.WardANeighborhood) ||
+			rows[0].GetEtag() == "" || rows[0].GetLegalValidFrom() == nil || rows[0].LegalValidTo != nil {
+			t.Errorf("parcel 3's ward rows = %v", rows)
 		}
 	})
 

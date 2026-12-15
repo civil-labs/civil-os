@@ -39,6 +39,9 @@ const (
 	// NeighborhoodsReadServiceGetNeighborhoodsProcedure is the fully-qualified name of the
 	// NeighborhoodsReadService's GetNeighborhoods RPC.
 	NeighborhoodsReadServiceGetNeighborhoodsProcedure = "/civil.mesh.neighborhoods.v1.NeighborhoodsReadService/GetNeighborhoods"
+	// NeighborhoodsReadServiceGetParcelNeighborhoodsByParcelIdProcedure is the fully-qualified name of
+	// the NeighborhoodsReadService's GetParcelNeighborhoodsByParcelId RPC.
+	NeighborhoodsReadServiceGetParcelNeighborhoodsByParcelIdProcedure = "/civil.mesh.neighborhoods.v1.NeighborhoodsReadService/GetParcelNeighborhoodsByParcelId"
 )
 
 // NeighborhoodsReadServiceClient is a client for the
@@ -46,6 +49,7 @@ const (
 type NeighborhoodsReadServiceClient interface {
 	GetNeighborhoodDefinitions(context.Context, *connect.Request[v1.GetNeighborhoodDefinitionsRequest]) (*connect.Response[v1.GetNeighborhoodDefinitionsResponse], error)
 	GetNeighborhoods(context.Context, *connect.Request[v1.GetNeighborhoodsRequest]) (*connect.Response[v1.GetNeighborhoodsResponse], error)
+	GetParcelNeighborhoodsByParcelId(context.Context, *connect.Request[v1.GetParcelNeighborhoodsByParcelIdRequest]) (*connect.Response[v1.GetParcelNeighborhoodsByParcelIdResponse], error)
 }
 
 // NewNeighborhoodsReadServiceClient constructs a client for the
@@ -72,13 +76,20 @@ func NewNeighborhoodsReadServiceClient(httpClient connect.HTTPClient, baseURL st
 			connect.WithSchema(neighborhoodsReadServiceMethods.ByName("GetNeighborhoods")),
 			connect.WithClientOptions(opts...),
 		),
+		getParcelNeighborhoodsByParcelId: connect.NewClient[v1.GetParcelNeighborhoodsByParcelIdRequest, v1.GetParcelNeighborhoodsByParcelIdResponse](
+			httpClient,
+			baseURL+NeighborhoodsReadServiceGetParcelNeighborhoodsByParcelIdProcedure,
+			connect.WithSchema(neighborhoodsReadServiceMethods.ByName("GetParcelNeighborhoodsByParcelId")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // neighborhoodsReadServiceClient implements NeighborhoodsReadServiceClient.
 type neighborhoodsReadServiceClient struct {
-	getNeighborhoodDefinitions *connect.Client[v1.GetNeighborhoodDefinitionsRequest, v1.GetNeighborhoodDefinitionsResponse]
-	getNeighborhoods           *connect.Client[v1.GetNeighborhoodsRequest, v1.GetNeighborhoodsResponse]
+	getNeighborhoodDefinitions       *connect.Client[v1.GetNeighborhoodDefinitionsRequest, v1.GetNeighborhoodDefinitionsResponse]
+	getNeighborhoods                 *connect.Client[v1.GetNeighborhoodsRequest, v1.GetNeighborhoodsResponse]
+	getParcelNeighborhoodsByParcelId *connect.Client[v1.GetParcelNeighborhoodsByParcelIdRequest, v1.GetParcelNeighborhoodsByParcelIdResponse]
 }
 
 // GetNeighborhoodDefinitions calls
@@ -92,11 +103,18 @@ func (c *neighborhoodsReadServiceClient) GetNeighborhoods(ctx context.Context, r
 	return c.getNeighborhoods.CallUnary(ctx, req)
 }
 
+// GetParcelNeighborhoodsByParcelId calls
+// civil.mesh.neighborhoods.v1.NeighborhoodsReadService.GetParcelNeighborhoodsByParcelId.
+func (c *neighborhoodsReadServiceClient) GetParcelNeighborhoodsByParcelId(ctx context.Context, req *connect.Request[v1.GetParcelNeighborhoodsByParcelIdRequest]) (*connect.Response[v1.GetParcelNeighborhoodsByParcelIdResponse], error) {
+	return c.getParcelNeighborhoodsByParcelId.CallUnary(ctx, req)
+}
+
 // NeighborhoodsReadServiceHandler is an implementation of the
 // civil.mesh.neighborhoods.v1.NeighborhoodsReadService service.
 type NeighborhoodsReadServiceHandler interface {
 	GetNeighborhoodDefinitions(context.Context, *connect.Request[v1.GetNeighborhoodDefinitionsRequest]) (*connect.Response[v1.GetNeighborhoodDefinitionsResponse], error)
 	GetNeighborhoods(context.Context, *connect.Request[v1.GetNeighborhoodsRequest]) (*connect.Response[v1.GetNeighborhoodsResponse], error)
+	GetParcelNeighborhoodsByParcelId(context.Context, *connect.Request[v1.GetParcelNeighborhoodsByParcelIdRequest]) (*connect.Response[v1.GetParcelNeighborhoodsByParcelIdResponse], error)
 }
 
 // NewNeighborhoodsReadServiceHandler builds an HTTP handler from the service implementation. It
@@ -118,12 +136,20 @@ func NewNeighborhoodsReadServiceHandler(svc NeighborhoodsReadServiceHandler, opt
 		connect.WithSchema(neighborhoodsReadServiceMethods.ByName("GetNeighborhoods")),
 		connect.WithHandlerOptions(opts...),
 	)
+	neighborhoodsReadServiceGetParcelNeighborhoodsByParcelIdHandler := connect.NewUnaryHandler(
+		NeighborhoodsReadServiceGetParcelNeighborhoodsByParcelIdProcedure,
+		svc.GetParcelNeighborhoodsByParcelId,
+		connect.WithSchema(neighborhoodsReadServiceMethods.ByName("GetParcelNeighborhoodsByParcelId")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.mesh.neighborhoods.v1.NeighborhoodsReadService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case NeighborhoodsReadServiceGetNeighborhoodDefinitionsProcedure:
 			neighborhoodsReadServiceGetNeighborhoodDefinitionsHandler.ServeHTTP(w, r)
 		case NeighborhoodsReadServiceGetNeighborhoodsProcedure:
 			neighborhoodsReadServiceGetNeighborhoodsHandler.ServeHTTP(w, r)
+		case NeighborhoodsReadServiceGetParcelNeighborhoodsByParcelIdProcedure:
+			neighborhoodsReadServiceGetParcelNeighborhoodsByParcelIdHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -139,4 +165,8 @@ func (UnimplementedNeighborhoodsReadServiceHandler) GetNeighborhoodDefinitions(c
 
 func (UnimplementedNeighborhoodsReadServiceHandler) GetNeighborhoods(context.Context, *connect.Request[v1.GetNeighborhoodsRequest]) (*connect.Response[v1.GetNeighborhoodsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.neighborhoods.v1.NeighborhoodsReadService.GetNeighborhoods is not implemented"))
+}
+
+func (UnimplementedNeighborhoodsReadServiceHandler) GetParcelNeighborhoodsByParcelId(context.Context, *connect.Request[v1.GetParcelNeighborhoodsByParcelIdRequest]) (*connect.Response[v1.GetParcelNeighborhoodsByParcelIdResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.neighborhoods.v1.NeighborhoodsReadService.GetParcelNeighborhoodsByParcelId is not implemented"))
 }

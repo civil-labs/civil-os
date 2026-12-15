@@ -1016,10 +1016,10 @@ table "parcel_affordances_history" {
   }
 }
 
-table "parcel_neighborhood_definitions" {
+table "parcel_neighborhoods" {
   schema = schema.core
 
-  column "parcel_neighborhood_definition_id" {
+  column "parcel_neighborhood_id" {
     type = bigint
     null = false
 
@@ -1038,19 +1038,17 @@ table "parcel_neighborhood_definitions" {
     null = false
   }
 
+  # A copy of the neighborhood's definition, kept true by
+  # fk_neighborhood_id. The exclusion constraint needs it on this table
+  # (docs/neighborhood-writes/spec.md, Decisions).
   column "neighborhood_definition_id" {
     type = bigint
     null = false
   }
 
-  column "is_legal" {
-    type = boolean
-    null = false
-  }
-
   column "legal_valid_range" {
     type = tstzrange
-    null = true
+    null = false
   }
 
   column "system_updated_at" {
@@ -1065,7 +1063,7 @@ table "parcel_neighborhood_definitions" {
   }
 
   primary_key {
-    columns = [column.parcel_neighborhood_definition_id]
+    columns = [column.parcel_neighborhood_id]
   }
 
   foreign_key "fk_parcel_id" {
@@ -1074,36 +1072,33 @@ table "parcel_neighborhood_definitions" {
     on_delete   = RESTRICT
   }
 
-  index "idx_parcel_neighborhood_definitions_parcel_id" {
+  index "idx_parcel_neighborhoods_parcel_id" {
     columns = [column.parcel_id]
   }
 
+  # The neighborhood must belong to the row's definition.
   foreign_key "fk_neighborhood_id" {
-    columns     = [column.neighborhood_id]
-    ref_columns = [table.neighborhoods.column.neighborhood_id]
+    columns     = [column.neighborhood_id, column.neighborhood_definition_id]
+    ref_columns = [table.neighborhoods.column.neighborhood_id, table.neighborhoods.column.neighborhood_definition_id]
     on_delete   = RESTRICT
   }
 
-  index "idx_parcel_neighborhood_definitions_neighborhood_id" {
+  index "idx_parcel_neighborhoods_neighborhood_id" {
     columns = [column.neighborhood_id]
   }
 
   foreign_key "fk_neighborhood_definition_id" {
-    columns     = [column.neighborhood_definition_id, column.is_legal]
-    ref_columns = [table.neighborhood_definitions.column.neighborhood_definition_id, table.neighborhood_definitions.column.is_legal]
+    columns     = [column.neighborhood_definition_id]
+    ref_columns = [table.neighborhood_definitions.column.neighborhood_definition_id]
     on_delete   = RESTRICT
   }
 
-  index "idx_parcel_neighborhood_definitions_definition_id" {
+  index "idx_parcel_neighborhoods_definition_id" {
     columns = [column.neighborhood_definition_id]
   }
 
-  check "chk_legal_must_have_time" {
-    expr = "(is_legal = false) OR (is_legal = true AND legal_valid_range IS NOT NULL)"
-  }
-
-  // This check only applies to parcel groupings with a legal meaning
-  exclude "no_overlapping_legal_parcel_neighborhood_definitions" {
+  # One neighborhood per parcel and definition at a time.
+  exclude "no_overlapping_parcel_neighborhoods" {
     type = GIST
     on {
       column = column.parcel_id
@@ -1117,22 +1112,13 @@ table "parcel_neighborhood_definitions" {
       column = column.legal_valid_range
       op     = "&&"
     }
-
-    where = "(is_legal = true)"
-  }
-
-  // This check only applies to parcel groupings without a legal meaning
-  index "idx_unique_non_legal_parcel_neighborhood" {
-    unique  = true
-    columns = [column.parcel_id, column.neighborhood_definition_id]
-    where   = "(is_legal = false)"
   }
 }
 
-table "parcel_neighborhood_definitions_history" {
+table "parcel_neighborhoods_history" {
   schema = schema.core
 
-  column "parcel_neighborhood_definition_history_id" {
+  column "parcel_neighborhood_history_id" {
     type = bigint
     null = false
 
@@ -1141,7 +1127,7 @@ table "parcel_neighborhood_definitions_history" {
     }
   }
 
-  column "parcel_neighborhood_definition_id" {
+  column "parcel_neighborhood_id" {
     type = bigint
     null = false
   }
@@ -1161,14 +1147,9 @@ table "parcel_neighborhood_definitions_history" {
     null = false
   }
 
-  column "is_legal" {
-    type = boolean
-    null = false
-  }
-
   column "legal_valid_range" {
     type = tstzrange
-    null = true
+    null = false
   }
 
   column "system_valid_range" {
@@ -1182,22 +1163,22 @@ table "parcel_neighborhood_definitions_history" {
   }
 
   primary_key {
-    columns = [column.parcel_neighborhood_definition_history_id]
+    columns = [column.parcel_neighborhood_history_id]
   }
 
-  index "idx_parcel_neighborhood_definitions_history_parcel_neighborhood_definition_id" {
-    columns = [column.parcel_neighborhood_definition_id]
+  index "idx_parcel_neighborhoods_history_parcel_neighborhood_id" {
+    columns = [column.parcel_neighborhood_id]
   }
 
-  index "idx_parcel_neighborhood_definitions_history_parcel_id" {
+  index "idx_parcel_neighborhoods_history_parcel_id" {
     columns = [column.parcel_id]
   }
 
-  index "idx_parcel_neighborhood_definitions_history_neighborhood_id" {
+  index "idx_parcel_neighborhoods_history_neighborhood_id" {
     columns = [column.neighborhood_id]
   }
 
-  index "idx_parcel_neighborhood_definitions_history_neighborhood_definition_id" {
+  index "idx_parcel_neighborhoods_history_definition_id" {
     columns = [column.neighborhood_definition_id]
   }
 }
@@ -4881,11 +4862,6 @@ table "neighborhood_definitions" {
     null = false
   }
 
-  column "is_legal" {
-    type = boolean
-    null = false
-  }
-
   column "system_updated_at" {
     type    = timestamptz
     null    = false
@@ -4901,21 +4877,16 @@ table "neighborhood_definitions" {
     columns = [column.neighborhood_definition_id]
   }
 
-  # Required to allow the parcel_neighborhood_definition table's composite foreign key 
-  # to safely reference the is_legal flag.
-  index "idx_neighborhood_definitions_id_is_legal" {
-    unique  = true
-    columns = [column.neighborhood_definition_id, column.is_legal]
-  }
-
   index "idx_neighborhood_definitions_public_id" {
     unique  = true
     columns = [column.public_id]
   }
 
-  index "idx_neighborhood_definitions_name" {
-    unique  = true
-    columns = [column.name]
+  index "idx_neighborhood_definitions_name_unique" {
+    unique = true
+    on {
+      expr = "core.normalize_name(name)"
+    }
   }
 
   index "idx_neighborhood_definitions_legacy_id" {
@@ -4953,11 +4924,6 @@ table "neighborhood_definitions_history" {
 
   column "name" {
     type = text
-    null = false
-  }
-
-  column "is_legal" {
-    type = boolean
     null = false
   }
 
@@ -5008,6 +4974,12 @@ table "neighborhoods" {
     null = false
   }
 
+  # Fixed for the neighborhood's life (docs/neighborhood-writes/spec.md).
+  column "neighborhood_definition_id" {
+    type = bigint
+    null = false
+  }
+
   column "system_updated_at" {
     type    = timestamptz
     null    = false
@@ -5033,9 +5005,31 @@ table "neighborhoods" {
     columns = [column.legacy_id]
   }
 
-  index "idx_neighborhoods_name" {
+  foreign_key "fk_neighborhood_definition_id" {
+    columns     = [column.neighborhood_definition_id]
+    ref_columns = [table.neighborhood_definitions.column.neighborhood_definition_id]
+    on_delete   = RESTRICT
+  }
+
+  index "idx_neighborhoods_neighborhood_definition_id" {
+    columns = [column.neighborhood_definition_id]
+  }
+
+  # Names are unique within a definition.
+  index "idx_neighborhoods_definition_name_unique" {
+    unique = true
+    on {
+      column = column.neighborhood_definition_id
+    }
+    on {
+      expr = "core.normalize_name(name)"
+    }
+  }
+
+  # The target of parcel_neighborhoods' composite foreign key.
+  index "idx_neighborhoods_id_definition_id" {
     unique  = true
-    columns = [column.name]
+    columns = [column.neighborhood_id, column.neighborhood_definition_id]
   }
 }
 
@@ -5069,6 +5063,12 @@ table "neighborhoods_history" {
   column "name" {
     type = text
     null = false
+  }
+
+  # Null in rows copied before neighborhoods had a definition.
+  column "neighborhood_definition_id" {
+    type = bigint
+    null = true
   }
 
   column "system_valid_range" {
@@ -5973,9 +5973,9 @@ trigger "record_parcel_affordances_history" {
   }
 }
 
-trigger "record_parcel_neighborhood_definitions_history" {
+trigger "record_parcel_neighborhoods_history" {
   # Attach it to the current-state table
-  on = table.parcel_neighborhood_definitions
+  on = table.parcel_neighborhoods
 
   # Fire before the transaction is validated, as only that
   # allows commiting the new system_updated_at value
@@ -5992,7 +5992,7 @@ trigger "record_parcel_neighborhood_definitions_history" {
 
   # Point to the function that has the archive logic
   execute {
-    function = function.record_parcel_neighborhood_definitions_history
+    function = function.record_parcel_neighborhoods_history
   }
 }
 
@@ -6597,7 +6597,7 @@ trigger "record_neighborhoods_history" {
 trigger "history_immutable" {
   for_each = [
     table.parcels_history, table.parcel_geometry_history, table.parcel_attributes_history,
-    table.parcel_affordances_history, table.parcel_neighborhood_definitions_history, table.improvements_history,
+    table.parcel_affordances_history, table.parcel_neighborhoods_history, table.improvements_history,
     table.improvement_geometry_history, table.improvement_attributes_history, table.improvement_conditions_history,
     table.improvement_condition_attributes_history, table.parcel_improvements_history,
     table.zoning_history, table.zoning_attributes_history,
@@ -7178,7 +7178,7 @@ function "record_parcel_affordances_history" {
     SQL  
 }
 
-function "record_parcel_neighborhood_definitions_history" {
+function "record_parcel_neighborhoods_history" {
   schema = schema.core
   lang   = "plpgsql"
   return = trigger
@@ -7192,21 +7192,19 @@ function "record_parcel_neighborhood_definitions_history" {
         current_transaction_time pg_catalog.timestamptz := pg_catalog.now();
       BEGIN
         IF (TG_OP OPERATOR(pg_catalog.=) 'UPDATE' OR TG_OP OPERATOR(pg_catalog.=) 'DELETE') THEN
-          INSERT INTO core.parcel_neighborhood_definitions_history (
-            parcel_neighborhood_definition_id,
+          INSERT INTO core.parcel_neighborhoods_history (
+            parcel_neighborhood_id,
             parcel_id,
             neighborhood_id,
             neighborhood_definition_id,
-            is_legal,
             legal_valid_range,
             system_valid_range,
             trace_id
           ) VALUES (
-            OLD.parcel_neighborhood_definition_id,
+            OLD.parcel_neighborhood_id,
             OLD.parcel_id,
             OLD.neighborhood_id,
             OLD.neighborhood_definition_id,
-            OLD.is_legal,
             OLD.legal_valid_range,
             pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
@@ -8438,7 +8436,6 @@ function "record_neighborhood_definitions_history" {
             public_id,
             legacy_id,
             name,
-            is_legal,
             system_valid_range,
             trace_id
           ) VALUES (
@@ -8446,7 +8443,6 @@ function "record_neighborhood_definitions_history" {
             OLD.public_id,
             OLD.legacy_id,
             OLD.name,
-            OLD.is_legal,
             pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );
@@ -8485,6 +8481,7 @@ function "record_neighborhoods_history" {
             public_id,
             legacy_id,
             name,
+            neighborhood_definition_id,
             system_valid_range,
             trace_id
           ) VALUES (
@@ -8492,6 +8489,7 @@ function "record_neighborhoods_history" {
             OLD.public_id,
             OLD.legacy_id,
             OLD.name,
+            OLD.neighborhood_definition_id,
             pg_catalog.tstzrange(OLD.system_updated_at, current_transaction_time, '[)'),
             OLD.trace_id
           );

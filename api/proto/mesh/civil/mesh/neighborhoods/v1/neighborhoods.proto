@@ -2,24 +2,36 @@ syntax = "proto3";
 
 package civil.mesh.neighborhoods.v1;
 
+import "google/protobuf/timestamp.proto";
+
 service NeighborhoodsReadService {
   rpc GetNeighborhoodDefinitions(GetNeighborhoodDefinitionsRequest) returns (GetNeighborhoodDefinitionsResponse) {}
 
   rpc GetNeighborhoods(GetNeighborhoodsRequest) returns (GetNeighborhoodsResponse) {}
+
+  rpc GetParcelNeighborhoodsByParcelId(GetParcelNeighborhoodsByParcelIdRequest) returns (GetParcelNeighborhoodsByParcelIdResponse) {}
 }
 
 message NeighborhoodDefinition {
   string id = 1;
   string name = 2;
-  bool is_legal = 3;
+  string etag = 3;
 }
 
 message Neighborhood {
   string id = 1;
   string name = 2;
-  // The definitions that assign at least one non-voided parcel to this
-  // neighborhood, at any time, ordered by ID.
-  repeated string neighborhood_definition_ids = 3;
+  string neighborhood_definition_id = 3;
+  string etag = 4;
+}
+
+message ParcelNeighborhood {
+  string parcel_id = 1;
+  string neighborhood_definition_id = 2;
+  string neighborhood_id = 3;
+  string etag = 4;
+  optional google.protobuf.Timestamp legal_valid_from = 5; // unset when unbounded below
+  optional google.protobuf.Timestamp legal_valid_to = 6; // unset when open
 }
 
 message GetNeighborhoodDefinitionsRequest {}
@@ -30,11 +42,22 @@ message GetNeighborhoodDefinitionsResponse {
 }
 
 message GetNeighborhoodsRequest {
-  // Only the neighborhoods this definition uses. Every neighborhood when unset.
+  // Only this definition's neighborhoods. Every neighborhood when unset.
   optional string neighborhood_definition_id = 1;
 }
 
 message GetNeighborhoodsResponse {
   // Keyed by neighborhood ID.
   map<string, Neighborhood> neighborhoods = 1;
+}
+
+message GetParcelNeighborhoodsByParcelIdRequest {
+  repeated string parcel_ids = 1;
+  optional string neighborhood_definition_id = 2;
+  optional google.protobuf.Timestamp legal_as_of = 3;
+}
+
+message GetParcelNeighborhoodsByParcelIdResponse {
+  // Ordered by parcel ID, then definition ID.
+  repeated ParcelNeighborhood parcel_neighborhoods = 1;
 }

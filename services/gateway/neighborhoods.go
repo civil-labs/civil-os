@@ -10,8 +10,11 @@ import (
 	meshneighborhoodsv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/neighborhoods/v1/neighborhoodsv1connect"
 )
 
+// NeighborhoodServer serves NeighborhoodsService: neighborhood reads, and
+// neighborhood and definition writes (docs/neighborhood-writes/spec.md).
 type NeighborhoodServer struct {
 	dbReaderClient meshneighborhoodsv1connect.NeighborhoodsReadServiceClient
+	dbWriterClient meshneighborhoodsv1connect.NeighborhoodsWriteServiceClient // nil when writes are disabled
 	logger         *slog.Logger
 }
 
@@ -33,11 +36,7 @@ func (s *NeighborhoodServer) GetNeighborhoodDefinitions(
 		if v == nil {
 			continue
 		}
-		publicDefinitions[k] = &publicneighborhoodsv1.NeighborhoodDefinition{
-			Id:   v.Id,
-			Name: v.Name,
-			Etag: v.Etag,
-		}
+		publicDefinitions[k] = mapNeighborhoodDefinition(v)
 	}
 
 	return connect.NewResponse(&publicneighborhoodsv1.GetNeighborhoodDefinitionsResponse{
@@ -95,7 +94,21 @@ func (s *NeighborhoodServer) GetParcelNeighborhoodsByParcelId(
 	return connect.NewResponse(&publicneighborhoodsv1.GetParcelNeighborhoodsByParcelIdResponse{ParcelNeighborhoods: rows}), nil
 }
 
+func mapNeighborhoodDefinition(m *meshneighborhoodsv1.NeighborhoodDefinition) *publicneighborhoodsv1.NeighborhoodDefinition {
+	if m == nil {
+		return nil
+	}
+	return &publicneighborhoodsv1.NeighborhoodDefinition{
+		Id:   m.GetId(),
+		Name: m.GetName(),
+		Etag: m.GetEtag(),
+	}
+}
+
 func mapNeighborhood(m *meshneighborhoodsv1.Neighborhood) *publicneighborhoodsv1.Neighborhood {
+	if m == nil {
+		return nil
+	}
 	return &publicneighborhoodsv1.Neighborhood{
 		Id:                       m.GetId(),
 		Name:                     m.GetName(),
@@ -113,4 +126,126 @@ func mapParcelNeighborhood(m *meshneighborhoodsv1.ParcelNeighborhood) *publicnei
 		LegalValidFrom:           m.LegalValidFrom,
 		LegalValidTo:             m.LegalValidTo,
 	}
+}
+
+func mapNeighborhoodFields(f *publicneighborhoodsv1.NeighborhoodFields) *meshneighborhoodsv1.NeighborhoodFields {
+	if f == nil {
+		return nil
+	}
+	return &meshneighborhoodsv1.NeighborhoodFields{Name: f.Name}
+}
+
+func mapNeighborhoodDefinitionFields(f *publicneighborhoodsv1.NeighborhoodDefinitionFields) *meshneighborhoodsv1.NeighborhoodDefinitionFields {
+	if f == nil {
+		return nil
+	}
+	return &meshneighborhoodsv1.NeighborhoodDefinitionFields{Name: f.Name}
+}
+
+// Neighborhood and definition writes go to the database writer through
+// forwardWrite: Unavailable without one, traceparent forwarded.
+
+func (s *NeighborhoodServer) CreateNeighborhood(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.CreateNeighborhoodRequest],
+) (*connect.Response[publicneighborhoodsv1.CreateNeighborhoodResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CreateNeighborhood", req, &meshneighborhoodsv1.CreateNeighborhoodRequest{
+		NeighborhoodDefinitionId: req.Msg.NeighborhoodDefinitionId,
+		Fields:                   mapNeighborhoodFields(req.Msg.Fields),
+		LegacyId:                 req.Msg.LegacyId,
+	}, func(ctx context.Context, r *connect.Request[meshneighborhoodsv1.CreateNeighborhoodRequest]) (*connect.Response[meshneighborhoodsv1.CreateNeighborhoodResponse], error) {
+		return s.dbWriterClient.CreateNeighborhood(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.CreateNeighborhoodResponse{Neighborhood: mapNeighborhood(res.GetNeighborhood())}), nil
+}
+
+func (s *NeighborhoodServer) CorrectNeighborhood(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.CorrectNeighborhoodRequest],
+) (*connect.Response[publicneighborhoodsv1.CorrectNeighborhoodResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CorrectNeighborhood", req, &meshneighborhoodsv1.CorrectNeighborhoodRequest{
+		NeighborhoodId: req.Msg.NeighborhoodId,
+		Fields:         mapNeighborhoodFields(req.Msg.Fields),
+		UpdateMask:     req.Msg.UpdateMask,
+		Etag:           req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshneighborhoodsv1.CorrectNeighborhoodRequest]) (*connect.Response[meshneighborhoodsv1.CorrectNeighborhoodResponse], error) {
+		return s.dbWriterClient.CorrectNeighborhood(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.CorrectNeighborhoodResponse{Neighborhood: mapNeighborhood(res.GetNeighborhood())}), nil
+}
+
+func (s *NeighborhoodServer) DeleteNeighborhood(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.DeleteNeighborhoodRequest],
+) (*connect.Response[publicneighborhoodsv1.DeleteNeighborhoodResponse], error) {
+	_, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "DeleteNeighborhood", req, &meshneighborhoodsv1.DeleteNeighborhoodRequest{
+		NeighborhoodId: req.Msg.NeighborhoodId,
+		Etag:           req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshneighborhoodsv1.DeleteNeighborhoodRequest]) (*connect.Response[meshneighborhoodsv1.DeleteNeighborhoodResponse], error) {
+		return s.dbWriterClient.DeleteNeighborhood(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.DeleteNeighborhoodResponse{}), nil
+}
+
+func (s *NeighborhoodServer) CreateNeighborhoodDefinition(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.CreateNeighborhoodDefinitionRequest],
+) (*connect.Response[publicneighborhoodsv1.CreateNeighborhoodDefinitionResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CreateNeighborhoodDefinition", req, &meshneighborhoodsv1.CreateNeighborhoodDefinitionRequest{
+		Fields:   mapNeighborhoodDefinitionFields(req.Msg.Fields),
+		LegacyId: req.Msg.LegacyId,
+	}, func(ctx context.Context, r *connect.Request[meshneighborhoodsv1.CreateNeighborhoodDefinitionRequest]) (*connect.Response[meshneighborhoodsv1.CreateNeighborhoodDefinitionResponse], error) {
+		return s.dbWriterClient.CreateNeighborhoodDefinition(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.CreateNeighborhoodDefinitionResponse{
+		NeighborhoodDefinition: mapNeighborhoodDefinition(res.GetNeighborhoodDefinition()),
+	}), nil
+}
+
+func (s *NeighborhoodServer) CorrectNeighborhoodDefinition(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.CorrectNeighborhoodDefinitionRequest],
+) (*connect.Response[publicneighborhoodsv1.CorrectNeighborhoodDefinitionResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CorrectNeighborhoodDefinition", req, &meshneighborhoodsv1.CorrectNeighborhoodDefinitionRequest{
+		NeighborhoodDefinitionId: req.Msg.NeighborhoodDefinitionId,
+		Fields:                   mapNeighborhoodDefinitionFields(req.Msg.Fields),
+		UpdateMask:               req.Msg.UpdateMask,
+		Etag:                     req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshneighborhoodsv1.CorrectNeighborhoodDefinitionRequest]) (*connect.Response[meshneighborhoodsv1.CorrectNeighborhoodDefinitionResponse], error) {
+		return s.dbWriterClient.CorrectNeighborhoodDefinition(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.CorrectNeighborhoodDefinitionResponse{
+		NeighborhoodDefinition: mapNeighborhoodDefinition(res.GetNeighborhoodDefinition()),
+	}), nil
+}
+
+func (s *NeighborhoodServer) DeleteNeighborhoodDefinition(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.DeleteNeighborhoodDefinitionRequest],
+) (*connect.Response[publicneighborhoodsv1.DeleteNeighborhoodDefinitionResponse], error) {
+	_, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "DeleteNeighborhoodDefinition", req, &meshneighborhoodsv1.DeleteNeighborhoodDefinitionRequest{
+		NeighborhoodDefinitionId: req.Msg.NeighborhoodDefinitionId,
+		Etag:                     req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshneighborhoodsv1.DeleteNeighborhoodDefinitionRequest]) (*connect.Response[meshneighborhoodsv1.DeleteNeighborhoodDefinitionResponse], error) {
+		return s.dbWriterClient.DeleteNeighborhoodDefinition(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.DeleteNeighborhoodDefinitionResponse{}), nil
 }

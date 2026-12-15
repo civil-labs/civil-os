@@ -865,12 +865,15 @@ func (m *methodRecorder) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(r)
 }
 
-// TestNeighborhoodRPCsOverGET calls each NeighborhoodsService RPC with Connect
-// GET. The handler only accepts GET for NO_SIDE_EFFECTS procedures, so a
-// call that reaches the mesh proves the idempotency level reaches it.
+// TestNeighborhoodRPCsOverGET calls each NeighborhoodsService read with
+// Connect GET. The handler only accepts GET for NO_SIDE_EFFECTS procedures,
+// so a call that reaches the mesh proves the idempotency level reaches it.
 func TestNeighborhoodRPCsOverGET(t *testing.T) {
 	g := startGateway(t, nil)
 	for _, md := range methods(t, publicneighborhoodsv1connect.NeighborhoodsServiceName) {
+		if !isRead(md) {
+			continue
+		}
 		t.Run(string(md.Name()), func(t *testing.T) {
 			rec := &methodRecorder{}
 			procedure := fmt.Sprintf("/%s/%s", md.Parent().FullName(), md.Name())

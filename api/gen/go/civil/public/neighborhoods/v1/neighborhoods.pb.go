@@ -11,6 +11,7 @@ import (
 	_ "github.com/google/gnostic/openapiv3"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -533,11 +534,726 @@ func (x *GetParcelNeighborhoodsByParcelIdResponse) GetParcelNeighborhoods() []*P
 	return nil
 }
 
+// The writable fields of a neighborhood.
+type NeighborhoodFields struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Trimmed of whitespace at either end before it's stored. Must not be only
+	// whitespace. Unique within the neighborhood's definition, ignoring case.
+	Name          *string `protobuf:"bytes,1,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NeighborhoodFields) Reset() {
+	*x = NeighborhoodFields{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NeighborhoodFields) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NeighborhoodFields) ProtoMessage() {}
+
+func (x *NeighborhoodFields) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NeighborhoodFields.ProtoReflect.Descriptor instead.
+func (*NeighborhoodFields) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *NeighborhoodFields) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+// The writable fields of a neighborhood definition.
+type NeighborhoodDefinitionFields struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Trimmed of whitespace at either end before it's stored. Must not be only
+	// whitespace. Unique, ignoring case.
+	Name          *string `protobuf:"bytes,1,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NeighborhoodDefinitionFields) Reset() {
+	*x = NeighborhoodDefinitionFields{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NeighborhoodDefinitionFields) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NeighborhoodDefinitionFields) ProtoMessage() {}
+
+func (x *NeighborhoodDefinitionFields) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NeighborhoodDefinitionFields.ProtoReflect.Descriptor instead.
+func (*NeighborhoodDefinitionFields) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *NeighborhoodDefinitionFields) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+type CreateNeighborhoodRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The definition the neighborhood belongs to, for its life.
+	NeighborhoodDefinitionId string `protobuf:"bytes,1,opt,name=neighborhood_definition_id,json=neighborhoodDefinitionId,proto3" json:"neighborhood_definition_id,omitempty"`
+	// `name` is required.
+	Fields *NeighborhoodFields `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	// An ID from the system the neighborhood came from. Unique.
+	LegacyId      *string `protobuf:"bytes,3,opt,name=legacy_id,json=legacyId,proto3,oneof" json:"legacy_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateNeighborhoodRequest) Reset() {
+	*x = CreateNeighborhoodRequest{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateNeighborhoodRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateNeighborhoodRequest) ProtoMessage() {}
+
+func (x *CreateNeighborhoodRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateNeighborhoodRequest.ProtoReflect.Descriptor instead.
+func (*CreateNeighborhoodRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *CreateNeighborhoodRequest) GetNeighborhoodDefinitionId() string {
+	if x != nil {
+		return x.NeighborhoodDefinitionId
+	}
+	return ""
+}
+
+func (x *CreateNeighborhoodRequest) GetFields() *NeighborhoodFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CreateNeighborhoodRequest) GetLegacyId() string {
+	if x != nil && x.LegacyId != nil {
+		return *x.LegacyId
+	}
+	return ""
+}
+
+type CreateNeighborhoodResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Neighborhood  *Neighborhood          `protobuf:"bytes,1,opt,name=neighborhood,proto3" json:"neighborhood,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateNeighborhoodResponse) Reset() {
+	*x = CreateNeighborhoodResponse{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateNeighborhoodResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateNeighborhoodResponse) ProtoMessage() {}
+
+func (x *CreateNeighborhoodResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateNeighborhoodResponse.ProtoReflect.Descriptor instead.
+func (*CreateNeighborhoodResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *CreateNeighborhoodResponse) GetNeighborhood() *Neighborhood {
+	if x != nil {
+		return x.Neighborhood
+	}
+	return nil
+}
+
+type CorrectNeighborhoodRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	NeighborhoodId string                 `protobuf:"bytes,1,opt,name=neighborhood_id,json=neighborhoodId,proto3" json:"neighborhood_id,omitempty"`
+	// The new values of the fields named in `update_mask`.
+	Fields *NeighborhoodFields `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	// Paths of `NeighborhoodFields`, each once. `name` can't be cleared, so
+	// naming it and leaving it unset is `INVALID_ARGUMENT`. Required and
+	// non-empty.
+	UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	// The neighborhood's `etag`, as read. The write fails with `ABORTED` if
+	// the neighborhood has changed since. Without it, the last write wins.
+	Etag          *string `protobuf:"bytes,4,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectNeighborhoodRequest) Reset() {
+	*x = CorrectNeighborhoodRequest{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectNeighborhoodRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectNeighborhoodRequest) ProtoMessage() {}
+
+func (x *CorrectNeighborhoodRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectNeighborhoodRequest.ProtoReflect.Descriptor instead.
+func (*CorrectNeighborhoodRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *CorrectNeighborhoodRequest) GetNeighborhoodId() string {
+	if x != nil {
+		return x.NeighborhoodId
+	}
+	return ""
+}
+
+func (x *CorrectNeighborhoodRequest) GetFields() *NeighborhoodFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CorrectNeighborhoodRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+func (x *CorrectNeighborhoodRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type CorrectNeighborhoodResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Neighborhood  *Neighborhood          `protobuf:"bytes,1,opt,name=neighborhood,proto3" json:"neighborhood,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectNeighborhoodResponse) Reset() {
+	*x = CorrectNeighborhoodResponse{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectNeighborhoodResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectNeighborhoodResponse) ProtoMessage() {}
+
+func (x *CorrectNeighborhoodResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectNeighborhoodResponse.ProtoReflect.Descriptor instead.
+func (*CorrectNeighborhoodResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *CorrectNeighborhoodResponse) GetNeighborhood() *Neighborhood {
+	if x != nil {
+		return x.Neighborhood
+	}
+	return nil
+}
+
+type DeleteNeighborhoodRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	NeighborhoodId string                 `protobuf:"bytes,1,opt,name=neighborhood_id,json=neighborhoodId,proto3" json:"neighborhood_id,omitempty"`
+	// The neighborhood's `etag`, as read. The delete fails with `ABORTED` if
+	// the neighborhood has changed since.
+	Etag          *string `protobuf:"bytes,2,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteNeighborhoodRequest) Reset() {
+	*x = DeleteNeighborhoodRequest{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteNeighborhoodRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteNeighborhoodRequest) ProtoMessage() {}
+
+func (x *DeleteNeighborhoodRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteNeighborhoodRequest.ProtoReflect.Descriptor instead.
+func (*DeleteNeighborhoodRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *DeleteNeighborhoodRequest) GetNeighborhoodId() string {
+	if x != nil {
+		return x.NeighborhoodId
+	}
+	return ""
+}
+
+func (x *DeleteNeighborhoodRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type DeleteNeighborhoodResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteNeighborhoodResponse) Reset() {
+	*x = DeleteNeighborhoodResponse{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteNeighborhoodResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteNeighborhoodResponse) ProtoMessage() {}
+
+func (x *DeleteNeighborhoodResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteNeighborhoodResponse.ProtoReflect.Descriptor instead.
+func (*DeleteNeighborhoodResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{16}
+}
+
+type CreateNeighborhoodDefinitionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// `name` is required.
+	Fields *NeighborhoodDefinitionFields `protobuf:"bytes,1,opt,name=fields,proto3" json:"fields,omitempty"`
+	// An ID from the system the definition came from. Unique.
+	LegacyId      *string `protobuf:"bytes,2,opt,name=legacy_id,json=legacyId,proto3,oneof" json:"legacy_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateNeighborhoodDefinitionRequest) Reset() {
+	*x = CreateNeighborhoodDefinitionRequest{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateNeighborhoodDefinitionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateNeighborhoodDefinitionRequest) ProtoMessage() {}
+
+func (x *CreateNeighborhoodDefinitionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateNeighborhoodDefinitionRequest.ProtoReflect.Descriptor instead.
+func (*CreateNeighborhoodDefinitionRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *CreateNeighborhoodDefinitionRequest) GetFields() *NeighborhoodDefinitionFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CreateNeighborhoodDefinitionRequest) GetLegacyId() string {
+	if x != nil && x.LegacyId != nil {
+		return *x.LegacyId
+	}
+	return ""
+}
+
+type CreateNeighborhoodDefinitionResponse struct {
+	state                  protoimpl.MessageState  `protogen:"open.v1"`
+	NeighborhoodDefinition *NeighborhoodDefinition `protobuf:"bytes,1,opt,name=neighborhood_definition,json=neighborhoodDefinition,proto3" json:"neighborhood_definition,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *CreateNeighborhoodDefinitionResponse) Reset() {
+	*x = CreateNeighborhoodDefinitionResponse{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateNeighborhoodDefinitionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateNeighborhoodDefinitionResponse) ProtoMessage() {}
+
+func (x *CreateNeighborhoodDefinitionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateNeighborhoodDefinitionResponse.ProtoReflect.Descriptor instead.
+func (*CreateNeighborhoodDefinitionResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *CreateNeighborhoodDefinitionResponse) GetNeighborhoodDefinition() *NeighborhoodDefinition {
+	if x != nil {
+		return x.NeighborhoodDefinition
+	}
+	return nil
+}
+
+type CorrectNeighborhoodDefinitionRequest struct {
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	NeighborhoodDefinitionId string                 `protobuf:"bytes,1,opt,name=neighborhood_definition_id,json=neighborhoodDefinitionId,proto3" json:"neighborhood_definition_id,omitempty"`
+	// The new values of the fields named in `update_mask`.
+	Fields *NeighborhoodDefinitionFields `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	// Paths of `NeighborhoodDefinitionFields`, each once. `name` can't be
+	// cleared, so naming it and leaving it unset is `INVALID_ARGUMENT`.
+	// Required and non-empty.
+	UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	// The definition's `etag`, as read. The write fails with `ABORTED` if the
+	// definition has changed since. Without it, the last write wins.
+	Etag          *string `protobuf:"bytes,4,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectNeighborhoodDefinitionRequest) Reset() {
+	*x = CorrectNeighborhoodDefinitionRequest{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectNeighborhoodDefinitionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectNeighborhoodDefinitionRequest) ProtoMessage() {}
+
+func (x *CorrectNeighborhoodDefinitionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectNeighborhoodDefinitionRequest.ProtoReflect.Descriptor instead.
+func (*CorrectNeighborhoodDefinitionRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *CorrectNeighborhoodDefinitionRequest) GetNeighborhoodDefinitionId() string {
+	if x != nil {
+		return x.NeighborhoodDefinitionId
+	}
+	return ""
+}
+
+func (x *CorrectNeighborhoodDefinitionRequest) GetFields() *NeighborhoodDefinitionFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *CorrectNeighborhoodDefinitionRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+func (x *CorrectNeighborhoodDefinitionRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type CorrectNeighborhoodDefinitionResponse struct {
+	state                  protoimpl.MessageState  `protogen:"open.v1"`
+	NeighborhoodDefinition *NeighborhoodDefinition `protobuf:"bytes,1,opt,name=neighborhood_definition,json=neighborhoodDefinition,proto3" json:"neighborhood_definition,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *CorrectNeighborhoodDefinitionResponse) Reset() {
+	*x = CorrectNeighborhoodDefinitionResponse{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectNeighborhoodDefinitionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectNeighborhoodDefinitionResponse) ProtoMessage() {}
+
+func (x *CorrectNeighborhoodDefinitionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectNeighborhoodDefinitionResponse.ProtoReflect.Descriptor instead.
+func (*CorrectNeighborhoodDefinitionResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *CorrectNeighborhoodDefinitionResponse) GetNeighborhoodDefinition() *NeighborhoodDefinition {
+	if x != nil {
+		return x.NeighborhoodDefinition
+	}
+	return nil
+}
+
+type DeleteNeighborhoodDefinitionRequest struct {
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	NeighborhoodDefinitionId string                 `protobuf:"bytes,1,opt,name=neighborhood_definition_id,json=neighborhoodDefinitionId,proto3" json:"neighborhood_definition_id,omitempty"`
+	// The definition's `etag`, as read. The delete fails with `ABORTED` if the
+	// definition has changed since.
+	Etag          *string `protobuf:"bytes,2,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteNeighborhoodDefinitionRequest) Reset() {
+	*x = DeleteNeighborhoodDefinitionRequest{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteNeighborhoodDefinitionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteNeighborhoodDefinitionRequest) ProtoMessage() {}
+
+func (x *DeleteNeighborhoodDefinitionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteNeighborhoodDefinitionRequest.ProtoReflect.Descriptor instead.
+func (*DeleteNeighborhoodDefinitionRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *DeleteNeighborhoodDefinitionRequest) GetNeighborhoodDefinitionId() string {
+	if x != nil {
+		return x.NeighborhoodDefinitionId
+	}
+	return ""
+}
+
+func (x *DeleteNeighborhoodDefinitionRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type DeleteNeighborhoodDefinitionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteNeighborhoodDefinitionResponse) Reset() {
+	*x = DeleteNeighborhoodDefinitionResponse{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteNeighborhoodDefinitionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteNeighborhoodDefinitionResponse) ProtoMessage() {}
+
+func (x *DeleteNeighborhoodDefinitionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteNeighborhoodDefinitionResponse.ProtoReflect.Descriptor instead.
+func (*DeleteNeighborhoodDefinitionResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{22}
+}
+
 var File_civil_public_neighborhoods_v1_neighborhoods_proto protoreflect.FileDescriptor
 
 const file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDesc = "" +
 	"\n" +
-	"1civil/public/neighborhoods/v1/neighborhoods.proto\x12\x1dcivil.public.neighborhoods.v1\x1a\x1bbuf/validate/validate.proto\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc0\x01\n" +
+	"1civil/public/neighborhoods/v1/neighborhoods.proto\x12\x1dcivil.public.neighborhoods.v1\x1a\x1bbuf/validate/validate.proto\x1a$gnostic/openapi/v3/annotations.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc0\x01\n" +
 	"\x16NeighborhoodDefinition\x12~\n" +
 	"\x02id\x18\x01 \x01(\tBn\xbaGc:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\x92\x026The unique identifier for the neighborhood definition.\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -578,11 +1294,70 @@ const file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDesc = "" +
 	"\x1b_neighborhood_definition_idB\x0e\n" +
 	"\f_legal_as_of\"\x90\x01\n" +
 	"(GetParcelNeighborhoodsByParcelIdResponse\x12d\n" +
-	"\x14parcel_neighborhoods\x18\x01 \x03(\v21.civil.public.neighborhoods.v1.ParcelNeighborhoodR\x13parcelNeighborhoods2\x85\x04\n" +
+	"\x14parcel_neighborhoods\x18\x01 \x03(\v21.civil.public.neighborhoods.v1.ParcelNeighborhoodR\x13parcelNeighborhoods\"B\n" +
+	"\x12NeighborhoodFields\x12#\n" +
+	"\x04name\x18\x01 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xc8\x01H\x00R\x04name\x88\x01\x01B\a\n" +
+	"\x05_name\"L\n" +
+	"\x1cNeighborhoodDefinitionFields\x12#\n" +
+	"\x04name\x18\x01 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xc8\x01H\x00R\x04name\x88\x01\x01B\a\n" +
+	"\x05_name\"\xf2\x01\n" +
+	"\x19CreateNeighborhoodRequest\x12F\n" +
+	"\x1aneighborhood_definition_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x18neighborhoodDefinitionId\x12Q\n" +
+	"\x06fields\x18\x02 \x01(\v21.civil.public.neighborhoods.v1.NeighborhoodFieldsB\x06\xbaH\x03\xc8\x01\x01R\x06fields\x12,\n" +
+	"\tlegacy_id\x18\x03 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xe8\aH\x00R\blegacyId\x88\x01\x01B\f\n" +
+	"\n" +
+	"_legacy_id\"m\n" +
+	"\x1aCreateNeighborhoodResponse\x12O\n" +
+	"\fneighborhood\x18\x01 \x01(\v2+.civil.public.neighborhoods.v1.NeighborhoodR\fneighborhood\"\x8b\x02\n" +
+	"\x1aCorrectNeighborhoodRequest\x121\n" +
+	"\x0fneighborhood_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x0eneighborhoodId\x12I\n" +
+	"\x06fields\x18\x02 \x01(\v21.civil.public.neighborhoods.v1.NeighborhoodFieldsR\x06fields\x12C\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
+	"updateMask\x12!\n" +
+	"\x04etag\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"n\n" +
+	"\x1bCorrectNeighborhoodResponse\x12O\n" +
+	"\fneighborhood\x18\x01 \x01(\v2+.civil.public.neighborhoods.v1.NeighborhoodR\fneighborhood\"z\n" +
+	"\x19DeleteNeighborhoodRequest\x121\n" +
+	"\x0fneighborhood_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x0eneighborhoodId\x12!\n" +
+	"\x04etag\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"\x1c\n" +
+	"\x1aDeleteNeighborhoodResponse\"\xbe\x01\n" +
+	"#CreateNeighborhoodDefinitionRequest\x12[\n" +
+	"\x06fields\x18\x01 \x01(\v2;.civil.public.neighborhoods.v1.NeighborhoodDefinitionFieldsB\x06\xbaH\x03\xc8\x01\x01R\x06fields\x12,\n" +
+	"\tlegacy_id\x18\x02 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xe8\aH\x00R\blegacyId\x88\x01\x01B\f\n" +
+	"\n" +
+	"_legacy_id\"\x96\x01\n" +
+	"$CreateNeighborhoodDefinitionResponse\x12n\n" +
+	"\x17neighborhood_definition\x18\x01 \x01(\v25.civil.public.neighborhoods.v1.NeighborhoodDefinitionR\x16neighborhoodDefinition\"\xb4\x02\n" +
+	"$CorrectNeighborhoodDefinitionRequest\x12F\n" +
+	"\x1aneighborhood_definition_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x18neighborhoodDefinitionId\x12S\n" +
+	"\x06fields\x18\x02 \x01(\v2;.civil.public.neighborhoods.v1.NeighborhoodDefinitionFieldsR\x06fields\x12C\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
+	"updateMask\x12!\n" +
+	"\x04etag\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"\x97\x01\n" +
+	"%CorrectNeighborhoodDefinitionResponse\x12n\n" +
+	"\x17neighborhood_definition\x18\x01 \x01(\v25.civil.public.neighborhoods.v1.NeighborhoodDefinitionR\x16neighborhoodDefinition\"\x99\x01\n" +
+	"#DeleteNeighborhoodDefinitionRequest\x12F\n" +
+	"\x1aneighborhood_definition_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x18neighborhoodDefinitionId\x12!\n" +
+	"\x04etag\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"&\n" +
+	"$DeleteNeighborhoodDefinitionResponse2\xb9\v\n" +
 	"\x14NeighborhoodsService\x12\xa6\x01\n" +
 	"\x1aGetNeighborhoodDefinitions\x12@.civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsRequest\x1aA.civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse\"\x03\x90\x02\x01\x12\x88\x01\n" +
 	"\x10GetNeighborhoods\x126.civil.public.neighborhoods.v1.GetNeighborhoodsRequest\x1a7.civil.public.neighborhoods.v1.GetNeighborhoodsResponse\"\x03\x90\x02\x01\x12\xb8\x01\n" +
-	" GetParcelNeighborhoodsByParcelId\x12F.civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdRequest\x1aG.civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdResponse\"\x03\x90\x02\x01B\xa9\x02\n" +
+	" GetParcelNeighborhoodsByParcelId\x12F.civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdRequest\x1aG.civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdResponse\"\x03\x90\x02\x01\x12\x8b\x01\n" +
+	"\x12CreateNeighborhood\x128.civil.public.neighborhoods.v1.CreateNeighborhoodRequest\x1a9.civil.public.neighborhoods.v1.CreateNeighborhoodResponse\"\x00\x12\x8e\x01\n" +
+	"\x13CorrectNeighborhood\x129.civil.public.neighborhoods.v1.CorrectNeighborhoodRequest\x1a:.civil.public.neighborhoods.v1.CorrectNeighborhoodResponse\"\x00\x12\x8b\x01\n" +
+	"\x12DeleteNeighborhood\x128.civil.public.neighborhoods.v1.DeleteNeighborhoodRequest\x1a9.civil.public.neighborhoods.v1.DeleteNeighborhoodResponse\"\x00\x12\xa9\x01\n" +
+	"\x1cCreateNeighborhoodDefinition\x12B.civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionRequest\x1aC.civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionResponse\"\x00\x12\xac\x01\n" +
+	"\x1dCorrectNeighborhoodDefinition\x12C.civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest\x1aD.civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionResponse\"\x00\x12\xa9\x01\n" +
+	"\x1cDeleteNeighborhoodDefinition\x12B.civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionRequest\x1aC.civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionResponse\"\x00B\xa9\x02\n" +
 	"!com.civil.public.neighborhoods.v1B\x12NeighborhoodsProtoP\x01ZWgithub.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1;neighborhoodsv1\xa2\x02\x03CPN\xaa\x02\x1dCivil.Public.Neighborhoods.V1\xca\x02\x1eCivil\\Public_\\Neighborhoods\\V1\xe2\x02*Civil\\Public_\\Neighborhoods\\V1\\GPBMetadata\xea\x02 Civil::Public::Neighborhoods::V1b\x06proto3"
 
 var (
@@ -597,7 +1372,7 @@ func file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP() []byte
 	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescData
 }
 
-var file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_civil_public_neighborhoods_v1_neighborhoods_proto_goTypes = []any{
 	(*NeighborhoodDefinition)(nil),                   // 0: civil.public.neighborhoods.v1.NeighborhoodDefinition
 	(*Neighborhood)(nil),                             // 1: civil.public.neighborhoods.v1.Neighborhood
@@ -608,30 +1383,67 @@ var file_civil_public_neighborhoods_v1_neighborhoods_proto_goTypes = []any{
 	(*GetNeighborhoodsResponse)(nil),                 // 6: civil.public.neighborhoods.v1.GetNeighborhoodsResponse
 	(*GetParcelNeighborhoodsByParcelIdRequest)(nil),  // 7: civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdRequest
 	(*GetParcelNeighborhoodsByParcelIdResponse)(nil), // 8: civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdResponse
-	nil,                           // 9: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.NeighborhoodDefinitionsEntry
-	nil,                           // 10: civil.public.neighborhoods.v1.GetNeighborhoodsResponse.NeighborhoodsEntry
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
+	(*NeighborhoodFields)(nil),                       // 9: civil.public.neighborhoods.v1.NeighborhoodFields
+	(*NeighborhoodDefinitionFields)(nil),             // 10: civil.public.neighborhoods.v1.NeighborhoodDefinitionFields
+	(*CreateNeighborhoodRequest)(nil),                // 11: civil.public.neighborhoods.v1.CreateNeighborhoodRequest
+	(*CreateNeighborhoodResponse)(nil),               // 12: civil.public.neighborhoods.v1.CreateNeighborhoodResponse
+	(*CorrectNeighborhoodRequest)(nil),               // 13: civil.public.neighborhoods.v1.CorrectNeighborhoodRequest
+	(*CorrectNeighborhoodResponse)(nil),              // 14: civil.public.neighborhoods.v1.CorrectNeighborhoodResponse
+	(*DeleteNeighborhoodRequest)(nil),                // 15: civil.public.neighborhoods.v1.DeleteNeighborhoodRequest
+	(*DeleteNeighborhoodResponse)(nil),               // 16: civil.public.neighborhoods.v1.DeleteNeighborhoodResponse
+	(*CreateNeighborhoodDefinitionRequest)(nil),      // 17: civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionRequest
+	(*CreateNeighborhoodDefinitionResponse)(nil),     // 18: civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionResponse
+	(*CorrectNeighborhoodDefinitionRequest)(nil),     // 19: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest
+	(*CorrectNeighborhoodDefinitionResponse)(nil),    // 20: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionResponse
+	(*DeleteNeighborhoodDefinitionRequest)(nil),      // 21: civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionRequest
+	(*DeleteNeighborhoodDefinitionResponse)(nil),     // 22: civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionResponse
+	nil,                           // 23: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.NeighborhoodDefinitionsEntry
+	nil,                           // 24: civil.public.neighborhoods.v1.GetNeighborhoodsResponse.NeighborhoodsEntry
+	(*timestamppb.Timestamp)(nil), // 25: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil), // 26: google.protobuf.FieldMask
 }
 var file_civil_public_neighborhoods_v1_neighborhoods_proto_depIdxs = []int32{
-	11, // 0: civil.public.neighborhoods.v1.ParcelNeighborhood.legal_valid_from:type_name -> google.protobuf.Timestamp
-	11, // 1: civil.public.neighborhoods.v1.ParcelNeighborhood.legal_valid_to:type_name -> google.protobuf.Timestamp
-	9,  // 2: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.neighborhood_definitions:type_name -> civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.NeighborhoodDefinitionsEntry
-	10, // 3: civil.public.neighborhoods.v1.GetNeighborhoodsResponse.neighborhoods:type_name -> civil.public.neighborhoods.v1.GetNeighborhoodsResponse.NeighborhoodsEntry
-	11, // 4: civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	25, // 0: civil.public.neighborhoods.v1.ParcelNeighborhood.legal_valid_from:type_name -> google.protobuf.Timestamp
+	25, // 1: civil.public.neighborhoods.v1.ParcelNeighborhood.legal_valid_to:type_name -> google.protobuf.Timestamp
+	23, // 2: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.neighborhood_definitions:type_name -> civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.NeighborhoodDefinitionsEntry
+	24, // 3: civil.public.neighborhoods.v1.GetNeighborhoodsResponse.neighborhoods:type_name -> civil.public.neighborhoods.v1.GetNeighborhoodsResponse.NeighborhoodsEntry
+	25, // 4: civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
 	2,  // 5: civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdResponse.parcel_neighborhoods:type_name -> civil.public.neighborhoods.v1.ParcelNeighborhood
-	0,  // 6: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.NeighborhoodDefinitionsEntry.value:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinition
-	1,  // 7: civil.public.neighborhoods.v1.GetNeighborhoodsResponse.NeighborhoodsEntry.value:type_name -> civil.public.neighborhoods.v1.Neighborhood
-	3,  // 8: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoodDefinitions:input_type -> civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsRequest
-	5,  // 9: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoods:input_type -> civil.public.neighborhoods.v1.GetNeighborhoodsRequest
-	7,  // 10: civil.public.neighborhoods.v1.NeighborhoodsService.GetParcelNeighborhoodsByParcelId:input_type -> civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdRequest
-	4,  // 11: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoodDefinitions:output_type -> civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse
-	6,  // 12: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoods:output_type -> civil.public.neighborhoods.v1.GetNeighborhoodsResponse
-	8,  // 13: civil.public.neighborhoods.v1.NeighborhoodsService.GetParcelNeighborhoodsByParcelId:output_type -> civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdResponse
-	11, // [11:14] is the sub-list for method output_type
-	8,  // [8:11] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	9,  // 6: civil.public.neighborhoods.v1.CreateNeighborhoodRequest.fields:type_name -> civil.public.neighborhoods.v1.NeighborhoodFields
+	1,  // 7: civil.public.neighborhoods.v1.CreateNeighborhoodResponse.neighborhood:type_name -> civil.public.neighborhoods.v1.Neighborhood
+	9,  // 8: civil.public.neighborhoods.v1.CorrectNeighborhoodRequest.fields:type_name -> civil.public.neighborhoods.v1.NeighborhoodFields
+	26, // 9: civil.public.neighborhoods.v1.CorrectNeighborhoodRequest.update_mask:type_name -> google.protobuf.FieldMask
+	1,  // 10: civil.public.neighborhoods.v1.CorrectNeighborhoodResponse.neighborhood:type_name -> civil.public.neighborhoods.v1.Neighborhood
+	10, // 11: civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionRequest.fields:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinitionFields
+	0,  // 12: civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionResponse.neighborhood_definition:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinition
+	10, // 13: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest.fields:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinitionFields
+	26, // 14: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest.update_mask:type_name -> google.protobuf.FieldMask
+	0,  // 15: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionResponse.neighborhood_definition:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinition
+	0,  // 16: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.NeighborhoodDefinitionsEntry.value:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinition
+	1,  // 17: civil.public.neighborhoods.v1.GetNeighborhoodsResponse.NeighborhoodsEntry.value:type_name -> civil.public.neighborhoods.v1.Neighborhood
+	3,  // 18: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoodDefinitions:input_type -> civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsRequest
+	5,  // 19: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoods:input_type -> civil.public.neighborhoods.v1.GetNeighborhoodsRequest
+	7,  // 20: civil.public.neighborhoods.v1.NeighborhoodsService.GetParcelNeighborhoodsByParcelId:input_type -> civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdRequest
+	11, // 21: civil.public.neighborhoods.v1.NeighborhoodsService.CreateNeighborhood:input_type -> civil.public.neighborhoods.v1.CreateNeighborhoodRequest
+	13, // 22: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectNeighborhood:input_type -> civil.public.neighborhoods.v1.CorrectNeighborhoodRequest
+	15, // 23: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteNeighborhood:input_type -> civil.public.neighborhoods.v1.DeleteNeighborhoodRequest
+	17, // 24: civil.public.neighborhoods.v1.NeighborhoodsService.CreateNeighborhoodDefinition:input_type -> civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionRequest
+	19, // 25: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectNeighborhoodDefinition:input_type -> civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest
+	21, // 26: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteNeighborhoodDefinition:input_type -> civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionRequest
+	4,  // 27: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoodDefinitions:output_type -> civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse
+	6,  // 28: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoods:output_type -> civil.public.neighborhoods.v1.GetNeighborhoodsResponse
+	8,  // 29: civil.public.neighborhoods.v1.NeighborhoodsService.GetParcelNeighborhoodsByParcelId:output_type -> civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdResponse
+	12, // 30: civil.public.neighborhoods.v1.NeighborhoodsService.CreateNeighborhood:output_type -> civil.public.neighborhoods.v1.CreateNeighborhoodResponse
+	14, // 31: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectNeighborhood:output_type -> civil.public.neighborhoods.v1.CorrectNeighborhoodResponse
+	16, // 32: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteNeighborhood:output_type -> civil.public.neighborhoods.v1.DeleteNeighborhoodResponse
+	18, // 33: civil.public.neighborhoods.v1.NeighborhoodsService.CreateNeighborhoodDefinition:output_type -> civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionResponse
+	20, // 34: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectNeighborhoodDefinition:output_type -> civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionResponse
+	22, // 35: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteNeighborhoodDefinition:output_type -> civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionResponse
+	27, // [27:36] is the sub-list for method output_type
+	18, // [18:27] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_civil_public_neighborhoods_v1_neighborhoods_proto_init() }
@@ -642,13 +1454,21 @@ func file_civil_public_neighborhoods_v1_neighborhoods_proto_init() {
 	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[2].OneofWrappers = []any{}
 	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[5].OneofWrappers = []any{}
 	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[7].OneofWrappers = []any{}
+	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[9].OneofWrappers = []any{}
+	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[10].OneofWrappers = []any{}
+	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[11].OneofWrappers = []any{}
+	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[13].OneofWrappers = []any{}
+	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[15].OneofWrappers = []any{}
+	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[17].OneofWrappers = []any{}
+	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[19].OneofWrappers = []any{}
+	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[21].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDesc), len(file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

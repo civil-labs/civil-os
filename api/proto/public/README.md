@@ -11,7 +11,7 @@ one port.
 | `civil.public.landuses.v1` | `LandUsesService` | Land uses and land-use types, each with an `etag` of its own (`GetLandUses`, `GetLandUseTypes`), unpaginated. Writes: `CreateLandUse`, `CorrectLandUse`, `DeleteLandUse`, `CreateLandUseType`, `CorrectLandUseType`, `DeleteLandUseType` (see [Writes](#writes)). |
 | `civil.public.zoning.v1` | `ZoningService` | Zoning designations |
 | `civil.public.affordances.v1` | `AffordancesService` | Affordance types (the kinds of right a parcel has, such as base zoning or an overlay), each with `requires_zoning` and an `etag` of its own (`GetAffordanceTypes`), unpaginated. Writes: `CreateAffordanceType`, `CorrectAffordanceType`, `DeleteAffordanceType` (see [Writes](#writes)). |
-| `civil.public.neighborhoods.v1` | `NeighborhoodsService` | Neighborhood definitions, and neighborhoods with their definition, optionally filtered by definition, each with an `etag` of its own; and parcels' dated neighborhood assignments (`GetParcelNeighborhoodsByParcelId`). Every RPC accepts Connect GET. |
+| `civil.public.neighborhoods.v1` | `NeighborhoodsService` | Neighborhood definitions, and neighborhoods with their definition, optionally filtered by definition, each with an `etag` of its own; and parcels' dated neighborhood assignments (`GetParcelNeighborhoodsByParcelId`). Every read accepts Connect GET. Writes: `CreateNeighborhood`, `CorrectNeighborhood`, `DeleteNeighborhood`, `CreateNeighborhoodDefinition`, `CorrectNeighborhoodDefinition`, `DeleteNeighborhoodDefinition` (see [Writes](#writes)). |
 | `civil.public.valuations.v1` | `ValuationsService` | Valuations |
 | `civil.public.transfers.v1` | `RealPropertyTransfersService` | Real property transfers by transfer, parcel, map feature or party, with grantors, grantees, shares, codes and recordings. Paginated. |
 | `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s; the area also carries its own country's `id`. Countries (`GetCountries`, `GetCountriesByName`), each with an `etag` of its own; one country's names (`GetCountryNames`), with `own` marking its own name; and one country's administrative areas (`GetAdministrativeAreas`), each with an `etag`, all unpaginated. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary`; and for countries, `CreateCountry`, `CorrectCountry`, `DeleteCountry`, `AddCountryName`, `RemoveCountryName`; and for administrative areas, `CreateAdministrativeArea`, `CorrectAdministrativeArea`, `DeleteAdministrativeArea` (see [Writes](#writes)). |
@@ -144,6 +144,14 @@ Writes need a database writer: without one, they return `Unavailable`.
   `FailedPrecondition` while any affordance of the type has no zoning,
   naming up to 10 of their parcels. Masking it without a value is
   `InvalidArgument`; on create it defaults to false.
+- **Neighborhoods and neighborhood definitions follow the land use
+  pattern** ([`docs/neighborhood-writes/spec.md`](../../../docs/neighborhood-writes/spec.md)),
+  with the same name rules, except that a neighborhood's name need only be
+  unique within its definition. `CreateNeighborhood` fixes the
+  neighborhood's definition for its life; an unknown one is
+  `InvalidArgument`. `DeleteNeighborhood` is refused while any parcel's
+  assignment refers to it, now or in an old version, and
+  `DeleteNeighborhoodDefinition` while the definition has neighborhoods.
 - **A parcel has two timelines.** Its attributes (`ParcelDetails`) and its
   shape (`ParcelGeometry`) are separate legal rows with separate bounds and
   etags: `CorrectParcel` acts on an attribute row, `CorrectParcelGeometry`

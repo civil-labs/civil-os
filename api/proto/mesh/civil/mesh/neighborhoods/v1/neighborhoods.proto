@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package civil.mesh.neighborhoods.v1;
 
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
 service NeighborhoodsReadService {
@@ -10,6 +11,16 @@ service NeighborhoodsReadService {
   rpc GetNeighborhoods(GetNeighborhoodsRequest) returns (GetNeighborhoodsResponse) {}
 
   rpc GetParcelNeighborhoodsByParcelId(GetParcelNeighborhoodsByParcelIdRequest) returns (GetParcelNeighborhoodsByParcelIdResponse) {}
+}
+
+// Served by the database writer (docs/neighborhood-writes/spec.md).
+service NeighborhoodsWriteService {
+  rpc CreateNeighborhood(CreateNeighborhoodRequest) returns (CreateNeighborhoodResponse) {}
+  rpc CorrectNeighborhood(CorrectNeighborhoodRequest) returns (CorrectNeighborhoodResponse) {}
+  rpc DeleteNeighborhood(DeleteNeighborhoodRequest) returns (DeleteNeighborhoodResponse) {}
+  rpc CreateNeighborhoodDefinition(CreateNeighborhoodDefinitionRequest) returns (CreateNeighborhoodDefinitionResponse) {}
+  rpc CorrectNeighborhoodDefinition(CorrectNeighborhoodDefinitionRequest) returns (CorrectNeighborhoodDefinitionResponse) {}
+  rpc DeleteNeighborhoodDefinition(DeleteNeighborhoodDefinitionRequest) returns (DeleteNeighborhoodDefinitionResponse) {}
 }
 
 message NeighborhoodDefinition {
@@ -61,3 +72,66 @@ message GetParcelNeighborhoodsByParcelIdResponse {
   // Ordered by parcel ID, then definition ID.
   repeated ParcelNeighborhood parcel_neighborhoods = 1;
 }
+
+message NeighborhoodFields {
+  optional string name = 1;
+}
+
+message NeighborhoodDefinitionFields {
+  optional string name = 1;
+}
+
+message CreateNeighborhoodRequest {
+  string neighborhood_definition_id = 1;
+  NeighborhoodFields fields = 2;
+  optional string legacy_id = 3;
+}
+
+message CreateNeighborhoodResponse {
+  Neighborhood neighborhood = 1;
+}
+
+message CorrectNeighborhoodRequest {
+  string neighborhood_id = 1;
+  NeighborhoodFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  optional string etag = 4;
+}
+
+message CorrectNeighborhoodResponse {
+  Neighborhood neighborhood = 1;
+}
+
+message DeleteNeighborhoodRequest {
+  string neighborhood_id = 1;
+  optional string etag = 2;
+}
+
+message DeleteNeighborhoodResponse {}
+
+message CreateNeighborhoodDefinitionRequest {
+  NeighborhoodDefinitionFields fields = 1;
+  optional string legacy_id = 2;
+}
+
+message CreateNeighborhoodDefinitionResponse {
+  NeighborhoodDefinition neighborhood_definition = 1;
+}
+
+message CorrectNeighborhoodDefinitionRequest {
+  string neighborhood_definition_id = 1;
+  NeighborhoodDefinitionFields fields = 2;
+  google.protobuf.FieldMask update_mask = 3;
+  optional string etag = 4;
+}
+
+message CorrectNeighborhoodDefinitionResponse {
+  NeighborhoodDefinition neighborhood_definition = 1;
+}
+
+message DeleteNeighborhoodDefinitionRequest {
+  string neighborhood_definition_id = 1;
+  optional string etag = 2;
+}
+
+message DeleteNeighborhoodDefinitionResponse {}

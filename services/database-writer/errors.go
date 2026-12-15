@@ -81,6 +81,16 @@ var lookupConstraintRules = []constraintRule{
 	// or constraintError would make the check violation InvalidArgument
 	// (plan, finding 6).
 	{pgCheckViolation, "affordance_types", "chk_affordance_type_requires_zoning", connect.CodeFailedPrecondition, "an affordance of the type has no zoning"},
+	// Neighborhoods and definitions (docs/neighborhood-writes/spec.md, Errors).
+	{pgUniqueViolation, "", "idx_neighborhoods_definition_name_unique", connect.CodeAlreadyExists, "the name normalizes like one already in use in the definition"},
+	{pgUniqueViolation, "", "idx_neighborhood_definitions_name_unique", connect.CodeAlreadyExists, "the name normalizes like one already in use"},
+	{pgUniqueViolation, "", "idx_neighborhoods_legacy_id", connect.CodeAlreadyExists, "legacy_id is already in use"},
+	{pgUniqueViolation, "", "idx_neighborhood_definitions_legacy_id", connect.CodeAlreadyExists, "legacy_id is already in use"},
+	// An assignment refers to the neighborhood or definition.
+	{pgForeignKeyViolation, "parcel_neighborhoods", "fk_neighborhood_id", connect.CodeFailedPrecondition, "a parcel was assigned to the neighborhood during the delete"},
+	{pgForeignKeyViolation, "parcel_neighborhoods", "fk_neighborhood_definition_id", connect.CodeFailedPrecondition, "a parcel was assigned under the definition during the delete"},
+	// A neighborhood has the definition.
+	{pgForeignKeyViolation, "neighborhoods", "fk_neighborhood_definition_id", connect.CodeFailedPrecondition, "the neighborhood definition was deleted, or a neighborhood was added to it, during the write"},
 }
 
 // lookupConstraintError maps a reference table write's constraint

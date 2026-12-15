@@ -25,6 +25,58 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Whose neighborhood spans the range when two adjacent rows merge.
+type Keep int32
+
+const (
+	Keep_KEEP_UNSPECIFIED Keep = 0
+	// The earlier row's neighborhood: the later change never happened.
+	Keep_KEEP_EARLIER Keep = 1
+	// The later row's neighborhood: it was true all along.
+	Keep_KEEP_LATER Keep = 2
+)
+
+// Enum value maps for Keep.
+var (
+	Keep_name = map[int32]string{
+		0: "KEEP_UNSPECIFIED",
+		1: "KEEP_EARLIER",
+		2: "KEEP_LATER",
+	}
+	Keep_value = map[string]int32{
+		"KEEP_UNSPECIFIED": 0,
+		"KEEP_EARLIER":     1,
+		"KEEP_LATER":       2,
+	}
+)
+
+func (x Keep) Enum() *Keep {
+	p := new(Keep)
+	*p = x
+	return p
+}
+
+func (x Keep) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Keep) Descriptor() protoreflect.EnumDescriptor {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_enumTypes[0].Descriptor()
+}
+
+func (Keep) Type() protoreflect.EnumType {
+	return &file_civil_public_neighborhoods_v1_neighborhoods_proto_enumTypes[0]
+}
+
+func (x Keep) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Keep.Descriptor instead.
+func (Keep) EnumDescriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{0}
+}
+
 type NeighborhoodDefinition struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1249,6 +1301,460 @@ func (*DeleteNeighborhoodDefinitionResponse) Descriptor() ([]byte, []int) {
 	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{22}
 }
 
+type CreateParcelNeighborhoodRequest struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	ParcelId string                 `protobuf:"bytes,1,opt,name=parcel_id,json=parcelId,proto3" json:"parcel_id,omitempty"`
+	// The neighborhood, which fixes the definition.
+	NeighborhoodId string `protobuf:"bytes,2,opt,name=neighborhood_id,json=neighborhoodId,proto3" json:"neighborhood_id,omitempty"`
+	// When the assignment took effect in legal time. The row is open from it.
+	EffectiveFrom *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=effective_from,json=effectiveFrom,proto3" json:"effective_from,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateParcelNeighborhoodRequest) Reset() {
+	*x = CreateParcelNeighborhoodRequest{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateParcelNeighborhoodRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateParcelNeighborhoodRequest) ProtoMessage() {}
+
+func (x *CreateParcelNeighborhoodRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateParcelNeighborhoodRequest.ProtoReflect.Descriptor instead.
+func (*CreateParcelNeighborhoodRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *CreateParcelNeighborhoodRequest) GetParcelId() string {
+	if x != nil {
+		return x.ParcelId
+	}
+	return ""
+}
+
+func (x *CreateParcelNeighborhoodRequest) GetNeighborhoodId() string {
+	if x != nil {
+		return x.NeighborhoodId
+	}
+	return ""
+}
+
+func (x *CreateParcelNeighborhoodRequest) GetEffectiveFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EffectiveFrom
+	}
+	return nil
+}
+
+type CreateParcelNeighborhoodResponse struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	ParcelNeighborhood *ParcelNeighborhood    `protobuf:"bytes,1,opt,name=parcel_neighborhood,json=parcelNeighborhood,proto3" json:"parcel_neighborhood,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *CreateParcelNeighborhoodResponse) Reset() {
+	*x = CreateParcelNeighborhoodResponse{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateParcelNeighborhoodResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateParcelNeighborhoodResponse) ProtoMessage() {}
+
+func (x *CreateParcelNeighborhoodResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateParcelNeighborhoodResponse.ProtoReflect.Descriptor instead.
+func (*CreateParcelNeighborhoodResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *CreateParcelNeighborhoodResponse) GetParcelNeighborhood() *ParcelNeighborhood {
+	if x != nil {
+		return x.ParcelNeighborhood
+	}
+	return nil
+}
+
+type CorrectParcelNeighborhoodRequest struct {
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	ParcelId                 string                 `protobuf:"bytes,1,opt,name=parcel_id,json=parcelId,proto3" json:"parcel_id,omitempty"`
+	NeighborhoodDefinitionId string                 `protobuf:"bytes,2,opt,name=neighborhood_definition_id,json=neighborhoodDefinitionId,proto3" json:"neighborhood_definition_id,omitempty"`
+	// The corrected neighborhood, in the definition.
+	NeighborhoodId string `protobuf:"bytes,3,opt,name=neighborhood_id,json=neighborhoodId,proto3" json:"neighborhood_id,omitempty"`
+	// The legal time of the row to correct. Defaults to now.
+	LegalAsOf *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=legal_as_of,json=legalAsOf,proto3,oneof" json:"legal_as_of,omitempty"`
+	// The row's `etag`, as read. The write fails with `ABORTED` if the row
+	// has changed since. Without it, the last write wins.
+	Etag          *string `protobuf:"bytes,5,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CorrectParcelNeighborhoodRequest) Reset() {
+	*x = CorrectParcelNeighborhoodRequest{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectParcelNeighborhoodRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectParcelNeighborhoodRequest) ProtoMessage() {}
+
+func (x *CorrectParcelNeighborhoodRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectParcelNeighborhoodRequest.ProtoReflect.Descriptor instead.
+func (*CorrectParcelNeighborhoodRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *CorrectParcelNeighborhoodRequest) GetParcelId() string {
+	if x != nil {
+		return x.ParcelId
+	}
+	return ""
+}
+
+func (x *CorrectParcelNeighborhoodRequest) GetNeighborhoodDefinitionId() string {
+	if x != nil {
+		return x.NeighborhoodDefinitionId
+	}
+	return ""
+}
+
+func (x *CorrectParcelNeighborhoodRequest) GetNeighborhoodId() string {
+	if x != nil {
+		return x.NeighborhoodId
+	}
+	return ""
+}
+
+func (x *CorrectParcelNeighborhoodRequest) GetLegalAsOf() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LegalAsOf
+	}
+	return nil
+}
+
+func (x *CorrectParcelNeighborhoodRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type CorrectParcelNeighborhoodResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The corrected row.
+	ParcelNeighborhood *ParcelNeighborhood `protobuf:"bytes,1,opt,name=parcel_neighborhood,json=parcelNeighborhood,proto3" json:"parcel_neighborhood,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *CorrectParcelNeighborhoodResponse) Reset() {
+	*x = CorrectParcelNeighborhoodResponse{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CorrectParcelNeighborhoodResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CorrectParcelNeighborhoodResponse) ProtoMessage() {}
+
+func (x *CorrectParcelNeighborhoodResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CorrectParcelNeighborhoodResponse.ProtoReflect.Descriptor instead.
+func (*CorrectParcelNeighborhoodResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *CorrectParcelNeighborhoodResponse) GetParcelNeighborhood() *ParcelNeighborhood {
+	if x != nil {
+		return x.ParcelNeighborhood
+	}
+	return nil
+}
+
+type ChangeParcelNeighborhoodRequest struct {
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	ParcelId                 string                 `protobuf:"bytes,1,opt,name=parcel_id,json=parcelId,proto3" json:"parcel_id,omitempty"`
+	NeighborhoodDefinitionId string                 `protobuf:"bytes,2,opt,name=neighborhood_definition_id,json=neighborhoodDefinitionId,proto3" json:"neighborhood_definition_id,omitempty"`
+	// The neighborhood from `effective_from`, in the definition.
+	NeighborhoodId string `protobuf:"bytes,3,opt,name=neighborhood_id,json=neighborhoodId,proto3" json:"neighborhood_id,omitempty"`
+	// When the change took effect in legal time. May be in the future.
+	EffectiveFrom *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=effective_from,json=effectiveFrom,proto3" json:"effective_from,omitempty"`
+	// The `etag` of the row containing `effective_from`, as read. Must be
+	// left out when no row contains it.
+	Etag          *string `protobuf:"bytes,5,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeParcelNeighborhoodRequest) Reset() {
+	*x = ChangeParcelNeighborhoodRequest{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeParcelNeighborhoodRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeParcelNeighborhoodRequest) ProtoMessage() {}
+
+func (x *ChangeParcelNeighborhoodRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeParcelNeighborhoodRequest.ProtoReflect.Descriptor instead.
+func (*ChangeParcelNeighborhoodRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *ChangeParcelNeighborhoodRequest) GetParcelId() string {
+	if x != nil {
+		return x.ParcelId
+	}
+	return ""
+}
+
+func (x *ChangeParcelNeighborhoodRequest) GetNeighborhoodDefinitionId() string {
+	if x != nil {
+		return x.NeighborhoodDefinitionId
+	}
+	return ""
+}
+
+func (x *ChangeParcelNeighborhoodRequest) GetNeighborhoodId() string {
+	if x != nil {
+		return x.NeighborhoodId
+	}
+	return ""
+}
+
+func (x *ChangeParcelNeighborhoodRequest) GetEffectiveFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EffectiveFrom
+	}
+	return nil
+}
+
+func (x *ChangeParcelNeighborhoodRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type ChangeParcelNeighborhoodResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The new row from `effective_from`.
+	ParcelNeighborhood *ParcelNeighborhood `protobuf:"bytes,1,opt,name=parcel_neighborhood,json=parcelNeighborhood,proto3" json:"parcel_neighborhood,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *ChangeParcelNeighborhoodResponse) Reset() {
+	*x = ChangeParcelNeighborhoodResponse{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeParcelNeighborhoodResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeParcelNeighborhoodResponse) ProtoMessage() {}
+
+func (x *ChangeParcelNeighborhoodResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeParcelNeighborhoodResponse.ProtoReflect.Descriptor instead.
+func (*ChangeParcelNeighborhoodResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ChangeParcelNeighborhoodResponse) GetParcelNeighborhood() *ParcelNeighborhood {
+	if x != nil {
+		return x.ParcelNeighborhood
+	}
+	return nil
+}
+
+type DeleteParcelNeighborhoodRequest struct {
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	ParcelId                 string                 `protobuf:"bytes,1,opt,name=parcel_id,json=parcelId,proto3" json:"parcel_id,omitempty"`
+	NeighborhoodDefinitionId string                 `protobuf:"bytes,2,opt,name=neighborhood_definition_id,json=neighborhoodDefinitionId,proto3" json:"neighborhood_definition_id,omitempty"`
+	// An assignment etag. Only its kind is checked: the delete takes every
+	// row, whichever was read.
+	Etag          *string `protobuf:"bytes,3,opt,name=etag,proto3,oneof" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteParcelNeighborhoodRequest) Reset() {
+	*x = DeleteParcelNeighborhoodRequest{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteParcelNeighborhoodRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteParcelNeighborhoodRequest) ProtoMessage() {}
+
+func (x *DeleteParcelNeighborhoodRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteParcelNeighborhoodRequest.ProtoReflect.Descriptor instead.
+func (*DeleteParcelNeighborhoodRequest) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *DeleteParcelNeighborhoodRequest) GetParcelId() string {
+	if x != nil {
+		return x.ParcelId
+	}
+	return ""
+}
+
+func (x *DeleteParcelNeighborhoodRequest) GetNeighborhoodDefinitionId() string {
+	if x != nil {
+		return x.NeighborhoodDefinitionId
+	}
+	return ""
+}
+
+func (x *DeleteParcelNeighborhoodRequest) GetEtag() string {
+	if x != nil && x.Etag != nil {
+		return *x.Etag
+	}
+	return ""
+}
+
+type DeleteParcelNeighborhoodResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteParcelNeighborhoodResponse) Reset() {
+	*x = DeleteParcelNeighborhoodResponse{}
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteParcelNeighborhoodResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteParcelNeighborhoodResponse) ProtoMessage() {}
+
+func (x *DeleteParcelNeighborhoodResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteParcelNeighborhoodResponse.ProtoReflect.Descriptor instead.
+func (*DeleteParcelNeighborhoodResponse) Descriptor() ([]byte, []int) {
+	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP(), []int{30}
+}
+
 var File_civil_public_neighborhoods_v1_neighborhoods_proto protoreflect.FileDescriptor
 
 const file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDesc = "" +
@@ -1347,7 +1853,43 @@ const file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDesc = "" +
 	"\x1aneighborhood_definition_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x18neighborhoodDefinitionId\x12!\n" +
 	"\x04etag\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
 	"\x05_etag\"&\n" +
-	"$DeleteNeighborhoodDefinitionResponse2\xb9\v\n" +
+	"$DeleteNeighborhoodDefinitionResponse\"\xd6\x01\n" +
+	"\x1fCreateParcelNeighborhoodRequest\x12%\n" +
+	"\tparcel_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bparcelId\x121\n" +
+	"\x0fneighborhood_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x0eneighborhoodId\x12Y\n" +
+	"\x0eeffective_from\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x16\xbaH\x13\xc8\x01\x01\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01R\reffectiveFrom\"\x86\x01\n" +
+	" CreateParcelNeighborhoodResponse\x12b\n" +
+	"\x13parcel_neighborhood\x18\x01 \x01(\v21.civil.public.neighborhoods.v1.ParcelNeighborhoodR\x12parcelNeighborhood\"\xd6\x02\n" +
+	" CorrectParcelNeighborhoodRequest\x12%\n" +
+	"\tparcel_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bparcelId\x12F\n" +
+	"\x1aneighborhood_definition_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x18neighborhoodDefinitionId\x121\n" +
+	"\x0fneighborhood_id\x18\x03 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x0eneighborhoodId\x12T\n" +
+	"\vlegal_as_of\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x13\xbaH\x10\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01H\x00R\tlegalAsOf\x88\x01\x01\x12!\n" +
+	"\x04etag\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x01R\x04etag\x88\x01\x01B\x0e\n" +
+	"\f_legal_as_ofB\a\n" +
+	"\x05_etag\"\x87\x01\n" +
+	"!CorrectParcelNeighborhoodResponse\x12b\n" +
+	"\x13parcel_neighborhood\x18\x01 \x01(\v21.civil.public.neighborhoods.v1.ParcelNeighborhoodR\x12parcelNeighborhood\"\xca\x02\n" +
+	"\x1fChangeParcelNeighborhoodRequest\x12%\n" +
+	"\tparcel_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bparcelId\x12F\n" +
+	"\x1aneighborhood_definition_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x18neighborhoodDefinitionId\x121\n" +
+	"\x0fneighborhood_id\x18\x03 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x0eneighborhoodId\x12Y\n" +
+	"\x0eeffective_from\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x16\xbaH\x13\xc8\x01\x01\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01R\reffectiveFrom\x12!\n" +
+	"\x04etag\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"\x86\x01\n" +
+	" ChangeParcelNeighborhoodResponse\x12b\n" +
+	"\x13parcel_neighborhood\x18\x01 \x01(\v21.civil.public.neighborhoods.v1.ParcelNeighborhoodR\x12parcelNeighborhood\"\xbc\x01\n" +
+	"\x1fDeleteParcelNeighborhoodRequest\x12%\n" +
+	"\tparcel_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bparcelId\x12F\n" +
+	"\x1aneighborhood_definition_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x18neighborhoodDefinitionId\x12!\n" +
+	"\x04etag\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\xe8\aH\x00R\x04etag\x88\x01\x01B\a\n" +
+	"\x05_etag\"\"\n" +
+	" DeleteParcelNeighborhoodResponse*>\n" +
+	"\x04Keep\x12\x14\n" +
+	"\x10KEEP_UNSPECIFIED\x10\x00\x12\x10\n" +
+	"\fKEEP_EARLIER\x10\x01\x12\x0e\n" +
+	"\n" +
+	"KEEP_LATER\x10\x022\xbc\x10\n" +
 	"\x14NeighborhoodsService\x12\xa6\x01\n" +
 	"\x1aGetNeighborhoodDefinitions\x12@.civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsRequest\x1aA.civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse\"\x03\x90\x02\x01\x12\x88\x01\n" +
 	"\x10GetNeighborhoods\x126.civil.public.neighborhoods.v1.GetNeighborhoodsRequest\x1a7.civil.public.neighborhoods.v1.GetNeighborhoodsResponse\"\x03\x90\x02\x01\x12\xb8\x01\n" +
@@ -1357,7 +1899,11 @@ const file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDesc = "" +
 	"\x12DeleteNeighborhood\x128.civil.public.neighborhoods.v1.DeleteNeighborhoodRequest\x1a9.civil.public.neighborhoods.v1.DeleteNeighborhoodResponse\"\x00\x12\xa9\x01\n" +
 	"\x1cCreateNeighborhoodDefinition\x12B.civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionRequest\x1aC.civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionResponse\"\x00\x12\xac\x01\n" +
 	"\x1dCorrectNeighborhoodDefinition\x12C.civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest\x1aD.civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionResponse\"\x00\x12\xa9\x01\n" +
-	"\x1cDeleteNeighborhoodDefinition\x12B.civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionRequest\x1aC.civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionResponse\"\x00B\xa9\x02\n" +
+	"\x1cDeleteNeighborhoodDefinition\x12B.civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionRequest\x1aC.civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionResponse\"\x00\x12\x9d\x01\n" +
+	"\x18CreateParcelNeighborhood\x12>.civil.public.neighborhoods.v1.CreateParcelNeighborhoodRequest\x1a?.civil.public.neighborhoods.v1.CreateParcelNeighborhoodResponse\"\x00\x12\xa0\x01\n" +
+	"\x19CorrectParcelNeighborhood\x12?.civil.public.neighborhoods.v1.CorrectParcelNeighborhoodRequest\x1a@.civil.public.neighborhoods.v1.CorrectParcelNeighborhoodResponse\"\x00\x12\x9d\x01\n" +
+	"\x18ChangeParcelNeighborhood\x12>.civil.public.neighborhoods.v1.ChangeParcelNeighborhoodRequest\x1a?.civil.public.neighborhoods.v1.ChangeParcelNeighborhoodResponse\"\x00\x12\x9d\x01\n" +
+	"\x18DeleteParcelNeighborhood\x12>.civil.public.neighborhoods.v1.DeleteParcelNeighborhoodRequest\x1a?.civil.public.neighborhoods.v1.DeleteParcelNeighborhoodResponse\"\x00B\xa9\x02\n" +
 	"!com.civil.public.neighborhoods.v1B\x12NeighborhoodsProtoP\x01ZWgithub.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1;neighborhoodsv1\xa2\x02\x03CPN\xaa\x02\x1dCivil.Public.Neighborhoods.V1\xca\x02\x1eCivil\\Public_\\Neighborhoods\\V1\xe2\x02*Civil\\Public_\\Neighborhoods\\V1\\GPBMetadata\xea\x02 Civil::Public::Neighborhoods::V1b\x06proto3"
 
 var (
@@ -1372,78 +1918,102 @@ func file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescGZIP() []byte
 	return file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDescData
 }
 
-var file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_civil_public_neighborhoods_v1_neighborhoods_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
 var file_civil_public_neighborhoods_v1_neighborhoods_proto_goTypes = []any{
-	(*NeighborhoodDefinition)(nil),                   // 0: civil.public.neighborhoods.v1.NeighborhoodDefinition
-	(*Neighborhood)(nil),                             // 1: civil.public.neighborhoods.v1.Neighborhood
-	(*ParcelNeighborhood)(nil),                       // 2: civil.public.neighborhoods.v1.ParcelNeighborhood
-	(*GetNeighborhoodDefinitionsRequest)(nil),        // 3: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsRequest
-	(*GetNeighborhoodDefinitionsResponse)(nil),       // 4: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse
-	(*GetNeighborhoodsRequest)(nil),                  // 5: civil.public.neighborhoods.v1.GetNeighborhoodsRequest
-	(*GetNeighborhoodsResponse)(nil),                 // 6: civil.public.neighborhoods.v1.GetNeighborhoodsResponse
-	(*GetParcelNeighborhoodsByParcelIdRequest)(nil),  // 7: civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdRequest
-	(*GetParcelNeighborhoodsByParcelIdResponse)(nil), // 8: civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdResponse
-	(*NeighborhoodFields)(nil),                       // 9: civil.public.neighborhoods.v1.NeighborhoodFields
-	(*NeighborhoodDefinitionFields)(nil),             // 10: civil.public.neighborhoods.v1.NeighborhoodDefinitionFields
-	(*CreateNeighborhoodRequest)(nil),                // 11: civil.public.neighborhoods.v1.CreateNeighborhoodRequest
-	(*CreateNeighborhoodResponse)(nil),               // 12: civil.public.neighborhoods.v1.CreateNeighborhoodResponse
-	(*CorrectNeighborhoodRequest)(nil),               // 13: civil.public.neighborhoods.v1.CorrectNeighborhoodRequest
-	(*CorrectNeighborhoodResponse)(nil),              // 14: civil.public.neighborhoods.v1.CorrectNeighborhoodResponse
-	(*DeleteNeighborhoodRequest)(nil),                // 15: civil.public.neighborhoods.v1.DeleteNeighborhoodRequest
-	(*DeleteNeighborhoodResponse)(nil),               // 16: civil.public.neighborhoods.v1.DeleteNeighborhoodResponse
-	(*CreateNeighborhoodDefinitionRequest)(nil),      // 17: civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionRequest
-	(*CreateNeighborhoodDefinitionResponse)(nil),     // 18: civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionResponse
-	(*CorrectNeighborhoodDefinitionRequest)(nil),     // 19: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest
-	(*CorrectNeighborhoodDefinitionResponse)(nil),    // 20: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionResponse
-	(*DeleteNeighborhoodDefinitionRequest)(nil),      // 21: civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionRequest
-	(*DeleteNeighborhoodDefinitionResponse)(nil),     // 22: civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionResponse
-	nil,                           // 23: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.NeighborhoodDefinitionsEntry
-	nil,                           // 24: civil.public.neighborhoods.v1.GetNeighborhoodsResponse.NeighborhoodsEntry
-	(*timestamppb.Timestamp)(nil), // 25: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil), // 26: google.protobuf.FieldMask
+	(Keep)(0),                                        // 0: civil.public.neighborhoods.v1.Keep
+	(*NeighborhoodDefinition)(nil),                   // 1: civil.public.neighborhoods.v1.NeighborhoodDefinition
+	(*Neighborhood)(nil),                             // 2: civil.public.neighborhoods.v1.Neighborhood
+	(*ParcelNeighborhood)(nil),                       // 3: civil.public.neighborhoods.v1.ParcelNeighborhood
+	(*GetNeighborhoodDefinitionsRequest)(nil),        // 4: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsRequest
+	(*GetNeighborhoodDefinitionsResponse)(nil),       // 5: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse
+	(*GetNeighborhoodsRequest)(nil),                  // 6: civil.public.neighborhoods.v1.GetNeighborhoodsRequest
+	(*GetNeighborhoodsResponse)(nil),                 // 7: civil.public.neighborhoods.v1.GetNeighborhoodsResponse
+	(*GetParcelNeighborhoodsByParcelIdRequest)(nil),  // 8: civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdRequest
+	(*GetParcelNeighborhoodsByParcelIdResponse)(nil), // 9: civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdResponse
+	(*NeighborhoodFields)(nil),                       // 10: civil.public.neighborhoods.v1.NeighborhoodFields
+	(*NeighborhoodDefinitionFields)(nil),             // 11: civil.public.neighborhoods.v1.NeighborhoodDefinitionFields
+	(*CreateNeighborhoodRequest)(nil),                // 12: civil.public.neighborhoods.v1.CreateNeighborhoodRequest
+	(*CreateNeighborhoodResponse)(nil),               // 13: civil.public.neighborhoods.v1.CreateNeighborhoodResponse
+	(*CorrectNeighborhoodRequest)(nil),               // 14: civil.public.neighborhoods.v1.CorrectNeighborhoodRequest
+	(*CorrectNeighborhoodResponse)(nil),              // 15: civil.public.neighborhoods.v1.CorrectNeighborhoodResponse
+	(*DeleteNeighborhoodRequest)(nil),                // 16: civil.public.neighborhoods.v1.DeleteNeighborhoodRequest
+	(*DeleteNeighborhoodResponse)(nil),               // 17: civil.public.neighborhoods.v1.DeleteNeighborhoodResponse
+	(*CreateNeighborhoodDefinitionRequest)(nil),      // 18: civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionRequest
+	(*CreateNeighborhoodDefinitionResponse)(nil),     // 19: civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionResponse
+	(*CorrectNeighborhoodDefinitionRequest)(nil),     // 20: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest
+	(*CorrectNeighborhoodDefinitionResponse)(nil),    // 21: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionResponse
+	(*DeleteNeighborhoodDefinitionRequest)(nil),      // 22: civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionRequest
+	(*DeleteNeighborhoodDefinitionResponse)(nil),     // 23: civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionResponse
+	(*CreateParcelNeighborhoodRequest)(nil),          // 24: civil.public.neighborhoods.v1.CreateParcelNeighborhoodRequest
+	(*CreateParcelNeighborhoodResponse)(nil),         // 25: civil.public.neighborhoods.v1.CreateParcelNeighborhoodResponse
+	(*CorrectParcelNeighborhoodRequest)(nil),         // 26: civil.public.neighborhoods.v1.CorrectParcelNeighborhoodRequest
+	(*CorrectParcelNeighborhoodResponse)(nil),        // 27: civil.public.neighborhoods.v1.CorrectParcelNeighborhoodResponse
+	(*ChangeParcelNeighborhoodRequest)(nil),          // 28: civil.public.neighborhoods.v1.ChangeParcelNeighborhoodRequest
+	(*ChangeParcelNeighborhoodResponse)(nil),         // 29: civil.public.neighborhoods.v1.ChangeParcelNeighborhoodResponse
+	(*DeleteParcelNeighborhoodRequest)(nil),          // 30: civil.public.neighborhoods.v1.DeleteParcelNeighborhoodRequest
+	(*DeleteParcelNeighborhoodResponse)(nil),         // 31: civil.public.neighborhoods.v1.DeleteParcelNeighborhoodResponse
+	nil,                                              // 32: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.NeighborhoodDefinitionsEntry
+	nil,                                              // 33: civil.public.neighborhoods.v1.GetNeighborhoodsResponse.NeighborhoodsEntry
+	(*timestamppb.Timestamp)(nil),                    // 34: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),                    // 35: google.protobuf.FieldMask
 }
 var file_civil_public_neighborhoods_v1_neighborhoods_proto_depIdxs = []int32{
-	25, // 0: civil.public.neighborhoods.v1.ParcelNeighborhood.legal_valid_from:type_name -> google.protobuf.Timestamp
-	25, // 1: civil.public.neighborhoods.v1.ParcelNeighborhood.legal_valid_to:type_name -> google.protobuf.Timestamp
-	23, // 2: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.neighborhood_definitions:type_name -> civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.NeighborhoodDefinitionsEntry
-	24, // 3: civil.public.neighborhoods.v1.GetNeighborhoodsResponse.neighborhoods:type_name -> civil.public.neighborhoods.v1.GetNeighborhoodsResponse.NeighborhoodsEntry
-	25, // 4: civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
-	2,  // 5: civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdResponse.parcel_neighborhoods:type_name -> civil.public.neighborhoods.v1.ParcelNeighborhood
-	9,  // 6: civil.public.neighborhoods.v1.CreateNeighborhoodRequest.fields:type_name -> civil.public.neighborhoods.v1.NeighborhoodFields
-	1,  // 7: civil.public.neighborhoods.v1.CreateNeighborhoodResponse.neighborhood:type_name -> civil.public.neighborhoods.v1.Neighborhood
-	9,  // 8: civil.public.neighborhoods.v1.CorrectNeighborhoodRequest.fields:type_name -> civil.public.neighborhoods.v1.NeighborhoodFields
-	26, // 9: civil.public.neighborhoods.v1.CorrectNeighborhoodRequest.update_mask:type_name -> google.protobuf.FieldMask
-	1,  // 10: civil.public.neighborhoods.v1.CorrectNeighborhoodResponse.neighborhood:type_name -> civil.public.neighborhoods.v1.Neighborhood
-	10, // 11: civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionRequest.fields:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinitionFields
-	0,  // 12: civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionResponse.neighborhood_definition:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinition
-	10, // 13: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest.fields:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinitionFields
-	26, // 14: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest.update_mask:type_name -> google.protobuf.FieldMask
-	0,  // 15: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionResponse.neighborhood_definition:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinition
-	0,  // 16: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.NeighborhoodDefinitionsEntry.value:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinition
-	1,  // 17: civil.public.neighborhoods.v1.GetNeighborhoodsResponse.NeighborhoodsEntry.value:type_name -> civil.public.neighborhoods.v1.Neighborhood
-	3,  // 18: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoodDefinitions:input_type -> civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsRequest
-	5,  // 19: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoods:input_type -> civil.public.neighborhoods.v1.GetNeighborhoodsRequest
-	7,  // 20: civil.public.neighborhoods.v1.NeighborhoodsService.GetParcelNeighborhoodsByParcelId:input_type -> civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdRequest
-	11, // 21: civil.public.neighborhoods.v1.NeighborhoodsService.CreateNeighborhood:input_type -> civil.public.neighborhoods.v1.CreateNeighborhoodRequest
-	13, // 22: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectNeighborhood:input_type -> civil.public.neighborhoods.v1.CorrectNeighborhoodRequest
-	15, // 23: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteNeighborhood:input_type -> civil.public.neighborhoods.v1.DeleteNeighborhoodRequest
-	17, // 24: civil.public.neighborhoods.v1.NeighborhoodsService.CreateNeighborhoodDefinition:input_type -> civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionRequest
-	19, // 25: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectNeighborhoodDefinition:input_type -> civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest
-	21, // 26: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteNeighborhoodDefinition:input_type -> civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionRequest
-	4,  // 27: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoodDefinitions:output_type -> civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse
-	6,  // 28: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoods:output_type -> civil.public.neighborhoods.v1.GetNeighborhoodsResponse
-	8,  // 29: civil.public.neighborhoods.v1.NeighborhoodsService.GetParcelNeighborhoodsByParcelId:output_type -> civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdResponse
-	12, // 30: civil.public.neighborhoods.v1.NeighborhoodsService.CreateNeighborhood:output_type -> civil.public.neighborhoods.v1.CreateNeighborhoodResponse
-	14, // 31: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectNeighborhood:output_type -> civil.public.neighborhoods.v1.CorrectNeighborhoodResponse
-	16, // 32: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteNeighborhood:output_type -> civil.public.neighborhoods.v1.DeleteNeighborhoodResponse
-	18, // 33: civil.public.neighborhoods.v1.NeighborhoodsService.CreateNeighborhoodDefinition:output_type -> civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionResponse
-	20, // 34: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectNeighborhoodDefinition:output_type -> civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionResponse
-	22, // 35: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteNeighborhoodDefinition:output_type -> civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionResponse
-	27, // [27:36] is the sub-list for method output_type
-	18, // [18:27] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	34, // 0: civil.public.neighborhoods.v1.ParcelNeighborhood.legal_valid_from:type_name -> google.protobuf.Timestamp
+	34, // 1: civil.public.neighborhoods.v1.ParcelNeighborhood.legal_valid_to:type_name -> google.protobuf.Timestamp
+	32, // 2: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.neighborhood_definitions:type_name -> civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.NeighborhoodDefinitionsEntry
+	33, // 3: civil.public.neighborhoods.v1.GetNeighborhoodsResponse.neighborhoods:type_name -> civil.public.neighborhoods.v1.GetNeighborhoodsResponse.NeighborhoodsEntry
+	34, // 4: civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	3,  // 5: civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdResponse.parcel_neighborhoods:type_name -> civil.public.neighborhoods.v1.ParcelNeighborhood
+	10, // 6: civil.public.neighborhoods.v1.CreateNeighborhoodRequest.fields:type_name -> civil.public.neighborhoods.v1.NeighborhoodFields
+	2,  // 7: civil.public.neighborhoods.v1.CreateNeighborhoodResponse.neighborhood:type_name -> civil.public.neighborhoods.v1.Neighborhood
+	10, // 8: civil.public.neighborhoods.v1.CorrectNeighborhoodRequest.fields:type_name -> civil.public.neighborhoods.v1.NeighborhoodFields
+	35, // 9: civil.public.neighborhoods.v1.CorrectNeighborhoodRequest.update_mask:type_name -> google.protobuf.FieldMask
+	2,  // 10: civil.public.neighborhoods.v1.CorrectNeighborhoodResponse.neighborhood:type_name -> civil.public.neighborhoods.v1.Neighborhood
+	11, // 11: civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionRequest.fields:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinitionFields
+	1,  // 12: civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionResponse.neighborhood_definition:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinition
+	11, // 13: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest.fields:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinitionFields
+	35, // 14: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest.update_mask:type_name -> google.protobuf.FieldMask
+	1,  // 15: civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionResponse.neighborhood_definition:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinition
+	34, // 16: civil.public.neighborhoods.v1.CreateParcelNeighborhoodRequest.effective_from:type_name -> google.protobuf.Timestamp
+	3,  // 17: civil.public.neighborhoods.v1.CreateParcelNeighborhoodResponse.parcel_neighborhood:type_name -> civil.public.neighborhoods.v1.ParcelNeighborhood
+	34, // 18: civil.public.neighborhoods.v1.CorrectParcelNeighborhoodRequest.legal_as_of:type_name -> google.protobuf.Timestamp
+	3,  // 19: civil.public.neighborhoods.v1.CorrectParcelNeighborhoodResponse.parcel_neighborhood:type_name -> civil.public.neighborhoods.v1.ParcelNeighborhood
+	34, // 20: civil.public.neighborhoods.v1.ChangeParcelNeighborhoodRequest.effective_from:type_name -> google.protobuf.Timestamp
+	3,  // 21: civil.public.neighborhoods.v1.ChangeParcelNeighborhoodResponse.parcel_neighborhood:type_name -> civil.public.neighborhoods.v1.ParcelNeighborhood
+	1,  // 22: civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse.NeighborhoodDefinitionsEntry.value:type_name -> civil.public.neighborhoods.v1.NeighborhoodDefinition
+	2,  // 23: civil.public.neighborhoods.v1.GetNeighborhoodsResponse.NeighborhoodsEntry.value:type_name -> civil.public.neighborhoods.v1.Neighborhood
+	4,  // 24: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoodDefinitions:input_type -> civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsRequest
+	6,  // 25: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoods:input_type -> civil.public.neighborhoods.v1.GetNeighborhoodsRequest
+	8,  // 26: civil.public.neighborhoods.v1.NeighborhoodsService.GetParcelNeighborhoodsByParcelId:input_type -> civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdRequest
+	12, // 27: civil.public.neighborhoods.v1.NeighborhoodsService.CreateNeighborhood:input_type -> civil.public.neighborhoods.v1.CreateNeighborhoodRequest
+	14, // 28: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectNeighborhood:input_type -> civil.public.neighborhoods.v1.CorrectNeighborhoodRequest
+	16, // 29: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteNeighborhood:input_type -> civil.public.neighborhoods.v1.DeleteNeighborhoodRequest
+	18, // 30: civil.public.neighborhoods.v1.NeighborhoodsService.CreateNeighborhoodDefinition:input_type -> civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionRequest
+	20, // 31: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectNeighborhoodDefinition:input_type -> civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionRequest
+	22, // 32: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteNeighborhoodDefinition:input_type -> civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionRequest
+	24, // 33: civil.public.neighborhoods.v1.NeighborhoodsService.CreateParcelNeighborhood:input_type -> civil.public.neighborhoods.v1.CreateParcelNeighborhoodRequest
+	26, // 34: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectParcelNeighborhood:input_type -> civil.public.neighborhoods.v1.CorrectParcelNeighborhoodRequest
+	28, // 35: civil.public.neighborhoods.v1.NeighborhoodsService.ChangeParcelNeighborhood:input_type -> civil.public.neighborhoods.v1.ChangeParcelNeighborhoodRequest
+	30, // 36: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteParcelNeighborhood:input_type -> civil.public.neighborhoods.v1.DeleteParcelNeighborhoodRequest
+	5,  // 37: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoodDefinitions:output_type -> civil.public.neighborhoods.v1.GetNeighborhoodDefinitionsResponse
+	7,  // 38: civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoods:output_type -> civil.public.neighborhoods.v1.GetNeighborhoodsResponse
+	9,  // 39: civil.public.neighborhoods.v1.NeighborhoodsService.GetParcelNeighborhoodsByParcelId:output_type -> civil.public.neighborhoods.v1.GetParcelNeighborhoodsByParcelIdResponse
+	13, // 40: civil.public.neighborhoods.v1.NeighborhoodsService.CreateNeighborhood:output_type -> civil.public.neighborhoods.v1.CreateNeighborhoodResponse
+	15, // 41: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectNeighborhood:output_type -> civil.public.neighborhoods.v1.CorrectNeighborhoodResponse
+	17, // 42: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteNeighborhood:output_type -> civil.public.neighborhoods.v1.DeleteNeighborhoodResponse
+	19, // 43: civil.public.neighborhoods.v1.NeighborhoodsService.CreateNeighborhoodDefinition:output_type -> civil.public.neighborhoods.v1.CreateNeighborhoodDefinitionResponse
+	21, // 44: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectNeighborhoodDefinition:output_type -> civil.public.neighborhoods.v1.CorrectNeighborhoodDefinitionResponse
+	23, // 45: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteNeighborhoodDefinition:output_type -> civil.public.neighborhoods.v1.DeleteNeighborhoodDefinitionResponse
+	25, // 46: civil.public.neighborhoods.v1.NeighborhoodsService.CreateParcelNeighborhood:output_type -> civil.public.neighborhoods.v1.CreateParcelNeighborhoodResponse
+	27, // 47: civil.public.neighborhoods.v1.NeighborhoodsService.CorrectParcelNeighborhood:output_type -> civil.public.neighborhoods.v1.CorrectParcelNeighborhoodResponse
+	29, // 48: civil.public.neighborhoods.v1.NeighborhoodsService.ChangeParcelNeighborhood:output_type -> civil.public.neighborhoods.v1.ChangeParcelNeighborhoodResponse
+	31, // 49: civil.public.neighborhoods.v1.NeighborhoodsService.DeleteParcelNeighborhood:output_type -> civil.public.neighborhoods.v1.DeleteParcelNeighborhoodResponse
+	37, // [37:50] is the sub-list for method output_type
+	24, // [24:37] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_civil_public_neighborhoods_v1_neighborhoods_proto_init() }
@@ -1462,18 +2032,22 @@ func file_civil_public_neighborhoods_v1_neighborhoods_proto_init() {
 	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[17].OneofWrappers = []any{}
 	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[19].OneofWrappers = []any{}
 	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[21].OneofWrappers = []any{}
+	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[25].OneofWrappers = []any{}
+	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[27].OneofWrappers = []any{}
+	file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes[29].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDesc), len(file_civil_public_neighborhoods_v1_neighborhoods_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   25,
+			NumEnums:      1,
+			NumMessages:   33,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_civil_public_neighborhoods_v1_neighborhoods_proto_goTypes,
 		DependencyIndexes: file_civil_public_neighborhoods_v1_neighborhoods_proto_depIdxs,
+		EnumInfos:         file_civil_public_neighborhoods_v1_neighborhoods_proto_enumTypes,
 		MessageInfos:      file_civil_public_neighborhoods_v1_neighborhoods_proto_msgTypes,
 	}.Build()
 	File_civil_public_neighborhoods_v1_neighborhoods_proto = out.File

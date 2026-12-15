@@ -60,6 +60,18 @@ const (
 	// NeighborhoodsServiceDeleteNeighborhoodDefinitionProcedure is the fully-qualified name of the
 	// NeighborhoodsService's DeleteNeighborhoodDefinition RPC.
 	NeighborhoodsServiceDeleteNeighborhoodDefinitionProcedure = "/civil.public.neighborhoods.v1.NeighborhoodsService/DeleteNeighborhoodDefinition"
+	// NeighborhoodsServiceCreateParcelNeighborhoodProcedure is the fully-qualified name of the
+	// NeighborhoodsService's CreateParcelNeighborhood RPC.
+	NeighborhoodsServiceCreateParcelNeighborhoodProcedure = "/civil.public.neighborhoods.v1.NeighborhoodsService/CreateParcelNeighborhood"
+	// NeighborhoodsServiceCorrectParcelNeighborhoodProcedure is the fully-qualified name of the
+	// NeighborhoodsService's CorrectParcelNeighborhood RPC.
+	NeighborhoodsServiceCorrectParcelNeighborhoodProcedure = "/civil.public.neighborhoods.v1.NeighborhoodsService/CorrectParcelNeighborhood"
+	// NeighborhoodsServiceChangeParcelNeighborhoodProcedure is the fully-qualified name of the
+	// NeighborhoodsService's ChangeParcelNeighborhood RPC.
+	NeighborhoodsServiceChangeParcelNeighborhoodProcedure = "/civil.public.neighborhoods.v1.NeighborhoodsService/ChangeParcelNeighborhood"
+	// NeighborhoodsServiceDeleteParcelNeighborhoodProcedure is the fully-qualified name of the
+	// NeighborhoodsService's DeleteParcelNeighborhood RPC.
+	NeighborhoodsServiceDeleteParcelNeighborhoodProcedure = "/civil.public.neighborhoods.v1.NeighborhoodsService/DeleteParcelNeighborhood"
 )
 
 // NeighborhoodsServiceClient is a client for the civil.public.neighborhoods.v1.NeighborhoodsService
@@ -96,6 +108,22 @@ type NeighborhoodsServiceClient interface {
 	// neighborhoods, naming up to 10 of them. An unknown definition is
 	// `NOT_FOUND`.
 	DeleteNeighborhoodDefinition(context.Context, *connect.Request[v1.DeleteNeighborhoodDefinitionRequest]) (*connect.Response[v1.DeleteNeighborhoodDefinitionResponse], error)
+	// Starts a parcel's timeline under the neighborhood's definition: one
+	// open row from `effective_from`. `ALREADY_EXISTS` when the timeline has
+	// rows: use `ChangeParcelNeighborhood`. Not safe to retry blindly, but a
+	// repeat fails with `ALREADY_EXISTS`.
+	CreateParcelNeighborhood(context.Context, *connect.Request[v1.CreateParcelNeighborhoodRequest]) (*connect.Response[v1.CreateParcelNeighborhoodResponse], error)
+	// Rewrites the neighborhood of the row at `legal_as_of`, keeping its
+	// bounds. `FAILED_PRECONDITION` when no row contains it.
+	CorrectParcelNeighborhood(context.Context, *connect.Request[v1.CorrectParcelNeighborhoodRequest]) (*connect.Response[v1.CorrectParcelNeighborhoodResponse], error)
+	// Records that the parcel moved to a neighborhood at `effective_from`:
+	// splits the row containing it, or reopens the timeline where none does,
+	// up to the next row's start. `FAILED_PRECONDITION` when a row starts
+	// there: use `CorrectParcelNeighborhood`.
+	ChangeParcelNeighborhood(context.Context, *connect.Request[v1.ChangeParcelNeighborhoodRequest]) (*connect.Response[v1.ChangeParcelNeighborhoodResponse], error)
+	// Deletes every row of the parcel's timeline under the definition, as a
+	// record made in error. History keeps them. `NOT_FOUND` when it has none.
+	DeleteParcelNeighborhood(context.Context, *connect.Request[v1.DeleteParcelNeighborhoodRequest]) (*connect.Response[v1.DeleteParcelNeighborhoodResponse], error)
 }
 
 // NewNeighborhoodsServiceClient constructs a client for the
@@ -167,6 +195,30 @@ func NewNeighborhoodsServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(neighborhoodsServiceMethods.ByName("DeleteNeighborhoodDefinition")),
 			connect.WithClientOptions(opts...),
 		),
+		createParcelNeighborhood: connect.NewClient[v1.CreateParcelNeighborhoodRequest, v1.CreateParcelNeighborhoodResponse](
+			httpClient,
+			baseURL+NeighborhoodsServiceCreateParcelNeighborhoodProcedure,
+			connect.WithSchema(neighborhoodsServiceMethods.ByName("CreateParcelNeighborhood")),
+			connect.WithClientOptions(opts...),
+		),
+		correctParcelNeighborhood: connect.NewClient[v1.CorrectParcelNeighborhoodRequest, v1.CorrectParcelNeighborhoodResponse](
+			httpClient,
+			baseURL+NeighborhoodsServiceCorrectParcelNeighborhoodProcedure,
+			connect.WithSchema(neighborhoodsServiceMethods.ByName("CorrectParcelNeighborhood")),
+			connect.WithClientOptions(opts...),
+		),
+		changeParcelNeighborhood: connect.NewClient[v1.ChangeParcelNeighborhoodRequest, v1.ChangeParcelNeighborhoodResponse](
+			httpClient,
+			baseURL+NeighborhoodsServiceChangeParcelNeighborhoodProcedure,
+			connect.WithSchema(neighborhoodsServiceMethods.ByName("ChangeParcelNeighborhood")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteParcelNeighborhood: connect.NewClient[v1.DeleteParcelNeighborhoodRequest, v1.DeleteParcelNeighborhoodResponse](
+			httpClient,
+			baseURL+NeighborhoodsServiceDeleteParcelNeighborhoodProcedure,
+			connect.WithSchema(neighborhoodsServiceMethods.ByName("DeleteParcelNeighborhood")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -181,6 +233,10 @@ type neighborhoodsServiceClient struct {
 	createNeighborhoodDefinition     *connect.Client[v1.CreateNeighborhoodDefinitionRequest, v1.CreateNeighborhoodDefinitionResponse]
 	correctNeighborhoodDefinition    *connect.Client[v1.CorrectNeighborhoodDefinitionRequest, v1.CorrectNeighborhoodDefinitionResponse]
 	deleteNeighborhoodDefinition     *connect.Client[v1.DeleteNeighborhoodDefinitionRequest, v1.DeleteNeighborhoodDefinitionResponse]
+	createParcelNeighborhood         *connect.Client[v1.CreateParcelNeighborhoodRequest, v1.CreateParcelNeighborhoodResponse]
+	correctParcelNeighborhood        *connect.Client[v1.CorrectParcelNeighborhoodRequest, v1.CorrectParcelNeighborhoodResponse]
+	changeParcelNeighborhood         *connect.Client[v1.ChangeParcelNeighborhoodRequest, v1.ChangeParcelNeighborhoodResponse]
+	deleteParcelNeighborhood         *connect.Client[v1.DeleteParcelNeighborhoodRequest, v1.DeleteParcelNeighborhoodResponse]
 }
 
 // GetNeighborhoodDefinitions calls
@@ -233,6 +289,30 @@ func (c *neighborhoodsServiceClient) DeleteNeighborhoodDefinition(ctx context.Co
 	return c.deleteNeighborhoodDefinition.CallUnary(ctx, req)
 }
 
+// CreateParcelNeighborhood calls
+// civil.public.neighborhoods.v1.NeighborhoodsService.CreateParcelNeighborhood.
+func (c *neighborhoodsServiceClient) CreateParcelNeighborhood(ctx context.Context, req *connect.Request[v1.CreateParcelNeighborhoodRequest]) (*connect.Response[v1.CreateParcelNeighborhoodResponse], error) {
+	return c.createParcelNeighborhood.CallUnary(ctx, req)
+}
+
+// CorrectParcelNeighborhood calls
+// civil.public.neighborhoods.v1.NeighborhoodsService.CorrectParcelNeighborhood.
+func (c *neighborhoodsServiceClient) CorrectParcelNeighborhood(ctx context.Context, req *connect.Request[v1.CorrectParcelNeighborhoodRequest]) (*connect.Response[v1.CorrectParcelNeighborhoodResponse], error) {
+	return c.correctParcelNeighborhood.CallUnary(ctx, req)
+}
+
+// ChangeParcelNeighborhood calls
+// civil.public.neighborhoods.v1.NeighborhoodsService.ChangeParcelNeighborhood.
+func (c *neighborhoodsServiceClient) ChangeParcelNeighborhood(ctx context.Context, req *connect.Request[v1.ChangeParcelNeighborhoodRequest]) (*connect.Response[v1.ChangeParcelNeighborhoodResponse], error) {
+	return c.changeParcelNeighborhood.CallUnary(ctx, req)
+}
+
+// DeleteParcelNeighborhood calls
+// civil.public.neighborhoods.v1.NeighborhoodsService.DeleteParcelNeighborhood.
+func (c *neighborhoodsServiceClient) DeleteParcelNeighborhood(ctx context.Context, req *connect.Request[v1.DeleteParcelNeighborhoodRequest]) (*connect.Response[v1.DeleteParcelNeighborhoodResponse], error) {
+	return c.deleteParcelNeighborhood.CallUnary(ctx, req)
+}
+
 // NeighborhoodsServiceHandler is an implementation of the
 // civil.public.neighborhoods.v1.NeighborhoodsService service.
 type NeighborhoodsServiceHandler interface {
@@ -267,6 +347,22 @@ type NeighborhoodsServiceHandler interface {
 	// neighborhoods, naming up to 10 of them. An unknown definition is
 	// `NOT_FOUND`.
 	DeleteNeighborhoodDefinition(context.Context, *connect.Request[v1.DeleteNeighborhoodDefinitionRequest]) (*connect.Response[v1.DeleteNeighborhoodDefinitionResponse], error)
+	// Starts a parcel's timeline under the neighborhood's definition: one
+	// open row from `effective_from`. `ALREADY_EXISTS` when the timeline has
+	// rows: use `ChangeParcelNeighborhood`. Not safe to retry blindly, but a
+	// repeat fails with `ALREADY_EXISTS`.
+	CreateParcelNeighborhood(context.Context, *connect.Request[v1.CreateParcelNeighborhoodRequest]) (*connect.Response[v1.CreateParcelNeighborhoodResponse], error)
+	// Rewrites the neighborhood of the row at `legal_as_of`, keeping its
+	// bounds. `FAILED_PRECONDITION` when no row contains it.
+	CorrectParcelNeighborhood(context.Context, *connect.Request[v1.CorrectParcelNeighborhoodRequest]) (*connect.Response[v1.CorrectParcelNeighborhoodResponse], error)
+	// Records that the parcel moved to a neighborhood at `effective_from`:
+	// splits the row containing it, or reopens the timeline where none does,
+	// up to the next row's start. `FAILED_PRECONDITION` when a row starts
+	// there: use `CorrectParcelNeighborhood`.
+	ChangeParcelNeighborhood(context.Context, *connect.Request[v1.ChangeParcelNeighborhoodRequest]) (*connect.Response[v1.ChangeParcelNeighborhoodResponse], error)
+	// Deletes every row of the parcel's timeline under the definition, as a
+	// record made in error. History keeps them. `NOT_FOUND` when it has none.
+	DeleteParcelNeighborhood(context.Context, *connect.Request[v1.DeleteParcelNeighborhoodRequest]) (*connect.Response[v1.DeleteParcelNeighborhoodResponse], error)
 }
 
 // NewNeighborhoodsServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -333,6 +429,30 @@ func NewNeighborhoodsServiceHandler(svc NeighborhoodsServiceHandler, opts ...con
 		connect.WithSchema(neighborhoodsServiceMethods.ByName("DeleteNeighborhoodDefinition")),
 		connect.WithHandlerOptions(opts...),
 	)
+	neighborhoodsServiceCreateParcelNeighborhoodHandler := connect.NewUnaryHandler(
+		NeighborhoodsServiceCreateParcelNeighborhoodProcedure,
+		svc.CreateParcelNeighborhood,
+		connect.WithSchema(neighborhoodsServiceMethods.ByName("CreateParcelNeighborhood")),
+		connect.WithHandlerOptions(opts...),
+	)
+	neighborhoodsServiceCorrectParcelNeighborhoodHandler := connect.NewUnaryHandler(
+		NeighborhoodsServiceCorrectParcelNeighborhoodProcedure,
+		svc.CorrectParcelNeighborhood,
+		connect.WithSchema(neighborhoodsServiceMethods.ByName("CorrectParcelNeighborhood")),
+		connect.WithHandlerOptions(opts...),
+	)
+	neighborhoodsServiceChangeParcelNeighborhoodHandler := connect.NewUnaryHandler(
+		NeighborhoodsServiceChangeParcelNeighborhoodProcedure,
+		svc.ChangeParcelNeighborhood,
+		connect.WithSchema(neighborhoodsServiceMethods.ByName("ChangeParcelNeighborhood")),
+		connect.WithHandlerOptions(opts...),
+	)
+	neighborhoodsServiceDeleteParcelNeighborhoodHandler := connect.NewUnaryHandler(
+		NeighborhoodsServiceDeleteParcelNeighborhoodProcedure,
+		svc.DeleteParcelNeighborhood,
+		connect.WithSchema(neighborhoodsServiceMethods.ByName("DeleteParcelNeighborhood")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.public.neighborhoods.v1.NeighborhoodsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case NeighborhoodsServiceGetNeighborhoodDefinitionsProcedure:
@@ -353,6 +473,14 @@ func NewNeighborhoodsServiceHandler(svc NeighborhoodsServiceHandler, opts ...con
 			neighborhoodsServiceCorrectNeighborhoodDefinitionHandler.ServeHTTP(w, r)
 		case NeighborhoodsServiceDeleteNeighborhoodDefinitionProcedure:
 			neighborhoodsServiceDeleteNeighborhoodDefinitionHandler.ServeHTTP(w, r)
+		case NeighborhoodsServiceCreateParcelNeighborhoodProcedure:
+			neighborhoodsServiceCreateParcelNeighborhoodHandler.ServeHTTP(w, r)
+		case NeighborhoodsServiceCorrectParcelNeighborhoodProcedure:
+			neighborhoodsServiceCorrectParcelNeighborhoodHandler.ServeHTTP(w, r)
+		case NeighborhoodsServiceChangeParcelNeighborhoodProcedure:
+			neighborhoodsServiceChangeParcelNeighborhoodHandler.ServeHTTP(w, r)
+		case NeighborhoodsServiceDeleteParcelNeighborhoodProcedure:
+			neighborhoodsServiceDeleteParcelNeighborhoodHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -396,4 +524,20 @@ func (UnimplementedNeighborhoodsServiceHandler) CorrectNeighborhoodDefinition(co
 
 func (UnimplementedNeighborhoodsServiceHandler) DeleteNeighborhoodDefinition(context.Context, *connect.Request[v1.DeleteNeighborhoodDefinitionRequest]) (*connect.Response[v1.DeleteNeighborhoodDefinitionResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.neighborhoods.v1.NeighborhoodsService.DeleteNeighborhoodDefinition is not implemented"))
+}
+
+func (UnimplementedNeighborhoodsServiceHandler) CreateParcelNeighborhood(context.Context, *connect.Request[v1.CreateParcelNeighborhoodRequest]) (*connect.Response[v1.CreateParcelNeighborhoodResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.neighborhoods.v1.NeighborhoodsService.CreateParcelNeighborhood is not implemented"))
+}
+
+func (UnimplementedNeighborhoodsServiceHandler) CorrectParcelNeighborhood(context.Context, *connect.Request[v1.CorrectParcelNeighborhoodRequest]) (*connect.Response[v1.CorrectParcelNeighborhoodResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.neighborhoods.v1.NeighborhoodsService.CorrectParcelNeighborhood is not implemented"))
+}
+
+func (UnimplementedNeighborhoodsServiceHandler) ChangeParcelNeighborhood(context.Context, *connect.Request[v1.ChangeParcelNeighborhoodRequest]) (*connect.Response[v1.ChangeParcelNeighborhoodResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.neighborhoods.v1.NeighborhoodsService.ChangeParcelNeighborhood is not implemented"))
+}
+
+func (UnimplementedNeighborhoodsServiceHandler) DeleteParcelNeighborhood(context.Context, *connect.Request[v1.DeleteParcelNeighborhoodRequest]) (*connect.Response[v1.DeleteParcelNeighborhoodResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.neighborhoods.v1.NeighborhoodsService.DeleteParcelNeighborhood is not implemented"))
 }

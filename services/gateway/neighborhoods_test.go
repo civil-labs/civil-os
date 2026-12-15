@@ -6,12 +6,14 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/dynamicpb"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	publicneighborhoodsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1/neighborhoodsv1connect"
@@ -23,6 +25,7 @@ import (
 var neighborhoodWrites = []string{
 	"CreateNeighborhood", "CorrectNeighborhood", "DeleteNeighborhood",
 	"CreateNeighborhoodDefinition", "CorrectNeighborhoodDefinition", "DeleteNeighborhoodDefinition",
+	"CreateParcelNeighborhood", "CorrectParcelNeighborhood", "ChangeParcelNeighborhood", "DeleteParcelNeighborhood",
 }
 
 func neighborhoodsClient(g *gateway) neighborhoodsv1connect.NeighborhoodsServiceClient {
@@ -182,6 +185,34 @@ func TestNeighborhoodWriteValidation(t *testing.T) {
 	g.mesh.reset(0)
 	_, err = c.DeleteNeighborhoodDefinition(ctx, connect.NewRequest(&publicneighborhoodsv1.DeleteNeighborhoodDefinitionRequest{NeighborhoodDefinitionId: "nope"}))
 	check("delete definition, non-UUID id", err)
+
+	parcel := testutil.ParcelID(3)
+	from := timestamppb.New(time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC))
+	for what, call := range map[string]func() error{
+		"create without effective_from": func() error {
+			_, err := c.CreateParcelNeighborhood(ctx, connect.NewRequest(&publicneighborhoodsv1.CreateParcelNeighborhoodRequest{ParcelId: parcel, NeighborhoodId: id}))
+			return err
+		},
+		"create with a non-UUID neighborhood": func() error {
+			_, err := c.CreateParcelNeighborhood(ctx, connect.NewRequest(&publicneighborhoodsv1.CreateParcelNeighborhoodRequest{ParcelId: parcel, NeighborhoodId: "north", EffectiveFrom: from}))
+			return err
+		},
+		"correct with a non-UUID parcel": func() error {
+			_, err := c.CorrectParcelNeighborhood(ctx, connect.NewRequest(&publicneighborhoodsv1.CorrectParcelNeighborhoodRequest{ParcelId: "3", NeighborhoodDefinitionId: defID, NeighborhoodId: id}))
+			return err
+		},
+		"change without a definition": func() error {
+			_, err := c.ChangeParcelNeighborhood(ctx, connect.NewRequest(&publicneighborhoodsv1.ChangeParcelNeighborhoodRequest{ParcelId: parcel, NeighborhoodId: id, EffectiveFrom: from}))
+			return err
+		},
+		"delete with a long etag": func() error {
+			_, err := c.DeleteParcelNeighborhood(ctx, connect.NewRequest(&publicneighborhoodsv1.DeleteParcelNeighborhoodRequest{ParcelId: parcel, NeighborhoodDefinitionId: defID, Etag: str(strings.Repeat("a", 1001))}))
+			return err
+		},
+	} {
+		g.mesh.reset(0)
+		check(what, call())
+	}
 
 	// The limits themselves are allowed.
 	g.mesh.reset(0)

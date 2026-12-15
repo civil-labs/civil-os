@@ -30,6 +30,7 @@ import (
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/improvements/v1/improvementsv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/instance/v1/instancev1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/landuses/v1/landusesv1connect"
+	publicneighborhoodsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1"
 	publicneighborhoodsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1/neighborhoodsv1connect"
 	publicparcelsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/parcels/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/parcels/v1/parcelsv1connect"
@@ -39,6 +40,7 @@ import (
 	publicvaluationsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/valuations/v1/valuationsv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/zoning/v1/zoningv1connect"
 	meshaddressesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1"
+	meshneighborhoodsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/neighborhoods/v1"
 	meshparcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
 	meshpartiesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parties/v1"
 	"github.com/civil-labs/civil-os/internal/testutil"
@@ -584,6 +586,7 @@ func TestKeepValuesMatch(t *testing.T) {
 		{"addresses", publicaddressesv1.Keep(0).Descriptor().Values(), meshaddressesv1.Keep(0).Descriptor().Values()},
 		{"parcels", publicparcelsv1.Keep(0).Descriptor().Values(), meshparcelsv1.Keep(0).Descriptor().Values()},
 		{"parties", publicpartiesv1.Keep(0).Descriptor().Values(), meshpartiesv1.Keep(0).Descriptor().Values()},
+		{"neighborhoods", publicneighborhoodsv1.Keep(0).Descriptor().Values(), meshneighborhoodsv1.Keep(0).Descriptor().Values()},
 	} {
 		if c.pub.Len() != c.mesh.Len() {
 			t.Fatalf("%s: public Keep has %d values, mesh %d", c.name, c.pub.Len(), c.mesh.Len())

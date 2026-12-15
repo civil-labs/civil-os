@@ -69,7 +69,7 @@ here. The order of the work goes in `plan.md`.
 | An assignment recorded in error | **Deleted, not voided.** The history trigger keeps copies. No voiding migration. |
 | Assign by polygon | **Out of scope**, in [`../neighborhood-polygon-assignment/intent.md`](../neighborhood-polygon-assignment/intent.md). |
 | Full coverage | **Not required.** A parcel may have no neighborhood under a definition. |
-| Deletes | **Refused while anything refers to the row.** A definition, while it has neighborhoods. A neighborhood, while a current or history assignment row refers to it, naming up to 10 parcels. |
+| Deletes | **Refused while anything refers to the row.** A definition, while it has neighborhoods. A neighborhood, while a current assignment row refers to it, naming up to 10 parcels. History rows don't count: an old assignment finds a deleted neighborhood in `core.neighborhoods_history` (owner, 2026-12-15). |
 | Live references | **An assignment's parcel must exist and not be voided** (`NotFound` otherwise), and a write that adds legal time must keep it inside the parcel's life. |
 | `legacy_id` | **Set on create only**, at most 1,000 characters, `AlreadyExists` when in use. Not returned by reads. |
 | Etags | **Three new kinds:** `neighborhood` and `neighborhood_definition`, encoding `system_updated_at` as the land use etags do; `parcel_neighborhood`, encoding the row's legal start and version as the legal-time etags do. |
@@ -287,13 +287,13 @@ These six writes follow `CreateLandUse`, `CorrectLandUse` and
   - A definition is `FailedPrecondition` while it has neighborhoods,
     naming up to 10. Their assignments all belong to it, so they need no
     check of their own.
-  - A neighborhood is `FailedPrecondition` while an assignment row refers
-    to it, current or in history, voided parcel or not, naming up to 10
-    parcels.
+  - A neighborhood is `FailedPrecondition` while a current assignment row
+    refers to it, voided parcel or not, naming up to 10 parcels.
+  - Assignment history rows don't block a delete. They keep the deleted
+    neighborhood's ID, and the neighborhood's own history twin keeps its
+    row, so an old record finds its reference there. That is what the
+    history tables are for (owner, 2026-12-15).
   - The `RESTRICT` foreign keys cover a row added after the check.
-  - The history twins have no index on `neighborhood_id`, so a delete that
-    succeeds scans the assignment twin. Deletes are rare. Like the land use
-    writes, this spec adds no index.
 
 ## Assignments
 
@@ -601,8 +601,8 @@ history rows and `trace_id` of what it writes:
    - Deleting definition 1's North Fixture is `FailedPrecondition`, naming
      parcels.
    - Unused Fixture is deleted, and a repeat is `NotFound`.
-   - A new neighborhood that only a history row refers to is
-     `FailedPrecondition`, naming the parcel. To set that up, a parcel is
+   - A new neighborhood that only a history row refers to is deleted, and
+     `core.neighborhoods_history` keeps it. To set that up, a parcel is
      assigned to it and then corrected away.
 4. **Definitions.**
    - Create "Fixture school zones"; `"fixture districts"` is

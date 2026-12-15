@@ -39,9 +39,10 @@ service NeighborhoodsService {
   // case is allowed. An unknown neighborhood is `NOT_FOUND`.
   rpc CorrectNeighborhood(CorrectNeighborhoodRequest) returns (CorrectNeighborhoodResponse) {}
 
-  // Deletes a neighborhood. `FAILED_PRECONDITION` while any parcel's
-  // assignment, current or in an old version, refers to it, naming up to 10
-  // parcels. An unknown neighborhood is `NOT_FOUND`.
+  // Deletes a neighborhood. `FAILED_PRECONDITION` while any parcel's current
+  // assignment refers to it, naming up to 10 parcels. Old assignments don't
+  // block it: the neighborhood's history keeps it for them. An unknown
+  // neighborhood is `NOT_FOUND`.
   rpc DeleteNeighborhood(DeleteNeighborhoodRequest) returns (DeleteNeighborhoodResponse) {}
 
   // Creates a neighborhood definition. A name that normalizes like another
@@ -56,6 +57,32 @@ service NeighborhoodsService {
   // neighborhoods, naming up to 10 of them. An unknown definition is
   // `NOT_FOUND`.
   rpc DeleteNeighborhoodDefinition(DeleteNeighborhoodDefinitionRequest) returns (DeleteNeighborhoodDefinitionResponse) {}
+
+  // Assignments: a parcel's timeline under one definition, following the
+  // legal-time writes of AddressesService. An unknown or voided parcel, or
+  // an unknown definition, is `NOT_FOUND`; an unknown neighborhood, or one
+  // in another definition, is `INVALID_ARGUMENT`. A write that adds legal
+  // time is `FAILED_PRECONDITION` where the parcel doesn't exist then.
+
+  // Starts a parcel's timeline under the neighborhood's definition: one
+  // open row from `effective_from`. `ALREADY_EXISTS` when the timeline has
+  // rows: use `ChangeParcelNeighborhood`. Not safe to retry blindly, but a
+  // repeat fails with `ALREADY_EXISTS`.
+  rpc CreateParcelNeighborhood(CreateParcelNeighborhoodRequest) returns (CreateParcelNeighborhoodResponse) {}
+
+  // Rewrites the neighborhood of the row at `legal_as_of`, keeping its
+  // bounds. `FAILED_PRECONDITION` when no row contains it.
+  rpc CorrectParcelNeighborhood(CorrectParcelNeighborhoodRequest) returns (CorrectParcelNeighborhoodResponse) {}
+
+  // Records that the parcel moved to a neighborhood at `effective_from`:
+  // splits the row containing it, or reopens the timeline where none does,
+  // up to the next row's start. `FAILED_PRECONDITION` when a row starts
+  // there: use `CorrectParcelNeighborhood`.
+  rpc ChangeParcelNeighborhood(ChangeParcelNeighborhoodRequest) returns (ChangeParcelNeighborhoodResponse) {}
+
+  // Deletes every row of the parcel's timeline under the definition, as a
+  // record made in error. History keeps them. `NOT_FOUND` when it has none.
+  rpc DeleteParcelNeighborhood(DeleteParcelNeighborhoodRequest) returns (DeleteParcelNeighborhoodResponse) {}
 }
 
 message NeighborhoodDefinition {
@@ -282,3 +309,89 @@ message DeleteNeighborhoodDefinitionRequest {
 }
 
 message DeleteNeighborhoodDefinitionResponse {}
+
+message CreateParcelNeighborhoodRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The neighborhood, which fixes the definition.
+  string neighborhood_id = 2 [(buf.validate.field).string.uuid = true];
+
+  // When the assignment took effect in legal time. The row is open from it.
+  google.protobuf.Timestamp effective_from = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+}
+
+message CreateParcelNeighborhoodResponse {
+  ParcelNeighborhood parcel_neighborhood = 1;
+}
+
+message CorrectParcelNeighborhoodRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+  string neighborhood_definition_id = 2 [(buf.validate.field).string.uuid = true];
+
+  // The corrected neighborhood, in the definition.
+  string neighborhood_id = 3 [(buf.validate.field).string.uuid = true];
+
+  // The legal time of the row to correct. Defaults to now.
+  optional google.protobuf.Timestamp legal_as_of = 4 [(buf.validate.field).timestamp = {
+    gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+  }];
+
+  // The row's `etag`, as read. The write fails with `ABORTED` if the row
+  // has changed since. Without it, the last write wins.
+  optional string etag = 5 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CorrectParcelNeighborhoodResponse {
+  // The corrected row.
+  ParcelNeighborhood parcel_neighborhood = 1;
+}
+
+message ChangeParcelNeighborhoodRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+  string neighborhood_definition_id = 2 [(buf.validate.field).string.uuid = true];
+
+  // The neighborhood from `effective_from`, in the definition.
+  string neighborhood_id = 3 [(buf.validate.field).string.uuid = true];
+
+  // When the change took effect in legal time. May be in the future.
+  google.protobuf.Timestamp effective_from = 4 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The `etag` of the row containing `effective_from`, as read. Must be
+  // left out when no row contains it.
+  optional string etag = 5 [(buf.validate.field).string.max_len = 1000];
+}
+
+message ChangeParcelNeighborhoodResponse {
+  // The new row from `effective_from`.
+  ParcelNeighborhood parcel_neighborhood = 1;
+}
+
+message DeleteParcelNeighborhoodRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+  string neighborhood_definition_id = 2 [(buf.validate.field).string.uuid = true];
+
+  // An assignment etag. Only its kind is checked: the delete takes every
+  // row, whichever was read.
+  optional string etag = 3 [(buf.validate.field).string.max_len = 1000];
+}
+
+message DeleteParcelNeighborhoodResponse {}
+
+// Whose neighborhood spans the range when two adjacent rows merge.
+enum Keep {
+  KEEP_UNSPECIFIED = 0;
+  // The earlier row's neighborhood: the later change never happened.
+  KEEP_EARLIER = 1;
+  // The later row's neighborhood: it was true all along.
+  KEEP_LATER = 2;
+}

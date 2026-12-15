@@ -24,6 +24,30 @@ type timeline struct {
 	rowID string    // the row's ID column
 	owner string    // the column naming the record the row belongs to
 	kind  etag.Kind // the kind of the rows' etags
+	// scope, when set, is a second column a record's rows share: a parcel's
+	// neighborhood rows under one definition (docs/neighborhood-writes/plan.md,
+	// finding 5). scopeID is its value; in sets it.
+	scope   string
+	scopeID int64
+}
+
+// in returns the timeline of the rows whose scope column is scopeID.
+func (tl timeline) in(scopeID int64) timeline {
+	tl.scopeID = scopeID
+	return tl
+}
+
+// loadSQL selects a record's rows ($1), in the scope $2 when tl is scoped.
+func (tl timeline) loadSQL() string {
+	where := tl.owner + ` = $1`
+	if tl.scope != "" {
+		where += ` AND ` + tl.scope + ` = $2`
+	}
+	return `
+		SELECT ` + tl.rowID + `, lower(legal_valid_range), upper(legal_valid_range), system_updated_at
+		FROM ` + tl.table + `
+		WHERE ` + where + `
+		ORDER BY lower(legal_valid_range) NULLS FIRST`
 }
 
 // legalRow is one legal row: its bounds and version. from is nil when the
@@ -65,11 +89,11 @@ func describeEnd(to *time.Time) string {
 // load returns every legal row of a record in legal-time order. Records have
 // few rows, so each write works on this slice.
 func (tl timeline) load(ctx context.Context, tx pgx.Tx, ownerID int64) ([]legalRow, error) {
-	rows, err := tx.Query(ctx, `
-		SELECT `+tl.rowID+`, lower(legal_valid_range), upper(legal_valid_range), system_updated_at
-		FROM `+tl.table+`
-		WHERE `+tl.owner+` = $1
-		ORDER BY lower(legal_valid_range) NULLS FIRST`, ownerID)
+	args := []any{ownerID}
+	if tl.scope != "" {
+		args = append(args, tl.scopeID)
+	}
+	rows, err := tx.Query(ctx, tl.loadSQL(), args...)
 	if err != nil {
 		return nil, err
 	}

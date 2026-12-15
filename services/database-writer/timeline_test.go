@@ -152,3 +152,21 @@ func TestPlanRemoval(t *testing.T) {
 		}
 	}
 }
+
+// A scoped timeline loads only the rows in its scope; an unscoped one builds
+// the query it always has (docs/neighborhood-writes/plan.md, finding 5).
+func TestTimelineScope(t *testing.T) {
+	flat := timeline{table: "core.things", rowID: "thing_id", owner: "parcel_id"}
+	if q := flat.loadSQL(); !strings.Contains(q, "WHERE parcel_id = $1\n") || strings.Contains(q, "$2") {
+		t.Errorf("unscoped load %q", q)
+	}
+	scoped := flat
+	scoped.scope = "group_id"
+	in := scoped.in(7)
+	if in.scopeID != 7 || scoped.scopeID != 0 {
+		t.Errorf("in set scopeID %d on the copy and %d on the original", in.scopeID, scoped.scopeID)
+	}
+	if q := in.loadSQL(); !strings.Contains(q, "WHERE parcel_id = $1 AND group_id = $2") || !strings.Contains(q, "ORDER BY lower(legal_valid_range)") {
+		t.Errorf("scoped load %q", q)
+	}
+}

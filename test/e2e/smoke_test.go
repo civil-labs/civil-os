@@ -1393,9 +1393,16 @@ func TestSmoke(t *testing.T) {
 			}
 			return res.Msg.Neighborhoods
 		}
-		// A run that failed part-way may have left its definition behind.
+		// A run that failed part-way may have left its definitions behind,
+		// with parcel 3 assigned under one by the next case.
 		for id, d := range definitions() {
 			if strings.HasPrefix(d.GetName(), "Smoke ") {
+				_, err := nbhds.DeleteParcelNeighborhood(ctx, authed(token, &neighborhoodsv1.DeleteParcelNeighborhoodRequest{
+					ParcelId: tu.ParcelID(3), NeighborhoodDefinitionId: id,
+				}))
+				if err != nil && connect.CodeOf(err) != connect.CodeNotFound {
+					t.Fatalf("delete a leftover assignment: %v", err)
+				}
 				for nid := range neighborhoodsOf(id) {
 					if _, err := nbhds.DeleteNeighborhood(ctx, authed(token, &neighborhoodsv1.DeleteNeighborhoodRequest{NeighborhoodId: nid})); err != nil {
 						t.Fatalf("delete a leftover neighborhood: %v", err)
@@ -1466,6 +1473,72 @@ func TestSmoke(t *testing.T) {
 		}
 		if _, ok := definitions()[defID]; ok {
 			t.Error("the definition is still there")
+		}
+	})
+
+	t.Run("parcel neighborhood writes", func(t *testing.T) {
+		nbhds := neighborhoodsv1connect.NewNeighborhoodsServiceClient(httpClient, gatewayURL)
+		// The neighborhood writes case above clears what a failed run of this
+		// one leaves behind: its names start with "Smoke ".
+		def, err := nbhds.CreateNeighborhoodDefinition(ctx, authed(token, &neighborhoodsv1.CreateNeighborhoodDefinitionRequest{
+			Fields: &neighborhoodsv1.NeighborhoodDefinitionFields{Name: new("Smoke assignment areas")},
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defID := def.Msg.GetNeighborhoodDefinition().GetId()
+		var nbhdIDs []string
+		for _, name := range []string{"Smoke first", "Smoke second"} {
+			n, err := nbhds.CreateNeighborhood(ctx, authed(token, &neighborhoodsv1.CreateNeighborhoodRequest{
+				NeighborhoodDefinitionId: defID, Fields: &neighborhoodsv1.NeighborhoodFields{Name: new(name)},
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			nbhdIDs = append(nbhdIDs, n.Msg.GetNeighborhood().GetId())
+		}
+		y := func(year int) *timestamppb.Timestamp {
+			return timestamppb.New(time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC))
+		}
+
+		// Parcel 3 is in the first from 2021, and moves to the second in 2022.
+		created, err := nbhds.CreateParcelNeighborhood(ctx, authed(token, &neighborhoodsv1.CreateParcelNeighborhoodRequest{
+			ParcelId: tu.ParcelID(3), NeighborhoodId: nbhdIDs[0], EffectiveFrom: y(2021),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := nbhds.ChangeParcelNeighborhood(ctx, authed(token, &neighborhoodsv1.ChangeParcelNeighborhoodRequest{
+			ParcelId: tu.ParcelID(3), NeighborhoodDefinitionId: defID, NeighborhoodId: nbhdIDs[1],
+			EffectiveFrom: y(2022), Etag: new(created.Msg.GetParcelNeighborhood().GetEtag()),
+		})); err != nil {
+			t.Fatal(err)
+		}
+		for i, at := range []int{2021, 2022} {
+			res, err := nbhds.GetParcelNeighborhoodsByParcelId(ctx, authed(token, &neighborhoodsv1.GetParcelNeighborhoodsByParcelIdRequest{
+				ParcelIds: []string{tu.ParcelID(3)}, NeighborhoodDefinitionId: &defID, LegalAsOf: timestamppb.New(y(at).AsTime().AddDate(0, 6, 0)),
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if rows := res.Msg.ParcelNeighborhoods; len(rows) != 1 || rows[0].GetNeighborhoodId() != nbhdIDs[i] {
+				t.Errorf("parcel 3 in %d = %v; want neighborhood %d", at, rows, i+1)
+			}
+		}
+		// The timeline, then the neighborhoods, which only history refers to
+		// now, then the definition: a re-run leaves nothing behind.
+		if _, err := nbhds.DeleteParcelNeighborhood(ctx, authed(token, &neighborhoodsv1.DeleteParcelNeighborhoodRequest{
+			ParcelId: tu.ParcelID(3), NeighborhoodDefinitionId: defID,
+		})); err != nil {
+			t.Fatal(err)
+		}
+		for _, id := range nbhdIDs {
+			if _, err := nbhds.DeleteNeighborhood(ctx, authed(token, &neighborhoodsv1.DeleteNeighborhoodRequest{NeighborhoodId: id})); err != nil {
+				t.Fatalf("delete a neighborhood only history refers to: %v", err)
+			}
+		}
+		if _, err := nbhds.DeleteNeighborhoodDefinition(ctx, authed(token, &neighborhoodsv1.DeleteNeighborhoodDefinitionRequest{NeighborhoodDefinitionId: defID})); err != nil {
+			t.Fatal(err)
 		}
 	})
 

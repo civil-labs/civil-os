@@ -153,12 +153,9 @@ These were checked against the code on `main` at `fe9ceb3`.
    the same scope value, `create` inserts it, and `lock` returns it, so
    `correct` checks within the row's own definition. Land uses and the
    types leave it empty.
-7. **The neighborhood referrer check is indexed.** The spec says a delete
-   scans the assignment history twin, but it has an index on
-   `neighborhood_id`
-   (`idx_parcel_neighborhood_definitions_history_neighborhood_id`, renamed
-   in PR 1). The current table has one too. So the check is two index
-   lookups. Definitions' referrer group is `core.neighborhoods` by
+7. **The neighborhood referrer check is indexed.** It looks only at
+   current assignment rows (spec, Delete), through
+   `idx_parcel_neighborhoods_neighborhood_id`: one index lookup. Definitions' referrer group is `core.neighborhoods` by
    `neighborhood_definition_id`, indexed in PR 1.
 8. **The parcel's life.** Assignment writes that add time check it as
    `CorrectParcelGeometry` does: `parcelAttributes.load` and `uncovered`.
@@ -379,6 +376,9 @@ parcel 21 ends the criterion 5 row).
   versions back (the other half of criterion 16). It then deletes the
   timeline, the neighborhoods and the definition, so repeated runs against
   one stack leave nothing behind.
+- `DeleteNeighborhood` stops counting assignment history rows (spec,
+  Delete, amended 2026-12-15): the writer's history referrer group goes,
+  and criterion 3's history case expects the delete to succeed.
 - `api/proto/public/README.md`: the four RPCs, and the "Writes" entry for
   assignments.
 

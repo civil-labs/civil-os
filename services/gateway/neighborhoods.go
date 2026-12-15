@@ -249,3 +249,92 @@ func (s *NeighborhoodServer) DeleteNeighborhoodDefinition(
 	}
 	return connect.NewResponse(&publicneighborhoodsv1.DeleteNeighborhoodDefinitionResponse{}), nil
 }
+
+// Assignment writes go to the database writer through forwardWrite too.
+
+func (s *NeighborhoodServer) CreateParcelNeighborhood(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.CreateParcelNeighborhoodRequest],
+) (*connect.Response[publicneighborhoodsv1.CreateParcelNeighborhoodResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CreateParcelNeighborhood", req, &meshneighborhoodsv1.CreateParcelNeighborhoodRequest{
+		ParcelId:       req.Msg.ParcelId,
+		NeighborhoodId: req.Msg.NeighborhoodId,
+		EffectiveFrom:  req.Msg.EffectiveFrom,
+	}, func(ctx context.Context, r *connect.Request[meshneighborhoodsv1.CreateParcelNeighborhoodRequest]) (*connect.Response[meshneighborhoodsv1.CreateParcelNeighborhoodResponse], error) {
+		return s.dbWriterClient.CreateParcelNeighborhood(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.CreateParcelNeighborhoodResponse{
+		ParcelNeighborhood: mapWrittenParcelNeighborhood(res.GetParcelNeighborhood()),
+	}), nil
+}
+
+func (s *NeighborhoodServer) CorrectParcelNeighborhood(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.CorrectParcelNeighborhoodRequest],
+) (*connect.Response[publicneighborhoodsv1.CorrectParcelNeighborhoodResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "CorrectParcelNeighborhood", req, &meshneighborhoodsv1.CorrectParcelNeighborhoodRequest{
+		ParcelId:                 req.Msg.ParcelId,
+		NeighborhoodDefinitionId: req.Msg.NeighborhoodDefinitionId,
+		NeighborhoodId:           req.Msg.NeighborhoodId,
+		LegalAsOf:                req.Msg.LegalAsOf,
+		Etag:                     req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshneighborhoodsv1.CorrectParcelNeighborhoodRequest]) (*connect.Response[meshneighborhoodsv1.CorrectParcelNeighborhoodResponse], error) {
+		return s.dbWriterClient.CorrectParcelNeighborhood(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.CorrectParcelNeighborhoodResponse{
+		ParcelNeighborhood: mapWrittenParcelNeighborhood(res.GetParcelNeighborhood()),
+	}), nil
+}
+
+func (s *NeighborhoodServer) ChangeParcelNeighborhood(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.ChangeParcelNeighborhoodRequest],
+) (*connect.Response[publicneighborhoodsv1.ChangeParcelNeighborhoodResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "ChangeParcelNeighborhood", req, &meshneighborhoodsv1.ChangeParcelNeighborhoodRequest{
+		ParcelId:                 req.Msg.ParcelId,
+		NeighborhoodDefinitionId: req.Msg.NeighborhoodDefinitionId,
+		NeighborhoodId:           req.Msg.NeighborhoodId,
+		EffectiveFrom:            req.Msg.EffectiveFrom,
+		Etag:                     req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshneighborhoodsv1.ChangeParcelNeighborhoodRequest]) (*connect.Response[meshneighborhoodsv1.ChangeParcelNeighborhoodResponse], error) {
+		return s.dbWriterClient.ChangeParcelNeighborhood(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.ChangeParcelNeighborhoodResponse{
+		ParcelNeighborhood: mapWrittenParcelNeighborhood(res.GetParcelNeighborhood()),
+	}), nil
+}
+
+func (s *NeighborhoodServer) DeleteParcelNeighborhood(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.DeleteParcelNeighborhoodRequest],
+) (*connect.Response[publicneighborhoodsv1.DeleteParcelNeighborhoodResponse], error) {
+	_, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "DeleteParcelNeighborhood", req, &meshneighborhoodsv1.DeleteParcelNeighborhoodRequest{
+		ParcelId:                 req.Msg.ParcelId,
+		NeighborhoodDefinitionId: req.Msg.NeighborhoodDefinitionId,
+		Etag:                     req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshneighborhoodsv1.DeleteParcelNeighborhoodRequest]) (*connect.Response[meshneighborhoodsv1.DeleteParcelNeighborhoodResponse], error) {
+		return s.dbWriterClient.DeleteParcelNeighborhood(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.DeleteParcelNeighborhoodResponse{}), nil
+}
+
+// mapWrittenParcelNeighborhood is mapParcelNeighborhood for a write's row,
+// which may be missing from a malformed response.
+func mapWrittenParcelNeighborhood(m *meshneighborhoodsv1.ParcelNeighborhood) *publicneighborhoodsv1.ParcelNeighborhood {
+	if m == nil {
+		return nil
+	}
+	return mapParcelNeighborhood(m)
+}

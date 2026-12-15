@@ -51,18 +51,14 @@ var (
 		kind:  etag.KindNeighborhood,
 		idKey: "neighborhood_id",
 		scope: "neighborhood_definition_id",
-		// Assignment rows, current or old, voided parcel or not (spec,
-		// Delete). Both tables are indexed by neighborhood.
+		// Current assignment rows, voided parcel or not. Old rows don't
+		// count: they find a deleted neighborhood in its history table
+		// (spec, Delete).
 		groups: []referrerGroup{
 			{"neighborhood assignment of parcel", `
 				SELECT p.public_id::text FROM core.parcels p
 				WHERE p.parcel_id IN (
 					SELECT pn.parcel_id FROM core.parcel_neighborhoods pn WHERE pn.neighborhood_id = $1)
-				LIMIT $2`},
-			{"old version of neighborhood assignment of parcel", `
-				SELECT p.public_id::text FROM core.parcels p
-				WHERE p.parcel_id IN (
-					SELECT h.parcel_id FROM core.parcel_neighborhoods_history h WHERE h.neighborhood_id = $1)
 				LIMIT $2`},
 		},
 	}

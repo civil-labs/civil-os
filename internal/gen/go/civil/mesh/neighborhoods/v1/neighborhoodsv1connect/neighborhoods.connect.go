@@ -63,6 +63,18 @@ const (
 	// NeighborhoodsWriteServiceDeleteNeighborhoodDefinitionProcedure is the fully-qualified name of the
 	// NeighborhoodsWriteService's DeleteNeighborhoodDefinition RPC.
 	NeighborhoodsWriteServiceDeleteNeighborhoodDefinitionProcedure = "/civil.mesh.neighborhoods.v1.NeighborhoodsWriteService/DeleteNeighborhoodDefinition"
+	// NeighborhoodsWriteServiceCreateParcelNeighborhoodProcedure is the fully-qualified name of the
+	// NeighborhoodsWriteService's CreateParcelNeighborhood RPC.
+	NeighborhoodsWriteServiceCreateParcelNeighborhoodProcedure = "/civil.mesh.neighborhoods.v1.NeighborhoodsWriteService/CreateParcelNeighborhood"
+	// NeighborhoodsWriteServiceCorrectParcelNeighborhoodProcedure is the fully-qualified name of the
+	// NeighborhoodsWriteService's CorrectParcelNeighborhood RPC.
+	NeighborhoodsWriteServiceCorrectParcelNeighborhoodProcedure = "/civil.mesh.neighborhoods.v1.NeighborhoodsWriteService/CorrectParcelNeighborhood"
+	// NeighborhoodsWriteServiceChangeParcelNeighborhoodProcedure is the fully-qualified name of the
+	// NeighborhoodsWriteService's ChangeParcelNeighborhood RPC.
+	NeighborhoodsWriteServiceChangeParcelNeighborhoodProcedure = "/civil.mesh.neighborhoods.v1.NeighborhoodsWriteService/ChangeParcelNeighborhood"
+	// NeighborhoodsWriteServiceDeleteParcelNeighborhoodProcedure is the fully-qualified name of the
+	// NeighborhoodsWriteService's DeleteParcelNeighborhood RPC.
+	NeighborhoodsWriteServiceDeleteParcelNeighborhoodProcedure = "/civil.mesh.neighborhoods.v1.NeighborhoodsWriteService/DeleteParcelNeighborhood"
 )
 
 // NeighborhoodsReadServiceClient is a client for the
@@ -201,6 +213,10 @@ type NeighborhoodsWriteServiceClient interface {
 	CreateNeighborhoodDefinition(context.Context, *connect.Request[v1.CreateNeighborhoodDefinitionRequest]) (*connect.Response[v1.CreateNeighborhoodDefinitionResponse], error)
 	CorrectNeighborhoodDefinition(context.Context, *connect.Request[v1.CorrectNeighborhoodDefinitionRequest]) (*connect.Response[v1.CorrectNeighborhoodDefinitionResponse], error)
 	DeleteNeighborhoodDefinition(context.Context, *connect.Request[v1.DeleteNeighborhoodDefinitionRequest]) (*connect.Response[v1.DeleteNeighborhoodDefinitionResponse], error)
+	CreateParcelNeighborhood(context.Context, *connect.Request[v1.CreateParcelNeighborhoodRequest]) (*connect.Response[v1.CreateParcelNeighborhoodResponse], error)
+	CorrectParcelNeighborhood(context.Context, *connect.Request[v1.CorrectParcelNeighborhoodRequest]) (*connect.Response[v1.CorrectParcelNeighborhoodResponse], error)
+	ChangeParcelNeighborhood(context.Context, *connect.Request[v1.ChangeParcelNeighborhoodRequest]) (*connect.Response[v1.ChangeParcelNeighborhoodResponse], error)
+	DeleteParcelNeighborhood(context.Context, *connect.Request[v1.DeleteParcelNeighborhoodRequest]) (*connect.Response[v1.DeleteParcelNeighborhoodResponse], error)
 }
 
 // NewNeighborhoodsWriteServiceClient constructs a client for the
@@ -251,6 +267,30 @@ func NewNeighborhoodsWriteServiceClient(httpClient connect.HTTPClient, baseURL s
 			connect.WithSchema(neighborhoodsWriteServiceMethods.ByName("DeleteNeighborhoodDefinition")),
 			connect.WithClientOptions(opts...),
 		),
+		createParcelNeighborhood: connect.NewClient[v1.CreateParcelNeighborhoodRequest, v1.CreateParcelNeighborhoodResponse](
+			httpClient,
+			baseURL+NeighborhoodsWriteServiceCreateParcelNeighborhoodProcedure,
+			connect.WithSchema(neighborhoodsWriteServiceMethods.ByName("CreateParcelNeighborhood")),
+			connect.WithClientOptions(opts...),
+		),
+		correctParcelNeighborhood: connect.NewClient[v1.CorrectParcelNeighborhoodRequest, v1.CorrectParcelNeighborhoodResponse](
+			httpClient,
+			baseURL+NeighborhoodsWriteServiceCorrectParcelNeighborhoodProcedure,
+			connect.WithSchema(neighborhoodsWriteServiceMethods.ByName("CorrectParcelNeighborhood")),
+			connect.WithClientOptions(opts...),
+		),
+		changeParcelNeighborhood: connect.NewClient[v1.ChangeParcelNeighborhoodRequest, v1.ChangeParcelNeighborhoodResponse](
+			httpClient,
+			baseURL+NeighborhoodsWriteServiceChangeParcelNeighborhoodProcedure,
+			connect.WithSchema(neighborhoodsWriteServiceMethods.ByName("ChangeParcelNeighborhood")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteParcelNeighborhood: connect.NewClient[v1.DeleteParcelNeighborhoodRequest, v1.DeleteParcelNeighborhoodResponse](
+			httpClient,
+			baseURL+NeighborhoodsWriteServiceDeleteParcelNeighborhoodProcedure,
+			connect.WithSchema(neighborhoodsWriteServiceMethods.ByName("DeleteParcelNeighborhood")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -262,6 +302,10 @@ type neighborhoodsWriteServiceClient struct {
 	createNeighborhoodDefinition  *connect.Client[v1.CreateNeighborhoodDefinitionRequest, v1.CreateNeighborhoodDefinitionResponse]
 	correctNeighborhoodDefinition *connect.Client[v1.CorrectNeighborhoodDefinitionRequest, v1.CorrectNeighborhoodDefinitionResponse]
 	deleteNeighborhoodDefinition  *connect.Client[v1.DeleteNeighborhoodDefinitionRequest, v1.DeleteNeighborhoodDefinitionResponse]
+	createParcelNeighborhood      *connect.Client[v1.CreateParcelNeighborhoodRequest, v1.CreateParcelNeighborhoodResponse]
+	correctParcelNeighborhood     *connect.Client[v1.CorrectParcelNeighborhoodRequest, v1.CorrectParcelNeighborhoodResponse]
+	changeParcelNeighborhood      *connect.Client[v1.ChangeParcelNeighborhoodRequest, v1.ChangeParcelNeighborhoodResponse]
+	deleteParcelNeighborhood      *connect.Client[v1.DeleteParcelNeighborhoodRequest, v1.DeleteParcelNeighborhoodResponse]
 }
 
 // CreateNeighborhood calls
@@ -300,6 +344,30 @@ func (c *neighborhoodsWriteServiceClient) DeleteNeighborhoodDefinition(ctx conte
 	return c.deleteNeighborhoodDefinition.CallUnary(ctx, req)
 }
 
+// CreateParcelNeighborhood calls
+// civil.mesh.neighborhoods.v1.NeighborhoodsWriteService.CreateParcelNeighborhood.
+func (c *neighborhoodsWriteServiceClient) CreateParcelNeighborhood(ctx context.Context, req *connect.Request[v1.CreateParcelNeighborhoodRequest]) (*connect.Response[v1.CreateParcelNeighborhoodResponse], error) {
+	return c.createParcelNeighborhood.CallUnary(ctx, req)
+}
+
+// CorrectParcelNeighborhood calls
+// civil.mesh.neighborhoods.v1.NeighborhoodsWriteService.CorrectParcelNeighborhood.
+func (c *neighborhoodsWriteServiceClient) CorrectParcelNeighborhood(ctx context.Context, req *connect.Request[v1.CorrectParcelNeighborhoodRequest]) (*connect.Response[v1.CorrectParcelNeighborhoodResponse], error) {
+	return c.correctParcelNeighborhood.CallUnary(ctx, req)
+}
+
+// ChangeParcelNeighborhood calls
+// civil.mesh.neighborhoods.v1.NeighborhoodsWriteService.ChangeParcelNeighborhood.
+func (c *neighborhoodsWriteServiceClient) ChangeParcelNeighborhood(ctx context.Context, req *connect.Request[v1.ChangeParcelNeighborhoodRequest]) (*connect.Response[v1.ChangeParcelNeighborhoodResponse], error) {
+	return c.changeParcelNeighborhood.CallUnary(ctx, req)
+}
+
+// DeleteParcelNeighborhood calls
+// civil.mesh.neighborhoods.v1.NeighborhoodsWriteService.DeleteParcelNeighborhood.
+func (c *neighborhoodsWriteServiceClient) DeleteParcelNeighborhood(ctx context.Context, req *connect.Request[v1.DeleteParcelNeighborhoodRequest]) (*connect.Response[v1.DeleteParcelNeighborhoodResponse], error) {
+	return c.deleteParcelNeighborhood.CallUnary(ctx, req)
+}
+
 // NeighborhoodsWriteServiceHandler is an implementation of the
 // civil.mesh.neighborhoods.v1.NeighborhoodsWriteService service.
 type NeighborhoodsWriteServiceHandler interface {
@@ -309,6 +377,10 @@ type NeighborhoodsWriteServiceHandler interface {
 	CreateNeighborhoodDefinition(context.Context, *connect.Request[v1.CreateNeighborhoodDefinitionRequest]) (*connect.Response[v1.CreateNeighborhoodDefinitionResponse], error)
 	CorrectNeighborhoodDefinition(context.Context, *connect.Request[v1.CorrectNeighborhoodDefinitionRequest]) (*connect.Response[v1.CorrectNeighborhoodDefinitionResponse], error)
 	DeleteNeighborhoodDefinition(context.Context, *connect.Request[v1.DeleteNeighborhoodDefinitionRequest]) (*connect.Response[v1.DeleteNeighborhoodDefinitionResponse], error)
+	CreateParcelNeighborhood(context.Context, *connect.Request[v1.CreateParcelNeighborhoodRequest]) (*connect.Response[v1.CreateParcelNeighborhoodResponse], error)
+	CorrectParcelNeighborhood(context.Context, *connect.Request[v1.CorrectParcelNeighborhoodRequest]) (*connect.Response[v1.CorrectParcelNeighborhoodResponse], error)
+	ChangeParcelNeighborhood(context.Context, *connect.Request[v1.ChangeParcelNeighborhoodRequest]) (*connect.Response[v1.ChangeParcelNeighborhoodResponse], error)
+	DeleteParcelNeighborhood(context.Context, *connect.Request[v1.DeleteParcelNeighborhoodRequest]) (*connect.Response[v1.DeleteParcelNeighborhoodResponse], error)
 }
 
 // NewNeighborhoodsWriteServiceHandler builds an HTTP handler from the service implementation. It
@@ -354,6 +426,30 @@ func NewNeighborhoodsWriteServiceHandler(svc NeighborhoodsWriteServiceHandler, o
 		connect.WithSchema(neighborhoodsWriteServiceMethods.ByName("DeleteNeighborhoodDefinition")),
 		connect.WithHandlerOptions(opts...),
 	)
+	neighborhoodsWriteServiceCreateParcelNeighborhoodHandler := connect.NewUnaryHandler(
+		NeighborhoodsWriteServiceCreateParcelNeighborhoodProcedure,
+		svc.CreateParcelNeighborhood,
+		connect.WithSchema(neighborhoodsWriteServiceMethods.ByName("CreateParcelNeighborhood")),
+		connect.WithHandlerOptions(opts...),
+	)
+	neighborhoodsWriteServiceCorrectParcelNeighborhoodHandler := connect.NewUnaryHandler(
+		NeighborhoodsWriteServiceCorrectParcelNeighborhoodProcedure,
+		svc.CorrectParcelNeighborhood,
+		connect.WithSchema(neighborhoodsWriteServiceMethods.ByName("CorrectParcelNeighborhood")),
+		connect.WithHandlerOptions(opts...),
+	)
+	neighborhoodsWriteServiceChangeParcelNeighborhoodHandler := connect.NewUnaryHandler(
+		NeighborhoodsWriteServiceChangeParcelNeighborhoodProcedure,
+		svc.ChangeParcelNeighborhood,
+		connect.WithSchema(neighborhoodsWriteServiceMethods.ByName("ChangeParcelNeighborhood")),
+		connect.WithHandlerOptions(opts...),
+	)
+	neighborhoodsWriteServiceDeleteParcelNeighborhoodHandler := connect.NewUnaryHandler(
+		NeighborhoodsWriteServiceDeleteParcelNeighborhoodProcedure,
+		svc.DeleteParcelNeighborhood,
+		connect.WithSchema(neighborhoodsWriteServiceMethods.ByName("DeleteParcelNeighborhood")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.mesh.neighborhoods.v1.NeighborhoodsWriteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case NeighborhoodsWriteServiceCreateNeighborhoodProcedure:
@@ -368,6 +464,14 @@ func NewNeighborhoodsWriteServiceHandler(svc NeighborhoodsWriteServiceHandler, o
 			neighborhoodsWriteServiceCorrectNeighborhoodDefinitionHandler.ServeHTTP(w, r)
 		case NeighborhoodsWriteServiceDeleteNeighborhoodDefinitionProcedure:
 			neighborhoodsWriteServiceDeleteNeighborhoodDefinitionHandler.ServeHTTP(w, r)
+		case NeighborhoodsWriteServiceCreateParcelNeighborhoodProcedure:
+			neighborhoodsWriteServiceCreateParcelNeighborhoodHandler.ServeHTTP(w, r)
+		case NeighborhoodsWriteServiceCorrectParcelNeighborhoodProcedure:
+			neighborhoodsWriteServiceCorrectParcelNeighborhoodHandler.ServeHTTP(w, r)
+		case NeighborhoodsWriteServiceChangeParcelNeighborhoodProcedure:
+			neighborhoodsWriteServiceChangeParcelNeighborhoodHandler.ServeHTTP(w, r)
+		case NeighborhoodsWriteServiceDeleteParcelNeighborhoodProcedure:
+			neighborhoodsWriteServiceDeleteParcelNeighborhoodHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -399,4 +503,20 @@ func (UnimplementedNeighborhoodsWriteServiceHandler) CorrectNeighborhoodDefiniti
 
 func (UnimplementedNeighborhoodsWriteServiceHandler) DeleteNeighborhoodDefinition(context.Context, *connect.Request[v1.DeleteNeighborhoodDefinitionRequest]) (*connect.Response[v1.DeleteNeighborhoodDefinitionResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.neighborhoods.v1.NeighborhoodsWriteService.DeleteNeighborhoodDefinition is not implemented"))
+}
+
+func (UnimplementedNeighborhoodsWriteServiceHandler) CreateParcelNeighborhood(context.Context, *connect.Request[v1.CreateParcelNeighborhoodRequest]) (*connect.Response[v1.CreateParcelNeighborhoodResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.neighborhoods.v1.NeighborhoodsWriteService.CreateParcelNeighborhood is not implemented"))
+}
+
+func (UnimplementedNeighborhoodsWriteServiceHandler) CorrectParcelNeighborhood(context.Context, *connect.Request[v1.CorrectParcelNeighborhoodRequest]) (*connect.Response[v1.CorrectParcelNeighborhoodResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.neighborhoods.v1.NeighborhoodsWriteService.CorrectParcelNeighborhood is not implemented"))
+}
+
+func (UnimplementedNeighborhoodsWriteServiceHandler) ChangeParcelNeighborhood(context.Context, *connect.Request[v1.ChangeParcelNeighborhoodRequest]) (*connect.Response[v1.ChangeParcelNeighborhoodResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.neighborhoods.v1.NeighborhoodsWriteService.ChangeParcelNeighborhood is not implemented"))
+}
+
+func (UnimplementedNeighborhoodsWriteServiceHandler) DeleteParcelNeighborhood(context.Context, *connect.Request[v1.DeleteParcelNeighborhoodRequest]) (*connect.Response[v1.DeleteParcelNeighborhoodResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.neighborhoods.v1.NeighborhoodsWriteService.DeleteParcelNeighborhood is not implemented"))
 }

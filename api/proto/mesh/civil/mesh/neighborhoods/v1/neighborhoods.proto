@@ -21,6 +21,10 @@ service NeighborhoodsWriteService {
   rpc CreateNeighborhoodDefinition(CreateNeighborhoodDefinitionRequest) returns (CreateNeighborhoodDefinitionResponse) {}
   rpc CorrectNeighborhoodDefinition(CorrectNeighborhoodDefinitionRequest) returns (CorrectNeighborhoodDefinitionResponse) {}
   rpc DeleteNeighborhoodDefinition(DeleteNeighborhoodDefinitionRequest) returns (DeleteNeighborhoodDefinitionResponse) {}
+  rpc CreateParcelNeighborhood(CreateParcelNeighborhoodRequest) returns (CreateParcelNeighborhoodResponse) {}
+  rpc CorrectParcelNeighborhood(CorrectParcelNeighborhoodRequest) returns (CorrectParcelNeighborhoodResponse) {}
+  rpc ChangeParcelNeighborhood(ChangeParcelNeighborhoodRequest) returns (ChangeParcelNeighborhoodResponse) {}
+  rpc DeleteParcelNeighborhood(DeleteParcelNeighborhoodRequest) returns (DeleteParcelNeighborhoodResponse) {}
 }
 
 message NeighborhoodDefinition {
@@ -135,3 +139,52 @@ message DeleteNeighborhoodDefinitionRequest {
 }
 
 message DeleteNeighborhoodDefinitionResponse {}
+
+message CreateParcelNeighborhoodRequest {
+  string parcel_id = 1;
+  string neighborhood_id = 2;
+  google.protobuf.Timestamp effective_from = 3;
+}
+
+message CreateParcelNeighborhoodResponse {
+  ParcelNeighborhood parcel_neighborhood = 1;
+}
+
+message CorrectParcelNeighborhoodRequest {
+  string parcel_id = 1;
+  string neighborhood_definition_id = 2;
+  string neighborhood_id = 3;
+  optional google.protobuf.Timestamp legal_as_of = 4;
+  optional string etag = 5;
+}
+
+message CorrectParcelNeighborhoodResponse {
+  ParcelNeighborhood parcel_neighborhood = 1;
+}
+
+message ChangeParcelNeighborhoodRequest {
+  string parcel_id = 1;
+  string neighborhood_definition_id = 2;
+  string neighborhood_id = 3;
+  google.protobuf.Timestamp effective_from = 4;
+  optional string etag = 5;
+}
+
+message ChangeParcelNeighborhoodResponse {
+  ParcelNeighborhood parcel_neighborhood = 1;
+}
+
+message DeleteParcelNeighborhoodRequest {
+  string parcel_id = 1;
+  string neighborhood_definition_id = 2;
+  optional string etag = 3;
+}
+
+message DeleteParcelNeighborhoodResponse {}
+
+// Mirrors civil.public.neighborhoods.v1.Keep; TestKeepValuesMatch checks it.
+enum Keep {
+  KEEP_UNSPECIFIED = 0;
+  KEEP_EARLIER = 1;
+  KEEP_LATER = 2;
+}

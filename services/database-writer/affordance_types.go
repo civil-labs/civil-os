@@ -150,7 +150,7 @@ func (s *AffordanceServer) CreateAffordanceType(
 		return nil, err
 	}
 	out, err := s.write(ctx, "CreateAffordanceType", req.Header(), "", func(tx pgx.Tx, traceID string) (*affordancesv1.AffordanceType, error) {
-		id, err := affordanceTypes.create(ctx, tx, f, req.Msg.LegacyId, traceID)
+		id, err := affordanceTypes.create(ctx, tx, f, req.Msg.LegacyId, traceID, 0)
 		if err != nil {
 			return nil, err
 		}

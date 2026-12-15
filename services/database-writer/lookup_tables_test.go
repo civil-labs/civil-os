@@ -178,3 +178,48 @@ func TestAffordanceTypeConstraintRules(t *testing.T) {
 		}
 	}
 }
+
+// A scope narrows the name check to the row's scope, is returned by the
+// lock, and is inserted by create; an unscoped table builds the SQL it
+// always has (docs/neighborhood-writes/plan.md, finding 6).
+func TestLookupScope(t *testing.T) {
+	flat := lookupTable{table: "core.things", idCol: "thing_id"}
+	scoped := flat
+	scoped.scope = "group_id"
+	name := "North"
+	cols := map[string]any{"name": name}
+	legacy := "L-1"
+
+	for _, tc := range []struct {
+		name       string
+		t          lookupTable
+		nameFree   string // a fragment the name check has, or "" for none
+		noNameFree string // a fragment it must not have
+		lockScope  string
+		insertCols string
+		insertArgs []any
+	}{
+		{"unscoped", flat, "", "$3", "0::bigint FROM", "(legacy_id, trace_id, name)", []any{&legacy, "tr", name}},
+		{"scoped", scoped, "AND group_id = $3", "", "group_id FROM", "(legacy_id, trace_id, group_id, name)", []any{&legacy, "tr", int64(7), name}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			q := tc.t.nameFreeSQL()
+			if tc.nameFree != "" && !strings.Contains(q, tc.nameFree) {
+				t.Errorf("name check %q lacks %q", q, tc.nameFree)
+			}
+			if tc.noNameFree != "" && strings.Contains(q, tc.noNameFree) {
+				t.Errorf("name check %q has %q", q, tc.noNameFree)
+			}
+			if q := tc.t.lockSQL(); !strings.Contains(q, ", system_updated_at, "+tc.lockScope) || !strings.Contains(q, "FOR UPDATE") {
+				t.Errorf("lock %q doesn't select %q", q, tc.lockScope)
+			}
+			q, args := tc.t.insertSQL(cols, &legacy, "tr", 7)
+			if !strings.Contains(q, tc.insertCols) || !strings.Contains(q, "RETURNING thing_id") {
+				t.Errorf("insert %q lacks %q", q, tc.insertCols)
+			}
+			if fmt.Sprint(args) != fmt.Sprint(tc.insertArgs) {
+				t.Errorf("insert args = %v, want %v", args, tc.insertArgs)
+			}
+		})
+	}
+}

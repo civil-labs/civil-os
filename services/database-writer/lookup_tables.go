@@ -14,11 +14,13 @@ import (
 	"github.com/civil-labs/civil-os/internal/etag"
 )
 
-// Writes to reference tables without legal time or history: land uses and
-// their types (docs/archive/land-use-writes/spec.md), improvement types
-// (docs/archive/improvement-type-writes/spec.md) and affordance types
-// (docs/archive/affordance-type-writes/spec.md). Each table is a lookupTable; its
-// server converts the request's fields and reads the row back.
+// Writes to reference tables without legal time: land uses and their types
+// (docs/archive/land-use-writes/spec.md), improvement types
+// (docs/archive/improvement-type-writes/spec.md), affordance types
+// (docs/archive/affordance-type-writes/spec.md), and neighborhoods and their
+// definitions (docs/neighborhood-writes/spec.md). Each table is a
+// lookupTable; its server converts the request's fields and reads the row
+// back.
 
 // Limits from the spec, in characters. A name's limit counts it trimmed.
 const (
@@ -37,6 +39,11 @@ type lookupTable struct {
 	kind   etag.Kind
 	idKey  string // the request's ID field, for logs
 	groups []referrerGroup
+	// scope, when set, is the column names are unique within: a
+	// neighborhood's name need only be free in its own definition
+	// (docs/neighborhood-writes/plan.md, finding 6). Every row of a
+	// scoped table has a scope value, fixed for its life.
+	scope string
 	// beforeCorrect, when set, runs in correct after the lock and etag
 	// check and before the update, with the row's internal ID and the
 	// column values to be written. Affordance types check requires_zoning
@@ -155,16 +162,29 @@ func trimName(ctx context.Context, tx pgx.Tx, name string) (string, error) {
 	return trimmed, checkLen("name", trimmed, maxNameLen)
 }
 
+// nameFreeSQL selects a row holding a name ($1) other than the row $2, in
+// the scope $3 when t is scoped.
+func (t lookupTable) nameFreeSQL() string {
+	q := `
+		SELECT public_id::text, name FROM ` + t.table + `
+		WHERE core.normalize_name(name) = core.normalize_name($1) AND ` + t.idCol + ` <> $2`
+	if t.scope != "" {
+		q += ` AND ` + t.scope + ` = $3`
+	}
+	return q
+}
+
 // checkNameFree fails with AlreadyExists, naming the holder, when another row
-// of t has a name that normalizes like name. except is the row being
-// corrected, or 0. The unique index is the backstop for a concurrent write
-// (plan, finding 9).
-func (t lookupTable) checkNameFree(ctx context.Context, tx pgx.Tx, name string, except int64) error {
+// of t, in scopeID when t is scoped, has a name that normalizes like name.
+// except is the row being corrected, or 0. The unique index is the backstop
+// for a concurrent write (docs/archive/land-use-writes/plan.md, finding 9).
+func (t lookupTable) checkNameFree(ctx context.Context, tx pgx.Tx, name string, except, scopeID int64) error {
+	args := []any{name, except}
+	if t.scope != "" {
+		args = append(args, scopeID)
+	}
 	var holderID, holderName string
-	err := tx.QueryRow(ctx, `
-		SELECT public_id::text, name FROM `+t.table+`
-		WHERE core.normalize_name(name) = core.normalize_name($1) AND `+t.idCol+` <> $2`,
-		name, except).Scan(&holderID, &holderName)
+	err := tx.QueryRow(ctx, t.nameFreeSQL(), args...).Scan(&holderID, &holderName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -175,16 +195,33 @@ func (t lookupTable) checkNameFree(ctx context.Context, tx pgx.Tx, name string, 
 		"the name %q is already used by %s %s (%q)", name, t.noun, holderID, holderName))
 }
 
-// lock locks a row and returns its internal ID, name and version. An
-// unknown row is NotFound.
-func (t lookupTable) lock(ctx context.Context, tx pgx.Tx, publicID string) (id int64, name string, version time.Time, err error) {
-	err = tx.QueryRow(ctx, `
-		SELECT `+t.idCol+`, name, system_updated_at FROM `+t.table+`
-		WHERE public_id = $1::uuid FOR UPDATE`, publicID).Scan(&id, &name, &version)
+// lockedRow is a row lock returns.
+type lockedRow struct {
+	id      int64
+	name    string
+	version time.Time
+	scopeID int64 // 0 when the table isn't scoped
+}
+
+// lockSQL locks the row with public ID $1 and selects what lockedRow holds.
+func (t lookupTable) lockSQL() string {
+	scope := "0::bigint"
+	if t.scope != "" {
+		scope = t.scope
+	}
+	return `
+		SELECT ` + t.idCol + `, name, system_updated_at, ` + scope + ` FROM ` + t.table + `
+		WHERE public_id = $1::uuid FOR UPDATE`
+}
+
+// lock locks a row and returns it. An unknown row is NotFound.
+func (t lookupTable) lock(ctx context.Context, tx pgx.Tx, publicID string) (lockedRow, error) {
+	var r lockedRow
+	err := tx.QueryRow(ctx, t.lockSQL(), publicID).Scan(&r.id, &r.name, &r.version, &r.scopeID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = connect.NewError(connect.CodeNotFound, fmt.Errorf("%s %s not found", t.noun, publicID))
 	}
-	return id, name, version, err
+	return r, err
 }
 
 // checkEtag compares a sent etag with the locked row's version. A token of
@@ -264,18 +301,16 @@ func setNames(f lookupFields) map[string]bool {
 	}
 }
 
-// create inserts a row with the set fields and legacyID, and returns its
-// internal ID.
-func (t lookupTable) create(ctx context.Context, tx pgx.Tx, f lookupFields, legacyID *string, traceID string) (int64, error) {
-	cols, err := columns(ctx, tx, f, setNames(f))
-	if err != nil {
-		return 0, err
-	}
-	if err := t.checkNameFree(ctx, tx, cols["name"].(string), 0); err != nil {
-		return 0, err
-	}
+// insertSQL inserts a row with cols, legacyID and traceID, and scopeID when
+// t is scoped, returning its internal ID. It returns the statement and its
+// arguments.
+func (t lookupTable) insertSQL(cols map[string]any, legacyID *string, traceID string, scopeID int64) (string, []any) {
 	names := []string{"legacy_id", "trace_id"}
 	args := []any{legacyID, traceID}
+	if t.scope != "" {
+		names = append(names, t.scope)
+		args = append(args, scopeID)
+	}
 	for _, c := range lookupColumns {
 		if v, ok := cols[c]; ok {
 			names = append(names, c)
@@ -286,20 +321,35 @@ func (t lookupTable) create(ctx context.Context, tx pgx.Tx, f lookupFields, lega
 	for i := range args {
 		params[i] = fmt.Sprintf("$%d", i+1)
 	}
+	return `INSERT INTO ` + t.table + ` (` + strings.Join(names, ", ") + `)
+		VALUES (` + strings.Join(params, ", ") + `) RETURNING ` + t.idCol, args
+}
+
+// create inserts a row with the set fields and legacyID, in scopeID when t
+// is scoped (0 otherwise), and returns its internal ID.
+func (t lookupTable) create(ctx context.Context, tx pgx.Tx, f lookupFields, legacyID *string, traceID string, scopeID int64) (int64, error) {
+	cols, err := columns(ctx, tx, f, setNames(f))
+	if err != nil {
+		return 0, err
+	}
+	if err := t.checkNameFree(ctx, tx, cols["name"].(string), 0, scopeID); err != nil {
+		return 0, err
+	}
+	q, args := t.insertSQL(cols, legacyID, traceID, scopeID)
 	var id int64
-	err = tx.QueryRow(ctx, `INSERT INTO `+t.table+` (`+strings.Join(names, ", ")+`)
-		VALUES (`+strings.Join(params, ", ")+`) RETURNING `+t.idCol, args...).Scan(&id)
+	err = tx.QueryRow(ctx, q, args...).Scan(&id)
 	return id, err
 }
 
 // correct locks a row, checks the etag, and overwrites the masked fields.
 // It returns the row's internal ID.
 func (t lookupTable) correct(ctx context.Context, tx pgx.Tx, publicID string, f lookupFields, named map[string]bool, token *string, traceID string) (int64, error) {
-	id, _, version, err := t.lock(ctx, tx, publicID)
+	row, err := t.lock(ctx, tx, publicID)
 	if err != nil {
 		return 0, err
 	}
-	if err := t.checkEtag(version, token); err != nil {
+	id := row.id
+	if err := t.checkEtag(row.version, token); err != nil {
 		return 0, err
 	}
 	cols, err := columns(ctx, tx, f, named)
@@ -307,7 +357,7 @@ func (t lookupTable) correct(ctx context.Context, tx pgx.Tx, publicID string, f 
 		return 0, err
 	}
 	if name, ok := cols["name"]; ok {
-		if err := t.checkNameFree(ctx, tx, name.(string), id); err != nil {
+		if err := t.checkNameFree(ctx, tx, name.(string), id, row.scopeID); err != nil {
 			return 0, err
 		}
 	}
@@ -331,17 +381,17 @@ func (t lookupTable) correct(ctx context.Context, tx pgx.Tx, publicID string, f 
 // delete locks a row, checks the etag, and deletes it while nothing refers
 // to it.
 func (t lookupTable) delete(ctx context.Context, tx pgx.Tx, publicID string, token *string) error {
-	id, name, version, err := t.lock(ctx, tx, publicID)
+	row, err := t.lock(ctx, tx, publicID)
 	if err != nil {
 		return err
 	}
-	if err := t.checkEtag(version, token); err != nil {
+	if err := t.checkEtag(row.version, token); err != nil {
 		return err
 	}
-	if err := rowReferrers(ctx, tx, fmt.Sprintf("delete %s %q", t.noun, name), t.groups, id); err != nil {
+	if err := rowReferrers(ctx, tx, fmt.Sprintf("delete %s %q", t.noun, row.name), t.groups, row.id); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `DELETE FROM `+t.table+` WHERE `+t.idCol+` = $1`, id)
+	_, err = tx.Exec(ctx, `DELETE FROM `+t.table+` WHERE `+t.idCol+` = $1`, row.id)
 	return err
 }
 

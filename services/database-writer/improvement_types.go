@@ -107,7 +107,7 @@ func (s *ImprovementServer) CreateImprovementType(
 		return nil, err
 	}
 	out, err := s.write(ctx, "CreateImprovementType", req.Header(), "", func(tx pgx.Tx, traceID string) (*improvementsv1.ImprovementType, error) {
-		id, err := improvementTypes.create(ctx, tx, f, req.Msg.LegacyId, traceID)
+		id, err := improvementTypes.create(ctx, tx, f, req.Msg.LegacyId, traceID, 0)
 		if err != nil {
 			return nil, err
 		}

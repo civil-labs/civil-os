@@ -145,7 +145,7 @@ func (s *LandUseServer) CreateLandUse(
 		return nil, err
 	}
 	out, err := s.write(ctx, landUses, "CreateLandUse", req.Header(), "", func(tx pgx.Tx, traceID string) (any, error) {
-		id, err := landUses.create(ctx, tx, f, req.Msg.LegacyId, traceID)
+		id, err := landUses.create(ctx, tx, f, req.Msg.LegacyId, traceID, 0)
 		if err != nil {
 			return nil, err
 		}
@@ -221,7 +221,7 @@ func (s *LandUseServer) CreateLandUseType(
 		return nil, err
 	}
 	out, err := s.write(ctx, landUseTypes, "CreateLandUseType", req.Header(), "", func(tx pgx.Tx, traceID string) (any, error) {
-		id, err := landUseTypes.create(ctx, tx, f, req.Msg.LegacyId, traceID)
+		id, err := landUseTypes.create(ctx, tx, f, req.Msg.LegacyId, traceID, 0)
 		if err != nil {
 			return nil, err
 		}

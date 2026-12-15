@@ -60,6 +60,7 @@ here. The order of the work goes in `plan.md`.
 | Kinds of definition | **Legal only.** `is_legal` goes from definitions, assignments and their history twins. Every assignment has a `legal_valid_range`, history rows too. |
 | Non-legal data | **Dropped**, history rows included, before the migration ([Migration](#migration)). Assessment neighborhoods become modeling input sets ([`../modeling-runs/intent.md`](../modeling-runs/intent.md)). |
 | Neighborhoods and definitions | **A neighborhood belongs to one definition**, set on create and never changed. Every assignment's neighborhood belongs to the assignment's definition, which the database enforces. |
+| The assignment table | **Renamed `core.parcel_neighborhoods`**, with its history twin, columns and constraints to match. It keeps `neighborhood_definition_id`, a copy of its neighborhood's definition that the composite foreign key keeps true: the exclusion constraint needs it to allow one neighborhood per parcel and definition at a time. |
 | Getting existing rows linked | **One release, with a reload.** Before migrating, operators delete every assignment and neighborhood and every non-legal definition. The migration adds the link `NOT NULL`, and loaders reload, keeping public_ids. |
 | Names | **Unique by `core.normalize_name`**: a neighborhood's within its definition, a definition's across all definitions. Stored trimmed by `core.trim_space`, 1 to 200 characters, as in the land use writes. |
 | A definition code | **None.** The job that packages a definition as a modeling input set is given its column name. |
@@ -402,7 +403,21 @@ In `database/schema/schema.pg.hcl`:
 - **`core.neighborhoods_history`** gains `neighborhood_definition_id`,
   **nullable**: rows copied before this change have none. The history
   trigger copies it.
-- **`core.parcel_neighborhood_definitions`:**
+- **`core.parcel_neighborhood_definitions` is renamed
+  `core.parcel_neighborhoods`**, and its twin
+  `core.parcel_neighborhoods_history`. The generated migration must rename
+  them (`ALTER TABLE … RENAME`), not drop and create them: the twin keeps
+  its legal rows. The owner checks this when generating it, as for the
+  full and half bathrooms. With the tables:
+  - the identity columns become `parcel_neighborhood_id` and
+    `parcel_neighborhood_history_id`;
+  - the indexes, constraints, trigger and history function named after
+    the table take its new name, and the exclusion constraint becomes
+    `no_overlapping_parcel_neighborhoods`;
+  - `history_immutable` lists the renamed twin.
+
+  The changes below use the new names.
+- **`core.parcel_neighborhoods`:**
   - `is_legal` goes, with `chk_legal_must_have_time`,
     `idx_unique_non_legal_parcel_neighborhood` and the composite foreign
     key to the definitions.
@@ -410,8 +425,11 @@ In `database/schema/schema.pg.hcl`:
     its `WHERE`.
   - The plain foreign key on `neighborhood_id` becomes a composite one on
     `(neighborhood_id, neighborhood_definition_id)` to the neighborhoods.
-    The foreign key on `neighborhood_definition_id` alone stays.
-- **`core.parcel_neighborhood_definitions_history`** loses `is_legal`, and
+    The foreign key on `neighborhood_definition_id` alone stays, as does
+    the column: the exclusion constraint on `(parcel_id,
+    neighborhood_definition_id, legal_valid_range)` can't look through to
+    the neighborhood.
+- **`core.parcel_neighborhoods_history`** loses `is_legal`, and
   its `legal_valid_range` becomes `NOT NULL`.
 - **The history trigger functions** of definitions and assignments stop
   copying `is_legal`, and the neighborhoods' starts copying
@@ -436,7 +454,8 @@ A non-legal definition, or a non-legal row with a range, would pass the
 migration silently and become legal. The script deletes them by
 `is_legal`, before the column goes.
 
-**Before migrating**, in one transaction, as the database owner:
+**Before migrating**, in one transaction, as the database owner. The
+script uses the old table names, since it runs on the old schema:
 
 ```sql
 BEGIN;
@@ -496,13 +515,19 @@ delete to `FailedPrecondition`, as the land use writes do.
     timeline code over the rows of one parcel and one definition.
   - **Shared code:** the timeline keys a record's rows by one owner column
     today, and gains a way to key them by two. The plan says how.
-  - **The cascade:** its `is_legal` filter goes.
+  - **The cascade:** its `is_legal` filter goes, and its table entry
+    takes the new names.
+- **Every query** on the old table names, in the reader, the parcel row
+  code, the cascade, the fixtures and the tests, takes the new ones.
 - **Gateway:** the fourteen new handlers. The writes go through
   `forwardWrite`.
 - **Grants:** beyond what the writer has, its role needs:
   - `INSERT`, `UPDATE` and `DELETE` on `core.neighborhoods`,
-    `core.neighborhood_definitions` and `core.parcel_neighborhood_definitions`;
-  - `SELECT` on `core.parcel_neighborhood_definitions_history`.
+    `core.neighborhood_definitions` and `core.parcel_neighborhoods`;
+  - `SELECT` on `core.parcel_neighborhoods_history`.
+
+  A grant follows its table through a rename, so a deployment's existing
+  grants on the old names carry over.
 
   The implementation PRs list them.
 - **Fixtures** (`database/fixtures/synthetic.sql`, `internal/testutil`):

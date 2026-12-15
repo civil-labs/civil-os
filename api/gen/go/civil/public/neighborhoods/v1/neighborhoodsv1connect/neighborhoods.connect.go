@@ -39,6 +39,9 @@ const (
 	// NeighborhoodsServiceGetNeighborhoodsProcedure is the fully-qualified name of the
 	// NeighborhoodsService's GetNeighborhoods RPC.
 	NeighborhoodsServiceGetNeighborhoodsProcedure = "/civil.public.neighborhoods.v1.NeighborhoodsService/GetNeighborhoods"
+	// NeighborhoodsServiceGetParcelNeighborhoodsByParcelIdProcedure is the fully-qualified name of the
+	// NeighborhoodsService's GetParcelNeighborhoodsByParcelId RPC.
+	NeighborhoodsServiceGetParcelNeighborhoodsByParcelIdProcedure = "/civil.public.neighborhoods.v1.NeighborhoodsService/GetParcelNeighborhoodsByParcelId"
 )
 
 // NeighborhoodsServiceClient is a client for the civil.public.neighborhoods.v1.NeighborhoodsService
@@ -46,9 +49,12 @@ const (
 type NeighborhoodsServiceClient interface {
 	// Returns every neighborhood definition.
 	GetNeighborhoodDefinitions(context.Context, *connect.Request[v1.GetNeighborhoodDefinitionsRequest]) (*connect.Response[v1.GetNeighborhoodDefinitionsResponse], error)
-	// Returns the neighborhoods, each with the definitions that use it, or
-	// only those one definition uses.
+	// Returns the neighborhoods, each with its definition, or only one
+	// definition's neighborhoods.
 	GetNeighborhoods(context.Context, *connect.Request[v1.GetNeighborhoodsRequest]) (*connect.Response[v1.GetNeighborhoodsResponse], error)
+	// Returns the parcels' neighborhood assignments at `legal_as_of`: under
+	// each definition, or under one. Unknown and voided parcels are left out.
+	GetParcelNeighborhoodsByParcelId(context.Context, *connect.Request[v1.GetParcelNeighborhoodsByParcelIdRequest]) (*connect.Response[v1.GetParcelNeighborhoodsByParcelIdResponse], error)
 }
 
 // NewNeighborhoodsServiceClient constructs a client for the
@@ -77,13 +83,21 @@ func NewNeighborhoodsServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getParcelNeighborhoodsByParcelId: connect.NewClient[v1.GetParcelNeighborhoodsByParcelIdRequest, v1.GetParcelNeighborhoodsByParcelIdResponse](
+			httpClient,
+			baseURL+NeighborhoodsServiceGetParcelNeighborhoodsByParcelIdProcedure,
+			connect.WithSchema(neighborhoodsServiceMethods.ByName("GetParcelNeighborhoodsByParcelId")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // neighborhoodsServiceClient implements NeighborhoodsServiceClient.
 type neighborhoodsServiceClient struct {
-	getNeighborhoodDefinitions *connect.Client[v1.GetNeighborhoodDefinitionsRequest, v1.GetNeighborhoodDefinitionsResponse]
-	getNeighborhoods           *connect.Client[v1.GetNeighborhoodsRequest, v1.GetNeighborhoodsResponse]
+	getNeighborhoodDefinitions       *connect.Client[v1.GetNeighborhoodDefinitionsRequest, v1.GetNeighborhoodDefinitionsResponse]
+	getNeighborhoods                 *connect.Client[v1.GetNeighborhoodsRequest, v1.GetNeighborhoodsResponse]
+	getParcelNeighborhoodsByParcelId *connect.Client[v1.GetParcelNeighborhoodsByParcelIdRequest, v1.GetParcelNeighborhoodsByParcelIdResponse]
 }
 
 // GetNeighborhoodDefinitions calls
@@ -97,14 +111,23 @@ func (c *neighborhoodsServiceClient) GetNeighborhoods(ctx context.Context, req *
 	return c.getNeighborhoods.CallUnary(ctx, req)
 }
 
+// GetParcelNeighborhoodsByParcelId calls
+// civil.public.neighborhoods.v1.NeighborhoodsService.GetParcelNeighborhoodsByParcelId.
+func (c *neighborhoodsServiceClient) GetParcelNeighborhoodsByParcelId(ctx context.Context, req *connect.Request[v1.GetParcelNeighborhoodsByParcelIdRequest]) (*connect.Response[v1.GetParcelNeighborhoodsByParcelIdResponse], error) {
+	return c.getParcelNeighborhoodsByParcelId.CallUnary(ctx, req)
+}
+
 // NeighborhoodsServiceHandler is an implementation of the
 // civil.public.neighborhoods.v1.NeighborhoodsService service.
 type NeighborhoodsServiceHandler interface {
 	// Returns every neighborhood definition.
 	GetNeighborhoodDefinitions(context.Context, *connect.Request[v1.GetNeighborhoodDefinitionsRequest]) (*connect.Response[v1.GetNeighborhoodDefinitionsResponse], error)
-	// Returns the neighborhoods, each with the definitions that use it, or
-	// only those one definition uses.
+	// Returns the neighborhoods, each with its definition, or only one
+	// definition's neighborhoods.
 	GetNeighborhoods(context.Context, *connect.Request[v1.GetNeighborhoodsRequest]) (*connect.Response[v1.GetNeighborhoodsResponse], error)
+	// Returns the parcels' neighborhood assignments at `legal_as_of`: under
+	// each definition, or under one. Unknown and voided parcels are left out.
+	GetParcelNeighborhoodsByParcelId(context.Context, *connect.Request[v1.GetParcelNeighborhoodsByParcelIdRequest]) (*connect.Response[v1.GetParcelNeighborhoodsByParcelIdResponse], error)
 }
 
 // NewNeighborhoodsServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -128,12 +151,21 @@ func NewNeighborhoodsServiceHandler(svc NeighborhoodsServiceHandler, opts ...con
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	neighborhoodsServiceGetParcelNeighborhoodsByParcelIdHandler := connect.NewUnaryHandler(
+		NeighborhoodsServiceGetParcelNeighborhoodsByParcelIdProcedure,
+		svc.GetParcelNeighborhoodsByParcelId,
+		connect.WithSchema(neighborhoodsServiceMethods.ByName("GetParcelNeighborhoodsByParcelId")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/civil.public.neighborhoods.v1.NeighborhoodsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case NeighborhoodsServiceGetNeighborhoodDefinitionsProcedure:
 			neighborhoodsServiceGetNeighborhoodDefinitionsHandler.ServeHTTP(w, r)
 		case NeighborhoodsServiceGetNeighborhoodsProcedure:
 			neighborhoodsServiceGetNeighborhoodsHandler.ServeHTTP(w, r)
+		case NeighborhoodsServiceGetParcelNeighborhoodsByParcelIdProcedure:
+			neighborhoodsServiceGetParcelNeighborhoodsByParcelIdHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -149,4 +181,8 @@ func (UnimplementedNeighborhoodsServiceHandler) GetNeighborhoodDefinitions(conte
 
 func (UnimplementedNeighborhoodsServiceHandler) GetNeighborhoods(context.Context, *connect.Request[v1.GetNeighborhoodsRequest]) (*connect.Response[v1.GetNeighborhoodsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.neighborhoods.v1.NeighborhoodsService.GetNeighborhoods is not implemented"))
+}
+
+func (UnimplementedNeighborhoodsServiceHandler) GetParcelNeighborhoodsByParcelId(context.Context, *connect.Request[v1.GetParcelNeighborhoodsByParcelIdRequest]) (*connect.Response[v1.GetParcelNeighborhoodsByParcelIdResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.neighborhoods.v1.NeighborhoodsService.GetParcelNeighborhoodsByParcelId is not implemented"))
 }

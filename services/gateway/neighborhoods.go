@@ -34,9 +34,9 @@ func (s *NeighborhoodServer) GetNeighborhoodDefinitions(
 			continue
 		}
 		publicDefinitions[k] = &publicneighborhoodsv1.NeighborhoodDefinition{
-			Id:      v.Id,
-			Name:    v.Name,
-			IsLegal: v.IsLegal,
+			Id:   v.Id,
+			Name: v.Name,
+			Etag: v.Etag,
 		}
 	}
 
@@ -65,14 +65,52 @@ func (s *NeighborhoodServer) GetNeighborhoods(
 		if v == nil {
 			continue
 		}
-		publicNeighborhoods[k] = &publicneighborhoodsv1.Neighborhood{
-			Id:                        v.Id,
-			Name:                      v.Name,
-			NeighborhoodDefinitionIds: v.NeighborhoodDefinitionIds,
-		}
+		publicNeighborhoods[k] = mapNeighborhood(v)
 	}
 
 	return connect.NewResponse(&publicneighborhoodsv1.GetNeighborhoodsResponse{
 		Neighborhoods: publicNeighborhoods,
 	}), nil
+}
+
+func (s *NeighborhoodServer) GetParcelNeighborhoodsByParcelId(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.GetParcelNeighborhoodsByParcelIdRequest],
+) (*connect.Response[publicneighborhoodsv1.GetParcelNeighborhoodsByParcelIdResponse], error) {
+	s.logger.Debug("received GetParcelNeighborhoodsByParcelId request", slog.Int("ids", len(req.Msg.ParcelIds)))
+
+	meshRes, err := s.dbReaderClient.GetParcelNeighborhoodsByParcelId(ctx, connect.NewRequest(&meshneighborhoodsv1.GetParcelNeighborhoodsByParcelIdRequest{
+		ParcelIds:                req.Msg.ParcelIds,
+		NeighborhoodDefinitionId: req.Msg.NeighborhoodDefinitionId,
+		LegalAsOf:                req.Msg.LegalAsOf,
+	}))
+	if err != nil {
+		s.logger.Error("upstream GetParcelNeighborhoodsByParcelId request failed", slog.Any("error", err))
+		return nil, err // keep the mesh status code
+	}
+	rows := make([]*publicneighborhoodsv1.ParcelNeighborhood, 0, len(meshRes.Msg.ParcelNeighborhoods))
+	for _, pn := range meshRes.Msg.ParcelNeighborhoods {
+		rows = append(rows, mapParcelNeighborhood(pn))
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.GetParcelNeighborhoodsByParcelIdResponse{ParcelNeighborhoods: rows}), nil
+}
+
+func mapNeighborhood(m *meshneighborhoodsv1.Neighborhood) *publicneighborhoodsv1.Neighborhood {
+	return &publicneighborhoodsv1.Neighborhood{
+		Id:                       m.GetId(),
+		Name:                     m.GetName(),
+		NeighborhoodDefinitionId: m.GetNeighborhoodDefinitionId(),
+		Etag:                     m.GetEtag(),
+	}
+}
+
+func mapParcelNeighborhood(m *meshneighborhoodsv1.ParcelNeighborhood) *publicneighborhoodsv1.ParcelNeighborhood {
+	return &publicneighborhoodsv1.ParcelNeighborhood{
+		ParcelId:                 m.GetParcelId(),
+		NeighborhoodDefinitionId: m.GetNeighborhoodDefinitionId(),
+		NeighborhoodId:           m.GetNeighborhoodId(),
+		Etag:                     m.GetEtag(),
+		LegalValidFrom:           m.LegalValidFrom,
+		LegalValidTo:             m.LegalValidTo,
+	}
 }

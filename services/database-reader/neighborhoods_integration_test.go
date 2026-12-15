@@ -101,17 +101,16 @@ func TestNeighborhoodDefinitions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := map[string][2]any{}
+	got := map[string]string{}
 	for id, d := range res.Msg.NeighborhoodDefinitions {
-		if d.GetId() != id {
-			t.Errorf("definition keyed %s has ID %s", id, d.GetId())
+		if d.GetId() != id || d.GetEtag() == "" {
+			t.Errorf("definition keyed %s = %v", id, d)
 		}
-		got[id] = [2]any{d.GetName(), d.GetIsLegal()}
+		got[id] = d.GetName()
 	}
-	// Every definition is dated, so every one reads as legal.
-	want := map[string][2]any{
-		tu.NeighborhoodDefinitionID(tu.DistrictDefinition): {"Fixture districts", true},
-		tu.NeighborhoodDefinitionID(tu.WardDefinition):     {"Fixture wards", true},
+	want := map[string]string{
+		tu.NeighborhoodDefinitionID(tu.DistrictDefinition): "Fixture districts",
+		tu.NeighborhoodDefinitionID(tu.WardDefinition):     "Fixture wards",
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("definitions = %v, want %v", got, want)
@@ -124,17 +123,17 @@ func TestNeighborhoodsByDefinition(t *testing.T) {
 	wards := tu.NeighborhoodDefinitionID(tu.WardDefinition)
 	str := func(s string) *string { return &s }
 
-	// Every neighborhood lists its one definition, whatever the filter, and
-	// a definition's neighborhoods include those it assigns no parcel to.
-	all := map[string][]string{
-		tu.NeighborhoodID(tu.NorthNeighborhood):     {districts},
-		tu.NeighborhoodID(tu.SouthNeighborhood):     {districts},
-		tu.NeighborhoodID(tu.WardANeighborhood):     {wards},
-		tu.NeighborhoodID(tu.UnusedNeighborhood):    {districts},
-		tu.NeighborhoodID(tu.WardNorthNeighborhood): {wards},
+	// Every neighborhood has its one definition, whatever the filter, and a
+	// definition's neighborhoods include those it assigns no parcel to.
+	all := map[string]string{
+		tu.NeighborhoodID(tu.NorthNeighborhood):     districts,
+		tu.NeighborhoodID(tu.SouthNeighborhood):     districts,
+		tu.NeighborhoodID(tu.WardANeighborhood):     wards,
+		tu.NeighborhoodID(tu.UnusedNeighborhood):    districts,
+		tu.NeighborhoodID(tu.WardNorthNeighborhood): wards,
 	}
-	only := func(ns ...int) map[string][]string {
-		out := map[string][]string{}
+	only := func(ns ...int) map[string]string {
+		out := map[string]string{}
 		for _, n := range ns {
 			out[tu.NeighborhoodID(n)] = all[tu.NeighborhoodID(n)]
 		}
@@ -144,12 +143,12 @@ func TestNeighborhoodsByDefinition(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		filter *string
-		want   map[string][]string
+		want   map[string]string
 	}{
 		{"no filter", nil, all},
 		{"districts", &districts, only(tu.NorthNeighborhood, tu.SouthNeighborhood, tu.UnusedNeighborhood)},
 		{"wards", &wards, only(tu.WardANeighborhood, tu.WardNorthNeighborhood)},
-		{"unknown definition", str(tu.MissingID), map[string][]string{}},
+		{"unknown definition", str(tu.MissingID), map[string]string{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			res, err := r.neighborhoods.GetNeighborhoods(context.Background(), connect.NewRequest(&neighborhoodsv1.GetNeighborhoodsRequest{
@@ -158,12 +157,12 @@ func TestNeighborhoodsByDefinition(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := map[string][]string{}
+			got := map[string]string{}
 			for id, n := range res.Msg.Neighborhoods {
-				if n.GetId() != id || n.GetName() == "" {
+				if n.GetId() != id || n.GetName() == "" || n.GetEtag() == "" {
 					t.Errorf("neighborhood keyed %s = %v", id, n)
 				}
-				got[id] = append([]string{}, n.GetNeighborhoodDefinitionIds()...)
+				got[id] = n.GetNeighborhoodDefinitionId()
 			}
 			if !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("neighborhoods = %v, want %v", got, tc.want)

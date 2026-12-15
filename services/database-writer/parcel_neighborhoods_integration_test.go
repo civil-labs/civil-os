@@ -279,3 +279,191 @@ func TestParcelNeighborhoodEtags(t *testing.T) {
 	}
 	w.wantRows("after the etag cases", p, districtsID, "South Fixture [2020, 2023)", "North Fixture [2023, 0)")
 }
+
+func (w assignmentWriter) retire(parcel int, def string, to int, tag *string) (*neighborhoodsv1.ParcelNeighborhood, error) {
+	res, err := w.c.RetireParcelNeighborhood(context.Background(), withTrace(&neighborhoodsv1.RetireParcelNeighborhoodRequest{
+		ParcelId: tu.ParcelID(parcel), NeighborhoodDefinitionId: def, EffectiveTo: timestamppb.New(jan1(to)), Etag: tag,
+	}))
+	if err != nil {
+		return nil, err
+	}
+	return res.Msg.GetParcelNeighborhood(), nil
+}
+
+func (w assignmentWriter) move(parcel int, def string, boundary, to int, tag *string) ([]*neighborhoodsv1.ParcelNeighborhood, error) {
+	res, err := w.c.MoveParcelNeighborhoodBoundary(context.Background(), withTrace(&neighborhoodsv1.MoveParcelNeighborhoodBoundaryRequest{
+		ParcelId: tu.ParcelID(parcel), NeighborhoodDefinitionId: def,
+		Boundary: timestamppb.New(jan1(boundary)), MoveTo: timestamppb.New(jan1(to)), Etag: tag,
+	}))
+	if err != nil {
+		return nil, err
+	}
+	return res.Msg.GetParcelNeighborhoods(), nil
+}
+
+func (w assignmentWriter) remove(parcel int, def string, boundary int, keep neighborhoodsv1.Keep, tag *string) (*neighborhoodsv1.ParcelNeighborhood, error) {
+	res, err := w.c.RemoveParcelNeighborhoodBoundary(context.Background(), withTrace(&neighborhoodsv1.RemoveParcelNeighborhoodBoundaryRequest{
+		ParcelId: tu.ParcelID(parcel), NeighborhoodDefinitionId: def,
+		Boundary: timestamppb.New(jan1(boundary)), Keep: keep, Etag: tag,
+	}))
+	if err != nil {
+		return nil, err
+	}
+	return res.Msg.GetParcelNeighborhood(), nil
+}
+
+// Criterion 8.
+func TestRetireParcelNeighborhood(t *testing.T) {
+	w := startAssignmentWriter(t)
+
+	pn, err := w.retire(3, districtsID, 2025, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !pn.GetLegalValidFrom().AsTime().Equal(jan1(2020)) || !pn.GetLegalValidTo().AsTime().Equal(jan1(2025)) {
+		t.Errorf("retired %v; want [2020, 2025)", pn)
+	}
+	checkEtagNames(t, "retired", etag.KindParcelNeighborhood, pn.GetEtag(), jan1(2020))
+	w.wantRows("retired", 3, districtsID, "North Fixture [2020, 2025)")
+	w.wantRows("the wards", 3, wardsID, "Fixture Ward A [2020, 0)")
+	var at2025 int
+	if err := w.pool.QueryRow(context.Background(), `
+		SELECT count(*) FROM core.parcel_neighborhoods pn JOIN core.parcels p USING (parcel_id)
+		WHERE p.public_id = $1 AND pn.legal_valid_range @> '2025-06-01'::timestamptz`, tu.ParcelID(3)).Scan(&at2025); err != nil {
+		t.Fatal(err)
+	}
+	if at2025 != 1 {
+		t.Errorf("%d rows at 2025; want only the wards row", at2025)
+	}
+	if _, traces := w.rows(3, districtsID); traces[0] != wantTraceID {
+		t.Errorf("trace ID %s, want %s", traces[0], wantTraceID)
+	}
+	if n := w.historyCount(3, districtsID); n != 1 {
+		t.Errorf("%d history rows; want the open row's old version", n)
+	}
+
+	_, err = w.retire(3, districtsID, 2026, nil)
+	expectCode(t, "retired again, after the end", err, connect.CodeFailedPrecondition, "already retired")
+	_, err = w.retire(3, districtsID, 2020, nil)
+	expectCode(t, "at the row's start", err, connect.CodeFailedPrecondition, "would be empty")
+	_, err = w.retire(tu.NeighborhoodHistoryParcel, districtsID, 2021, nil)
+	expectCode(t, "with a later row", err, connect.CodeFailedPrecondition, "a later row starts")
+	_, err = w.retire(tu.VoidedParcel, districtsID, 2025, nil)
+	expectCode(t, "the voided parcel", err, connect.CodeNotFound)
+
+	// A change at 2026 reopens it.
+	if _, err := w.change(3, districtsID, southID, 2026, nil); err != nil {
+		t.Fatal(err)
+	}
+	w.wantRows("reopened", 3, districtsID, "North Fixture [2020, 2025)", "South Fixture [2026, 0)")
+}
+
+// Criterion 9.
+func TestParcelNeighborhoodBoundaries(t *testing.T) {
+	w := startAssignmentWriter(t)
+	p := tu.NeighborhoodHistoryParcel
+
+	moved, err := w.move(p, districtsID, 2023, 2022, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(moved) != 2 || !moved[0].GetLegalValidTo().AsTime().Equal(jan1(2022)) || !moved[1].GetLegalValidFrom().AsTime().Equal(jan1(2022)) {
+		t.Errorf("moved %v; want both rows meeting at 2022", moved)
+	}
+	w.wantRows("moved", p, districtsID, "South Fixture [2020, 2022)", "North Fixture [2022, 0)")
+
+	_, err = w.remove(p, districtsID, 2022, neighborhoodsv1.Keep_KEEP_UNSPECIFIED, nil)
+	expectCode(t, "a merge without keep", err, connect.CodeInvalidArgument, "keep")
+	kept, err := w.remove(p, districtsID, 2022, neighborhoodsv1.Keep_KEEP_LATER, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if kept.GetNeighborhoodId() != northID || !kept.GetLegalValidFrom().AsTime().Equal(jan1(2020)) || kept.LegalValidTo != nil {
+		t.Errorf("kept %v; want North Fixture from 2020, open", kept)
+	}
+	w.wantRows("removed", p, districtsID, "North Fixture [2020, 0)")
+	if _, traces := w.rows(p, districtsID); traces[0] != wantTraceID {
+		t.Errorf("trace ID %s, want %s", traces[0], wantTraceID)
+	}
+	// Moved: both rows; removed: both again, the later one deleted.
+	if n := w.historyCount(p, districtsID); n != 4 {
+		t.Errorf("%d history rows; want 4", n)
+	}
+	_, err = w.remove(p, districtsID, 2020, neighborhoodsv1.Keep_KEEP_UNSPECIFIED, nil)
+	expectCode(t, "the first start", err, connect.CodeFailedPrecondition, "first start")
+	_, err = w.move(p, districtsID, 2021, 2019, nil)
+	expectCode(t, "no boundary at 2021", err, connect.CodeFailedPrecondition)
+
+	// Parcel 21's life starts in 2020: a first start moved to 2019 would
+	// gain time outside it.
+	if _, err := w.create(tu.NoGeometryParcel, unusedID, 2021); err != nil {
+		t.Fatal(err)
+	}
+	_, err = w.move(tu.NoGeometryParcel, districtsID, 2021, 2019, nil)
+	expectCode(t, "a first start before the parcel's life", err, connect.CodeFailedPrecondition, "2019-01-01T00:00:00Z, 2020-01-01T00:00:00Z")
+	if _, err := w.move(tu.NoGeometryParcel, districtsID, 2021, 2020, nil); err != nil {
+		t.Errorf("a first start moved to the parcel's start: %v", err)
+	}
+
+	// Once the parcel retires at 2026, removing the end the cascade set
+	// would reopen the row past the parcel's life.
+	if _, err := w.parcels.RetireParcel(context.Background(), withTrace(&parcelsv1.RetireParcelRequest{
+		ParcelId: tu.ParcelID(tu.NoGeometryParcel), EffectiveTo: timestamppb.New(jan1(2026)),
+	})); err != nil {
+		t.Fatal(err)
+	}
+	_, err = w.remove(tu.NoGeometryParcel, districtsID, 2026, neighborhoodsv1.Keep_KEEP_UNSPECIFIED, nil)
+	expectCode(t, "an end past the parcel's life", err, connect.CodeFailedPrecondition, "outside the parcel's life")
+	_, err = w.move(tu.NoGeometryParcel, districtsID, 2026, 2027, nil)
+	expectCode(t, "an end moved past the parcel's life", err, connect.CodeFailedPrecondition, "outside the parcel's life")
+	if _, err := w.move(tu.NoGeometryParcel, districtsID, 2026, 2025, nil); err != nil {
+		t.Errorf("an end moved earlier: %v", err)
+	}
+	w.wantRows("parcel 21", tu.NoGeometryParcel, districtsID, "Unused Fixture [2020, 2025)")
+}
+
+// The second half of criterion 11: a parcel retire trims its rows under
+// every definition.
+func TestParcelRetireTrimsEveryDefinition(t *testing.T) {
+	w := startAssignmentWriter(t)
+	if _, err := w.parcels.RetireParcel(context.Background(), withTrace(&parcelsv1.RetireParcelRequest{
+		ParcelId: tu.ParcelID(tu.WardNorthParcel), EffectiveTo: timestamppb.New(jan1(2026)),
+	})); err != nil {
+		t.Fatal(err)
+	}
+	w.wantRows("the districts", tu.WardNorthParcel, districtsID, "North Fixture [2020, 2026)")
+	// Neighborhood 5 shares its name with definition 1's North Fixture.
+	w.wantRows("the wards", tu.WardNorthParcel, wardsID, "North Fixture [2020, 2026)")
+}
+
+// The rest of criterion 12: etags on retire, move and remove.
+func TestParcelNeighborhoodBoundaryEtags(t *testing.T) {
+	w := startAssignmentWriter(t)
+	p := tu.NeighborhoodHistoryParcel
+
+	parcelEtag := etag.Encode(etag.KindParcelAttributes, new(jan1(2020)), time.Now())
+	stale := etag.Encode(etag.KindParcelNeighborhood, new(jan1(2023)), time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC))
+	_, err := w.retire(p, districtsID, 2025, &parcelEtag)
+	expectCode(t, "a parcel etag on a retire", err, connect.CodeInvalidArgument)
+	_, err = w.retire(p, districtsID, 2025, &stale)
+	expectCode(t, "a stale etag on a retire", err, connect.CodeAborted)
+	_, err = w.move(p, districtsID, 2023, 2022, &parcelEtag)
+	expectCode(t, "a parcel etag on a move", err, connect.CodeInvalidArgument)
+	_, err = w.move(p, districtsID, 2023, 2022, &stale)
+	expectCode(t, "a stale etag on a move", err, connect.CodeAborted)
+	_, err = w.remove(p, districtsID, 2023, neighborhoodsv1.Keep_KEEP_LATER, &stale)
+	expectCode(t, "a stale etag on a remove", err, connect.CodeAborted)
+
+	// The later row's etag names the wrong row for a remove keeping the
+	// earlier one.
+	moved, err := w.move(p, districtsID, 2023, 2022, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = w.remove(p, districtsID, 2022, neighborhoodsv1.Keep_KEEP_EARLIER, new(moved[1].GetEtag()))
+	expectCode(t, "another row's etag on a remove", err, connect.CodeFailedPrecondition)
+	if _, err := w.remove(p, districtsID, 2022, neighborhoodsv1.Keep_KEEP_EARLIER, new(moved[0].GetEtag())); err != nil {
+		t.Errorf("the kept row's etag: %v", err)
+	}
+	w.wantRows("after the etag cases", p, districtsID, "South Fixture [2020, 0)")
+}

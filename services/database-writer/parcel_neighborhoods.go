@@ -350,3 +350,175 @@ func (s *NeighborhoodServer) DeleteParcelNeighborhood(
 	}
 	return connect.NewResponse(&neighborhoodsv1.DeleteParcelNeighborhoodResponse{}), nil
 }
+
+// lockTimeline locks the parcel and the definition, and loads the parcel's
+// rows under it: the start of every write that only moves bounds.
+func lockTimeline(ctx context.Context, tx pgx.Tx, parcel, definition string) (parcelID int64, tl timeline, rows []legalRow, err error) {
+	if parcelID, err = lockParcel(ctx, tx, parcel); err != nil {
+		return 0, tl, nil, err
+	}
+	defID, err := lockDefinition(ctx, tx, definition)
+	if err != nil {
+		return 0, tl, nil, err
+	}
+	tl = parcelNeighborhoods.in(defID)
+	rows, err = tl.load(ctx, tx, parcelID)
+	return parcelID, tl, rows, err
+}
+
+// RetireParcelNeighborhood ends the row containing effective_to there, as
+// RetireAddress steps 1–3 and 5. Nothing depends on an assignment's legal
+// time, so there is no referrer check (spec, Assignments).
+func (s *NeighborhoodServer) RetireParcelNeighborhood(
+	ctx context.Context,
+	req *connect.Request[neighborhoodsv1.RetireParcelNeighborhoodRequest],
+) (*connect.Response[neighborhoodsv1.RetireParcelNeighborhoodResponse], error) {
+	m := req.Msg
+	if err := checkIDs("parcel_id", m.GetParcelId(), "neighborhood_definition_id", m.GetNeighborhoodDefinitionId()); err != nil {
+		return nil, err
+	}
+	if m.EffectiveTo == nil {
+		return nil, invalid("effective_to is required")
+	}
+	at := m.EffectiveTo.AsTime()
+	out, err := assignmentWrite(ctx, s, "RetireParcelNeighborhood", req.Header(), m.GetParcelId(), func(tx pgx.Tx, traceID string) (*neighborhoodsv1.ParcelNeighborhood, error) {
+		_, tl, rows, err := lockTimeline(ctx, tx, m.GetParcelId(), m.GetNeighborhoodDefinitionId())
+		if err != nil {
+			return nil, err
+		}
+		r := rowAt(rows, at)
+		if r == nil {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+				"parcel %s has no row under the definition at %s: it is already retired, or hasn't begun",
+				m.GetParcelId(), describeStart(&at)))
+		}
+		if err := tl.checkEtag(rows, m.Etag, r); err != nil {
+			return nil, err
+		}
+		if r.startsAt(&at) {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+				"the row starting at %s would be empty: retire later, or remove that boundary", describeStart(&at)))
+		}
+		for i := range rows {
+			if r.to != nil && rows[i].from != nil && !rows[i].from.Before(*r.to) {
+				return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+					"a later row starts at %s: retire after it, or correct it first", describeStart(rows[i].from)))
+			}
+		}
+		if err := tl.setRange(ctx, tx, r.id, r.from, &at, traceID); err != nil {
+			return nil, err
+		}
+		return readParcelNeighborhood(ctx, tx, r.id)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&neighborhoodsv1.RetireParcelNeighborhoodResponse{ParcelNeighborhood: out}), nil
+}
+
+// MoveParcelNeighborhoodBoundary works as MoveAddressBoundary. Time a row
+// gains must lie inside the parcel's life; time uncovered is never refused.
+func (s *NeighborhoodServer) MoveParcelNeighborhoodBoundary(
+	ctx context.Context,
+	req *connect.Request[neighborhoodsv1.MoveParcelNeighborhoodBoundaryRequest],
+) (*connect.Response[neighborhoodsv1.MoveParcelNeighborhoodBoundaryResponse], error) {
+	m := req.Msg
+	if err := checkIDs("parcel_id", m.GetParcelId(), "neighborhood_definition_id", m.GetNeighborhoodDefinitionId()); err != nil {
+		return nil, err
+	}
+	if m.Boundary == nil || m.MoveTo == nil {
+		return nil, invalid("boundary and move_to are required")
+	}
+	b, to := m.Boundary.AsTime(), m.MoveTo.AsTime()
+	if b.Equal(to) {
+		return nil, invalid("move_to is the same as boundary")
+	}
+	out, err := assignmentWrite(ctx, s, "MoveParcelNeighborhoodBoundary", req.Header(), m.GetParcelId(), func(tx pgx.Tx, traceID string) ([]*neighborhoodsv1.ParcelNeighborhood, error) {
+		parcelID, tl, rows, err := lockTimeline(ctx, tx, m.GetParcelId(), m.GetNeighborhoodDefinitionId())
+		if err != nil {
+			return nil, err
+		}
+		at, err := classify(rows, b)
+		if err != nil {
+			return nil, err
+		}
+		if err := checkMoveTo(at, to); err != nil {
+			return nil, err
+		}
+		if err := tl.checkEtag(rows, m.Etag, at.e, at.l); err != nil {
+			return nil, err
+		}
+		if _, gainer, gained := moveEffects(at, b, to); gainer != nil {
+			if err := checkParcelLife(ctx, tx, parcelID, gained.from, gained.to); err != nil {
+				return nil, err
+			}
+		}
+		moved, err := tl.moveBoundary(ctx, tx, at, b, to, traceID)
+		if err != nil {
+			return nil, err
+		}
+		var out []*neighborhoodsv1.ParcelNeighborhood
+		for _, r := range moved {
+			pn, err := readParcelNeighborhood(ctx, tx, r.id)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, pn)
+		}
+		return out, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&neighborhoodsv1.MoveParcelNeighborhoodBoundaryResponse{ParcelNeighborhoods: out}), nil
+}
+
+// RemoveParcelNeighborhoodBoundary works as RemoveAddressBoundary, with the
+// time the kept row gains inside the parcel's life.
+func (s *NeighborhoodServer) RemoveParcelNeighborhoodBoundary(
+	ctx context.Context,
+	req *connect.Request[neighborhoodsv1.RemoveParcelNeighborhoodBoundaryRequest],
+) (*connect.Response[neighborhoodsv1.RemoveParcelNeighborhoodBoundaryResponse], error) {
+	m := req.Msg
+	if err := checkIDs("parcel_id", m.GetParcelId(), "neighborhood_definition_id", m.GetNeighborhoodDefinitionId()); err != nil {
+		return nil, err
+	}
+	if m.Boundary == nil {
+		return nil, invalid("boundary is required")
+	}
+	b := m.Boundary.AsTime()
+	keep, err := asKeep(int32(m.GetKeep()))
+	if err != nil {
+		return nil, err
+	}
+	out, err := assignmentWrite(ctx, s, "RemoveParcelNeighborhoodBoundary", req.Header(), m.GetParcelId(), func(tx pgx.Tx, traceID string) (*neighborhoodsv1.ParcelNeighborhood, error) {
+		parcelID, tl, rows, err := lockTimeline(ctx, tx, m.GetParcelId(), m.GetNeighborhoodDefinitionId())
+		if err != nil {
+			return nil, err
+		}
+		at, err := classify(rows, b)
+		if err != nil {
+			return nil, err
+		}
+		plan, err := planRemoval(at, b, keep,
+			"the boundary is the timeline's first start, and a timeline needs a start: move it instead")
+		if err != nil {
+			return nil, err
+		}
+		if err := tl.checkEtag(rows, m.Etag, plan.kept); err != nil {
+			return nil, err
+		}
+		if err := checkParcelLife(ctx, tx, parcelID, plan.gained.from, plan.gained.to); err != nil {
+			return nil, err
+		}
+		kept, err := tl.remove(ctx, tx, plan, traceID)
+		if err != nil {
+			return nil, err
+		}
+		return readParcelNeighborhood(ctx, tx, kept.id)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&neighborhoodsv1.RemoveParcelNeighborhoodBoundaryResponse{ParcelNeighborhood: out}), nil
+}

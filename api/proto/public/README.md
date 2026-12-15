@@ -11,7 +11,7 @@ one port.
 | `civil.public.landuses.v1` | `LandUsesService` | Land uses and land-use types, each with an `etag` of its own (`GetLandUses`, `GetLandUseTypes`), unpaginated. Writes: `CreateLandUse`, `CorrectLandUse`, `DeleteLandUse`, `CreateLandUseType`, `CorrectLandUseType`, `DeleteLandUseType` (see [Writes](#writes)). |
 | `civil.public.zoning.v1` | `ZoningService` | Zoning designations |
 | `civil.public.affordances.v1` | `AffordancesService` | Affordance types (the kinds of right a parcel has, such as base zoning or an overlay), each with `requires_zoning` and an `etag` of its own (`GetAffordanceTypes`), unpaginated. Writes: `CreateAffordanceType`, `CorrectAffordanceType`, `DeleteAffordanceType` (see [Writes](#writes)). |
-| `civil.public.neighborhoods.v1` | `NeighborhoodsService` | Neighborhood definitions, and neighborhoods with their definition, optionally filtered by definition, each with an `etag` of its own; and parcels' dated neighborhood assignments (`GetParcelNeighborhoodsByParcelId`). Every read accepts Connect GET. Writes: `CreateNeighborhood`, `CorrectNeighborhood`, `DeleteNeighborhood`, `CreateNeighborhoodDefinition`, `CorrectNeighborhoodDefinition`, `DeleteNeighborhoodDefinition`, `CreateParcelNeighborhood`, `CorrectParcelNeighborhood`, `ChangeParcelNeighborhood`, `DeleteParcelNeighborhood` (see [Writes](#writes)). |
+| `civil.public.neighborhoods.v1` | `NeighborhoodsService` | Neighborhood definitions, and neighborhoods with their definition, optionally filtered by definition, each with an `etag` of its own; and parcels' dated neighborhood assignments (`GetParcelNeighborhoodsByParcelId`). Every read accepts Connect GET. Writes: `CreateNeighborhood`, `CorrectNeighborhood`, `DeleteNeighborhood`, `CreateNeighborhoodDefinition`, `CorrectNeighborhoodDefinition`, `DeleteNeighborhoodDefinition`, `CreateParcelNeighborhood`, `CorrectParcelNeighborhood`, `ChangeParcelNeighborhood`, `RetireParcelNeighborhood`, `DeleteParcelNeighborhood`, `MoveParcelNeighborhoodBoundary`, `RemoveParcelNeighborhoodBoundary` (see [Writes](#writes)). |
 | `civil.public.valuations.v1` | `ValuationsService` | Valuations |
 | `civil.public.transfers.v1` | `RealPropertyTransfersService` | Real property transfers by transfer, parcel, map feature or party, with grantors, grantees, shares, codes and recordings. Paginated. |
 | `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s; the area also carries its own country's `id`. Countries (`GetCountries`, `GetCountriesByName`), each with an `etag` of its own; one country's names (`GetCountryNames`), with `own` marking its own name; and one country's administrative areas (`GetAdministrativeAreas`), each with an `etag`, all unpaginated. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary`; and for countries, `CreateCountry`, `CorrectCountry`, `DeleteCountry`, `AddCountryName`, `RemoveCountryName`; and for administrative areas, `CreateAdministrativeArea`, `CorrectAdministrativeArea`, `DeleteAdministrativeArea` (see [Writes](#writes)). |
@@ -161,9 +161,12 @@ Writes need a database writer: without one, they return `Unavailable`.
   `ChangeParcelNeighborhood`. The other writes name the parcel and the
   definition, and a neighborhood they set must belong to it.
   `DeleteParcelNeighborhood` deletes the whole timeline, as a record made
-  in error. A write that adds legal time must lie inside the parcel's
-  life. An unknown or voided parcel, or an unknown definition, is
-  `NotFound`.
+  in error. `RetireParcelNeighborhood`, `MoveParcelNeighborhoodBoundary`
+  and `RemoveParcelNeighborhoodBoundary` work as their address
+  counterparts, except that nothing depends on an assignment's legal time,
+  so uncovering time is never refused. A write that adds legal time,
+  including a boundary move or removal, must lie inside the parcel's life.
+  An unknown or voided parcel, or an unknown definition, is `NotFound`.
 - **A parcel has two timelines.** Its attributes (`ParcelDetails`) and its
   shape (`ParcelGeometry`) are separate legal rows with separate bounds and
   etags: `CorrectParcel` acts on an attribute row, `CorrectParcelGeometry`

@@ -1375,6 +1375,100 @@ func TestSmoke(t *testing.T) {
 		}
 	})
 
+	t.Run("neighborhood writes", func(t *testing.T) {
+		nbhds := neighborhoodsv1connect.NewNeighborhoodsServiceClient(httpClient, gatewayURL)
+		definitions := func() map[string]*neighborhoodsv1.NeighborhoodDefinition {
+			t.Helper()
+			res, err := nbhds.GetNeighborhoodDefinitions(ctx, authed(token, &neighborhoodsv1.GetNeighborhoodDefinitionsRequest{}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return res.Msg.NeighborhoodDefinitions
+		}
+		neighborhoodsOf := func(def string) map[string]*neighborhoodsv1.Neighborhood {
+			t.Helper()
+			res, err := nbhds.GetNeighborhoods(ctx, authed(token, &neighborhoodsv1.GetNeighborhoodsRequest{NeighborhoodDefinitionId: &def}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return res.Msg.Neighborhoods
+		}
+		// A run that failed part-way may have left its definition behind.
+		for id, d := range definitions() {
+			if strings.HasPrefix(d.GetName(), "Smoke ") {
+				for nid := range neighborhoodsOf(id) {
+					if _, err := nbhds.DeleteNeighborhood(ctx, authed(token, &neighborhoodsv1.DeleteNeighborhoodRequest{NeighborhoodId: nid})); err != nil {
+						t.Fatalf("delete a leftover neighborhood: %v", err)
+					}
+				}
+				if _, err := nbhds.DeleteNeighborhoodDefinition(ctx, authed(token, &neighborhoodsv1.DeleteNeighborhoodDefinitionRequest{NeighborhoodDefinitionId: id})); err != nil {
+					t.Fatalf("delete a leftover %q: %v", d.GetName(), err)
+				}
+			}
+		}
+
+		def, err := nbhds.CreateNeighborhoodDefinition(ctx, authed(token, &neighborhoodsv1.CreateNeighborhoodDefinitionRequest{
+			Fields: &neighborhoodsv1.NeighborhoodDefinitionFields{Name: new(" Smoke zones ")},
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defID := def.Msg.GetNeighborhoodDefinition().GetId()
+		if d := definitions()[defID]; d.GetName() != "Smoke zones" || d.GetEtag() != def.Msg.GetNeighborhoodDefinition().GetEtag() {
+			t.Errorf("read back %v; want Smoke zones, trimmed, with the create's etag", d)
+		}
+		correctedDef, err := nbhds.CorrectNeighborhoodDefinition(ctx, authed(token, &neighborhoodsv1.CorrectNeighborhoodDefinitionRequest{
+			NeighborhoodDefinitionId: defID,
+			Fields:                   &neighborhoodsv1.NeighborhoodDefinitionFields{Name: new("Smoke school zones")},
+			UpdateMask:               &fieldmaskpb.FieldMask{Paths: []string{"name"}},
+			Etag:                     new(def.Msg.GetNeighborhoodDefinition().GetEtag()),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// North Fixture is free in the new definition.
+		n, err := nbhds.CreateNeighborhood(ctx, authed(token, &neighborhoodsv1.CreateNeighborhoodRequest{
+			NeighborhoodDefinitionId: defID,
+			Fields:                   &neighborhoodsv1.NeighborhoodFields{Name: new("North Fixture")},
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		nid := n.Msg.GetNeighborhood().GetId()
+		corrected, err := nbhds.CorrectNeighborhood(ctx, authed(token, &neighborhoodsv1.CorrectNeighborhoodRequest{
+			NeighborhoodId: nid,
+			Fields:         &neighborhoodsv1.NeighborhoodFields{Name: new("North Smoke")},
+			UpdateMask:     &fieldmaskpb.FieldMask{Paths: []string{"name"}},
+			Etag:           new(n.Msg.GetNeighborhood().GetEtag()),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := neighborhoodsOf(defID); len(got) != 1 || got[nid].GetName() != "North Smoke" ||
+			got[nid].GetNeighborhoodDefinitionId() != defID || got[nid].GetEtag() != corrected.Msg.GetNeighborhood().GetEtag() {
+			t.Errorf("the definition's neighborhoods = %v; want North Smoke alone", got)
+		}
+
+		_, err = nbhds.DeleteNeighborhoodDefinition(ctx, authed(token, &neighborhoodsv1.DeleteNeighborhoodDefinitionRequest{NeighborhoodDefinitionId: defID}))
+		if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Errorf("deleting a definition with a neighborhood: %v; want FailedPrecondition", err)
+		}
+		if _, err := nbhds.DeleteNeighborhood(ctx, authed(token, &neighborhoodsv1.DeleteNeighborhoodRequest{
+			NeighborhoodId: nid, Etag: new(corrected.Msg.GetNeighborhood().GetEtag()),
+		})); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := nbhds.DeleteNeighborhoodDefinition(ctx, authed(token, &neighborhoodsv1.DeleteNeighborhoodDefinitionRequest{
+			NeighborhoodDefinitionId: defID, Etag: new(correctedDef.Msg.GetNeighborhoodDefinition().GetEtag()),
+		})); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := definitions()[defID]; ok {
+			t.Error("the definition is still there")
+		}
+	})
+
 	t.Run("instance metadata", func(t *testing.T) {
 		inst := instancev1connect.NewInstanceServiceClient(httpClient, gatewayURL)
 		res, err := inst.GetInstanceMetadata(ctx, connect.NewRequest(&instancev1.GetInstanceMetadataRequest{}))

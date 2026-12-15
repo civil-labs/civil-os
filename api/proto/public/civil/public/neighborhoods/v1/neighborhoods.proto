@@ -4,6 +4,7 @@ package civil.public.neighborhoods.v1;
 
 import "buf/validate/validate.proto";
 import "gnostic/openapi/v3/annotations.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
 // Neighborhoods group parcels under a definition, such as wards or planning
@@ -26,6 +27,35 @@ service NeighborhoodsService {
   rpc GetParcelNeighborhoodsByParcelId(GetParcelNeighborhoodsByParcelIdRequest) returns (GetParcelNeighborhoodsByParcelIdResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Creates a neighborhood in a definition, fixed for its life. A name that
+  // normalizes like another neighborhood's in the same definition, or a
+  // `legacy_id` in use, is `ALREADY_EXISTS`; an unknown definition is
+  // `INVALID_ARGUMENT`. Not safe to retry blindly, but a repeat fails with
+  // `ALREADY_EXISTS` on the name.
+  rpc CreateNeighborhood(CreateNeighborhoodRequest) returns (CreateNeighborhoodResponse) {}
+
+  // Overwrites the masked fields of a neighborhood. Changing only a name's
+  // case is allowed. An unknown neighborhood is `NOT_FOUND`.
+  rpc CorrectNeighborhood(CorrectNeighborhoodRequest) returns (CorrectNeighborhoodResponse) {}
+
+  // Deletes a neighborhood. `FAILED_PRECONDITION` while any parcel's
+  // assignment, current or in an old version, refers to it, naming up to 10
+  // parcels. An unknown neighborhood is `NOT_FOUND`.
+  rpc DeleteNeighborhood(DeleteNeighborhoodRequest) returns (DeleteNeighborhoodResponse) {}
+
+  // Creates a neighborhood definition. A name that normalizes like another
+  // definition's, or a `legacy_id` in use, is `ALREADY_EXISTS`.
+  rpc CreateNeighborhoodDefinition(CreateNeighborhoodDefinitionRequest) returns (CreateNeighborhoodDefinitionResponse) {}
+
+  // Overwrites the masked fields of a neighborhood definition. An unknown
+  // definition is `NOT_FOUND`.
+  rpc CorrectNeighborhoodDefinition(CorrectNeighborhoodDefinitionRequest) returns (CorrectNeighborhoodDefinitionResponse) {}
+
+  // Deletes a neighborhood definition. `FAILED_PRECONDITION` while it has
+  // neighborhoods, naming up to 10 of them. An unknown definition is
+  // `NOT_FOUND`.
+  rpc DeleteNeighborhoodDefinition(DeleteNeighborhoodDefinitionRequest) returns (DeleteNeighborhoodDefinitionResponse) {}
 }
 
 message NeighborhoodDefinition {
@@ -139,3 +169,116 @@ message GetParcelNeighborhoodsByParcelIdResponse {
   // that time has none listed for it.
   repeated ParcelNeighborhood parcel_neighborhoods = 1;
 }
+
+// The writable fields of a neighborhood.
+message NeighborhoodFields {
+  // Trimmed of whitespace at either end before it's stored. Must not be only
+  // whitespace. Unique within the neighborhood's definition, ignoring case.
+  optional string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+
+// The writable fields of a neighborhood definition.
+message NeighborhoodDefinitionFields {
+  // Trimmed of whitespace at either end before it's stored. Must not be only
+  // whitespace. Unique, ignoring case.
+  optional string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+
+message CreateNeighborhoodRequest {
+  // The definition the neighborhood belongs to, for its life.
+  string neighborhood_definition_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // `name` is required.
+  NeighborhoodFields fields = 2 [(buf.validate.field).required = true];
+
+  // An ID from the system the neighborhood came from. Unique.
+  optional string legacy_id = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1000
+  }];
+}
+
+message CreateNeighborhoodResponse {
+  Neighborhood neighborhood = 1;
+}
+
+message CorrectNeighborhoodRequest {
+  string neighborhood_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  NeighborhoodFields fields = 2;
+
+  // Paths of `NeighborhoodFields`, each once. `name` can't be cleared, so
+  // naming it and leaving it unset is `INVALID_ARGUMENT`. Required and
+  // non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // The neighborhood's `etag`, as read. The write fails with `ABORTED` if
+  // the neighborhood has changed since. Without it, the last write wins.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CorrectNeighborhoodResponse {
+  Neighborhood neighborhood = 1;
+}
+
+message DeleteNeighborhoodRequest {
+  string neighborhood_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The neighborhood's `etag`, as read. The delete fails with `ABORTED` if
+  // the neighborhood has changed since.
+  optional string etag = 2 [(buf.validate.field).string.max_len = 1000];
+}
+
+message DeleteNeighborhoodResponse {}
+
+message CreateNeighborhoodDefinitionRequest {
+  // `name` is required.
+  NeighborhoodDefinitionFields fields = 1 [(buf.validate.field).required = true];
+
+  // An ID from the system the definition came from. Unique.
+  optional string legacy_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1000
+  }];
+}
+
+message CreateNeighborhoodDefinitionResponse {
+  NeighborhoodDefinition neighborhood_definition = 1;
+}
+
+message CorrectNeighborhoodDefinitionRequest {
+  string neighborhood_definition_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The new values of the fields named in `update_mask`.
+  NeighborhoodDefinitionFields fields = 2;
+
+  // Paths of `NeighborhoodDefinitionFields`, each once. `name` can't be
+  // cleared, so naming it and leaving it unset is `INVALID_ARGUMENT`.
+  // Required and non-empty.
+  google.protobuf.FieldMask update_mask = 3 [(buf.validate.field).required = true];
+
+  // The definition's `etag`, as read. The write fails with `ABORTED` if the
+  // definition has changed since. Without it, the last write wins.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message CorrectNeighborhoodDefinitionResponse {
+  NeighborhoodDefinition neighborhood_definition = 1;
+}
+
+message DeleteNeighborhoodDefinitionRequest {
+  string neighborhood_definition_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The definition's `etag`, as read. The delete fails with `ABORTED` if the
+  // definition has changed since.
+  optional string etag = 2 [(buf.validate.field).string.max_len = 1000];
+}
+
+message DeleteNeighborhoodDefinitionResponse {}

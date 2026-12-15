@@ -354,6 +354,14 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 		dbReaderClient: meshNeighborhoodsClient,
 		logger:         logger,
 	}
+	// Neighborhood writes are optional too: without a writer host they
+	// return Unavailable.
+	if config.DBWriterHost != "" {
+		neighborhoodsServer.dbWriterClient = meshneighborhoodsv1connect.NewNeighborhoodsWriteServiceClient(
+			http.DefaultClient,
+			"http://"+config.DBWriterHost,
+		)
+	}
 
 	neighborhoodsPath, neighborhoodsHandler := publicneighborhoodsv1connect.NewNeighborhoodsServiceHandler(
 		neighborhoodsServer,

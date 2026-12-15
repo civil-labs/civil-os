@@ -223,3 +223,34 @@ func TestLookupScope(t *testing.T) {
 		})
 	}
 }
+
+func TestNeighborhoodConstraintRules(t *testing.T) {
+	for _, tc := range []struct {
+		err  *pgconn.PgError
+		want connect.Code
+	}{
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_neighborhoods_definition_name_unique"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_neighborhood_definitions_name_unique"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_neighborhoods_legacy_id"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgUniqueViolation, ConstraintName: "idx_neighborhood_definitions_legacy_id"}, connect.CodeAlreadyExists},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "parcel_neighborhoods", ConstraintName: "fk_neighborhood_id"}, connect.CodeFailedPrecondition},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "parcel_neighborhoods", ConstraintName: "fk_neighborhood_definition_id"}, connect.CodeFailedPrecondition},
+		{&pgconn.PgError{Code: pgForeignKeyViolation, TableName: "neighborhoods", ConstraintName: "fk_neighborhood_definition_id"}, connect.CodeFailedPrecondition},
+		// Not mapped: the exclusion constraint belongs to the assignment writes.
+		{&pgconn.PgError{Code: "23P01", TableName: "parcel_neighborhoods", ConstraintName: "no_overlapping_parcel_neighborhoods"}, 0},
+	} {
+		got := lookupConstraintError(tc.err)
+		if tc.want == 0 && got != nil || tc.want != 0 && (got == nil || got.Code() != tc.want) {
+			t.Errorf("%s %s.%s: got %v, want %v", tc.err.Code, tc.err.TableName, tc.err.ConstraintName, got, tc.want)
+		}
+	}
+	for _, paths := range [][]string{{"code"}, {"legacy_id"}, {"neighborhood_definition_id"}} {
+		if _, err := checkPaths(paths, neighborhoodPaths); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("path %v on a neighborhood: %v", paths, err)
+		}
+	}
+	// A correction's masked name must be set.
+	if _, _, err := checkCorrection("neighborhood_id", "00000000-0000-0000-0000-000000000001", []string{"name"}, nil); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("masked name left unset: %v", err)
+	}
+}

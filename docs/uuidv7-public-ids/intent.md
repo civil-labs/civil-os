@@ -68,7 +68,7 @@ keys sort after old ones and inserts go to the end of the index, as with
    which version they are, and clients must not parse them.
 5. **New tables follow the rule**, and their spec states the choice.
 6. **Object catalogs keep UUIDv4.** The object storage catalog tables
-   ([`../object-storage/spec.md`](../object-storage/spec.md)) fail all three
+   ([`../archive/object-storage/spec.md`](../archive/object-storage/spec.md)) fail all three
    tests for v7:
    - **Their IDs travel furthest.** An upload ID is in the signed URL, which
      browsers, proxies and the store's access logs see, and in both of the

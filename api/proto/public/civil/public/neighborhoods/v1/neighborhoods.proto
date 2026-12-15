@@ -80,9 +80,30 @@ service NeighborhoodsService {
   // there: use `CorrectParcelNeighborhood`.
   rpc ChangeParcelNeighborhood(ChangeParcelNeighborhoodRequest) returns (ChangeParcelNeighborhoodResponse) {}
 
+  // Records that the parcel left the definition's neighborhoods at
+  // `effective_to`, by ending the row containing it there.
+  // `FAILED_PRECONDITION` when no row contains it, when it's a row's start,
+  // or when a later row exists.
+  rpc RetireParcelNeighborhood(RetireParcelNeighborhoodRequest) returns (RetireParcelNeighborhoodResponse) {}
+
   // Deletes every row of the parcel's timeline under the definition, as a
   // record made in error. History keeps them. `NOT_FOUND` when it has none.
   rpc DeleteParcelNeighborhood(DeleteParcelNeighborhoodRequest) returns (DeleteParcelNeighborhoodResponse) {}
+
+  // Corrects where a boundary between the parcel's rows under the
+  // definition was recorded: it was really at `move_to`. Every row meeting
+  // at `boundary` moves with it. `FAILED_PRECONDITION` when no row starts or
+  // ends at `boundary`, when the move would empty a row or pass another
+  // boundary, or when a row would gain time outside the parcel's life.
+  rpc MoveParcelNeighborhoodBoundary(MoveParcelNeighborhoodBoundaryRequest) returns (MoveParcelNeighborhoodBoundaryResponse) {}
+
+  // Corrects a boundary that was never real. Two rows meeting there merge
+  // into one, with the neighborhood of the row named by `keep`. A row ending
+  // there with no row after it extends to the next row, or stays open. A
+  // row starting after a gap extends back to close it. The timeline's first
+  // start can't be removed, and the kept row can't gain time outside the
+  // parcel's life.
+  rpc RemoveParcelNeighborhoodBoundary(RemoveParcelNeighborhoodBoundaryRequest) returns (RemoveParcelNeighborhoodBoundaryResponse) {}
 }
 
 message NeighborhoodDefinition {
@@ -386,6 +407,84 @@ message DeleteParcelNeighborhoodRequest {
 }
 
 message DeleteParcelNeighborhoodResponse {}
+
+message RetireParcelNeighborhoodRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+  string neighborhood_definition_id = 2 [(buf.validate.field).string.uuid = true];
+
+  // When the parcel left the definition's neighborhoods (exclusive).
+  google.protobuf.Timestamp effective_to = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The `etag` of the row containing `effective_to`, as read.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 1000];
+}
+
+message RetireParcelNeighborhoodResponse {
+  // The row that now ends at `effective_to`.
+  ParcelNeighborhood parcel_neighborhood = 1;
+}
+
+message MoveParcelNeighborhoodBoundaryRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+  string neighborhood_definition_id = 2 [(buf.validate.field).string.uuid = true];
+
+  // An existing start or end of one of the timeline's rows.
+  google.protobuf.Timestamp boundary = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // Where the boundary really was. Must differ from `boundary`, and fall
+  // strictly between the boundaries either side of it.
+  google.protobuf.Timestamp move_to = 4 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // The `etag` of either row meeting at `boundary`, as read.
+  optional string etag = 5 [(buf.validate.field).string.max_len = 1000];
+}
+
+message MoveParcelNeighborhoodBoundaryResponse {
+  // The one or two rows that meet at the moved boundary, ordered by
+  // `legal_valid_from`, each with its new bounds and etag.
+  repeated ParcelNeighborhood parcel_neighborhoods = 1;
+}
+
+message RemoveParcelNeighborhoodBoundaryRequest {
+  string parcel_id = 1 [(buf.validate.field).string.uuid = true];
+  string neighborhood_definition_id = 2 [(buf.validate.field).string.uuid = true];
+
+  // An existing start or end of one of the timeline's rows.
+  google.protobuf.Timestamp boundary = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp = {
+      gt: {seconds: -62135596800} /* Approx Jan 1, 0 CE */
+    }
+  ];
+
+  // Whose neighborhood spans the merged range when two rows meet at
+  // `boundary`. Required then, and must be unspecified otherwise.
+  Keep keep = 4 [(buf.validate.field).enum.defined_only = true];
+
+  // The `etag` of the row that will span the boundary, as read: the kept
+  // row, or the one row at `boundary`.
+  optional string etag = 5 [(buf.validate.field).string.max_len = 1000];
+}
+
+message RemoveParcelNeighborhoodBoundaryResponse {
+  // The row that now spans the removed boundary.
+  ParcelNeighborhood parcel_neighborhood = 1;
+}
 
 // Whose neighborhood spans the range when two adjacent rows merge.
 enum Keep {

@@ -25,7 +25,8 @@ import (
 var neighborhoodWrites = []string{
 	"CreateNeighborhood", "CorrectNeighborhood", "DeleteNeighborhood",
 	"CreateNeighborhoodDefinition", "CorrectNeighborhoodDefinition", "DeleteNeighborhoodDefinition",
-	"CreateParcelNeighborhood", "CorrectParcelNeighborhood", "ChangeParcelNeighborhood", "DeleteParcelNeighborhood",
+	"CreateParcelNeighborhood", "CorrectParcelNeighborhood", "ChangeParcelNeighborhood", "RetireParcelNeighborhood",
+	"DeleteParcelNeighborhood", "MoveParcelNeighborhoodBoundary", "RemoveParcelNeighborhoodBoundary",
 }
 
 func neighborhoodsClient(g *gateway) neighborhoodsv1connect.NeighborhoodsServiceClient {

@@ -69,9 +69,18 @@ const (
 	// NeighborhoodsServiceChangeParcelNeighborhoodProcedure is the fully-qualified name of the
 	// NeighborhoodsService's ChangeParcelNeighborhood RPC.
 	NeighborhoodsServiceChangeParcelNeighborhoodProcedure = "/civil.public.neighborhoods.v1.NeighborhoodsService/ChangeParcelNeighborhood"
+	// NeighborhoodsServiceRetireParcelNeighborhoodProcedure is the fully-qualified name of the
+	// NeighborhoodsService's RetireParcelNeighborhood RPC.
+	NeighborhoodsServiceRetireParcelNeighborhoodProcedure = "/civil.public.neighborhoods.v1.NeighborhoodsService/RetireParcelNeighborhood"
 	// NeighborhoodsServiceDeleteParcelNeighborhoodProcedure is the fully-qualified name of the
 	// NeighborhoodsService's DeleteParcelNeighborhood RPC.
 	NeighborhoodsServiceDeleteParcelNeighborhoodProcedure = "/civil.public.neighborhoods.v1.NeighborhoodsService/DeleteParcelNeighborhood"
+	// NeighborhoodsServiceMoveParcelNeighborhoodBoundaryProcedure is the fully-qualified name of the
+	// NeighborhoodsService's MoveParcelNeighborhoodBoundary RPC.
+	NeighborhoodsServiceMoveParcelNeighborhoodBoundaryProcedure = "/civil.public.neighborhoods.v1.NeighborhoodsService/MoveParcelNeighborhoodBoundary"
+	// NeighborhoodsServiceRemoveParcelNeighborhoodBoundaryProcedure is the fully-qualified name of the
+	// NeighborhoodsService's RemoveParcelNeighborhoodBoundary RPC.
+	NeighborhoodsServiceRemoveParcelNeighborhoodBoundaryProcedure = "/civil.public.neighborhoods.v1.NeighborhoodsService/RemoveParcelNeighborhoodBoundary"
 )
 
 // NeighborhoodsServiceClient is a client for the civil.public.neighborhoods.v1.NeighborhoodsService
@@ -122,9 +131,27 @@ type NeighborhoodsServiceClient interface {
 	// up to the next row's start. `FAILED_PRECONDITION` when a row starts
 	// there: use `CorrectParcelNeighborhood`.
 	ChangeParcelNeighborhood(context.Context, *connect.Request[v1.ChangeParcelNeighborhoodRequest]) (*connect.Response[v1.ChangeParcelNeighborhoodResponse], error)
+	// Records that the parcel left the definition's neighborhoods at
+	// `effective_to`, by ending the row containing it there.
+	// `FAILED_PRECONDITION` when no row contains it, when it's a row's start,
+	// or when a later row exists.
+	RetireParcelNeighborhood(context.Context, *connect.Request[v1.RetireParcelNeighborhoodRequest]) (*connect.Response[v1.RetireParcelNeighborhoodResponse], error)
 	// Deletes every row of the parcel's timeline under the definition, as a
 	// record made in error. History keeps them. `NOT_FOUND` when it has none.
 	DeleteParcelNeighborhood(context.Context, *connect.Request[v1.DeleteParcelNeighborhoodRequest]) (*connect.Response[v1.DeleteParcelNeighborhoodResponse], error)
+	// Corrects where a boundary between the parcel's rows under the
+	// definition was recorded: it was really at `move_to`. Every row meeting
+	// at `boundary` moves with it. `FAILED_PRECONDITION` when no row starts or
+	// ends at `boundary`, when the move would empty a row or pass another
+	// boundary, or when a row would gain time outside the parcel's life.
+	MoveParcelNeighborhoodBoundary(context.Context, *connect.Request[v1.MoveParcelNeighborhoodBoundaryRequest]) (*connect.Response[v1.MoveParcelNeighborhoodBoundaryResponse], error)
+	// Corrects a boundary that was never real. Two rows meeting there merge
+	// into one, with the neighborhood of the row named by `keep`. A row ending
+	// there with no row after it extends to the next row, or stays open. A
+	// row starting after a gap extends back to close it. The timeline's first
+	// start can't be removed, and the kept row can't gain time outside the
+	// parcel's life.
+	RemoveParcelNeighborhoodBoundary(context.Context, *connect.Request[v1.RemoveParcelNeighborhoodBoundaryRequest]) (*connect.Response[v1.RemoveParcelNeighborhoodBoundaryResponse], error)
 }
 
 // NewNeighborhoodsServiceClient constructs a client for the
@@ -214,10 +241,28 @@ func NewNeighborhoodsServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(neighborhoodsServiceMethods.ByName("ChangeParcelNeighborhood")),
 			connect.WithClientOptions(opts...),
 		),
+		retireParcelNeighborhood: connect.NewClient[v1.RetireParcelNeighborhoodRequest, v1.RetireParcelNeighborhoodResponse](
+			httpClient,
+			baseURL+NeighborhoodsServiceRetireParcelNeighborhoodProcedure,
+			connect.WithSchema(neighborhoodsServiceMethods.ByName("RetireParcelNeighborhood")),
+			connect.WithClientOptions(opts...),
+		),
 		deleteParcelNeighborhood: connect.NewClient[v1.DeleteParcelNeighborhoodRequest, v1.DeleteParcelNeighborhoodResponse](
 			httpClient,
 			baseURL+NeighborhoodsServiceDeleteParcelNeighborhoodProcedure,
 			connect.WithSchema(neighborhoodsServiceMethods.ByName("DeleteParcelNeighborhood")),
+			connect.WithClientOptions(opts...),
+		),
+		moveParcelNeighborhoodBoundary: connect.NewClient[v1.MoveParcelNeighborhoodBoundaryRequest, v1.MoveParcelNeighborhoodBoundaryResponse](
+			httpClient,
+			baseURL+NeighborhoodsServiceMoveParcelNeighborhoodBoundaryProcedure,
+			connect.WithSchema(neighborhoodsServiceMethods.ByName("MoveParcelNeighborhoodBoundary")),
+			connect.WithClientOptions(opts...),
+		),
+		removeParcelNeighborhoodBoundary: connect.NewClient[v1.RemoveParcelNeighborhoodBoundaryRequest, v1.RemoveParcelNeighborhoodBoundaryResponse](
+			httpClient,
+			baseURL+NeighborhoodsServiceRemoveParcelNeighborhoodBoundaryProcedure,
+			connect.WithSchema(neighborhoodsServiceMethods.ByName("RemoveParcelNeighborhoodBoundary")),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -237,7 +282,10 @@ type neighborhoodsServiceClient struct {
 	createParcelNeighborhood         *connect.Client[v1.CreateParcelNeighborhoodRequest, v1.CreateParcelNeighborhoodResponse]
 	correctParcelNeighborhood        *connect.Client[v1.CorrectParcelNeighborhoodRequest, v1.CorrectParcelNeighborhoodResponse]
 	changeParcelNeighborhood         *connect.Client[v1.ChangeParcelNeighborhoodRequest, v1.ChangeParcelNeighborhoodResponse]
+	retireParcelNeighborhood         *connect.Client[v1.RetireParcelNeighborhoodRequest, v1.RetireParcelNeighborhoodResponse]
 	deleteParcelNeighborhood         *connect.Client[v1.DeleteParcelNeighborhoodRequest, v1.DeleteParcelNeighborhoodResponse]
+	moveParcelNeighborhoodBoundary   *connect.Client[v1.MoveParcelNeighborhoodBoundaryRequest, v1.MoveParcelNeighborhoodBoundaryResponse]
+	removeParcelNeighborhoodBoundary *connect.Client[v1.RemoveParcelNeighborhoodBoundaryRequest, v1.RemoveParcelNeighborhoodBoundaryResponse]
 }
 
 // GetNeighborhoodDefinitions calls
@@ -308,10 +356,28 @@ func (c *neighborhoodsServiceClient) ChangeParcelNeighborhood(ctx context.Contex
 	return c.changeParcelNeighborhood.CallUnary(ctx, req)
 }
 
+// RetireParcelNeighborhood calls
+// civil.public.neighborhoods.v1.NeighborhoodsService.RetireParcelNeighborhood.
+func (c *neighborhoodsServiceClient) RetireParcelNeighborhood(ctx context.Context, req *connect.Request[v1.RetireParcelNeighborhoodRequest]) (*connect.Response[v1.RetireParcelNeighborhoodResponse], error) {
+	return c.retireParcelNeighborhood.CallUnary(ctx, req)
+}
+
 // DeleteParcelNeighborhood calls
 // civil.public.neighborhoods.v1.NeighborhoodsService.DeleteParcelNeighborhood.
 func (c *neighborhoodsServiceClient) DeleteParcelNeighborhood(ctx context.Context, req *connect.Request[v1.DeleteParcelNeighborhoodRequest]) (*connect.Response[v1.DeleteParcelNeighborhoodResponse], error) {
 	return c.deleteParcelNeighborhood.CallUnary(ctx, req)
+}
+
+// MoveParcelNeighborhoodBoundary calls
+// civil.public.neighborhoods.v1.NeighborhoodsService.MoveParcelNeighborhoodBoundary.
+func (c *neighborhoodsServiceClient) MoveParcelNeighborhoodBoundary(ctx context.Context, req *connect.Request[v1.MoveParcelNeighborhoodBoundaryRequest]) (*connect.Response[v1.MoveParcelNeighborhoodBoundaryResponse], error) {
+	return c.moveParcelNeighborhoodBoundary.CallUnary(ctx, req)
+}
+
+// RemoveParcelNeighborhoodBoundary calls
+// civil.public.neighborhoods.v1.NeighborhoodsService.RemoveParcelNeighborhoodBoundary.
+func (c *neighborhoodsServiceClient) RemoveParcelNeighborhoodBoundary(ctx context.Context, req *connect.Request[v1.RemoveParcelNeighborhoodBoundaryRequest]) (*connect.Response[v1.RemoveParcelNeighborhoodBoundaryResponse], error) {
+	return c.removeParcelNeighborhoodBoundary.CallUnary(ctx, req)
 }
 
 // NeighborhoodsServiceHandler is an implementation of the
@@ -362,9 +428,27 @@ type NeighborhoodsServiceHandler interface {
 	// up to the next row's start. `FAILED_PRECONDITION` when a row starts
 	// there: use `CorrectParcelNeighborhood`.
 	ChangeParcelNeighborhood(context.Context, *connect.Request[v1.ChangeParcelNeighborhoodRequest]) (*connect.Response[v1.ChangeParcelNeighborhoodResponse], error)
+	// Records that the parcel left the definition's neighborhoods at
+	// `effective_to`, by ending the row containing it there.
+	// `FAILED_PRECONDITION` when no row contains it, when it's a row's start,
+	// or when a later row exists.
+	RetireParcelNeighborhood(context.Context, *connect.Request[v1.RetireParcelNeighborhoodRequest]) (*connect.Response[v1.RetireParcelNeighborhoodResponse], error)
 	// Deletes every row of the parcel's timeline under the definition, as a
 	// record made in error. History keeps them. `NOT_FOUND` when it has none.
 	DeleteParcelNeighborhood(context.Context, *connect.Request[v1.DeleteParcelNeighborhoodRequest]) (*connect.Response[v1.DeleteParcelNeighborhoodResponse], error)
+	// Corrects where a boundary between the parcel's rows under the
+	// definition was recorded: it was really at `move_to`. Every row meeting
+	// at `boundary` moves with it. `FAILED_PRECONDITION` when no row starts or
+	// ends at `boundary`, when the move would empty a row or pass another
+	// boundary, or when a row would gain time outside the parcel's life.
+	MoveParcelNeighborhoodBoundary(context.Context, *connect.Request[v1.MoveParcelNeighborhoodBoundaryRequest]) (*connect.Response[v1.MoveParcelNeighborhoodBoundaryResponse], error)
+	// Corrects a boundary that was never real. Two rows meeting there merge
+	// into one, with the neighborhood of the row named by `keep`. A row ending
+	// there with no row after it extends to the next row, or stays open. A
+	// row starting after a gap extends back to close it. The timeline's first
+	// start can't be removed, and the kept row can't gain time outside the
+	// parcel's life.
+	RemoveParcelNeighborhoodBoundary(context.Context, *connect.Request[v1.RemoveParcelNeighborhoodBoundaryRequest]) (*connect.Response[v1.RemoveParcelNeighborhoodBoundaryResponse], error)
 }
 
 // NewNeighborhoodsServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -449,10 +533,28 @@ func NewNeighborhoodsServiceHandler(svc NeighborhoodsServiceHandler, opts ...con
 		connect.WithSchema(neighborhoodsServiceMethods.ByName("ChangeParcelNeighborhood")),
 		connect.WithHandlerOptions(opts...),
 	)
+	neighborhoodsServiceRetireParcelNeighborhoodHandler := connect.NewUnaryHandler(
+		NeighborhoodsServiceRetireParcelNeighborhoodProcedure,
+		svc.RetireParcelNeighborhood,
+		connect.WithSchema(neighborhoodsServiceMethods.ByName("RetireParcelNeighborhood")),
+		connect.WithHandlerOptions(opts...),
+	)
 	neighborhoodsServiceDeleteParcelNeighborhoodHandler := connect.NewUnaryHandler(
 		NeighborhoodsServiceDeleteParcelNeighborhoodProcedure,
 		svc.DeleteParcelNeighborhood,
 		connect.WithSchema(neighborhoodsServiceMethods.ByName("DeleteParcelNeighborhood")),
+		connect.WithHandlerOptions(opts...),
+	)
+	neighborhoodsServiceMoveParcelNeighborhoodBoundaryHandler := connect.NewUnaryHandler(
+		NeighborhoodsServiceMoveParcelNeighborhoodBoundaryProcedure,
+		svc.MoveParcelNeighborhoodBoundary,
+		connect.WithSchema(neighborhoodsServiceMethods.ByName("MoveParcelNeighborhoodBoundary")),
+		connect.WithHandlerOptions(opts...),
+	)
+	neighborhoodsServiceRemoveParcelNeighborhoodBoundaryHandler := connect.NewUnaryHandler(
+		NeighborhoodsServiceRemoveParcelNeighborhoodBoundaryProcedure,
+		svc.RemoveParcelNeighborhoodBoundary,
+		connect.WithSchema(neighborhoodsServiceMethods.ByName("RemoveParcelNeighborhoodBoundary")),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/civil.public.neighborhoods.v1.NeighborhoodsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -481,8 +583,14 @@ func NewNeighborhoodsServiceHandler(svc NeighborhoodsServiceHandler, opts ...con
 			neighborhoodsServiceCorrectParcelNeighborhoodHandler.ServeHTTP(w, r)
 		case NeighborhoodsServiceChangeParcelNeighborhoodProcedure:
 			neighborhoodsServiceChangeParcelNeighborhoodHandler.ServeHTTP(w, r)
+		case NeighborhoodsServiceRetireParcelNeighborhoodProcedure:
+			neighborhoodsServiceRetireParcelNeighborhoodHandler.ServeHTTP(w, r)
 		case NeighborhoodsServiceDeleteParcelNeighborhoodProcedure:
 			neighborhoodsServiceDeleteParcelNeighborhoodHandler.ServeHTTP(w, r)
+		case NeighborhoodsServiceMoveParcelNeighborhoodBoundaryProcedure:
+			neighborhoodsServiceMoveParcelNeighborhoodBoundaryHandler.ServeHTTP(w, r)
+		case NeighborhoodsServiceRemoveParcelNeighborhoodBoundaryProcedure:
+			neighborhoodsServiceRemoveParcelNeighborhoodBoundaryHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -540,6 +648,18 @@ func (UnimplementedNeighborhoodsServiceHandler) ChangeParcelNeighborhood(context
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.neighborhoods.v1.NeighborhoodsService.ChangeParcelNeighborhood is not implemented"))
 }
 
+func (UnimplementedNeighborhoodsServiceHandler) RetireParcelNeighborhood(context.Context, *connect.Request[v1.RetireParcelNeighborhoodRequest]) (*connect.Response[v1.RetireParcelNeighborhoodResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.neighborhoods.v1.NeighborhoodsService.RetireParcelNeighborhood is not implemented"))
+}
+
 func (UnimplementedNeighborhoodsServiceHandler) DeleteParcelNeighborhood(context.Context, *connect.Request[v1.DeleteParcelNeighborhoodRequest]) (*connect.Response[v1.DeleteParcelNeighborhoodResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.neighborhoods.v1.NeighborhoodsService.DeleteParcelNeighborhood is not implemented"))
+}
+
+func (UnimplementedNeighborhoodsServiceHandler) MoveParcelNeighborhoodBoundary(context.Context, *connect.Request[v1.MoveParcelNeighborhoodBoundaryRequest]) (*connect.Response[v1.MoveParcelNeighborhoodBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.neighborhoods.v1.NeighborhoodsService.MoveParcelNeighborhoodBoundary is not implemented"))
+}
+
+func (UnimplementedNeighborhoodsServiceHandler) RemoveParcelNeighborhoodBoundary(context.Context, *connect.Request[v1.RemoveParcelNeighborhoodBoundaryRequest]) (*connect.Response[v1.RemoveParcelNeighborhoodBoundaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.neighborhoods.v1.NeighborhoodsService.RemoveParcelNeighborhoodBoundary is not implemented"))
 }

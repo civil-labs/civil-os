@@ -338,3 +338,67 @@ func mapWrittenParcelNeighborhood(m *meshneighborhoodsv1.ParcelNeighborhood) *pu
 	}
 	return mapParcelNeighborhood(m)
 }
+
+func (s *NeighborhoodServer) RetireParcelNeighborhood(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.RetireParcelNeighborhoodRequest],
+) (*connect.Response[publicneighborhoodsv1.RetireParcelNeighborhoodResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "RetireParcelNeighborhood", req, &meshneighborhoodsv1.RetireParcelNeighborhoodRequest{
+		ParcelId:                 req.Msg.ParcelId,
+		NeighborhoodDefinitionId: req.Msg.NeighborhoodDefinitionId,
+		EffectiveTo:              req.Msg.EffectiveTo,
+		Etag:                     req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshneighborhoodsv1.RetireParcelNeighborhoodRequest]) (*connect.Response[meshneighborhoodsv1.RetireParcelNeighborhoodResponse], error) {
+		return s.dbWriterClient.RetireParcelNeighborhood(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.RetireParcelNeighborhoodResponse{
+		ParcelNeighborhood: mapWrittenParcelNeighborhood(res.GetParcelNeighborhood()),
+	}), nil
+}
+
+func (s *NeighborhoodServer) MoveParcelNeighborhoodBoundary(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.MoveParcelNeighborhoodBoundaryRequest],
+) (*connect.Response[publicneighborhoodsv1.MoveParcelNeighborhoodBoundaryResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "MoveParcelNeighborhoodBoundary", req, &meshneighborhoodsv1.MoveParcelNeighborhoodBoundaryRequest{
+		ParcelId:                 req.Msg.ParcelId,
+		NeighborhoodDefinitionId: req.Msg.NeighborhoodDefinitionId,
+		Boundary:                 req.Msg.Boundary,
+		MoveTo:                   req.Msg.MoveTo,
+		Etag:                     req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshneighborhoodsv1.MoveParcelNeighborhoodBoundaryRequest]) (*connect.Response[meshneighborhoodsv1.MoveParcelNeighborhoodBoundaryResponse], error) {
+		return s.dbWriterClient.MoveParcelNeighborhoodBoundary(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*publicneighborhoodsv1.ParcelNeighborhood, 0, len(res.GetParcelNeighborhoods()))
+	for _, pn := range res.GetParcelNeighborhoods() {
+		out = append(out, mapWrittenParcelNeighborhood(pn))
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.MoveParcelNeighborhoodBoundaryResponse{ParcelNeighborhoods: out}), nil
+}
+
+func (s *NeighborhoodServer) RemoveParcelNeighborhoodBoundary(
+	ctx context.Context,
+	req *connect.Request[publicneighborhoodsv1.RemoveParcelNeighborhoodBoundaryRequest],
+) (*connect.Response[publicneighborhoodsv1.RemoveParcelNeighborhoodBoundaryResponse], error) {
+	res, err := forwardWrite(ctx, s.logger, s.dbWriterClient != nil, "RemoveParcelNeighborhoodBoundary", req, &meshneighborhoodsv1.RemoveParcelNeighborhoodBoundaryRequest{
+		ParcelId:                 req.Msg.ParcelId,
+		NeighborhoodDefinitionId: req.Msg.NeighborhoodDefinitionId,
+		Boundary:                 req.Msg.Boundary,
+		Keep:                     meshneighborhoodsv1.Keep(req.Msg.Keep), // the same values on both sides
+		Etag:                     req.Msg.Etag,
+	}, func(ctx context.Context, r *connect.Request[meshneighborhoodsv1.RemoveParcelNeighborhoodBoundaryRequest]) (*connect.Response[meshneighborhoodsv1.RemoveParcelNeighborhoodBoundaryResponse], error) {
+		return s.dbWriterClient.RemoveParcelNeighborhoodBoundary(ctx, r)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&publicneighborhoodsv1.RemoveParcelNeighborhoodBoundaryResponse{
+		ParcelNeighborhood: mapWrittenParcelNeighborhood(res.GetParcelNeighborhood()),
+	}), nil
+}

@@ -25,6 +25,9 @@ service NeighborhoodsWriteService {
   rpc CorrectParcelNeighborhood(CorrectParcelNeighborhoodRequest) returns (CorrectParcelNeighborhoodResponse) {}
   rpc ChangeParcelNeighborhood(ChangeParcelNeighborhoodRequest) returns (ChangeParcelNeighborhoodResponse) {}
   rpc DeleteParcelNeighborhood(DeleteParcelNeighborhoodRequest) returns (DeleteParcelNeighborhoodResponse) {}
+  rpc RetireParcelNeighborhood(RetireParcelNeighborhoodRequest) returns (RetireParcelNeighborhoodResponse) {}
+  rpc MoveParcelNeighborhoodBoundary(MoveParcelNeighborhoodBoundaryRequest) returns (MoveParcelNeighborhoodBoundaryResponse) {}
+  rpc RemoveParcelNeighborhoodBoundary(RemoveParcelNeighborhoodBoundaryRequest) returns (RemoveParcelNeighborhoodBoundaryResponse) {}
 }
 
 message NeighborhoodDefinition {
@@ -181,6 +184,41 @@ message DeleteParcelNeighborhoodRequest {
 }
 
 message DeleteParcelNeighborhoodResponse {}
+
+message RetireParcelNeighborhoodRequest {
+  string parcel_id = 1;
+  string neighborhood_definition_id = 2;
+  google.protobuf.Timestamp effective_to = 3;
+  optional string etag = 4;
+}
+
+message RetireParcelNeighborhoodResponse {
+  ParcelNeighborhood parcel_neighborhood = 1;
+}
+
+message MoveParcelNeighborhoodBoundaryRequest {
+  string parcel_id = 1;
+  string neighborhood_definition_id = 2;
+  google.protobuf.Timestamp boundary = 3;
+  google.protobuf.Timestamp move_to = 4;
+  optional string etag = 5;
+}
+
+message MoveParcelNeighborhoodBoundaryResponse {
+  repeated ParcelNeighborhood parcel_neighborhoods = 1;
+}
+
+message RemoveParcelNeighborhoodBoundaryRequest {
+  string parcel_id = 1;
+  string neighborhood_definition_id = 2;
+  google.protobuf.Timestamp boundary = 3;
+  Keep keep = 4;
+  optional string etag = 5;
+}
+
+message RemoveParcelNeighborhoodBoundaryResponse {
+  ParcelNeighborhood parcel_neighborhood = 1;
+}
 
 // Mirrors civil.public.neighborhoods.v1.Keep; TestKeepValuesMatch checks it.
 enum Keep {

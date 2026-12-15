@@ -64,7 +64,8 @@ here. The order of the work goes in `plan.md`.
 | Getting existing rows linked | **One release, with a reload.** Before migrating, operators delete every assignment and neighborhood and every non-legal definition. The migration adds the link `NOT NULL`, and loaders reload, keeping public_ids. |
 | Names | **Unique by `core.normalize_name`**: a neighborhood's within its definition, a definition's across all definitions. Stored trimmed by `core.trim_space`, 1 to 200 characters, as in the land use writes. |
 | A definition code | **None.** The job that packages a definition as a modeling input set is given its column name. |
-| `Neighborhood.neighborhood_definition_ids` | **Removed**, its number reserved, and replaced by a single `neighborhood_definition_id`. |
+| `Neighborhood.neighborhood_definition_ids` | **Replaced by a single `neighborhood_definition_id`.** |
+| Removed fields' numbers | **Reused, not reserved.** The API is alpha, so a client built against the old messages misreading fields 3 is accepted. |
 | An assignment recorded in error | **Deleted, not voided.** The history trigger keeps copies. No voiding migration. |
 | Assign by polygon | **Out of scope**, in [`../neighborhood-polygon-assignment/intent.md`](../neighborhood-polygon-assignment/intent.md). |
 | Full coverage | **Not required.** A parcel may have no neighborhood under a definition. |
@@ -115,19 +116,17 @@ belongs to the side the request doesn't name, so they live on
 ### Messages
 
 ```proto
-// Changed messages.
+// Changed messages. Removed fields' numbers are reused, not reserved.
 message NeighborhoodDefinition {
   string id = 1;
   string name = 2;
-  reserved 3; reserved "is_legal";
-  string etag = 4;
+  string etag = 3;  // was is_legal
 }
 message Neighborhood {
   string id = 1;
   string name = 2;
-  reserved 3; reserved "neighborhood_definition_ids";
-  string neighborhood_definition_id = 4;
-  string etag = 5;
+  string neighborhood_definition_id = 3;  // was the repeated neighborhood_definition_ids
+  string etag = 4;
 }
 
 message NeighborhoodFields {
@@ -552,8 +551,8 @@ delete to `FailedPrecondition`, as the land use writes do.
 
 ## Release
 
-`feat!`. `buf breaking` flags the removed `is_legal` and
-`neighborhood_definition_ids`, and nothing else. The breaking PR's body
+`feat!`. `buf breaking` flags the removed and reused fields of
+`NeighborhoodDefinition` and `Neighborhood`, and nothing else. The breaking PR's body
 carries a `BEGIN_COMMIT_OVERRIDE` block, since squash merges drop
 footers, and the migration scripts above.
 

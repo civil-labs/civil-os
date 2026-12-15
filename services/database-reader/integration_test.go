@@ -170,7 +170,7 @@ func TestReferenceData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(n.Msg.Neighborhoods) != 4 || n.Msg.Neighborhoods[tu.FixtureID(tu.NeighborhoodPrefix, 2)].GetName() != "South Fixture" {
+	if len(n.Msg.Neighborhoods) != 5 || n.Msg.Neighborhoods[tu.FixtureID(tu.NeighborhoodPrefix, 2)].GetName() != "South Fixture" {
 		t.Errorf("neighborhoods = %v", n.Msg.Neighborhoods)
 	}
 }

@@ -57,12 +57,11 @@ func classifyChild(from, to *time.Time, u interval) childAction {
 type childTable struct {
 	table, rowID string
 	joins        string
-	filter       string // extra WHERE condition, or ""
 	label        string
 }
 
 // parcelChildren are the tables the cascade trims, the geometry timeline
-// first. Non-legal neighborhood definitions have no legal range.
+// first.
 var parcelChildren = []childTable{
 	{table: "geo.parcel_geometry", rowID: "parcel_geometry_id",
 		label: `'geometry row (feature ' || x.feature_id || ')'`},
@@ -71,10 +70,9 @@ var parcelChildren = []childTable{
 		label: `'ownership by party ' || j.public_id`},
 	{table: "core.parcel_affordances", rowID: "parcel_affordance_id",
 		label: `'affordance ' || x.public_id`},
-	{table: "core.parcel_neighborhood_definitions", rowID: "parcel_neighborhood_definition_id",
-		joins:  `JOIN core.neighborhood_definitions j ON j.neighborhood_definition_id = x.neighborhood_definition_id`,
-		filter: `x.is_legal`,
-		label:  `'legal neighborhood definition ' || j.public_id`},
+	{table: "core.parcel_neighborhoods", rowID: "parcel_neighborhood_id",
+		joins: `JOIN core.neighborhood_definitions j ON j.neighborhood_definition_id = x.neighborhood_definition_id`,
+		label: `'neighborhood assignment under definition ' || j.public_id`},
 	{table: "core.parcel_improvements", rowID: "parcel_improvement_id",
 		joins: `JOIN core.improvements j ON j.improvement_id = x.improvement_id`,
 		label: `'link to improvement ' || j.public_id`},
@@ -107,14 +105,10 @@ func cascade(ctx context.Context, tx pgx.Tx, parcelID int64, u interval, traceID
 	var blockers []string
 	var trims []trim
 	for _, ct := range parcelChildren {
-		where := ""
-		if ct.filter != "" {
-			where = " AND " + ct.filter
-		}
 		rows, err := tx.Query(ctx, `
 			SELECT x.`+ct.rowID+`, lower(x.legal_valid_range), upper(x.legal_valid_range), `+ct.label+`
 			FROM `+ct.table+` x `+ct.joins+`
-			WHERE x.parcel_id = $1 AND x.legal_valid_range && tstzrange($2, $3, '[)')`+where+`
+			WHERE x.parcel_id = $1 AND x.legal_valid_range && tstzrange($2, $3, '[)')
 			ORDER BY lower(x.legal_valid_range) NULLS FIRST, x.`+ct.rowID, parcelID, u.from, u.to)
 		if err != nil {
 			return err

@@ -84,10 +84,10 @@ const DetailsJoins = `
 		-- Neighborhood Definition Joins
 		LEFT JOIN core.neighborhood_definitions nd
 			ON nd.public_id = $3::uuid
-		LEFT JOIN core.parcel_neighborhood_definitions pnd
+		LEFT JOIN core.parcel_neighborhoods pnd
 			ON p.parcel_id = pnd.parcel_id
 			AND pnd.neighborhood_definition_id = nd.neighborhood_definition_id
-			AND (pnd.legal_valid_range @> $1::timestamptz OR pnd.legal_valid_range IS NULL)
+			AND pnd.legal_valid_range @> $1::timestamptz
 		LEFT JOIN core.neighborhoods n
 			ON pnd.neighborhood_id = n.neighborhood_id
 

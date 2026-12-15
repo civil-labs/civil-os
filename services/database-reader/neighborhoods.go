@@ -20,8 +20,7 @@ func (s *APIServer) GetNeighborhoodDefinitions(
 	rows, err := s.db.Query(ctx, `
 		SELECT
 			public_id::text,
-			name,
-			is_legal
+			name
 		FROM core.neighborhood_definitions
 	`)
 	if err != nil {
@@ -33,11 +32,9 @@ func (s *APIServer) GetNeighborhoodDefinitions(
 	defsMap := make(map[string]*meshneighborhoodsv1.NeighborhoodDefinition)
 	for rows.Next() {
 		var publicID, name string
-		var isLegal bool
 		err := rows.Scan(
 			&publicID,
 			&name,
-			&isLegal,
 		)
 		if err != nil {
 			s.logger.Error("failed to scan neighborhood definition row", slog.Any("error", err))
@@ -45,9 +42,10 @@ func (s *APIServer) GetNeighborhoodDefinitions(
 		}
 
 		defsMap[publicID] = &meshneighborhoodsv1.NeighborhoodDefinition{
-			Id:      publicID,
-			Name:    name,
-			IsLegal: isLegal,
+			Id:   publicID,
+			Name: name,
+			// Every definition is dated (docs/neighborhood-writes/spec.md).
+			IsLegal: true,
 		}
 	}
 
@@ -74,24 +72,16 @@ func (s *APIServer) GetNeighborhoods(
 		}
 	}
 
-	// A definition uses a neighborhood when any assignment row links them, at
-	// any time, for a parcel that isn't voided.
+	// Each neighborhood belongs to one definition. The filter returns the
+	// definition's neighborhoods, used or not (docs/neighborhood-writes/spec.md).
 	rows, err := s.db.Query(ctx, `
 		SELECT
 			n.public_id::text,
 			n.name,
-			COALESCE(used.definition_ids, ARRAY[]::text[])
+			ARRAY[nd.public_id::text]
 		FROM core.neighborhoods n
-		LEFT JOIN (
-			SELECT
-				pnd.neighborhood_id,
-				array_agg(DISTINCT nd.public_id::text ORDER BY nd.public_id::text) AS definition_ids
-			FROM core.parcel_neighborhood_definitions pnd
-			JOIN core.parcels p ON p.parcel_id = pnd.parcel_id AND NOT p.is_voided
-			JOIN core.neighborhood_definitions nd ON nd.neighborhood_definition_id = pnd.neighborhood_definition_id
-			GROUP BY pnd.neighborhood_id
-		) used ON used.neighborhood_id = n.neighborhood_id
-		WHERE $1::uuid IS NULL OR $1::uuid::text = ANY(used.definition_ids)
+		JOIN core.neighborhood_definitions nd ON nd.neighborhood_definition_id = n.neighborhood_definition_id
+		WHERE $1::uuid IS NULL OR nd.public_id = $1::uuid
 	`, defID)
 	if err != nil {
 		s.logger.Error("failed to query neighborhoods", slog.Any("error", err))

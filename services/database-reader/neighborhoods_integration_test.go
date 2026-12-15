@@ -16,7 +16,9 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for docs/archive/neighborhoods-api-fixes/spec.md.
+// Tests for docs/archive/neighborhoods-api-fixes/spec.md and
+// docs/neighborhood-writes/spec.md: every definition is dated, and each
+// neighborhood belongs to one definition.
 
 // beforeNeighborhoodChange is a legal time when parcel 10 is still South
 // under definition 1, and parcel 6 is still assigned under definition 2.
@@ -59,7 +61,7 @@ func parcelNeighborhood(t *testing.T, r readerClients, n, def int, at *time.Time
 
 func TestParcelNeighborhood(t *testing.T) {
 	r := startReader(t)
-	legal, nonLegal := tu.LegalNeighborhoodDefinition, tu.NonLegalNeighborhoodDefinition
+	districts, wards := tu.DistrictDefinition, tu.WardDefinition
 	before := beforeNeighborhoodChange
 
 	for _, tc := range []struct {
@@ -69,15 +71,16 @@ func TestParcelNeighborhood(t *testing.T) {
 		at       *time.Time
 		wantNbhd int // 0 for unset
 	}{
-		{"parcel 3 under the legal definition", 3, legal, nil, tu.NorthNeighborhood},
-		{"parcel 3 under the non-legal definition (null range)", 3, nonLegal, nil, tu.MarketAreaNeighborhood},
+		{"parcel 3 under the districts", 3, districts, nil, tu.NorthNeighborhood},
+		{"parcel 3 under the wards", 3, wards, nil, tu.WardANeighborhood},
 		{"parcel 3 with no definition", 3, 0, nil, 0},
-		{"parcel 7 shares North under the non-legal definition", tu.SharedNeighborhoodParcel, nonLegal, nil, tu.NorthNeighborhood},
-		{"parcel 6's dated non-legal row has ended", tu.DatedNonLegalParcel, nonLegal, nil, 0},
-		{"parcel 6's dated non-legal row in 2022", tu.DatedNonLegalParcel, nonLegal, &before, tu.MarketAreaNeighborhood},
-		{"parcel 10 under the legal definition now", tu.NeighborhoodHistoryParcel, legal, nil, tu.NorthNeighborhood},
-		{"parcel 10 under the legal definition in 2022", tu.NeighborhoodHistoryParcel, legal, &before, tu.SouthNeighborhood},
-		{"parcel 12 has no non-legal assignment", 12, nonLegal, nil, 0},
+		{"parcel 7 is in the wards' own North", tu.WardNorthParcel, wards, nil, tu.WardNorthNeighborhood},
+		{"parcel 7 is in the districts' North", tu.WardNorthParcel, districts, nil, tu.NorthNeighborhood},
+		{"parcel 6's ward row has ended", tu.DatedWardParcel, wards, nil, 0},
+		{"parcel 6's ward row in 2022", tu.DatedWardParcel, wards, &before, tu.WardANeighborhood},
+		{"parcel 10 under the districts now", tu.NeighborhoodHistoryParcel, districts, nil, tu.NorthNeighborhood},
+		{"parcel 10 under the districts in 2022", tu.NeighborhoodHistoryParcel, districts, &before, tu.SouthNeighborhood},
+		{"parcel 12 has no ward", 12, wards, nil, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			want := ""
@@ -105,9 +108,10 @@ func TestNeighborhoodDefinitions(t *testing.T) {
 		}
 		got[id] = [2]any{d.GetName(), d.GetIsLegal()}
 	}
+	// Every definition is dated, so every one reads as legal.
 	want := map[string][2]any{
-		tu.NeighborhoodDefinitionID(tu.LegalNeighborhoodDefinition):    {"Fixture districts", true},
-		tu.NeighborhoodDefinitionID(tu.NonLegalNeighborhoodDefinition): {"Fixture market areas", false},
+		tu.NeighborhoodDefinitionID(tu.DistrictDefinition): {"Fixture districts", true},
+		tu.NeighborhoodDefinitionID(tu.WardDefinition):     {"Fixture wards", true},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("definitions = %v, want %v", got, want)
@@ -116,17 +120,18 @@ func TestNeighborhoodDefinitions(t *testing.T) {
 
 func TestNeighborhoodsByDefinition(t *testing.T) {
 	r := startReader(t)
-	legal := tu.NeighborhoodDefinitionID(tu.LegalNeighborhoodDefinition)
-	nonLegal := tu.NeighborhoodDefinitionID(tu.NonLegalNeighborhoodDefinition)
+	districts := tu.NeighborhoodDefinitionID(tu.DistrictDefinition)
+	wards := tu.NeighborhoodDefinitionID(tu.WardDefinition)
 	str := func(s string) *string { return &s }
 
-	// Every neighborhood lists all the definitions that use it, whatever the
-	// filter; definition IDs sort with the legal one first.
+	// Every neighborhood lists its one definition, whatever the filter, and
+	// a definition's neighborhoods include those it assigns no parcel to.
 	all := map[string][]string{
-		tu.NeighborhoodID(tu.NorthNeighborhood):      {legal, nonLegal},
-		tu.NeighborhoodID(tu.SouthNeighborhood):      {legal},
-		tu.NeighborhoodID(tu.MarketAreaNeighborhood): {nonLegal},
-		tu.NeighborhoodID(tu.UnusedNeighborhood):     {},
+		tu.NeighborhoodID(tu.NorthNeighborhood):     {districts},
+		tu.NeighborhoodID(tu.SouthNeighborhood):     {districts},
+		tu.NeighborhoodID(tu.WardANeighborhood):     {wards},
+		tu.NeighborhoodID(tu.UnusedNeighborhood):    {districts},
+		tu.NeighborhoodID(tu.WardNorthNeighborhood): {wards},
 	}
 	only := func(ns ...int) map[string][]string {
 		out := map[string][]string{}
@@ -142,8 +147,8 @@ func TestNeighborhoodsByDefinition(t *testing.T) {
 		want   map[string][]string
 	}{
 		{"no filter", nil, all},
-		{"legal definition", &legal, only(tu.NorthNeighborhood, tu.SouthNeighborhood)},
-		{"non-legal definition", &nonLegal, only(tu.NorthNeighborhood, tu.MarketAreaNeighborhood)},
+		{"districts", &districts, only(tu.NorthNeighborhood, tu.SouthNeighborhood, tu.UnusedNeighborhood)},
+		{"wards", &wards, only(tu.WardANeighborhood, tu.WardNorthNeighborhood)},
 		{"unknown definition", str(tu.MissingID), map[string][]string{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

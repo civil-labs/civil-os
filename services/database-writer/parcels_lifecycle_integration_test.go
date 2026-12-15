@@ -69,7 +69,7 @@ func (w parcelWriter) bounds(table, label, filter, id string) []string {
 		SELECT lower(r.legal_valid_range), upper(r.legal_valid_range), `+label+`
 		FROM `+table+` r JOIN core.parcels p ON p.parcel_id = r.parcel_id
 		WHERE p.public_id = $1 AND `+filter+`
-		ORDER BY lower(r.legal_valid_range) NULLS FIRST`, id)
+		ORDER BY lower(r.legal_valid_range) NULLS FIRST, upper(r.legal_valid_range) NULLS LAST`, id)
 	if err != nil {
 		w.t.Fatal(err)
 	}
@@ -106,26 +106,15 @@ func (w parcelWriter) children(id string) string {
 	w.t.Helper()
 	var b strings.Builder
 	for _, ct := range parcelChildren {
-		filter := ""
-		if ct.table == "core.parcel_neighborhood_definitions" {
-			filter = "r.legal_valid_range IS NOT NULL" // keep the order stable; non-legal rows are below
-		}
 		var history int
 		if err := w.pool.QueryRow(context.Background(), `
 			SELECT count(*) FROM `+ct.table+`_history h JOIN core.parcels p ON p.parcel_id = h.parcel_id
 			WHERE p.public_id = $1`, id).Scan(&history); err != nil {
 			w.t.Fatal(err)
 		}
-		fmt.Fprintf(&b, "%s %v history %d\n", ct.table, w.bounds(ct.table, "", filter, id), history)
+		fmt.Fprintf(&b, "%s %v history %d\n", ct.table, w.bounds(ct.table, "", "", id), history)
 	}
-	var nonLegal string
-	if err := w.pool.QueryRow(context.Background(), `
-		SELECT coalesce(string_agg(r::text, ' ' ORDER BY r.parcel_neighborhood_definition_id), '')
-		FROM core.parcel_neighborhood_definitions r JOIN core.parcels p ON p.parcel_id = r.parcel_id
-		WHERE p.public_id = $1 AND NOT r.is_legal`, id).Scan(&nonLegal); err != nil {
-		w.t.Fatal(err)
-	}
-	return b.String() + "non-legal " + nonLegal
+	return b.String()
 }
 
 func TestChangeParcel(t *testing.T) {
@@ -269,13 +258,15 @@ func TestRetireParcel(t *testing.T) {
 	w.expectBounds("retired", "core.parcel_attributes", id, "[2020, 2026)")
 	after := w.children(id)
 	want := strings.NewReplacer("2020, ∞)", "2020, 2026)", "history 0", "history 1", "history 1\n", "history 2\n").Replace(before)
-	// Parcel 2 has two owners, so its ownership history has two rows.
+	// Parcel 2 has two owners, and a neighborhood under each of the two
+	// definitions, so both histories have two rows.
 	want = strings.Replace(want, "core.parcel_parties [[2020, 2026) [2020, 2026)] history 1", "core.parcel_parties [[2020, 2026) [2020, 2026)] history 2", 1)
+	want = strings.Replace(want, "core.parcel_neighborhoods [[2020, 2026) [2020, 2026)] history 1", "core.parcel_neighborhoods [[2020, 2026) [2020, 2026)] history 2", 1)
 	if after != want {
 		t.Errorf("children went from\n%s\nto\n%s\nwant\n%s", before, after, want)
 	}
-	if !strings.Contains(after, "non-legal (") {
-		t.Errorf("parcel 2 has no non-legal neighborhood row to leave alone:\n%s", after)
+	if !strings.Contains(after, "core.parcel_neighborhoods [[2020, 2026) [2020, 2026)] history 2") {
+		t.Errorf("parcel 2's rows under both definitions weren't trimmed:\n%s", after)
 	}
 	var visible int
 	if err := w.pool.QueryRow(context.Background(), `

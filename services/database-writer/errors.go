@@ -81,7 +81,7 @@ var lookupConstraintRules = []constraintRule{
 	// or constraintError would make the check violation InvalidArgument
 	// (plan, finding 6).
 	{pgCheckViolation, "affordance_types", "chk_affordance_type_requires_zoning", connect.CodeFailedPrecondition, "an affordance of the type has no zoning"},
-	// Neighborhoods and definitions (docs/neighborhood-writes/spec.md, Errors).
+	// Neighborhoods and definitions (docs/archive/neighborhood-writes/spec.md, Errors).
 	{pgUniqueViolation, "", "idx_neighborhoods_definition_name_unique", connect.CodeAlreadyExists, "the name normalizes like one already in use in the definition"},
 	{pgUniqueViolation, "", "idx_neighborhood_definitions_name_unique", connect.CodeAlreadyExists, "the name normalizes like one already in use"},
 	{pgUniqueViolation, "", "idx_neighborhoods_legacy_id", connect.CodeAlreadyExists, "legacy_id is already in use"},

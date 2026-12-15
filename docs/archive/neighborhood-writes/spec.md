@@ -6,7 +6,7 @@
 | **Date** | 2026-12-14 |
 | **Status** | Draft. Decisions were made by the owner in the brainstorms and question rounds of 2026-12-14, except those marked *proposed*, which the owner reviews in this PR. Accepted when merged. |
 | **Intent** | [`intent.md`](intent.md), as amended 2026-12-14 |
-| **Templates** | [`../archive/land-use-writes/spec.md`](../archive/land-use-writes/spec.md) for neighborhoods and definitions; [`../archive/address-writes/spec.md`](../archive/address-writes/spec.md#the-write-pattern) for assignments |
+| **Templates** | [`../land-use-writes/spec.md`](../land-use-writes/spec.md) for neighborhoods and definitions; [`../address-writes/spec.md`](../address-writes/spec.md#the-write-pattern) for assignments |
 | **Supersedes** | The closed spec PR #209, written before the intent made neighborhoods legal-only |
 
 This spec makes every neighborhood definition legal, ties each
@@ -58,7 +58,7 @@ here. The order of the work goes in `plan.md`.
 | Question | Decision |
 |---|---|
 | Kinds of definition | **Legal only.** `is_legal` goes from definitions, assignments and their history twins. Every assignment has a `legal_valid_range`, history rows too. |
-| Non-legal data | **Dropped**, history rows included, before the migration ([Migration](#migration)). Assessment neighborhoods become modeling input sets ([`../modeling-runs/intent.md`](../modeling-runs/intent.md)). |
+| Non-legal data | **Dropped**, history rows included, before the migration ([Migration](#migration)). Assessment neighborhoods become modeling input sets ([`../../modeling-runs/intent.md`](../../modeling-runs/intent.md)). |
 | Neighborhoods and definitions | **A neighborhood belongs to one definition**, set on create and never changed. Every assignment's neighborhood belongs to the assignment's definition, which the database enforces. |
 | The assignment table | **Renamed `core.parcel_neighborhoods`**, with its history twin, columns and constraints to match. It keeps `neighborhood_definition_id`, a copy of its neighborhood's definition that the composite foreign key keeps true: the exclusion constraint needs it to allow one neighborhood per parcel and definition at a time. |
 | Getting existing rows linked | **One release, with a reload.** Before migrating, operators delete every assignment and neighborhood and every non-legal definition. The migration adds the link `NOT NULL`, and loaders reload, keeping public_ids. |
@@ -67,7 +67,7 @@ here. The order of the work goes in `plan.md`.
 | `Neighborhood.neighborhood_definition_ids` | **Replaced by a single `neighborhood_definition_id`.** |
 | Removed fields' numbers | **Reused, not reserved.** The API is alpha, so a client built against the old messages misreading fields 3 is accepted. |
 | An assignment recorded in error | **Deleted, not voided.** The history trigger keeps copies. No voiding migration. |
-| Assign by polygon | **Out of scope**, in [`../neighborhood-polygon-assignment/intent.md`](../neighborhood-polygon-assignment/intent.md). |
+| Assign by polygon | **Out of scope**, in [`../../neighborhood-polygon-assignment/intent.md`](../../neighborhood-polygon-assignment/intent.md). |
 | Full coverage | **Not required.** A parcel may have no neighborhood under a definition. |
 | Deletes | **Refused while anything refers to the row.** A definition, while it has neighborhoods. A neighborhood, while a current assignment row refers to it, naming up to 10 parcels. History rows don't count: an old assignment finds a deleted neighborhood in `core.neighborhoods_history` (owner, 2026-12-15). |
 | Live references | **An assignment's parcel must exist and not be voided** (`NotFound` otherwise), and a write that adds legal time must keep it inside the parcel's life. |
@@ -673,9 +673,9 @@ history rows and `trace_id` of what it writes:
 ## Out of scope
 
 - Assigning by polygon
-  ([`../neighborhood-polygon-assignment/intent.md`](../neighborhood-polygon-assignment/intent.md)).
+  ([`../../neighborhood-polygon-assignment/intent.md`](../../neighborhood-polygon-assignment/intent.md)).
 - Assessment neighborhoods and packaging definitions as input sets
-  ([`../modeling-runs/intent.md`](../modeling-runs/intent.md)).
+  ([`../../modeling-runs/intent.md`](../../modeling-runs/intent.md)).
 - Neighborhood geometry, nesting and a definition code.
 - Moving a neighborhood to another definition.
 - Requiring every parcel to have a neighborhood under a definition.

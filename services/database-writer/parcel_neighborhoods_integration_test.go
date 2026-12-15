@@ -23,7 +23,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for the assignment writes (docs/neighborhood-writes/spec.md,
+// Tests for the assignment writes (docs/archive/neighborhood-writes/spec.md,
 // acceptance criteria 5, 6, 7, 10, the etag cases of 12 and the first half
 // of 11). Under definition 1, parcel 3 is in North Fixture from 2020, and
 // parcel 10 in South Fixture over [2020, 2023), then North Fixture. Under

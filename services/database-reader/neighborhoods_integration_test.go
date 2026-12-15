@@ -19,7 +19,7 @@ import (
 )
 
 // Tests for docs/archive/neighborhoods-api-fixes/spec.md and
-// docs/neighborhood-writes/spec.md: every definition is dated, and each
+// docs/archive/neighborhood-writes/spec.md: every definition is dated, and each
 // neighborhood belongs to one definition.
 
 // beforeNeighborhoodChange is a legal time when parcel 10 is still South

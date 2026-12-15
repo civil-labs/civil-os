@@ -79,7 +79,7 @@ func (s *APIServer) GetNeighborhoods(
 	}
 
 	// Each neighborhood belongs to one definition. The filter returns the
-	// definition's neighborhoods, used or not (docs/neighborhood-writes/spec.md).
+	// definition's neighborhoods, used or not (docs/archive/neighborhood-writes/spec.md).
 	rows, err := s.db.Query(ctx, `
 		SELECT
 			n.public_id::text,
@@ -130,7 +130,7 @@ func (s *APIServer) GetNeighborhoods(
 
 // GetParcelNeighborhoodsByParcelId returns each requested parcel's assignment
 // rows at legal_as_of, one per definition, or only under the one requested
-// (docs/neighborhood-writes/spec.md, Reads). Unknown and voided parcels are
+// (docs/archive/neighborhood-writes/spec.md, Reads). Unknown and voided parcels are
 // left out.
 func (s *APIServer) GetParcelNeighborhoodsByParcelId(
 	ctx context.Context,

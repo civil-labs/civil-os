@@ -181,7 +181,7 @@ func TestAffordanceTypeConstraintRules(t *testing.T) {
 
 // A scope narrows the name check to the row's scope, is returned by the
 // lock, and is inserted by create; an unscoped table builds the SQL it
-// always has (docs/neighborhood-writes/plan.md, finding 6).
+// always has (docs/archive/neighborhood-writes/plan.md, finding 6).
 func TestLookupScope(t *testing.T) {
 	flat := lookupTable{table: "core.things", idCol: "thing_id"}
 	scoped := flat

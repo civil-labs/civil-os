@@ -13,7 +13,7 @@ service NeighborhoodsReadService {
   rpc GetParcelNeighborhoodsByParcelId(GetParcelNeighborhoodsByParcelIdRequest) returns (GetParcelNeighborhoodsByParcelIdResponse) {}
 }
 
-// Served by the database writer (docs/neighborhood-writes/spec.md).
+// Served by the database writer (docs/archive/neighborhood-writes/spec.md).
 service NeighborhoodsWriteService {
   rpc CreateNeighborhood(CreateNeighborhoodRequest) returns (CreateNeighborhoodResponse) {}
   rpc CorrectNeighborhood(CorrectNeighborhoodRequest) returns (CorrectNeighborhoodResponse) {}

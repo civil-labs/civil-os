@@ -154,7 +154,7 @@ func TestPlanRemoval(t *testing.T) {
 }
 
 // A scoped timeline loads only the rows in its scope; an unscoped one builds
-// the query it always has (docs/neighborhood-writes/plan.md, finding 5).
+// the query it always has (docs/archive/neighborhood-writes/plan.md, finding 5).
 func TestTimelineScope(t *testing.T) {
 	flat := timeline{table: "core.things", rowID: "thing_id", owner: "parcel_id"}
 	if q := flat.loadSQL(); !strings.Contains(q, "WHERE parcel_id = $1\n") || strings.Contains(q, "$2") {

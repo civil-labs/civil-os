@@ -9,8 +9,10 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/civil-labs/civil-os/internal/etag"
 	neighborhoodsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/neighborhoods/v1"
 	parcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
 	tu "github.com/civil-labs/civil-os/internal/testutil"
@@ -175,5 +177,158 @@ func TestNeighborhoodsByDefinition(t *testing.T) {
 	}))
 	if code := connect.CodeOf(err); code != connect.CodeInvalidArgument {
 		t.Errorf("non-UUID definition: got %v (%v), want InvalidArgument", code, err)
+	}
+}
+
+// versionEtag is the etag the writer checks for the row of table whose
+// public_id is id: its system_updated_at, encoded as kind.
+func versionEtag(t *testing.T, pool *pgxpool.Pool, table string, kind etag.Kind, id string) string {
+	t.Helper()
+	var version time.Time
+	if err := pool.QueryRow(context.Background(),
+		`SELECT system_updated_at FROM `+table+` WHERE public_id = $1::uuid`, id).Scan(&version); err != nil {
+		t.Fatal(err)
+	}
+	return etag.EncodeVersion(kind, version)
+}
+
+func TestNeighborhoodEtags(t *testing.T) {
+	pool := tu.FixtureDatabase(t).Pool(t)
+	r := startReaderOn(t, pool)
+	ctx := context.Background()
+
+	defs, err := r.neighborhoods.GetNeighborhoodDefinitions(ctx, connect.NewRequest(&neighborhoodsv1.GetNeighborhoodDefinitionsRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, d := range defs.Msg.NeighborhoodDefinitions {
+		if want := versionEtag(t, pool, "core.neighborhood_definitions", etag.KindNeighborhoodDefinition, id); d.GetEtag() != want {
+			t.Errorf("definition %s etag = %q, want %q", id, d.GetEtag(), want)
+		}
+	}
+
+	nbhds, err := r.neighborhoods.GetNeighborhoods(ctx, connect.NewRequest(&neighborhoodsv1.GetNeighborhoodsRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(nbhds.Msg.Neighborhoods) != 5 {
+		t.Errorf("got %d neighborhoods, want 5", len(nbhds.Msg.Neighborhoods))
+	}
+	for id, n := range nbhds.Msg.Neighborhoods {
+		if want := versionEtag(t, pool, "core.neighborhoods", etag.KindNeighborhood, id); n.GetEtag() != want {
+			t.Errorf("neighborhood %s etag = %q, want %q", id, n.GetEtag(), want)
+		}
+		if n.GetNeighborhoodDefinitionId() == "" {
+			t.Errorf("neighborhood %s has no definition", id)
+		}
+	}
+}
+
+func TestParcelNeighborhoodsByParcelId(t *testing.T) {
+	pool := tu.FixtureDatabase(t).Pool(t)
+	r := startReaderOn(t, pool)
+	ctx := context.Background()
+	districts := tu.NeighborhoodDefinitionID(tu.DistrictDefinition)
+	wards := tu.NeighborhoodDefinitionID(tu.WardDefinition)
+	at := func(year int) *timestamppb.Timestamp {
+		return timestamppb.New(time.Date(year, 6, 1, 0, 0, 0, 0, time.UTC))
+	}
+	year := func(y int) *timestamppb.Timestamp {
+		return timestamppb.New(time.Date(y, 1, 1, 0, 0, 0, 0, time.UTC))
+	}
+	parcels := []string{tu.ParcelID(tu.DatedWardParcel), tu.ParcelID(tu.NeighborhoodHistoryParcel), tu.ParcelID(tu.VoidedParcel)}
+
+	// row is one expected assignment: parcel n in neighborhood nbhd under
+	// def, over [from, to), with to 0 for open.
+	type row struct{ n, def, nbhd, from, to int }
+	for _, tc := range []struct {
+		name   string
+		at     *timestamppb.Timestamp
+		filter *string
+		want   []row
+	}{
+		{"2022", at(2022), nil, []row{
+			{tu.DatedWardParcel, tu.DistrictDefinition, tu.NorthNeighborhood, 2020, 0},
+			{tu.DatedWardParcel, tu.WardDefinition, tu.WardANeighborhood, 2020, 2023},
+			{tu.NeighborhoodHistoryParcel, tu.DistrictDefinition, tu.SouthNeighborhood, 2020, 2023},
+		}},
+		{"2024", at(2024), nil, []row{
+			{tu.DatedWardParcel, tu.DistrictDefinition, tu.NorthNeighborhood, 2020, 0},
+			{tu.NeighborhoodHistoryParcel, tu.DistrictDefinition, tu.NorthNeighborhood, 2023, 0},
+		}},
+		{"2022 under the wards", at(2022), &wards, []row{
+			{tu.DatedWardParcel, tu.WardDefinition, tu.WardANeighborhood, 2020, 2023},
+		}},
+		{"2022 under the districts", at(2022), &districts, []row{
+			{tu.DatedWardParcel, tu.DistrictDefinition, tu.NorthNeighborhood, 2020, 0},
+			{tu.NeighborhoodHistoryParcel, tu.DistrictDefinition, tu.SouthNeighborhood, 2020, 2023},
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res, err := r.neighborhoods.GetParcelNeighborhoodsByParcelId(ctx, connect.NewRequest(&neighborhoodsv1.GetParcelNeighborhoodsByParcelIdRequest{
+				ParcelIds: parcels, NeighborhoodDefinitionId: tc.filter, LegalAsOf: tc.at,
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := make([]*neighborhoodsv1.ParcelNeighborhood, 0, len(tc.want))
+			for _, w := range tc.want {
+				pn := &neighborhoodsv1.ParcelNeighborhood{
+					ParcelId:                 tu.ParcelID(w.n),
+					NeighborhoodDefinitionId: tu.NeighborhoodDefinitionID(w.def),
+					NeighborhoodId:           tu.NeighborhoodID(w.nbhd),
+					LegalValidFrom:           year(w.from),
+				}
+				if w.to != 0 {
+					pn.LegalValidTo = year(w.to)
+				}
+				want = append(want, pn)
+			}
+			// The fixture IDs sort as the parcels and definitions number.
+			got := res.Msg.ParcelNeighborhoods
+			if len(got) != len(want) {
+				t.Fatalf("got %d rows, want %d: %v", len(got), len(want), got)
+			}
+			for i := range got {
+				g, w := got[i], want[i]
+				if g.GetParcelId() != w.ParcelId || g.GetNeighborhoodDefinitionId() != w.NeighborhoodDefinitionId ||
+					g.GetNeighborhoodId() != w.NeighborhoodId ||
+					!g.GetLegalValidFrom().AsTime().Equal(w.LegalValidFrom.AsTime()) ||
+					(g.LegalValidTo == nil) != (w.LegalValidTo == nil) ||
+					(w.LegalValidTo != nil && !g.LegalValidTo.AsTime().Equal(w.LegalValidTo.AsTime())) {
+					t.Errorf("row %d = %v, want %v", i, g, w)
+				}
+				var version time.Time
+				if err := pool.QueryRow(ctx, `
+					SELECT pn.system_updated_at FROM core.parcel_neighborhoods pn
+					JOIN core.parcels p ON p.parcel_id = pn.parcel_id
+					JOIN core.neighborhood_definitions d ON d.neighborhood_definition_id = pn.neighborhood_definition_id
+					WHERE p.public_id = $1::uuid AND d.public_id = $2::uuid AND lower(pn.legal_valid_range) = $3`,
+					w.ParcelId, w.NeighborhoodDefinitionId, w.LegalValidFrom.AsTime()).Scan(&version); err != nil {
+					t.Fatal(err)
+				}
+				from := w.LegalValidFrom.AsTime()
+				if want := etag.Encode(etag.KindParcelNeighborhood, &from, version); g.GetEtag() != want {
+					t.Errorf("row %d etag = %q, want %q", i, g.GetEtag(), want)
+				}
+			}
+		})
+	}
+
+	for _, tc := range []struct {
+		name string
+		req  *neighborhoodsv1.GetParcelNeighborhoodsByParcelIdRequest
+	}{
+		{"non-UUID parcel", &neighborhoodsv1.GetParcelNeighborhoodsByParcelIdRequest{ParcelIds: []string{"parcel-1"}}},
+		{"non-UUID definition", &neighborhoodsv1.GetParcelNeighborhoodsByParcelIdRequest{
+			ParcelIds: []string{tu.ParcelID(1)}, NeighborhoodDefinitionId: func() *string { s := "definition-1"; return &s }(),
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := r.neighborhoods.GetParcelNeighborhoodsByParcelId(ctx, connect.NewRequest(tc.req))
+			if code := connect.CodeOf(err); code != connect.CodeInvalidArgument {
+				t.Errorf("got %v (%v), want InvalidArgument", code, err)
+			}
+		})
 	}
 }

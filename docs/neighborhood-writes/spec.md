@@ -473,9 +473,15 @@ DELETE FROM core.parcel_neighborhood_definitions;
 DELETE FROM core.neighborhoods;
 DELETE FROM core.neighborhood_definitions WHERE NOT is_legal;
 -- Non-legal definition history, including copies the delete above made.
+-- history_immutable refuses every delete, so it's off for this one.
+ALTER TABLE core.neighborhood_definitions_history DISABLE TRIGGER history_immutable;
 DELETE FROM core.neighborhood_definitions_history WHERE NOT is_legal;
+ALTER TABLE core.neighborhood_definitions_history ENABLE TRIGGER history_immutable;
 COMMIT;
 ```
+
+The script must be run by the owner of the definitions' history table,
+the only role that can turn its trigger off.
 
 On a deployment where the first migration has already applied, the first
 `DELETE` names a table that's gone: leave it out.

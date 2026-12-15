@@ -250,7 +250,14 @@ one commit:
     - without the script, pass A applies and pass B fails on the `ADD
       COLUMN`, leaving no part of itself behind;
     - on a fresh copy, after the spec's pre-migration script, both apply,
-      and no non-legal definition or definition history row is left.
+      and no non-legal definition or definition history row is left;
+    - with a second definition whose name normalizes alike, the spec's
+      clash query lists it, pass B fails with `23505`, and applies after
+      a rename.
+
+    The spec's script deletes from a history table, which
+    `history_immutable` refuses, so it turns that trigger off for the one
+    delete. The test checks it's back on afterwards.
 - The cascade case of spec criterion 11 is in step 1.2:
   `TestRetireParcel` retires parcel 2, which has a row under each
   definition, and checks both are trimmed.

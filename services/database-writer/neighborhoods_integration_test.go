@@ -271,8 +271,14 @@ func TestDeleteNeighborhood(t *testing.T) {
 		tu.ParcelID(12), tu.NeighborhoodID(tu.WardANeighborhood)); err != nil {
 		t.Fatal(err)
 	}
-	err = w.delete(east.GetId(), nil)
-	expectCode(t, "a neighborhood in an old assignment", err, connect.CodeFailedPrecondition, "old version", tu.ParcelID(12))
+	// Only history refers to it now, so it's deleted, and its own history
+	// keeps it for the old assignment to find.
+	if err := w.delete(east.GetId(), nil); err != nil {
+		t.Fatalf("a neighborhood only an old assignment refers to: %v", err)
+	}
+	if h := w.history("core.neighborhoods", east.GetId()); len(h) != 1 || h[0] != "East Ward "+wantTraceID {
+		t.Errorf("history %v; want the deleted East Ward", h)
+	}
 }
 
 // Criterion 4.

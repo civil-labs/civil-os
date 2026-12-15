@@ -150,7 +150,8 @@ Writes need a database writer: without one, they return `Unavailable`.
   unique within its definition. `CreateNeighborhood` fixes the
   neighborhood's definition for its life; an unknown one is
   `InvalidArgument`. `DeleteNeighborhood` is refused while any parcel's
-  assignment refers to it, now or in an old version, and
+  current assignment refers to it, but not for an old one: a deleted
+  neighborhood stays in its history table for old records to find. And
   `DeleteNeighborhoodDefinition` while the definition has neighborhoods.
 - **A parcel's neighborhood assignments follow the address pattern** over
   one timeline: the parcel's rows under one definition. They have no field

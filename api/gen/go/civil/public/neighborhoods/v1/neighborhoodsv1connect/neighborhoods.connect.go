@@ -94,9 +94,10 @@ type NeighborhoodsServiceClient interface {
 	// Overwrites the masked fields of a neighborhood. Changing only a name's
 	// case is allowed. An unknown neighborhood is `NOT_FOUND`.
 	CorrectNeighborhood(context.Context, *connect.Request[v1.CorrectNeighborhoodRequest]) (*connect.Response[v1.CorrectNeighborhoodResponse], error)
-	// Deletes a neighborhood. `FAILED_PRECONDITION` while any parcel's
-	// assignment, current or in an old version, refers to it, naming up to 10
-	// parcels. An unknown neighborhood is `NOT_FOUND`.
+	// Deletes a neighborhood. `FAILED_PRECONDITION` while any parcel's current
+	// assignment refers to it, naming up to 10 parcels. Old assignments don't
+	// block it: the neighborhood's history keeps it for them. An unknown
+	// neighborhood is `NOT_FOUND`.
 	DeleteNeighborhood(context.Context, *connect.Request[v1.DeleteNeighborhoodRequest]) (*connect.Response[v1.DeleteNeighborhoodResponse], error)
 	// Creates a neighborhood definition. A name that normalizes like another
 	// definition's, or a `legacy_id` in use, is `ALREADY_EXISTS`.
@@ -333,9 +334,10 @@ type NeighborhoodsServiceHandler interface {
 	// Overwrites the masked fields of a neighborhood. Changing only a name's
 	// case is allowed. An unknown neighborhood is `NOT_FOUND`.
 	CorrectNeighborhood(context.Context, *connect.Request[v1.CorrectNeighborhoodRequest]) (*connect.Response[v1.CorrectNeighborhoodResponse], error)
-	// Deletes a neighborhood. `FAILED_PRECONDITION` while any parcel's
-	// assignment, current or in an old version, refers to it, naming up to 10
-	// parcels. An unknown neighborhood is `NOT_FOUND`.
+	// Deletes a neighborhood. `FAILED_PRECONDITION` while any parcel's current
+	// assignment refers to it, naming up to 10 parcels. Old assignments don't
+	// block it: the neighborhood's history keeps it for them. An unknown
+	// neighborhood is `NOT_FOUND`.
 	DeleteNeighborhood(context.Context, *connect.Request[v1.DeleteNeighborhoodRequest]) (*connect.Response[v1.DeleteNeighborhoodResponse], error)
 	// Creates a neighborhood definition. A name that normalizes like another
 	// definition's, or a `legacy_id` in use, is `ALREADY_EXISTS`.

@@ -39,9 +39,10 @@ service NeighborhoodsService {
   // case is allowed. An unknown neighborhood is `NOT_FOUND`.
   rpc CorrectNeighborhood(CorrectNeighborhoodRequest) returns (CorrectNeighborhoodResponse) {}
 
-  // Deletes a neighborhood. `FAILED_PRECONDITION` while any parcel's
-  // assignment, current or in an old version, refers to it, naming up to 10
-  // parcels. An unknown neighborhood is `NOT_FOUND`.
+  // Deletes a neighborhood. `FAILED_PRECONDITION` while any parcel's current
+  // assignment refers to it, naming up to 10 parcels. Old assignments don't
+  // block it: the neighborhood's history keeps it for them. An unknown
+  // neighborhood is `NOT_FOUND`.
   rpc DeleteNeighborhood(DeleteNeighborhoodRequest) returns (DeleteNeighborhoodResponse) {}
 
   // Creates a neighborhood definition. A name that normalizes like another

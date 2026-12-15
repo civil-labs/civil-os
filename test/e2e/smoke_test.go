@@ -1469,6 +1469,97 @@ func TestSmoke(t *testing.T) {
 		}
 	})
 
+	t.Run("parcel neighborhood writes", func(t *testing.T) {
+		nbhds := neighborhoodsv1connect.NewNeighborhoodsServiceClient(httpClient, gatewayURL)
+		// A neighborhood a parcel was ever assigned to can't be deleted: the
+		// assignment's history refers to it (docs/neighborhood-writes/spec.md,
+		// Delete). So every run reuses one definition and its two
+		// neighborhoods, creating them only when missing, and deletes only
+		// parcel 3's assignment under it.
+		const defName = "E2E assignment areas"
+		defs, err := nbhds.GetNeighborhoodDefinitions(ctx, authed(token, &neighborhoodsv1.GetNeighborhoodDefinitionsRequest{}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var defID string
+		for id, d := range defs.Msg.NeighborhoodDefinitions {
+			if d.GetName() == defName {
+				defID = id
+			}
+		}
+		if defID == "" {
+			def, err := nbhds.CreateNeighborhoodDefinition(ctx, authed(token, &neighborhoodsv1.CreateNeighborhoodDefinitionRequest{
+				Fields: &neighborhoodsv1.NeighborhoodDefinitionFields{Name: new(defName)},
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defID = def.Msg.GetNeighborhoodDefinition().GetId()
+		}
+		existing, err := nbhds.GetNeighborhoods(ctx, authed(token, &neighborhoodsv1.GetNeighborhoodsRequest{NeighborhoodDefinitionId: &defID}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var nbhdIDs []string
+		for _, name := range []string{"E2E first", "E2E second"} {
+			id := ""
+			for nid, n := range existing.Msg.Neighborhoods {
+				if n.GetName() == name {
+					id = nid
+				}
+			}
+			if id == "" {
+				n, err := nbhds.CreateNeighborhood(ctx, authed(token, &neighborhoodsv1.CreateNeighborhoodRequest{
+					NeighborhoodDefinitionId: defID, Fields: &neighborhoodsv1.NeighborhoodFields{Name: new(name)},
+				}))
+				if err != nil {
+					t.Fatal(err)
+				}
+				id = n.Msg.GetNeighborhood().GetId()
+			}
+			nbhdIDs = append(nbhdIDs, id)
+		}
+		deleteAssignment := func(allowMissing bool) {
+			t.Helper()
+			_, err := nbhds.DeleteParcelNeighborhood(ctx, authed(token, &neighborhoodsv1.DeleteParcelNeighborhoodRequest{
+				ParcelId: tu.ParcelID(3), NeighborhoodDefinitionId: defID,
+			}))
+			if err != nil && !(allowMissing && connect.CodeOf(err) == connect.CodeNotFound) {
+				t.Fatalf("delete parcel 3's assignment: %v", err)
+			}
+		}
+		deleteAssignment(true) // left by a run that failed part-way
+		y := func(year int) *timestamppb.Timestamp {
+			return timestamppb.New(time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC))
+		}
+
+		// Parcel 3 is in the first from 2021, and moves to the second in 2022.
+		created, err := nbhds.CreateParcelNeighborhood(ctx, authed(token, &neighborhoodsv1.CreateParcelNeighborhoodRequest{
+			ParcelId: tu.ParcelID(3), NeighborhoodId: nbhdIDs[0], EffectiveFrom: y(2021),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := nbhds.ChangeParcelNeighborhood(ctx, authed(token, &neighborhoodsv1.ChangeParcelNeighborhoodRequest{
+			ParcelId: tu.ParcelID(3), NeighborhoodDefinitionId: defID, NeighborhoodId: nbhdIDs[1],
+			EffectiveFrom: y(2022), Etag: new(created.Msg.GetParcelNeighborhood().GetEtag()),
+		})); err != nil {
+			t.Fatal(err)
+		}
+		for i, at := range []int{2021, 2022} {
+			res, err := nbhds.GetParcelNeighborhoodsByParcelId(ctx, authed(token, &neighborhoodsv1.GetParcelNeighborhoodsByParcelIdRequest{
+				ParcelIds: []string{tu.ParcelID(3)}, NeighborhoodDefinitionId: &defID, LegalAsOf: timestamppb.New(y(at).AsTime().AddDate(0, 6, 0)),
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if rows := res.Msg.ParcelNeighborhoods; len(rows) != 1 || rows[0].GetNeighborhoodId() != nbhdIDs[i] {
+				t.Errorf("parcel 3 in %d = %v; want neighborhood %d", at, rows, i+1)
+			}
+		}
+		deleteAssignment(false)
+	})
+
 	t.Run("instance metadata", func(t *testing.T) {
 		inst := instancev1connect.NewInstanceServiceClient(httpClient, gatewayURL)
 		res, err := inst.GetInstanceMetadata(ctx, connect.NewRequest(&instancev1.GetInstanceMetadataRequest{}))

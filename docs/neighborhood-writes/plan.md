@@ -373,12 +373,14 @@ parcel 21 ends the criterion 5 row).
 
 **3.4 e2e and docs** (`docs: create, correct, change and delete parcel neighborhoods`):
 
-- The smoke test creates a definition with two neighborhoods, assigns
-  parcel 3 to the first with `CreateParcelNeighborhood`, moves it to the
-  second a year later with `ChangeParcelNeighborhood`, and reads both
-  versions back (the other half of criterion 16). It then deletes the
-  timeline, the neighborhoods and the definition, so repeated runs against
-  one stack leave nothing behind.
+- The smoke test assigns parcel 3 to the first of a definition's two
+  neighborhoods with `CreateParcelNeighborhood`, moves it to the second a
+  year later with `ChangeParcelNeighborhood`, reads both versions back
+  (the other half of criterion 16), and deletes the timeline. A
+  neighborhood an assignment ever referred to can't be deleted, since
+  history keeps the reference (spec, Delete), so the definition and its
+  neighborhoods are found by name, created only when missing, and kept
+  for the next run against the same stack.
 - `api/proto/public/README.md`: the four RPCs, and the "Writes" entry for
   assignments.
 

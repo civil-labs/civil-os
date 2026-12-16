@@ -169,15 +169,28 @@ break it.
 **2.3 The queue** (`feat: operations queue with leases`), `internal/jobs`:
 
 - `Enqueue`, used by starting RPCs in later specs and by the tests.
-- `claim`: the spec's statement for one module. On `23505` from the
-  one-running-per-key index, it moves that row's `run_after` 5 s on and
-  claims again.
+- `claim`, for one module: the spec's statement, split into a
+  `SELECT … FOR UPDATE SKIP LOCKED` and an `UPDATE` in one transaction,
+  with the update under a savepoint. On `23505` from the
+  one-running-per-key index, the worker then knows which row clashed: it
+  moves that row's `run_after` 5 s on and claims again. A claim also takes
+  only the kinds this job-runner has registered (`kind = ANY($kinds)`), so
+  during a rolling deploy an older replica leaves a newer kind's jobs
+  queued instead of failing them.
 - Lease renewal, writing progress in the same statement. A renewal that
   finds the row no longer leased to it, or with `cancel_requested_at`
   set, cancels the job's context.
+- Running a claimed attempt: decode the request, call `Run` (a panic
+  counts as an error), and classify its result. A timed-out attempt is
+  stored as `DeadlineExceeded` and is retryable.
 - `finish`, only `WHERE lease_owner = $worker`: succeeded with the
   response, failed with the error, or back to `queued` with the backoff.
-- The reaper.
+- The reaper. An expired lease goes back to `queued` after the backoff;
+  on the last attempt it fails with `Unavailable` ("the job's worker
+  stopped before it finished"); and with a cancel requested it becomes
+  `cancelled`.
+- The backoff's base and cap are in the timings of finding 4, so tests
+  can shorten them too.
 - Integration tests 1–3 of the spec, with test-only kinds.
 
 **2.4 Workers, cancellation and periodic jobs** (`feat: job worker pools and periodic jobs`):

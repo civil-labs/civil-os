@@ -118,7 +118,7 @@ func TestBackoff(t *testing.T) {
 		6: 320 * time.Second, 7: 10 * time.Minute, 50: 10 * time.Minute,
 	}
 	for attempt, d := range want {
-		if got := backoff(attempt); got != d {
+		if got := backoff(attempt, DefaultTimings().BackoffBase, DefaultTimings().BackoffMax); got != d {
 			t.Errorf("backoff(%d) = %v; want %v", attempt, got, d)
 		}
 	}

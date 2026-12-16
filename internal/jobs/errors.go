@@ -83,22 +83,16 @@ func statusOf(ce *connect.Error) *statuspb.Status {
 	return s
 }
 
-// Backoff before a retry: 10 s, doubled for each attempt after the first,
-// at most 10 minutes.
-const (
-	backoffBase = 10 * time.Second
-	backoffMax  = 10 * time.Minute
-)
-
 // backoff returns how long after a failed attempt (counting from 1) the
-// job may be claimed again.
-func backoff(attempt int) time.Duration {
-	d := backoffBase
+// job may be claimed again: base, doubled for each attempt after the first,
+// at most max.
+func backoff(attempt int, base, max time.Duration) time.Duration {
+	d := base
 	for i := 1; i < attempt; i++ {
 		d *= 2
-		if d >= backoffMax {
-			return backoffMax
+		if d >= max {
+			return max
 		}
 	}
-	return d
+	return min(d, max)
 }

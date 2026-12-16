@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	statuspb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/anypb"
 )
 
 // Causes a running job's context is cancelled with.
@@ -148,8 +149,13 @@ func (w *worker) run(stop context.Context, c *claimed) {
 	case runErr == nil:
 		var respBytes []byte
 		if kind.Response != nil && response != nil {
-			var err error
-			if respBytes, err = proto.Marshal(response); err != nil {
+			// Stored as an Any, so readers that don't know the kind can
+			// return it with its type.
+			a, err := anypb.New(response)
+			if err == nil {
+				respBytes, err = proto.Marshal(a)
+			}
+			if err != nil {
 				logger.Error("encoding the job's response", slog.Any("error", err))
 				write(StateFailed, nil, hiddenStatus(), 0)
 				return

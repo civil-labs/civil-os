@@ -169,6 +169,7 @@ and variables together.
 | gateway | `CIVIL_OS_GATEWAY_INSTANCE_METADATA_URL`: `file://`, `s3://`, `gs://` or `azblob://` | `CIVIL_INSTANCE_METADATA_URL` | yes | |
 | gateway | `CIVIL_OS_GATEWAY_READER_HOST` | `CIVIL_DB_READER_HOST` | yes | |
 | gateway | `CIVIL_OS_GATEWAY_WRITER_HOST` | (new) | no; unset disables writes | |
+| gateway | `CIVIL_OS_GATEWAY_JOB_RUNNER_HOST` | (new) | no; unset disables starting and cancelling jobs | |
 | gateway | `CIVIL_OS_GATEWAY_TILE_SERVER_HOST` | `CIVIL_TILE_SERVER_HOST` | yes | |
 | gateway | `CIVIL_OS_GATEWAY_POLICY_DIR`: a directory of Rego files that replaces the default authorization policy, reloaded when it changes (see Authorization) | (new) | no; unset uses the embedded default | |
 | reader | `CIVIL_OS_READER_PORT` | `CIVIL_PORT` | no | `50051` |

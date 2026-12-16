@@ -25,6 +25,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/landuses/v1/landusesv1connect"
 	neighborhoodsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/neighborhoods/v1"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/neighborhoods/v1/neighborhoodsv1connect"
+	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/operations/v1/operationsv1connect"
 	parcelsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1/parcelsv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parties/v1/partiesv1connect"
@@ -52,6 +53,7 @@ type readerClients struct {
 	addresses     addressesv1connect.AddressesReadServiceClient
 	parties       partiesv1connect.PartiesReadServiceClient
 	affordances   affordancesv1connect.AffordancesReadServiceClient
+	operations    operationsv1connect.OperationsReadServiceClient
 }
 
 func startReader(t *testing.T) readerClients {
@@ -77,6 +79,7 @@ func startReaderOn(t *testing.T, pool *pgxpool.Pool, opts ...handlerOption) read
 		addresses:     addressesv1connect.NewAddressesReadServiceClient(c, srv.URL),
 		parties:       partiesv1connect.NewPartiesReadServiceClient(c, srv.URL),
 		affordances:   affordancesv1connect.NewAffordancesReadServiceClient(c, srv.URL),
+		operations:    operationsv1connect.NewOperationsReadServiceClient(c, srv.URL),
 	}
 }
 

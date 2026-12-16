@@ -5749,7 +5749,8 @@ table "operations" {
     null = true
   }
 
-  // The mesh response, binary protobuf, when the kind has one.
+  // A google.protobuf.Any holding the mesh response, binary protobuf, when
+  // the kind has one.
   column "response" {
     type = bytea
     null = true

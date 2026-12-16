@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Prefix is the namespace for every civil-os environment variable.
@@ -24,6 +25,7 @@ const (
 	Reader     = "READER"
 	Writer     = "WRITER"
 	TileServer = "TILE_SERVER"
+	JobRunner  = "JOB_RUNNER"
 )
 
 // Env is a view of the process environment. Use FromOS in services and
@@ -128,4 +130,32 @@ func (e Env) Port(key string, def uint16) (uint16, error) {
 		return 0, fmt.Errorf("invalid %s %q: want a port number between 1 and 65535", key, value)
 	}
 	return uint16(port), nil
+}
+
+// Duration returns key parsed as a Go duration ("30s", "720h"), or def
+// when unset. Zero and negative durations are refused.
+func (e Env) Duration(key string, def time.Duration) (time.Duration, error) {
+	value := e.Get(key)
+	if value == "" {
+		return def, nil
+	}
+	d, err := time.ParseDuration(value)
+	if err != nil || d <= 0 {
+		return 0, fmt.Errorf("invalid %s %q: want a positive duration such as 30s or 720h", key, value)
+	}
+	return d, nil
+}
+
+// Count returns key parsed as a whole number of at least 1, or def when
+// unset.
+func (e Env) Count(key string, def int) (int, error) {
+	value := e.Get(key)
+	if value == "" {
+		return def, nil
+	}
+	n, err := strconv.Atoi(value)
+	if err != nil || n < 1 {
+		return 0, fmt.Errorf("invalid %s %q: want a whole number of at least 1", key, value)
+	}
+	return n, nil
 }

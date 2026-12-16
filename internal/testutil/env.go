@@ -32,6 +32,15 @@ func SharedEnv() map[string]string {
 		"CIVIL_OS_WRITER_DB_NAME":   "civil",
 
 		"CIVIL_OS_TILE_SERVER_DATABASE_URL": "postgres://tiles@db/civil",
+
+		"CIVIL_OS_JOB_RUNNER_PORT":                         "50063",
+		"CIVIL_OS_JOB_RUNNER_DB_HOST":                      "job-runner-db",
+		"CIVIL_OS_JOB_RUNNER_DB_USER":                      "job-runner",
+		"CIVIL_OS_JOB_RUNNER_DB_PASS":                      "job-runner-pass",
+		"CIVIL_OS_JOB_RUNNER_DB_NAME":                      "civil",
+		"CIVIL_OS_JOB_RUNNER_CORE_WORKERS":                 "3",
+		"CIVIL_OS_JOB_RUNNER_SHUTDOWN_GRACE":               "45s",
+		"CIVIL_OS_JOB_RUNNER_OPERATION_RETENTION_INTERVAL": "5s",
 	}
 }
 

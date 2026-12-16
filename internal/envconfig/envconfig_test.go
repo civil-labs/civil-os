@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestKey(t *testing.T) {
@@ -98,6 +99,36 @@ func TestPort(t *testing.T) {
 	for _, k := range []string{"ZERO", "BIG", "TEXT", "NEG"} {
 		if _, err := env.Port(k, 1); err == nil {
 			t.Errorf("Port(%s): expected an error", k)
+		}
+	}
+}
+
+func TestDuration(t *testing.T) {
+	env := FromMap(map[string]string{"D_OK": "90s", "D_BIG": "720h"})
+	for key, want := range map[string]time.Duration{"D_OK": 90 * time.Second, "D_BIG": 720 * time.Hour, "D_UNSET": time.Minute} {
+		if got, err := env.Duration(key, time.Minute); err != nil || got != want {
+			t.Errorf("Duration(%s) = %v, %v; want %v", key, got, err, want)
+		}
+	}
+	for _, bad := range []string{"30", "soon", "0s", "-5m"} {
+		_, err := FromMap(map[string]string{"D": bad}).Duration("D", time.Minute)
+		if err == nil || !strings.Contains(err.Error(), "D") {
+			t.Errorf("Duration(%q): %v; want an error naming D", bad, err)
+		}
+	}
+}
+
+func TestCount(t *testing.T) {
+	env := FromMap(map[string]string{"N": "4"})
+	if got, err := env.Count("N", 2); err != nil || got != 4 {
+		t.Errorf("Count(N) = %d, %v; want 4", got, err)
+	}
+	if got, err := env.Count("UNSET", 2); err != nil || got != 2 {
+		t.Errorf("Count(UNSET) = %d, %v; want 2", got, err)
+	}
+	for _, bad := range []string{"0", "-1", "two", "1.5"} {
+		if _, err := FromMap(map[string]string{"N": bad}).Count("N", 2); err == nil {
+			t.Errorf("Count(%q): no error", bad)
 		}
 	}
 }

@@ -137,7 +137,11 @@ func (w *worker) run(stop context.Context, c *claimed) {
 			logger.Error("writing the job's end", slog.Any("error", err))
 			return
 		}
-		logger.Info("job "+string(to), slog.Any("error_code", connect.Code(status.GetCode())))
+		if status != nil {
+			logger.Info("job "+string(to), slog.String("error_code", connect.Code(status.GetCode()).String()))
+			return
+		}
+		logger.Info("job " + string(to))
 	}
 
 	switch {

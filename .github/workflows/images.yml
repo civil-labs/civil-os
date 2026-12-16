@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [gateway, database-reader, database-writer, tile-server]
+        service: [gateway, database-reader, database-writer, job-runner, tile-server]
     env:
       IMAGE: ghcr.io/civil-labs/civil-os/${{ matrix.service }}
       # promote computes the same sha-<7> tag; pinned so they can't drift.
@@ -78,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [gateway, database-reader, database-writer, tile-server]
+        service: [gateway, database-reader, database-writer, job-runner, tile-server]
     env:
       IMAGE: ghcr.io/civil-labs/civil-os/${{ matrix.service }}
     steps:

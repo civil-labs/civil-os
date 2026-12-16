@@ -175,7 +175,7 @@ independent release streams from `main`:
 
 | Stream | Tag | Publishes |
 |---|---|---|
-| App | `vX.Y.Z` | `ghcr.io/civil-labs/civil-os/{gateway,database-reader,database-writer,tile-server}:vX.Y.Z`, plus a database-migrations ConfigMap on the GitHub Release |
+| App | `vX.Y.Z` | `ghcr.io/civil-labs/civil-os/{gateway,database-reader,database-writer,job-runner,tile-server}:vX.Y.Z`, plus a database-migrations ConfigMap on the GitHub Release |
 | Public API | `public-api-vX.Y.Z` | `@civil-labs/civil-os-api` on npm, plus `openapi.yaml` on the GitHub Release |
 
 Every merge to `main` builds and publishes `:sha-<short>` images. A release

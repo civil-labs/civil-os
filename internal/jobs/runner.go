@@ -85,7 +85,7 @@ func (r *Runner) Run(ctx context.Context) {
 	loops.Go(func() { r.every(ctx, r.cfg.Timings.Schedule, "scheduling periodic jobs", r.schedule) })
 
 	<-ctx.Done()
-	logger.Info("stopping job workers", slog.Duration("grace", r.cfg.ShutdownGrace))
+	logger.Info("stopping job workers", slog.String("grace", r.cfg.ShutdownGrace.String()))
 	loops.Wait()
 	done := make(chan struct{})
 	go func() { workers.Wait(); close(done) }()

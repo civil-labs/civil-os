@@ -211,24 +211,35 @@ break it.
 
 - `core.operation_retention`, in `services/job-runner/retention.go`:
   deletes final operations older than the retention, 1000 at a time, one
-  transaction each, reporting progress. Integration test 8.
+  transaction each, reporting progress against a total counted at a fixed
+  cutoff when it starts. The batch size is a parameter, so the test uses
+  2. Integration test 8, and a second test that runs it through a
+  `Runner`.
+- `internal/envconfig`: `JobRunner`, and `Duration` and `Count`, which
+  refuse zero and negative values, naming the variable.
 - `services/job-runner`: `main.go`, `config.go` (every job-runner
-  variable of the spec's Configuration table, finding 3's worker counts,
-  refusing pre-rename `CIVIL_*` variables like the other services),
-  `grpc.health.v1.Health` and `/health`, serving once the database pings,
-  and a `dockerfile` like the writer's. Config unit tests, including bad,
-  zero and negative durations.
+  variable of the spec's Configuration table, refusing pre-rename
+  `CIVIL_*` variables like the other services), `grpc.health.v1.Health`
+  and `GET /health`, serving once the database pings, and a `dockerfile`
+  like the writer's. The worker counts of finding 3 are read by
+  `LoadWorkers` once the kinds are registered, since the retention kind
+  needs the rest of the config first. Config unit tests, including bad,
+  zero and negative durations, and `SharedEnv` gains job-runner's
+  variables. The writer serves only gRPC health, not `/health` as the
+  spec says; job-runner serves both, as the spec asks.
 - `compose.yaml`: a `job-runner` service with the writer's database
   settings and `CIVIL_OS_JOB_RUNNER_OPERATION_RETENTION_INTERVAL=5s`, and a
   health check on port 50053. The gateway doesn't depend on it yet.
-- `images.yml`: finding 5.
+  Retention then runs at every scheduler check, about every 10 s.
+- `images.yml`: finding 5. `README.md`'s image list and `.gitignore`'s
+  binaries gain `job-runner` too.
 - `docs/architecture.md`: the new variables in the configuration table,
   as `CLAUDE.md` requires when one is added. The rest of the doc changes
   in PR 3.
 
 **Checks:** `mise run check`; `mise run test:integration`; the stack
 starts in its own compose project, job-runner reports serving, and its
-logs show retention succeeding every 5 s.
+logs show retention succeeding about every 10 s.
 
 **PR description:** job-runner's grants (spec, Database grants), and that
 the chart's deployment follows in the chart repo.

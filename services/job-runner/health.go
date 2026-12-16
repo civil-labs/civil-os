@@ -7,16 +7,18 @@ import (
 
 	"connectrpc.com/connect"
 	"connectrpc.com/grpchealth"
+
+	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/operations/v1/operationsv1connect"
 )
 
 // health reports serving once the database has answered a ping, both as
 // grpc.health.v1.Health and as GET /health.
 type health struct{ serving atomic.Bool }
 
-// Check implements grpchealth.Checker. job-runner serves no named mesh
-// service yet, so only the server as a whole ("") is known.
+// Check implements grpchealth.Checker, for the server as a whole ("") and
+// each mesh service it serves.
 func (h *health) Check(_ context.Context, req *grpchealth.CheckRequest) (*grpchealth.CheckResponse, error) {
-	if req.Service != "" {
+	if req.Service != "" && req.Service != operationsv1connect.OperationsJobServiceName {
 		return nil, connect.NewError(connect.CodeNotFound, nil)
 	}
 	if h.serving.Load() {

@@ -1,0 +1,154 @@
+syntax = "proto3";
+
+package civil.public.operations.v1;
+
+import "buf/validate/validate.proto";
+import "civil/public/pagination/v1/pagination.proto";
+import "google/protobuf/any.proto";
+import "google/protobuf/timestamp.proto";
+import "google/rpc/status.proto";
+
+// Follows long-running operations: work civil-os does in the background,
+// such as registering a modeling run or certifying a roll.
+//
+// An RPC that starts one lives on its domain's service and returns an
+// `Operation`. Poll it with `GetOperation` until `done` is true, backing off
+// from 1 second to 30. Finished operations are kept for 30 days by default,
+// then deleted: `GetOperation` is `NOT_FOUND` after that.
+//
+// Any caller the deployment's policy allows can read and cancel any
+// operation. Operation IDs are random.
+service OperationsService {
+  // Returns the operation. `NOT_FOUND` when it doesn't exist, or has been
+  // deleted.
+  rpc GetOperation(GetOperationRequest) returns (GetOperationResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Returns operations, newest first (by `create_time`, then ID), optionally
+  // only those of one kind or in one state.
+  rpc ListOperations(ListOperationsRequest) returns (ListOperationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Cancels the operation, and returns it as it now is. A queued operation
+  // is cancelled at once. A running one is asked to stop: it stops at its
+  // next safe point, usually within a minute, and ends `CANCELLED`, unless
+  // it finishes first. Cancelling a finished operation changes nothing, so a
+  // repeat is safe. `NOT_FOUND` when it doesn't exist.
+  rpc CancelOperation(CancelOperationRequest) returns (CancelOperationResponse) {}
+}
+
+// A long-running operation.
+message Operation {
+  // The operation's UUID.
+  string id = 1;
+
+  // What the operation does: `<module>.<name>`, such as
+  // `core.operation_retention`.
+  string kind = 2;
+
+  State state = 3;
+
+  // True in a final state: `SUCCEEDED`, `FAILED` or `CANCELLED`. Nothing
+  // changes a done operation.
+  bool done = 4;
+
+  google.protobuf.Timestamp create_time = 5;
+
+  // When it first started running. Unset while it hasn't.
+  optional google.protobuf.Timestamp start_time = 6;
+
+  // When it finished. Set exactly when `done` is true.
+  optional google.protobuf.Timestamp end_time = 7;
+
+  // Work done so far. Unset until the operation reports any.
+  Progress progress = 8;
+
+  // How many times it has been started. An attempt that fails with an error
+  // that may pass is retried, after a wait, up to a limit set by its kind.
+  int32 attempt = 9;
+
+  // Set when `done` is true.
+  oneof result {
+    // Why it failed or was cancelled. `details` may say more, such as a
+    // `google.rpc.BadRequest` naming the rejected rows.
+    google.rpc.Status error = 11;
+
+    // What it produced, when it succeeded and its kind has a result. The
+    // message type depends on the kind.
+    google.protobuf.Any response = 10;
+  }
+
+  // Whether `CancelOperation` has been called on it.
+  bool cancel_requested = 12;
+}
+
+enum State {
+  STATE_UNSPECIFIED = 0;
+  // Waiting to run, or to be retried.
+  STATE_QUEUED = 1;
+  STATE_RUNNING = 2;
+  STATE_SUCCEEDED = 3;
+  STATE_FAILED = 4;
+  STATE_CANCELLED = 5;
+}
+
+// Work done, out of a total when the operation knows it.
+message Progress {
+  int64 done = 1;
+  optional int64 total = 2;
+}
+
+message GetOperationRequest {
+  // The operation's UUID.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetOperationResponse {
+  Operation operation = 1;
+}
+
+message ListOperationsRequest {
+  // Only operations of this kind, such as `core.operation_retention`.
+  optional string kind = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 128
+  }];
+
+  // Only operations in this state.
+  optional State state = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+
+  // The page size, 1 to 100. Defaults to 25.
+  optional int32 first = 3 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 100
+  }];
+
+  // Return the operations after this cursor, from a previous page of the
+  // same request. A cursor whose operation has since been deleted is
+  // `INVALID_ARGUMENT`: start again from the first page.
+  optional string after = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 512
+  }];
+}
+
+message ListOperationsResponse {
+  // The page's operations, newest first. Fewer than `first` only on the
+  // last page.
+  repeated Operation operations = 1;
+  civil.public.pagination.v1.PageInfo page_info = 2;
+}
+
+message CancelOperationRequest {
+  // The operation's UUID.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message CancelOperationResponse {
+  Operation operation = 1;
+}

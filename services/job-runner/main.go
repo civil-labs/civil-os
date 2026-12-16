@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/civil-labs/civil-os/internal/envconfig"
+	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/operations/v1/operationsv1connect"
 	"github.com/civil-labs/civil-os/internal/jobs"
 )
 
@@ -97,6 +98,7 @@ func run(ctx context.Context, config *Config, registry *jobs.Registry, workers m
 
 	h := &health{}
 	mux := http.NewServeMux()
+	mux.Handle(operationsv1connect.NewOperationsJobServiceHandler(&OperationServer{db: db, logger: logger}))
 	mux.Handle(grpchealth.NewHandler(h))
 	mux.Handle("GET /health", h)
 	p := new(http.Protocols)

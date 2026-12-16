@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	tu "github.com/civil-labs/civil-os/internal/testutil"
@@ -82,6 +83,15 @@ func read(t *testing.T, db *pgxpool.Pool, id string) *Operation {
 	return op
 }
 
+// unmarshalResponse decodes a stored response: an Any holding m's type.
+func unmarshalResponse(b []byte, m proto.Message) error {
+	var a anypb.Any
+	if err := proto.Unmarshal(b, &a); err != nil {
+		return err
+	}
+	return a.UnmarshalTo(m)
+}
+
 // step runs one worker step, and fails the test if it found no job when
 // want is true, or one when it's false.
 func step(t *testing.T, w *worker, want bool) {
@@ -144,7 +154,7 @@ func TestJobSucceeds(t *testing.T) {
 		t.Errorf("progress %d of %d; want 4 of 4", *got.ProgressDone, *got.ProgressTotal)
 	}
 	var resp wrapperspb.StringValue
-	if err := proto.Unmarshal(got.Response, &resp); err != nil || resp.GetValue() != "PARCEL" {
+	if err := unmarshalResponse(got.Response, &resp); err != nil || resp.GetValue() != "PARCEL" {
 		t.Errorf("response %q, %v; want PARCEL", resp.GetValue(), err)
 	}
 	step(t, w, false)
@@ -247,7 +257,7 @@ func TestLostLease(t *testing.T) {
 	})
 	got := read(t, db, op.ID)
 	var resp wrapperspb.Int64Value
-	if err := proto.Unmarshal(got.Response, &resp); got.State != StateSucceeded || err != nil || resp.GetValue() != 2 {
+	if err := unmarshalResponse(got.Response, &resp); got.State != StateSucceeded || err != nil || resp.GetValue() != 2 {
 		t.Fatalf("b's attempt: %+v, response %d", got, resp.GetValue())
 	}
 	if err := finish(ctx, db, dead, a.name, progress{}, StateFailed, nil, workerStopped, 0); !errors.Is(err, errLeaseLost) {

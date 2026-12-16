@@ -276,6 +276,25 @@ the chart's deployment follows in the chart repo.
 - `compose.yaml`: the gateway gets the host and depends on job-runner
   being healthy.
 
+As built:
+
+- The enum values are `STATE_QUEUED` and so on, since buf's `STANDARD`
+  lint requires the prefix. The `result` oneof declares `error` before
+  `response` (numbers unchanged), so the gateway's generic RPC test fills
+  the error arm, whose type the test can marshal.
+- job-runner now stores a successful job's response as a
+  `google.protobuf.Any`, so the reader can return it with its type without
+  knowing the kind. No kind has a response yet, so nothing stored changes.
+- `jobs.Get`, `jobs.List` and the conversion to the mesh message live in
+  `internal/jobs`, shared by the reader and job-runner. `List` builds its
+  `WHERE` from only the filters given, so the cursor is an index condition.
+- The gateway maps a response through a table keyed by its mesh type,
+  empty for now. A response with no mapping is left out and logged, never
+  passed through with a mesh type.
+- job-runner's gRPC health also answers for `OperationsJobService`.
+- The default authorization policy needs no change: it lets any
+  authenticated caller call any service that isn't an admin one.
+
 **3.2 e2e** (`test: operations through the gateway`): in
 `test/e2e/smoke_test.go`, list operations of kind
 `core.operation_retention`, wait up to 30 seconds for one that

@@ -68,7 +68,7 @@ type Operation struct {
 	ProgressDone    *int64
 	ProgressTotal   *int64
 	Attempt         int
-	Response        []byte // mesh response, binary protobuf
+	Response        []byte // a google.protobuf.Any holding the mesh response, binary protobuf
 	Error           *statuspb.Status
 	CancelRequested bool
 }

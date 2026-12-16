@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package civil.mesh.operations.v1;
+
+import "civil/mesh/pagination/v1/pagination.proto";
+import "google/protobuf/any.proto";
+import "google/protobuf/timestamp.proto";
+import "google/rpc/status.proto";
+
+// Reads operations. Served by the database reader; see
+// docs/batch-jobs/spec.md for the contract.
+service OperationsReadService {
+  rpc GetOperation(GetOperationRequest) returns (GetOperationResponse) {}
+  rpc ListOperations(ListOperationsRequest) returns (ListOperationsResponse) {}
+}
+
+// Cancels operations. Served by job-runner.
+service OperationsJobService {
+  rpc CancelOperation(CancelOperationRequest) returns (CancelOperationResponse) {}
+}
+
+message Operation {
+  string id = 1;
+  string kind = 2;
+  State state = 3;
+  bool done = 4;
+  google.protobuf.Timestamp create_time = 5;
+  optional google.protobuf.Timestamp start_time = 6;
+  optional google.protobuf.Timestamp end_time = 7;
+  Progress progress = 8;
+  int32 attempt = 9;
+  oneof result {
+    google.rpc.Status error = 11;
+    // The kind's mesh response message. The gateway maps it to the kind's
+    // public message.
+    google.protobuf.Any response = 10;
+  }
+  bool cancel_requested = 12;
+}
+
+enum State {
+  STATE_UNSPECIFIED = 0;
+  STATE_QUEUED = 1;
+  STATE_RUNNING = 2;
+  STATE_SUCCEEDED = 3;
+  STATE_FAILED = 4;
+  STATE_CANCELLED = 5;
+}
+
+message Progress {
+  int64 done = 1;
+  optional int64 total = 2;
+}
+
+message GetOperationRequest {
+  string id = 1;
+}
+
+message GetOperationResponse {
+  Operation operation = 1;
+}
+
+message ListOperationsRequest {
+  optional string kind = 1;
+  optional State state = 2;
+  optional int32 first = 3;
+  optional string after = 4;
+}
+
+message ListOperationsResponse {
+  repeated Operation operations = 1;
+  civil.mesh.pagination.v1.PageInfo page_info = 2;
+}
+
+message CancelOperationRequest {
+  string id = 1;
+}
+
+message CancelOperationResponse {
+  Operation operation = 1;
+}

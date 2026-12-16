@@ -1,7 +1,7 @@
 # civil-os: notes for coding agents
 
 A parcel-data platform as one Go module: gateway → database-reader /
-database-writer / tile-server (Martin) → PostGIS. See `docs/architecture.md`.
+database-writer / job-runner / tile-server (Martin) → PostGIS. See `docs/architecture.md`.
 This repo is **public**.
 
 ## Commands
@@ -50,13 +50,18 @@ test reads, run `mise run check` yourself.
   `ci:`, `build:`, `refactor:` and `chore:`, with `!` for breaking changes.
   Only `feat`, `fix` and other user-facing types trigger a release.
 - **Mesh naming:** a mesh service is the public service's domain plus
-  `ReadService` (served by the reader) or `WriteService` (served by the
-  writer): `ParcelsService` → `ParcelsReadService`, `ParcelsWriteService`.
+  `ReadService` (served by the reader), `WriteService` (served by the
+  writer) or `JobService` (served by job-runner): `ParcelsService` →
+  `ParcelsReadService`, `ParcelsWriteService`; `OperationsService` →
+  `OperationsReadService`, `OperationsJobService`.
   New public services take a plural domain name unless the noun has none
   (`ZoningService`). `TestMeshServiceNames` in the gateway enforces it.
 - **RPC placement:** an RPC lives on the service of the records it returns,
   whatever it looks them up by. A link record belongs to the side the request
   doesn't name. See `docs/archive/reverse-lookups-by-returned-type/spec.md`.
+  The exception: an RPC that starts a job lives on the domain's service and
+  returns an `Operation`, which is a handle, not a record
+  (`docs/batch-jobs/spec.md`).
 - **Writes follow the pattern in `docs/archive/address-writes/spec.md`:** no `Update`
   verbs, a field mask, legal bounds and an etag on the read message, and a
   response message per RPC that holds it.

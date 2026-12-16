@@ -23,6 +23,8 @@ import (
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/dynamicpb"
+	"google.golang.org/protobuf/types/known/anypb"
+	"google.golang.org/protobuf/types/known/emptypb"
 
 	publicaddressesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1"
 	publicaddressesv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/addresses/v1/addressesv1connect"
@@ -32,6 +34,7 @@ import (
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/landuses/v1/landusesv1connect"
 	publicneighborhoodsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1"
 	publicneighborhoodsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1/neighborhoodsv1connect"
+	publicoperationsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/operations/v1/operationsv1connect"
 	publicparcelsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/parcels/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/parcels/v1/parcelsv1connect"
 	publicpartiesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/parties/v1"
@@ -144,6 +147,16 @@ func fixStrings(m protoreflect.Message) {
 		}
 		return
 	}
+	if m.Descriptor().FullName() == "google.protobuf.Any" {
+		// The JSON form needs a type it can resolve.
+		a, err := anypb.New(&emptypb.Empty{})
+		if err != nil {
+			panic(err)
+		}
+		proto.Reset(m.Interface())
+		proto.Merge(m.Interface(), a)
+		return
+	}
 	if m.Descriptor().FullName() == "google.type.Interval" {
 		// Validation requires start_time < end_time.
 		end := m.Descriptor().Fields().ByName("end_time")
@@ -235,6 +248,7 @@ func startGatewayWithLogger(t *testing.T, mutate func(*Config), logger *slog.Log
 		IDPHost:             issuer.Host,
 		DBReaderHost:        meshHost,
 		DBWriterHost:        meshHost,
+		JobRunnerHost:       meshHost,
 		TileServerHost:      strings.TrimPrefix(tiles.URL, "http://"),
 		Audience:            testAudience,
 		AllowedClientsIds:   []string{testClientID},
@@ -307,12 +321,15 @@ func TestMeshServiceNames(t *testing.T) {
 	}
 	for _, full := range mesh {
 		name := full[strings.LastIndex(full, ".")+1:]
-		domain, ok := strings.CutSuffix(name, "ReadService")
-		if !ok {
-			domain, ok = strings.CutSuffix(name, "WriteService")
+		var domain string
+		ok := false
+		for _, suffix := range []string{"ReadService", "WriteService", "JobService"} {
+			if domain, ok = strings.CutSuffix(name, suffix); ok {
+				break
+			}
 		}
 		if !ok {
-			t.Errorf("%s: a mesh service name must end in ReadService or WriteService", full)
+			t.Errorf("%s: a mesh service name must end in ReadService, WriteService or JobService", full)
 			continue
 		}
 		if !public[domain+"Service"] {
@@ -333,6 +350,7 @@ var publicServices = []string{
 	publicaddressesv1connect.AddressesServiceName,
 	publicpartiesv1connect.PartiesServiceName,
 	affordancesv1connect.AffordancesServiceName,
+	publicoperationsv1connect.OperationsServiceName,
 }
 
 // localMethods answer without calling the mesh.

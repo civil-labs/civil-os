@@ -16,6 +16,7 @@ one port.
 | `civil.public.transfers.v1` | `RealPropertyTransfersService` | Real property transfers by transfer, parcel, map feature or party, with grantors, grantees, shares, codes and recordings. Paginated. |
 | `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s; the area also carries its own country's `id`. Countries (`GetCountries`, `GetCountriesByName`), each with an `etag` of its own; one country's names (`GetCountryNames`), with `own` marking its own name; and one country's administrative areas (`GetAdministrativeAreas`), each with an `etag`, all unpaginated. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary`; and for countries, `CreateCountry`, `CorrectCountry`, `DeleteCountry`, `AddCountryName`, `RemoveCountryName`; and for administrative areas, `CreateAdministrativeArea`, `CorrectAdministrativeArea`, `DeleteAdministrativeArea` (see [Writes](#writes)). |
 | `civil.public.parties.v1` | `PartiesService` | Parties (owners, grantors, grantees) by ID, each with the legal bounds and `etag` of the row it was read from, and the parties with a mailing address (paginated). See [Parties without a mailing address](#parties-without-a-mailing-address). Writes: `CreateParty`, `CorrectParty`, `ChangeParty`, `RetireParty`, `VoidParty`, `MovePartyBoundary`, `RemovePartyBoundary` (see [Writes](#writes)). |
+| `civil.public.operations.v1` | `OperationsService` | Long-running operations: `GetOperation`, `ListOperations` (newest first, by kind or state, paginated) and `CancelOperation`. The reads accept Connect GET. See [Long-running operations](#long-running-operations). |
 | `civil.public.instance.v1` | `InstanceService` | Instance metadata and auth issuer (no token needed) |
 
 Two packages only hold messages that other services share:
@@ -31,6 +32,10 @@ them up by. A link record, such as a parcel with a party's share, belongs to
 the side the request doesn't name. So the parcels at an address are
 `ParcelsService.GetParcelsByAddressId`, not an `AddressesService` RPC. See
 [`reverse-lookups-by-returned-type`](../../../docs/archive/reverse-lookups-by-returned-type/spec.md).
+
+The exception is an RPC that starts long work: it lives on its domain's
+service and returns an `Operation` (see
+[Long-running operations](#long-running-operations)).
 
 Requests are validated with [protovalidate](https://protovalidate.com) rules
 declared in the protos. For example, every parcel ID must be a UUID.
@@ -224,8 +229,9 @@ APIs that can return many results are paginated with cursors.
 `RealPropertyTransfersService` was the first, followed by the reverse lookups
 (`ParcelsService.GetParcelsByAddressId` and `GetParcelsByPartyId`,
 `ImprovementsService.GetImprovementsByAddressId` and
-`PartiesService.GetPartiesByAddressId`) and
-`ParcelsService.SearchParcelsAddresses`. They share these rules:
+`PartiesService.GetPartiesByAddressId`),
+`ParcelsService.SearchParcelsAddresses` and
+`OperationsService.ListOperations`. They share these rules:
 
 - **Request:** `optional int32 first` (the page size) and
   `optional string after` (a cursor from a previous page).
@@ -242,7 +248,9 @@ APIs that can return many results are paginated with cursors.
 - **Cursors are opaque.** Don't parse or build them. A cursor is only valid
   with the same filter (IDs, time range, or search query) as the request it
   came from; otherwise the request fails with `InvalidArgument`. `first` may
-  change between pages.
+  change between pages. A `ListOperations` cursor whose operation has since
+  been deleted also fails with `InvalidArgument`: start again from the
+  first page.
 - **Consistency:** pages are keyset-based, so results added or removed between
   requests don't shift later pages. The lookups have no snapshot: each page
   reads "now" again. **Search pages share a snapshot:** when `legal_as_of` is
@@ -251,6 +259,45 @@ APIs that can return many results are paginated with cursors.
 - **Search has a cap.** `SearchParcelsAddresses` returns at most 1,000 hits
   across all pages. After that, `has_next_page` is false: refine the query.
 - Only forward pagination (`first` / `after`) is supported for now.
+
+## Long-running operations
+
+Work that takes minutes, such as registering a modeling run, runs in the
+background. The RPC that starts it lives on its domain's service and
+returns at once with an `Operation` (`civil.public.operations.v1`). No
+civil-os RPC starts one yet: each feature that needs one adds it.
+
+To follow an operation:
+
+1. Call `OperationsService.GetOperation` with its `id`. It accepts Connect
+   GET, so it's cheap to poll.
+2. Back off between polls, from 1 second to 30: 1, 2, 4, 8, 16, 30, 30, …
+3. Stop when `done` is true. Then `result` is set: `response` when the
+   state is `STATE_SUCCEEDED` and the kind has a result (its message type
+   depends on the kind), or `error` (a `google.rpc.Status`) when the state
+   is `STATE_FAILED` or `STATE_CANCELLED`. A failed operation's
+   `error.details` may say more, such as a `google.rpc.BadRequest` naming
+   the rows it rejected.
+
+While it runs, the state is `STATE_QUEUED` or `STATE_RUNNING`, and
+`progress` (`done`, and `total` when known) may say how far it has got. `attempt` counts its
+starts: an attempt that fails with an error that may pass, or whose worker
+stops, is retried after a wait, so a job can be seen to start again.
+
+`CancelOperation` cancels a queued operation at once, and asks a running
+one to stop: it ends `STATE_CANCELLED` at its next safe point, unless it
+finishes first. Cancelling a finished operation changes nothing.
+
+`ListOperations` lists operations newest first, optionally by `kind` (such
+as `core.operation_retention`) and `state`, and is paginated (see
+[Pagination](#pagination)).
+
+Finished operations are kept for 30 days by default, then deleted:
+`GetOperation` is `NOT_FOUND` after that. Instances without job-runner
+answer `CancelOperation` with `UNAVAILABLE`, and run no jobs.
+
+For now, any caller the instance's policy allows can read and cancel any
+operation. Operation IDs are random.
 
 ## Searching parcels by address
 

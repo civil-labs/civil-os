@@ -1,6 +1,6 @@
 # Architecture
 
-civil-os is four services in front of one PostGIS database. Each deployment
+civil-os is five services in front of one PostGIS database. Each deployment
 serves one jurisdiction.
 
 ```
@@ -11,27 +11,28 @@ serves one jurisdiction.
                      │     gateway     │───────▶│ OIDC issuer       │
                      │  auth, CORS,    │  JWKS  │ (the instance's   │
                      │  public API     │        │ IdP)              │
-                     └─┬──────┬──────┬─┘        └───────────────────┘
-          mesh API     │      │      │  HTTP proxy
-     (Connect, HTTP/1) │      │      │
-             ┌─────────┘      │      └──────────┐
-             ▼                ▼                 ▼
-     ┌───────────────┐ ┌───────────────┐ ┌─────────────┐
-     │database-reader│ │database-writer│ │ tile-server │
-     │  *ReadService │ │ *WriteService │ │  (Martin)   │
-     │               │ │               │ │             │
-     └───────┬───────┘ └───────┬───────┘ └──────┬──────┘
-             └─────────────────┼────────────────┘
-                               ▼
-                     PostgreSQL + PostGIS
-                   (bitemporal `core` schema)
+                     └─┬─────┬─────┬─┬─┘        └───────────────────┘
+          mesh API     │     │     │ │  HTTP proxy
+     (Connect, HTTP/1) │     │     │ └───────────────────────┐
+             ┌─────────┘     │     └──────────┐              │
+             ▼               ▼                ▼              ▼
+     ┌───────────────┐ ┌───────────────┐ ┌─────────────┐ ┌─────────────┐
+     │database-reader│ │database-writer│ │ job-runner  │ │ tile-server │
+     │  *ReadService │ │ *WriteService │ │ *JobService │ │  (Martin)   │
+     │               │ │               │ │ + workers   │ │             │
+     └───────┬───────┘ └───────┬───────┘ └──────┬──────┘ └──────┬──────┘
+             └─────────────────┴────────┬───────┴───────────────┘
+                                        ▼
+                              PostgreSQL + PostGIS
+                  (bitemporal `core` schema, `jobs` queue)
 ```
 
 | Service | Code | Default port | Role |
 |---|---|---|---|
 | gateway | `services/gateway` | 8080 | The only public entry point. Validates OAuth 2.0 access tokens for civil-os's audience, applies CORS, serves the public API, maps public requests to mesh calls, and proxies `/tiles/` to the tile server. |
-| database-reader | `services/database-reader` | 50051 | Serves every mesh `*ReadService` with read-only SQL: parcels, improvements, land uses, zoning, affordance types, valuations, neighborhoods, real property transfers, addresses and parties. |
+| database-reader | `services/database-reader` | 50051 | Serves every mesh `*ReadService` with read-only SQL: parcels, improvements, land uses, zoning, affordance types, valuations, neighborhoods, real property transfers, addresses, parties and operations. |
 | database-writer | `services/database-writer` | 50052 | Serves `ParcelsWriteService` (the parcel writes), `AddressesWriteService` (the address, country and administrative area writes) `LandUsesWriteService` (the land use and land use type writes), `ImprovementsWriteService` (the improvement type writes), `AffordancesWriteService` (the affordance type writes), `PartiesWriteService` (the party writes) and `NeighborhoodsWriteService` (the neighborhood and definition writes). Optional: without it, the gateway answers writes with `Unavailable`. |
+| job-runner | `services/job-runner` | 50053 | Runs batch jobs: claims queued operations from `jobs.operations`, runs them in a worker pool per module, and schedules periodic jobs, such as `core.operation_retention`. Serves `OperationsJobService` (cancelling) and, as later features add them, each domain's `*JobService` (starting jobs). Optional: without it, the gateway answers starting and cancelling jobs with `Unavailable`, and nothing runs queued jobs. See [Jobs](#jobs). |
 | tile-server | `services/tile-server` | 3000 | [Martin](https://maplibre.org/martin/), serving vector tiles from the database's `core.get_parcel_tiles` function. |
 
 ## Public and mesh APIs
@@ -53,8 +54,10 @@ without breaking clients. Generated Go code for both is committed.
 ### Read/write split
 
 A mesh service is its public service's domain plus `ReadService` (served by
-the reader) or `WriteService` (served by the writer): `ParcelsService` has
-`ParcelsReadService` and `ParcelsWriteService`. New public services take a
+the reader), `WriteService` (served by the writer) or `JobService` (served
+by job-runner): `ParcelsService` has `ParcelsReadService` and
+`ParcelsWriteService`, and `OperationsService` has `OperationsReadService`
+and `OperationsJobService`. New public services take a
 plural domain name unless the noun has none (`ZoningService`), so going from
 a public service to its mesh service only swaps the suffix
 (`docs/archive/mesh-plural-service-names/spec.md`). The write services are
@@ -63,11 +66,12 @@ a public service to its mesh service only swaps the suffix
 and `NeighborhoodsWriteService`. The public API keeps one service for both
 reads and writes: the gateway sends the parcel, address, country,
 administrative area, land use, improvement type, affordance type, party,
-neighborhood and neighborhood definition writes to the writer, and every
-other RPC to the reader.
+neighborhood and neighborhood definition writes to the writer,
+`CancelOperation` (and, later, the RPCs that start jobs) to job-runner, and
+every other RPC to the reader.
 
 Each service gets its own database credentials
-(`CIVIL_OS_READER_DB_*` and `CIVIL_OS_WRITER_DB_*`). Deployments should give the
+(`CIVIL_OS_READER_DB_*`, `CIVIL_OS_WRITER_DB_*` and `CIVIL_OS_JOB_RUNNER_DB_*`). Deployments should give the
 reader a read-only role. The roles themselves are created outside this repo.
 
 ## Data model in brief
@@ -169,6 +173,7 @@ and variables together.
 | gateway | `CIVIL_OS_GATEWAY_INSTANCE_METADATA_URL`: `file://`, `s3://`, `gs://` or `azblob://` | `CIVIL_INSTANCE_METADATA_URL` | yes | |
 | gateway | `CIVIL_OS_GATEWAY_READER_HOST` | `CIVIL_DB_READER_HOST` | yes | |
 | gateway | `CIVIL_OS_GATEWAY_WRITER_HOST` | (new) | no; unset disables writes | |
+| gateway | `CIVIL_OS_GATEWAY_JOB_RUNNER_HOST` | (new) | no; unset disables starting and cancelling jobs | |
 | gateway | `CIVIL_OS_GATEWAY_TILE_SERVER_HOST` | `CIVIL_TILE_SERVER_HOST` | yes | |
 | gateway | `CIVIL_OS_GATEWAY_POLICY_DIR`: a directory of Rego files that replaces the default authorization policy, reloaded when it changes (see Authorization) | (new) | no; unset uses the embedded default | |
 | reader | `CIVIL_OS_READER_PORT` | `CIVIL_PORT` | no | `50051` |
@@ -187,9 +192,59 @@ job-runner's durations use Go's syntax (`30s`, `720h`). A value that doesn't
 parse, or is zero or negative, stops it at startup, naming the variable.
 
 `compose.yaml` is a complete working example of this configuration. Besides
-the four services it runs PostGIS, Dex, and SeaweedFS, an S3-compatible
+the five services it runs PostGIS, Dex, and SeaweedFS, an S3-compatible
 object store at `http://s3.localhost:8333`. The gateway reads its instance
 metadata from SeaweedFS through an `s3://` URL with the local endpoint.
+
+## Jobs
+
+Work that takes minutes runs in the background, in job-runner
+(`docs/batch-jobs/spec.md`). A client starts it with an RPC on the domain's
+public service, which returns an **operation**, and follows it with
+`OperationsService`: `GetOperation` (poll it, backing off from 1 second to
+30), `ListOperations` and `CancelOperation`.
+
+- **One table.** A job and the operation a client follows are one row of
+  `jobs.operations`, in its own `jobs` schema. It isn't bitemporal and has
+  no history twin. `core.operation_retention`, a periodic job, deletes
+  finished operations after `CIVIL_OS_JOB_RUNNER_OPERATION_RETENTION`.
+- **Kinds.** Each job kind belongs to a module (`<module>.<name>`), is
+  declared in Go and registered at startup (`internal/jobs`). Each module
+  has its own worker pool (`CIVIL_OS_JOB_RUNNER_<MODULE>_WORKERS`), so one
+  module's long jobs can't starve another's. A kind may name a concurrency
+  key, and two jobs with the same key never run at once.
+- **Claiming and leases.** A worker claims a queued job with
+  `FOR UPDATE SKIP LOCKED` and holds a 60-second lease, renewed every 20
+  seconds with any progress the job reported. If its worker dies, the lease
+  runs out and the job is claimed again, so **every job must be safe to
+  run twice**, or able to resume.
+- **Retries.** A job that fails with `InvalidArgument`, `FailedPrecondition`,
+  `NotFound`, `AlreadyExists`, `PermissionDenied`, `OutOfRange`, or an error
+  wrapped with `jobs.Permanent`, fails at once with that error. Any other
+  error is retried after 10 s, doubling to at most 10 minutes, up to the
+  kind's attempts (5 by default). An error that isn't a `*connect.Error`
+  is stored as `Internal` "job failed": its text may hold database detail,
+  so it's only logged, with the operation's trace ID.
+- **Cancellation** is cooperative. A queued job is cancelled at once. A
+  running one is asked to stop, sees it at its next lease renewal, and ends
+  `cancelled` unless it finishes first.
+- **Periodic jobs.** job-runner checks every 10 seconds and queues a
+  periodic kind's next job once the last ended its interval ago. A unique
+  index keeps it to one live job per kind across replicas.
+- **Shutdown.** On `SIGTERM`, job-runner stops claiming and gives running
+  jobs `CIVIL_OS_JOB_RUNNER_SHUTDOWN_GRACE`. Jobs still running then are
+  stopped and left for their leases to run out. None is marked failed.
+- **Responses.** A job's response is stored as a `google.protobuf.Any` of
+  its mesh type. The gateway maps it to the kind's public message, and
+  leaves out one with no mapping rather than show a mesh type.
+- **Grants.** job-runner's role needs `USAGE` on `jobs`, and `SELECT`,
+  `INSERT`, `UPDATE` and `DELETE` on `jobs.operations`, plus what each
+  kind's spec lists. The reader's role needs `USAGE` on `jobs` and
+  `SELECT` on `jobs.operations`.
+- **Who can see an operation.** Anyone the policy lets call
+  `OperationsService`, for now. Operation IDs are random, and a deployment
+  that wants to limit `ListOperations` or `CancelOperation` does so in its
+  policy.
 
 ## Object storage
 

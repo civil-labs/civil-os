@@ -199,7 +199,9 @@ break it.
   and claiming again at once after a job. Timings per finding 4.
 - `Cancel(ctx, publicID)`: queued → `cancelled` at once; running → sets
   `cancel_requested_at`; final → unchanged. The operation is returned as it
-  now is. It's served over the mesh in PR 3.
+  now is. It's served over the mesh in PR 3. A final operation isn't
+  written at all, so its `system_updated_at` doesn't move. An ID that
+  isn't a UUID is `InvalidArgument`, and an unknown one `NotFound`.
 - Shutdown: stop claiming, wait for the grace, then cancel the jobs'
   contexts and leave their leases to expire.
 - The periodic scheduler, with the spec's insert.

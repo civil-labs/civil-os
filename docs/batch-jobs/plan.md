@@ -136,6 +136,11 @@ These were checked against the code on `main` at `8bce5a0`.
 - `public_id` defaults to a v4 UUID;
 - an update sets `system_updated_at`.
 
+`database/neighborhoods_migration_integration_test.go` required the
+neighborhood change's two migrations to be the last. It now takes the
+first two from that change on, so later migrations, this one first, don't
+break it.
+
 **Checks:** `mise run check`; `mise run test:integration`, including
 `TestMigrationsApplyToEmptyDatabase` and `TestSystemUpdatedAtTriggers`.
 

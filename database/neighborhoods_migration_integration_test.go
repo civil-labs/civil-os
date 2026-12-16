@@ -38,12 +38,13 @@ FROM core.neighborhood_definitions GROUP BY 1 HAVING count(*) > 1`
 )
 
 // migratedBeforeNeighborhoods returns a database on the old schema, seeded,
-// and the two neighborhood migrations, which must be the last.
+// and the two neighborhood migrations: the first two from the change on.
+// Later migrations aren't applied.
 func migratedBeforeNeighborhoods(t *testing.T) (*pgx.Conn, [2]string) {
 	t.Helper()
 	conn, rest := migrated(t, neighborhoodsMigration)
-	if len(rest) != 2 {
-		t.Fatalf("%d migrations from the neighborhood change on; want its 2", len(rest))
+	if len(rest) < 2 {
+		t.Fatalf("%d migrations from the neighborhood change on; want at least its 2", len(rest))
 	}
 	// Two definitions, one non-legal, renamed so it has a history row. Three
 	// neighborhoods, North under both definitions. Legal and non-legal

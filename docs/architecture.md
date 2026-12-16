@@ -175,7 +175,16 @@ and variables together.
 | reader | `CIVIL_OS_READER_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | `CIVIL_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | yes (port defaults to `5432`) | |
 | writer | `CIVIL_OS_WRITER_PORT` | `CIVIL_PORT` | no | `50052` |
 | writer | `CIVIL_OS_WRITER_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | `CIVIL_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | yes (port defaults to `5432`) | |
+| job-runner | `CIVIL_OS_JOB_RUNNER_PORT` | (new) | no | `50053` |
+| job-runner | `CIVIL_OS_JOB_RUNNER_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | (new) | yes (port defaults to `5432`) | |
+| job-runner | `CIVIL_OS_JOB_RUNNER_<MODULE>_WORKERS`: how many of a module's jobs run at once, for each module with job kinds (today `CORE`) | (new) | no | `2` |
+| job-runner | `CIVIL_OS_JOB_RUNNER_SHUTDOWN_GRACE`: how long running jobs get to finish on `SIGTERM` | (new) | no | `30s` |
+| job-runner | `CIVIL_OS_JOB_RUNNER_OPERATION_RETENTION`: how long finished operations are kept | (new) | no | `720h` |
+| job-runner | `CIVIL_OS_JOB_RUNNER_OPERATION_RETENTION_INTERVAL`: how often retention runs | (new) | no | `1h` |
 | tile-server | `CIVIL_OS_TILE_SERVER_DATABASE_URL` | `DATABASE_URL` | yes | |
+
+job-runner's durations use Go's syntax (`30s`, `720h`). A value that doesn't
+parse, or is zero or negative, stops it at startup, naming the variable.
 
 `compose.yaml` is a complete working example of this configuration. Besides
 the four services it runs PostGIS, Dex, and SeaweedFS, an S3-compatible

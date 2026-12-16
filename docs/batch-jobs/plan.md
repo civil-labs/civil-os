@@ -169,15 +169,28 @@ break it.
 **2.3 The queue** (`feat: operations queue with leases`), `internal/jobs`:
 
 - `Enqueue`, used by starting RPCs in later specs and by the tests.
-- `claim`: the spec's statement for one module. On `23505` from the
-  one-running-per-key index, it moves that row's `run_after` 5 s on and
-  claims again.
+- `claim`, for one module: the spec's statement, split into a
+  `SELECT … FOR UPDATE SKIP LOCKED` and an `UPDATE` in one transaction,
+  with the update under a savepoint. On `23505` from the
+  one-running-per-key index, the worker then knows which row clashed: it
+  moves that row's `run_after` 5 s on and claims again. A claim also takes
+  only the kinds this job-runner has registered (`kind = ANY($kinds)`), so
+  during a rolling deploy an older replica leaves a newer kind's jobs
+  queued instead of failing them.
 - Lease renewal, writing progress in the same statement. A renewal that
   finds the row no longer leased to it, or with `cancel_requested_at`
   set, cancels the job's context.
+- Running a claimed attempt: decode the request, call `Run` (a panic
+  counts as an error), and classify its result. A timed-out attempt is
+  stored as `DeadlineExceeded` and is retryable.
 - `finish`, only `WHERE lease_owner = $worker`: succeeded with the
   response, failed with the error, or back to `queued` with the backoff.
-- The reaper.
+- The reaper. An expired lease goes back to `queued` after the backoff;
+  on the last attempt it fails with `Unavailable` ("the job's worker
+  stopped before it finished"); and with a cancel requested it becomes
+  `cancelled`.
+- The backoff's base and cap are in the timings of finding 4, so tests
+  can shorten them too.
 - Integration tests 1–3 of the spec, with test-only kinds.
 
 **2.4 Workers, cancellation and periodic jobs** (`feat: job worker pools and periodic jobs`):
@@ -186,7 +199,9 @@ break it.
   and claiming again at once after a job. Timings per finding 4.
 - `Cancel(ctx, publicID)`: queued → `cancelled` at once; running → sets
   `cancel_requested_at`; final → unchanged. The operation is returned as it
-  now is. It's served over the mesh in PR 3.
+  now is. It's served over the mesh in PR 3. A final operation isn't
+  written at all, so its `system_updated_at` doesn't move. An ID that
+  isn't a UUID is `InvalidArgument`, and an unknown one `NotFound`.
 - Shutdown: stop claiming, wait for the grace, then cancel the jobs'
   contexts and leave their leases to expire.
 - The periodic scheduler, with the spec's insert.
@@ -196,24 +211,35 @@ break it.
 
 - `core.operation_retention`, in `services/job-runner/retention.go`:
   deletes final operations older than the retention, 1000 at a time, one
-  transaction each, reporting progress. Integration test 8.
+  transaction each, reporting progress against a total counted at a fixed
+  cutoff when it starts. The batch size is a parameter, so the test uses
+  2. Integration test 8, and a second test that runs it through a
+  `Runner`.
+- `internal/envconfig`: `JobRunner`, and `Duration` and `Count`, which
+  refuse zero and negative values, naming the variable.
 - `services/job-runner`: `main.go`, `config.go` (every job-runner
-  variable of the spec's Configuration table, finding 3's worker counts,
-  refusing pre-rename `CIVIL_*` variables like the other services),
-  `grpc.health.v1.Health` and `/health`, serving once the database pings,
-  and a `dockerfile` like the writer's. Config unit tests, including bad,
-  zero and negative durations.
+  variable of the spec's Configuration table, refusing pre-rename
+  `CIVIL_*` variables like the other services), `grpc.health.v1.Health`
+  and `GET /health`, serving once the database pings, and a `dockerfile`
+  like the writer's. The worker counts of finding 3 are read by
+  `LoadWorkers` once the kinds are registered, since the retention kind
+  needs the rest of the config first. Config unit tests, including bad,
+  zero and negative durations, and `SharedEnv` gains job-runner's
+  variables. The writer serves only gRPC health, not `/health` as the
+  spec says; job-runner serves both, as the spec asks.
 - `compose.yaml`: a `job-runner` service with the writer's database
   settings and `CIVIL_OS_JOB_RUNNER_OPERATION_RETENTION_INTERVAL=5s`, and a
   health check on port 50053. The gateway doesn't depend on it yet.
-- `images.yml`: finding 5.
+  Retention then runs at every scheduler check, about every 10 s.
+- `images.yml`: finding 5. `README.md`'s image list and `.gitignore`'s
+  binaries gain `job-runner` too.
 - `docs/architecture.md`: the new variables in the configuration table,
   as `CLAUDE.md` requires when one is added. The rest of the doc changes
   in PR 3.
 
 **Checks:** `mise run check`; `mise run test:integration`; the stack
 starts in its own compose project, job-runner reports serving, and its
-logs show retention succeeding every 5 s.
+logs show retention succeeding about every 10 s.
 
 **PR description:** job-runner's grants (spec, Database grants), and that
 the chart's deployment follows in the chart repo.

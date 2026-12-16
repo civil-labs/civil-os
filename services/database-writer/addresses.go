@@ -18,6 +18,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/addressrow"
 	"github.com/civil-labs/civil-os/internal/etag"
 	addressesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1"
+	"github.com/civil-labs/civil-os/internal/tracectx"
 )
 
 // AddressServer implements AddressesWriteService
@@ -76,7 +77,7 @@ func inTx[T any](
 	idKey, id string,
 	fn func(tx pgx.Tx, traceID string) (T, error),
 ) (T, error) {
-	traceID := traceIDFromTraceparent(header.Get("traceparent"))
+	traceID := tracectx.FromTraceparent(header.Get("traceparent"))
 	logger = logger.With(slog.String("rpc", rpc), slog.String(idKey, id), slog.String("trace_id", traceID))
 	logger.Debug("received " + what + " write")
 

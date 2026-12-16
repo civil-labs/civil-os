@@ -144,6 +144,26 @@ services:
       timeout: 3s
       retries: 30
 
+  # Runs batch jobs. A 5 s retention interval makes retention run at every
+  # scheduler check (10 s), so the e2e test sees it succeed.
+  job-runner:
+    <<: *go-service
+    build:
+      context: .
+      dockerfile: services/job-runner/dockerfile
+    environment:
+      CIVIL_OS_LOG_LEVEL: INFO
+      CIVIL_OS_JOB_RUNNER_DB_HOST: db
+      CIVIL_OS_JOB_RUNNER_DB_USER: postgres
+      CIVIL_OS_JOB_RUNNER_DB_PASS: civil-os-dev
+      CIVIL_OS_JOB_RUNNER_DB_NAME: civil
+      CIVIL_OS_JOB_RUNNER_OPERATION_RETENTION_INTERVAL: 5s
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- --header 'Content-Type: application/json' --post-data '{}' http://127.0.0.1:50053/grpc.health.v1.Health/Check | grep -q SERVING"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   tile-server:
     <<: *go-service
     build:

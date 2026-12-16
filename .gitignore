@@ -39,10 +39,12 @@ go.work.sum
 # `go build .` inside a service's directory names the binary after it
 /services/database-reader/database-reader
 /services/database-writer/database-writer
+/services/job-runner/job-runner
 # `go build ./services/<name>` from the repo root
 /gateway
 /database-reader
 /database-writer
+/job-runner
 /tile-server
 
 # Generated at build/publish time, never committed

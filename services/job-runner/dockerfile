@@ -1,0 +1,30 @@
+# Build from the repository root:
+#   docker build -f services/job-runner/dockerfile .
+
+# 1. Build stage
+FROM golang:1.26.1-alpine3.23 AS builder
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+# Build a static binary
+RUN CGO_ENABLED=0 GOOS=linux go build -o /app/job-runner ./services/job-runner
+
+# 2. Run stage
+FROM alpine:3.24
+
+# Create a non-root user
+RUN adduser -D -u 1001 jobrunneruser
+
+# Copy in the binary
+COPY --from=builder --chown=jobrunneruser:jobrunneruser /app/job-runner /app/job-runner
+
+RUN wget -qO/bin/grpc_health_probe https://github.com/grpc-ecosystem/grpc-health-probe/releases/download/v0.4.19/grpc_health_probe-linux-amd64 && \
+    chmod +x /bin/grpc_health_probe
+
+# Switch to the non-root user
+USER 1001
+
+EXPOSE 50053
+
+CMD ["/app/job-runner"]

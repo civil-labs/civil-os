@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-10 |
-| **Status** | Draft, written with [`../archive/object-storage/intent.md`](../archive/object-storage/intent.md). Accepted when merged. |
+| **Status** | Draft, written with [`../object-storage/intent.md`](../object-storage/intent.md). Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem
@@ -18,7 +18,7 @@ database-reader or database-writer and waits. Some planned work takes minutes:
 - **Registering a modeling run:** check its files' keys and checksums, and
   record the catalog rows.
 - **Upkeep:** removing orphaned objects, expired request IDs
-  ([`../request-ids/intent.md`](../request-ids/intent.md)), and similar.
+  ([`../../request-ids/intent.md`](../../request-ids/intent.md)), and similar.
 
 A call held open that long runs into proxy and client timeouts, and the work is
 lost if a pod restarts partway through. Nothing in the stack runs jobs or
@@ -27,7 +27,7 @@ schedules them.
 ## Proposed outcome
 
 - **A new service** (working name `job-runner`) runs batch jobs. It owns the
-  buckets they use ([`../archive/object-storage/intent.md`](../archive/object-storage/intent.md))
+  buckets they use ([`../object-storage/intent.md`](../object-storage/intent.md))
   and issues their signed URLs. database-writer stays the home of short
   synchronous writes.
 - **A queue in Postgres** that workers claim with `FOR UPDATE SKIP LOCKED`, or
@@ -66,4 +66,4 @@ schedules them.
 
 - Moving existing synchronous writes into jobs.
 - Running openavmkit models. Modelers run them on their own machines and
-  register the results ([`../modeling-runs/intent.md`](../modeling-runs/intent.md)).
+  register the results ([`../../modeling-runs/intent.md`](../../modeling-runs/intent.md)).

@@ -15,7 +15,7 @@ import (
 
 var discard = slog.New(slog.NewTextHandler(io.Discard, nil))
 
-// Integration test 8 of docs/batch-jobs/spec.md: retention deletes only
+// Integration test 8 of docs/archive/batch-jobs/spec.md: retention deletes only
 // final operations older than the retention, in batches, and leaves running
 // and recent ones.
 func TestOperationRetention(t *testing.T) {

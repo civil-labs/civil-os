@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-14 |
-| **Status** | Draft. Depends on [`../platform-architecture/intent.md`](../platform-architecture/intent.md), [`../batch-jobs/intent.md`](../batch-jobs/intent.md) (the job service, working name `job-runner`) and [`../live-updates/intent.md`](../live-updates/intent.md). Accepted when merged. |
+| **Status** | Draft. Depends on [`../platform-architecture/intent.md`](../platform-architecture/intent.md), [`../archive/batch-jobs/intent.md`](../archive/batch-jobs/intent.md) (the job service, working name `job-runner`) and [`../live-updates/intent.md`](../live-updates/intent.md). Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Related** | The module service grouping intent (PR #196), whose cross-module read question this relies on |
 

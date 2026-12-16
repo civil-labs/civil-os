@@ -61,7 +61,7 @@ test reads, run `mise run check` yourself.
   doesn't name. See `docs/archive/reverse-lookups-by-returned-type/spec.md`.
   The exception: an RPC that starts a job lives on the domain's service and
   returns an `Operation`, which is a handle, not a record
-  (`docs/batch-jobs/spec.md`).
+  (`docs/archive/batch-jobs/spec.md`).
 - **Writes follow the pattern in `docs/archive/address-writes/spec.md`:** no `Update`
   verbs, a field mask, legal bounds and an etag on the read message, and a
   response message per RPC that holds it.

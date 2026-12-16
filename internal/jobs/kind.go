@@ -1,6 +1,6 @@
 // Package jobs is the batch job machinery job-runner runs: job kinds, the
 // queue in jobs.operations, worker pools and periodic scheduling
-// (docs/batch-jobs/spec.md).
+// (docs/archive/batch-jobs/spec.md).
 package jobs
 
 import (

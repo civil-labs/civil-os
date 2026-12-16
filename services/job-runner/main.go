@@ -1,6 +1,6 @@
 // job-runner runs civil-os batch jobs: it claims queued operations from
 // jobs.operations, runs them, and schedules periodic kinds
-// (docs/batch-jobs/spec.md).
+// (docs/archive/batch-jobs/spec.md).
 package main
 
 import (

@@ -6,7 +6,7 @@
 | **Date** | 2026-12-12 |
 | **Status** | Draft. Accepted when merged. |
 | **Intent** | [`intent.md`](intent.md) |
-| **Used by** | [`../../valuation-certification/intent.md`](../../valuation-certification/intent.md), [`../../modeling-runs/intent.md`](../../modeling-runs/intent.md), [`../../batch-jobs/intent.md`](../../batch-jobs/intent.md), [`../../roll-exports/intent.md`](../../roll-exports/intent.md) |
+| **Used by** | [`../../valuation-certification/intent.md`](../../valuation-certification/intent.md), [`../../modeling-runs/intent.md`](../../modeling-runs/intent.md), [`../batch-jobs/intent.md`](../batch-jobs/intent.md), [`../../roll-exports/intent.md`](../../roll-exports/intent.md) |
 
 This spec sets out how civil-os stores files: how a deployment provides
 buckets, how objects are laid out and catalogued, how clients upload and
@@ -47,7 +47,7 @@ Today the only object read is the gateway's instance metadata, opened with
 | URL lifetime | **15 minutes** for upload and download URLs. A feature may choose shorter. |
 | Upload size | **One `PUT`, at most 5000 MiB**, the smaller of S3's single-`PUT` limit (5 GiB) and Azure's single `Put Blob` limit (5000 MiB). A feature may set a lower limit. No multipart yet ([Designed for multipart](#designed-for-multipart)). |
 | Checksums | **The client declares a checksum and the size when it asks for an upload URL. The server decides which algorithms it accepts**, per purpose, and today every purpose accepts only SHA-256. Messages carry the algorithm with the value, so adding one later is an enum value and code, not a message change ([Checksums](#checksums)). On S3 the signed URL binds the checksum and size, so the store refuses a mismatched upload. On every host, the server streams the object and checks both before recording it. That check is the only one on Azure and on stores that ignore checksum headers. |
-| Unused uploads | **Uploads land under `pending/`, which a lifecycle rule expires after 7 days.** Recording copies a verified upload to its permanent key and deletes the pending object. A cleanup job for orphans is added once the job service exists ([`../../batch-jobs/intent.md`](../../batch-jobs/intent.md)). |
+| Unused uploads | **Uploads land under `pending/`, which a lifecycle rule expires after 7 days.** Recording copies a verified upload to its permanent key and deletes the pending object. A cleanup job for orphans is added once the job service exists ([`../batch-jobs/intent.md`](../batch-jobs/intent.md)). |
 | Encryption at rest | **Required, with host-managed keys as the default.** Customer-managed keys are a deployment's choice, with the extra grants listed per host. SSE-C (keys sent by the client) is never used. |
 | CORS | **Set by infrastructure code, with the same origins the gateway allows**, for `PUT` and `GET` only. |
 | Local store | **SeaweedFS** in compose and in integration tests, in place of the intent's MinIO, which no longer publishes community images or binaries. **Azurite** tests the Azure path. |

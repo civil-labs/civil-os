@@ -6,7 +6,7 @@
 | **Date** | 2026-12-14 |
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **Siblings** | [`../archive/neighborhood-writes/intent.md`](../archive/neighborhood-writes/intent.md), which assigns one parcel at a time and leaves this out; [`../batch-jobs/intent.md`](../batch-jobs/intent.md), for work too large for one call |
+| **Siblings** | [`../archive/neighborhood-writes/intent.md`](../archive/neighborhood-writes/intent.md), which assigns one parcel at a time and leaves this out; [`../archive/batch-jobs/intent.md`](../archive/batch-jobs/intent.md), for work too large for one call |
 
 ## Problem
 
@@ -43,7 +43,7 @@ a client that does the spatial work itself from the parcel tiles.
 - **Parcels with no geometry** can't be placed by shape. They're reported
   and skipped, never guessed.
 - **Size.** A whole county is a large batch. Above some size, the work
-  belongs to the batch job service ([`../batch-jobs/intent.md`](../batch-jobs/intent.md))
+  belongs to the batch job service ([`../archive/batch-jobs/intent.md`](../archive/batch-jobs/intent.md))
   as a long-running operation, not one synchronous call.
 - **No real places.** Tests and fixtures use the synthetic parcel grid.
 

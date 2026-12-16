@@ -21,7 +21,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Integration tests 1-3 of docs/batch-jobs/spec.md, with test-only kinds
+// Integration tests 1-3 of docs/archive/batch-jobs/spec.md, with test-only kinds
 // in module testmod.
 
 // fast are timings short enough for tests.

@@ -102,7 +102,7 @@ code. They fill in what the spec leaves to the plan.
    `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. PR 1 needs compose
    changes only, no gateway code.
 7. **Docs that cite this feature** and move with it in PR 4:
-   `docs/batch-jobs/intent.md`, `docs/modeling-runs/intent.md` and
+   `docs/archive/batch-jobs/intent.md`, `docs/modeling-runs/intent.md` and
    `docs/valuation-certification/intent.md` (and any intent merged meanwhile
    that links `object-storage/`).
 

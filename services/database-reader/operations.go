@@ -13,7 +13,7 @@ import (
 )
 
 // GetOperation and ListOperations read jobs.operations
-// (docs/batch-jobs/spec.md, Public API).
+// (docs/archive/batch-jobs/spec.md, Public API).
 
 func (s *APIServer) GetOperation(
 	ctx context.Context,

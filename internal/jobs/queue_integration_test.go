@@ -24,9 +24,10 @@ import (
 // Integration tests 1-3 of docs/batch-jobs/spec.md, with test-only kinds
 // in module testmod.
 
-// fast are timings short enough for tests.
+// fast are timings short enough for tests. The lease is 20 renewals long,
+// so a busy CI runner doesn't lose a live worker's lease to the reaper.
 var fast = Timings{
-	Lease:       300 * time.Millisecond,
+	Lease:       time.Second,
 	Renew:       50 * time.Millisecond,
 	Reap:        50 * time.Millisecond,
 	Poll:        20 * time.Millisecond,
@@ -189,18 +190,31 @@ func TestJobFailures(t *testing.T) {
 	}
 
 	flaky := enqueue(t, db, r, "testmod.flaky", nil)
+	step(t, w, true)
 	for attempt := 1; attempt <= 3; attempt++ {
-		before := time.Now()
-		step(t, w, true)
 		got := read(t, db, flaky.ID)
 		if attempt < 3 {
 			if got.State != StateQueued || got.Error != nil || got.EndTime != nil {
 				t.Fatalf("after attempt %d: %+v", attempt, got)
 			}
-			// Not due until the backoff has passed.
-			step(t, w, false)
-			wait := backoff(attempt, fast.BackoffBase, fast.BackoffMax)
-			time.Sleep(time.Until(before.Add(wait)) + 20*time.Millisecond)
+			// Due the backoff after the failure was written: run_after and
+			// system_updated_at are set in one transaction, so the check
+			// doesn't depend on how fast the test runs.
+			var due time.Duration
+			if err := db.QueryRow(context.Background(), `SELECT extract(epoch FROM run_after - system_updated_at)::float8 * 1e9
+				FROM jobs.operations WHERE public_id = $1`, flaky.ID).Scan(&due); err != nil {
+				t.Fatal(err)
+			}
+			if want := backoff(attempt, fast.BackoffBase, fast.BackoffMax); due.Round(time.Millisecond) != want {
+				t.Fatalf("after attempt %d: due %v after the failure; want %v", attempt, due, want)
+			}
+			waitFor(t, "the retry to be claimed", func() bool {
+				found, err := w.step(context.Background(), context.Background())
+				if err != nil {
+					t.Fatal(err)
+				}
+				return found
+			})
 			continue
 		}
 		if got.State != StateFailed || got.Attempt != 3 || connect.Code(got.Error.GetCode()) != connect.CodeInternal ||

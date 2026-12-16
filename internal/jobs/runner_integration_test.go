@@ -98,9 +98,13 @@ func TestModulePools(t *testing.T) {
 	quick := enqueue(t, db, r, "othermod.quick", nil)
 	start(t, db, r, "test/1", map[string]int{"testmod": 1, "othermod": 1}, time.Second)
 
+	// testmod's only worker is busy before othermod's job is looked at:
+	// the two modules' workers start independently, so the quick job may
+	// otherwise finish before the slow one is claimed.
+	waitState(t, db, slow.ID, StateRunning)
 	waitState(t, db, quick.ID, StateSucceeded)
 	if got := read(t, db, slow.ID).State; got != StateRunning {
-		t.Errorf("testmod's first job is %s; want running", got)
+		t.Errorf("testmod's first job is %s; want still running", got)
 	}
 	if got := read(t, db, waiting.ID).State; got != StateQueued {
 		t.Errorf("testmod's second job is %s; want queued behind its only worker", got)

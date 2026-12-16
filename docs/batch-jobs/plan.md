@@ -227,7 +227,13 @@ the chart's deployment follows in the chart repo.
 - `mise run generate`.
 - Reader: `GetOperation` and `ListOperations` over `jobs.operations`, with
   the spec's ordering, filters, `first`/`after` pagination and `PageInfo`.
-  Integration test 10.
+  The cursor holds the last row's public ID, as `id_cursor.go` does, so the
+  internal `operation_id` stays out of the API. The next page looks that
+  row's `created_at` and `operation_id` up through the unique `public_id`
+  index, then reads on with `(created_at, operation_id) < ($1, $2)` from the
+  list indexes. An `after` naming an operation retention has deleted is
+  `InvalidArgument`. Integration test 10, including two operations created
+  in one transaction falling on either side of a page boundary.
 - job-runner: `OperationsJobService.CancelOperation`, calling `Cancel`.
 - Gateway: `CIVIL_OS_GATEWAY_JOB_RUNNER_HOST` (finding 6); `GetOperation`
   and `ListOperations` to the reader, `CancelOperation` to job-runner with

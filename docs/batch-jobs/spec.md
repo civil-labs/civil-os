@@ -183,9 +183,11 @@ A `Run` that returns an error is classified:
   goes back to `queued` with `run_after` at 10 s × 2^(attempt−1), at most
   10 minutes, and fails after `max_attempts` with the last error.
 
-An error that isn't a `*connect.Error` is stored as `Internal`, with the
-message `job failed`: its text is logged, with the trace ID, not stored,
-since it may hold database detail.
+Any other error is stored as `Internal` with the message `job failed`, not
+with its own text. That text may include database details, such as table
+names or row values, and anyone who can read the operation would see them.
+job-runner logs the full text with the operation's trace ID, so an operator
+can still find it.
 
 ### Cancellation
 

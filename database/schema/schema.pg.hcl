@@ -17,6 +17,13 @@ schema "extensions" {
   comment = "schema for isolated extensions"
 }
 
+// Not core: core keeps only the shared core, and its tables are bitemporal
+// with history twins, which operations aren't. A schema of its own also keeps
+// job-runner's grants small (docs/batch-jobs/spec.md, Decisions: Schema).
+schema "jobs" {
+  comment = "schema for the batch job queue"
+}
+
 extension "postgis" {
   schema = schema.extensions
 
@@ -5696,6 +5703,240 @@ function "normalize_name" {
 }
 
 ##############################
+### Jobs
+##############################
+
+// The batch job queue, and the operations clients follow: one row is both
+// (docs/batch-jobs/spec.md, The operations table). Working state, so no
+// history twin; operation retention deletes finished rows.
+table "operations" {
+  schema = schema.jobs
+
+  column "operation_id" {
+    type = bigint
+    null = false
+
+    identity {
+      generated = ALWAYS
+    }
+  }
+
+  column "public_id" {
+    type    = uuid
+    null    = false
+    default = sql("gen_random_uuid()")
+  }
+
+  // The kind's module, and its full name, <module>.<name>.
+  column "module" {
+    type = text
+    null = false
+  }
+
+  column "kind" {
+    type = text
+    null = false
+  }
+
+  column "state" {
+    type = text
+    null = false
+  }
+
+  // The mesh request, binary protobuf.
+  column "request" {
+    type = bytea
+    null = true
+  }
+
+  // The mesh response, binary protobuf, when the kind has one.
+  column "response" {
+    type = bytea
+    null = true
+  }
+
+  // A google.rpc.Status, binary protobuf.
+  column "error" {
+    type = bytea
+    null = true
+  }
+
+  column "progress_done" {
+    type = bigint
+    null = true
+  }
+
+  column "progress_total" {
+    type = bigint
+    null = true
+  }
+
+  // Raised on each claim.
+  column "attempt" {
+    type    = integer
+    null    = false
+    default = 0
+  }
+
+  // Copied from the kind when queued.
+  column "max_attempts" {
+    type = integer
+    null = false
+  }
+
+  // Not claimed before this; retry backoff sets it.
+  column "run_after" {
+    type    = timestamptz
+    null    = false
+    default = sql("now()")
+  }
+
+  // The claiming worker, <host>/<pid>/<n>.
+  column "lease_owner" {
+    type = text
+    null = true
+  }
+
+  column "lease_expires_at" {
+    type = timestamptz
+    null = true
+  }
+
+  column "cancel_requested_at" {
+    type = timestamptz
+    null = true
+  }
+
+  column "concurrency_key" {
+    type = text
+    null = true
+  }
+
+  column "periodic" {
+    type    = boolean
+    null    = false
+    default = false
+  }
+
+  column "created_at" {
+    type    = timestamptz
+    null    = false
+    default = sql("now()")
+  }
+
+  // The first claim.
+  column "started_at" {
+    type = timestamptz
+    null = true
+  }
+
+  column "ended_at" {
+    type = timestamptz
+    null = true
+  }
+
+  column "system_updated_at" {
+    type    = timestamptz
+    null    = false
+    default = sql("now()")
+  }
+
+  column "trace_id" {
+    type = varchar(32)
+    null = false
+  }
+
+  primary_key {
+    columns = [column.operation_id]
+  }
+
+  index "idx_operations_public_id" {
+    unique  = true
+    columns = [column.public_id]
+  }
+
+  // Claiming: a module's queued jobs, earliest first.
+  index "idx_operations_claim" {
+    columns = [column.module, column.run_after]
+    where   = "(state = 'queued')"
+  }
+
+  // The reaper: expired leases.
+  index "idx_operations_lease" {
+    columns = [column.lease_expires_at]
+    where   = "(state = 'running')"
+  }
+
+  // Two jobs with the same concurrency key never run at once.
+  index "idx_operations_running_key" {
+    unique  = true
+    columns = [column.concurrency_key]
+    where   = "(state = 'running')"
+  }
+
+  // At most one queued or running job of each periodic kind.
+  index "idx_operations_live_periodic" {
+    unique  = true
+    columns = [column.kind]
+    where   = "(periodic AND state IN ('queued', 'running'))"
+  }
+
+  // Retention: finished operations, oldest first.
+  index "idx_operations_ended" {
+    columns = [column.ended_at]
+    where   = "(ended_at IS NOT NULL)"
+  }
+
+  // ListOperations: newest first, all kinds or one.
+  index "idx_operations_list" {
+    on {
+      column = column.created_at
+      desc   = true
+    }
+    on {
+      column = column.operation_id
+      desc   = true
+    }
+  }
+
+  index "idx_operations_kind_list" {
+    on {
+      column = column.kind
+    }
+    on {
+      column = column.created_at
+      desc   = true
+    }
+    on {
+      column = column.operation_id
+      desc   = true
+    }
+  }
+
+  check "chk_operations_state" {
+    expr = "state IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')"
+  }
+
+  // ended_at is set exactly when the state is final.
+  check "chk_operations_ended" {
+    expr = "(state IN ('succeeded', 'failed', 'cancelled')) = (ended_at IS NOT NULL)"
+  }
+
+  // A lease exists exactly while running.
+  check "chk_operations_lease" {
+    expr = "(state = 'running') = (lease_owner IS NOT NULL) AND (state = 'running') = (lease_expires_at IS NOT NULL)"
+  }
+
+  check "chk_operations_response" {
+    expr = "response IS NULL OR state = 'succeeded'"
+  }
+
+  check "chk_operations_error" {
+    expr = "error IS NULL OR state IN ('failed', 'cancelled')"
+  }
+}
+
+##############################
 ### Geometry Functions
 ##############################
 
@@ -6857,6 +7098,22 @@ trigger "touch_land_uses_system_updated_at" {
 
 trigger "touch_improvement_types_system_updated_at" {
   on = table.improvement_types
+
+  before {
+    insert = false
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.touch_system_updated_at
+  }
+}
+
+trigger "touch_operations_system_updated_at" {
+  on = table.operations
 
   before {
     insert = false

@@ -2,15 +2,12 @@ package main
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"math"
 	"slices"
-	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -664,20 +661,4 @@ func lookupID(ctx context.Context, tx pgx.Tx, query, publicID, field string) (in
 		return 0, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("%s %s not found", field, publicID))
 	}
 	return id, err
-}
-
-// traceIDFromTraceparent returns the trace ID from a W3C traceparent header
-// ("00-<32 hex trace id>-<16 hex span id>-<2 hex flags>"), or a new random
-// 32-hex-character ID when the header is absent or invalid (spec decision C2).
-func traceIDFromTraceparent(header string) string {
-	parts := strings.Split(strings.TrimSpace(header), "-")
-	if len(parts) == 4 && len(parts[0]) == 2 && parts[0] != "ff" && len(parts[1]) == 32 && len(parts[2]) == 16 && len(parts[3]) == 2 {
-		traceID := strings.ToLower(parts[1])
-		if _, err := hex.DecodeString(traceID); err == nil && traceID != strings.Repeat("0", 32) {
-			return traceID
-		}
-	}
-	b := make([]byte, 16)
-	_, _ = rand.Read(b) // crypto/rand.Read never returns an error on supported platforms
-	return hex.EncodeToString(b)
 }

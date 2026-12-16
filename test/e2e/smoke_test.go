@@ -44,6 +44,8 @@ import (
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/landuses/v1/landusesv1connect"
 	neighborhoodsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1/neighborhoodsv1connect"
+	operationsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/operations/v1"
+	"github.com/civil-labs/civil-os/api/gen/go/civil/public/operations/v1/operationsv1connect"
 	parcelsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/parcels/v1"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/parcels/v1/parcelsv1connect"
 	partiesv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/parties/v1"
@@ -1553,6 +1555,45 @@ func TestSmoke(t *testing.T) {
 		}
 		if res.Msg.GetMetadata().GetFields()["name"].GetStringValue() == "" {
 			t.Errorf("metadata = %v", res.Msg.GetMetadata())
+		}
+	})
+
+	// job-runner runs retention every scheduler check (10 s) in compose.
+	t.Run("operations", func(t *testing.T) {
+		ops := operationsv1connect.NewOperationsServiceClient(httpClient, gatewayURL, connect.WithHTTPGet())
+		kind := "core.operation_retention"
+		succeeded := operationsv1.State_STATE_SUCCEEDED
+		var found *operationsv1.Operation
+		deadline := time.Now().Add(30 * time.Second)
+		for found == nil {
+			res, err := ops.ListOperations(ctx, authed(token, &operationsv1.ListOperationsRequest{Kind: &kind, State: &succeeded}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(res.Msg.Operations) > 0 {
+				found = res.Msg.Operations[0]
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("no core.operation_retention operation succeeded within 30 s")
+			}
+			time.Sleep(time.Second)
+		}
+		if !found.GetDone() || found.GetKind() != kind || found.EndTime == nil || found.GetError() != nil {
+			t.Errorf("listed retention operation: %+v", found)
+		}
+
+		got, err := ops.GetOperation(ctx, authed(token, &operationsv1.GetOperationRequest{Id: found.GetId()}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !proto.Equal(got.Msg.Operation, found) {
+			t.Errorf("GetOperation = %+v; want the listed %+v", got.Msg.Operation, found)
+		}
+
+		_, err = ops.CancelOperation(ctx, authed(token, &operationsv1.CancelOperationRequest{Id: "0b5e1c4e-3f6a-4c1d-9a63-5d2f1b7c8e90"}))
+		if connect.CodeOf(err) != connect.CodeNotFound {
+			t.Errorf("CancelOperation of an unknown ID: %v; want NotFound", err)
 		}
 	})
 }

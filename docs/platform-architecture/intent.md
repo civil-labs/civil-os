@@ -147,7 +147,7 @@ is a custom export today, if it exists at all.
 ### 4. Modules are isolated in operation
 
 - Jobs are queued and prioritized per module
-  ([`../batch-jobs/intent.md`](../batch-jobs/intent.md)), so one module's long jobs
+  ([`../archive/batch-jobs/intent.md`](../archive/batch-jobs/intent.md)), so one module's long jobs
   can't starve another's.
 - A module's schema can move to its own Postgres cluster later, through config, so it
   can be restored, scaled or moved on its own.

@@ -6,7 +6,7 @@
 | **Date** | 2026-12-14 |
 | **Status** | Draft. Builds on [`../platform-architecture/intent.md`](../platform-architecture/intent.md) and doesn't amend it. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **Related** | [`../archive/object-storage/intent.md`](../archive/object-storage/intent.md), [`../batch-jobs/intent.md`](../batch-jobs/intent.md) |
+| **Related** | [`../archive/object-storage/intent.md`](../archive/object-storage/intent.md), [`../archive/batch-jobs/intent.md`](../archive/batch-jobs/intent.md) |
 
 ## Problem
 

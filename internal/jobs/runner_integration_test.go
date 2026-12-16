@@ -14,7 +14,7 @@ import (
 	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
-// Integration tests 4-7 and 9 of docs/batch-jobs/spec.md.
+// Integration tests 4-7 and 9 of docs/archive/batch-jobs/spec.md.
 
 // start runs a Runner until the test ends, and returns a function that
 // stops it and waits for it.

@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-10 |
-| **Status** | Draft. Depends on [`../archive/object-storage/intent.md`](../archive/object-storage/intent.md) and [`../batch-jobs/intent.md`](../batch-jobs/intent.md). Accepted when merged. |
+| **Status** | Draft. Depends on [`../archive/object-storage/intent.md`](../archive/object-storage/intent.md) and [`../archive/batch-jobs/intent.md`](../archive/batch-jobs/intent.md). Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem

@@ -15,7 +15,7 @@ import (
 )
 
 // OperationServer serves OperationsService: reads from the database
-// reader, cancels to job-runner (docs/batch-jobs/spec.md).
+// reader, cancels to job-runner (docs/archive/batch-jobs/spec.md).
 type OperationServer struct {
 	dbReaderClient  meshoperationsv1connect.OperationsReadServiceClient
 	jobRunnerClient meshoperationsv1connect.OperationsJobServiceClient // nil when job-runner isn't configured

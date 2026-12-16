@@ -19,7 +19,7 @@ schema "extensions" {
 
 // Not core: core keeps only the shared core, and its tables are bitemporal
 // with history twins, which operations aren't. A schema of its own also keeps
-// job-runner's grants small (docs/batch-jobs/spec.md, Decisions: Schema).
+// job-runner's grants small (docs/archive/batch-jobs/spec.md, Decisions: Schema).
 schema "jobs" {
   comment = "schema for the batch job queue"
 }
@@ -5707,7 +5707,7 @@ function "normalize_name" {
 ##############################
 
 // The batch job queue, and the operations clients follow: one row is both
-// (docs/batch-jobs/spec.md, The operations table). Working state, so no
+// (docs/archive/batch-jobs/spec.md, The operations table). Working state, so no
 // history twin; operation retention deletes finished rows.
 table "operations" {
   schema = schema.jobs

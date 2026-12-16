@@ -13,8 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Tests for the jobs.operations table (docs/batch-jobs/spec.md, The
-// operations table; docs/batch-jobs/plan.md, step 1.2).
+// Tests for the jobs.operations table (docs/archive/batch-jobs/spec.md, The
+// operations table; docs/archive/batch-jobs/plan.md, step 1.2).
 
 // insertOperation inserts a queued operation of the given kind, in module
 // test, and returns its operation_id.

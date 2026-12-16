@@ -18,7 +18,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Integration test 10 of docs/batch-jobs/spec.md: GetOperation and
+// Integration test 10 of docs/archive/batch-jobs/spec.md: GetOperation and
 // ListOperations, with filters, ordering, pagination and NotFound.
 
 // seedOperations inserts five operations and returns their public IDs by

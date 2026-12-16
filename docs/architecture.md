@@ -199,7 +199,7 @@ metadata from SeaweedFS through an `s3://` URL with the local endpoint.
 ## Jobs
 
 Work that takes minutes runs in the background, in job-runner
-(`docs/batch-jobs/spec.md`). A client starts it with an RPC on the domain's
+(`docs/archive/batch-jobs/spec.md`). A client starts it with an RPC on the domain's
 public service, which returns an **operation**, and follows it with
 `OperationsService`: `GetOperation` (poll it, backing off from 1 second to
 30), `ListOperations` and `CancelOperation`.

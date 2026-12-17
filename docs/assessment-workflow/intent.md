@@ -126,8 +126,9 @@ this, each on its own, and don't line up end to end:
 
    References between these tables may use foreign keys, in `core` now
    and inside the module later. References to parcels, improvements and
-   transfers are public_ids, checked when written, so the move doesn't
-   turn them into references across modules.
+   transfers are public_ids, checked when written, as every reference
+   that leaves a module's schema will be (PR #235), so the move changes
+   none of them.
 2. **A chain of immutable, registered objects**, each named by public_id
    and naming what it was made from:
 

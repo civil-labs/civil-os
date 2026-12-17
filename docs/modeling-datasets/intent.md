@@ -113,8 +113,11 @@ All in the real property assessment module
   transfer codes for valid sales, or flag them and leave the filter to the
   tools? Land Painter lets a user flag sales: is that flag kept with the
   input set?
-- **Cost values.** Land Painter can use cost-approach values. civil-os
-  holds none. Are they in scope, or provided by the tool's user?
+- **Cost values.** Land Painter can use cost-approach values. They come
+  from cost estimate sets
+  ([`../cost-estimates/intent.md`](../cost-estimates/intent.md)), which
+  are built from a dataset. Does a dataset request take a cost estimate
+  set to join in, or do tools download the two and join them?
 - **Reuse.** Should a dataset with the same legal date and filters be
   reused rather than written again? Can one be requested for part of the
   jurisdiction?

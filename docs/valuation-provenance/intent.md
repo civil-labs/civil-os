@@ -7,13 +7,14 @@
 | **Status** | Draft, written at the owner's request. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Part of** | [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
-| **Depends on** | [`../valuation-certification/intent.md`](../valuation-certification/intent.md), [`../modeling-runs/intent.md`](../modeling-runs/intent.md) |
+| **Depends on** | [`../valuation-certification/intent.md`](../valuation-certification/intent.md), [`../modeling-runs/intent.md`](../modeling-runs/intent.md), [`../cost-estimates/intent.md`](../cost-estimates/intent.md) |
 | **Used by** | [`../roll-exports/intent.md`](../roll-exports/intent.md), [`../valuation-writes/intent.md`](../valuation-writes/intent.md) |
 
 ## Problem
 
 [Roll Reviewer](https://github.com/civil-labs/opencama-roll-reviewer) builds
-a roll from several modeling runs. Its user picks, parcel by parcel and
+a roll from several modeling runs and cost estimate sets. Its user picks,
+parcel by parcel and
 improvement by improvement, which run's value applies, and may set a value
 by hand. Then it pushes the certified roll to civil-os
 ([`../valuation-certification/intent.md`](../valuation-certification/intent.md)).
@@ -34,10 +35,12 @@ That choice is lost on the way in:
 - **A value has parts, from different tools.** openavmkit values a parcel
   as a whole, and its land through its vacant-land model.
   [Land Painter](https://github.com/JohnKossa/land_painter) values land
-  through land tables. The roll holds land, market and assessed values per
-  parcel, and a value per improvement. An office may take the market value
-  from a run and the land value from a land table, and split the rest
-  between a parcel's improvements. Nothing records which part came from
+  through land tables. Cost tools value improvements one at a time, from a
+  cost book ([`../cost-estimates/intent.md`](../cost-estimates/intent.md)).
+  The roll holds land, market and assessed values per parcel, and a value
+  per improvement. An office may take the market value from a run, the
+  land value from a land table, and an outbuilding's value from a cost
+  estimate, and split the rest between a parcel's improvements. Nothing records which part came from
   where, or how it was split.
 
 ## Proposed outcome
@@ -50,6 +53,7 @@ All in the real property assessment module
    value, the source is one of:
    - **a run**: the run, and the model group that valued the parcel;
    - **a land table set**: for land values;
+   - **a cost estimate set**: for improvement values;
    - **derived**: computed from the parcel's other values, such as market
      value less land value, or an improvement's share of that, with the
      rule named;

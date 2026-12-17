@@ -6,14 +6,14 @@
 | **Date** | 2026-12-16 |
 | **Status** | Draft, written at the owner's request. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **New with it** | [`../modeling-datasets/intent.md`](../modeling-datasets/intent.md), [`../valuation-provenance/intent.md`](../valuation-provenance/intent.md) |
+| **New with it** | [`../modeling-datasets/intent.md`](../modeling-datasets/intent.md), [`../cost-estimates/intent.md`](../cost-estimates/intent.md), [`../valuation-provenance/intent.md`](../valuation-provenance/intent.md) |
 | **Lines up** | [`../modeling-runs/intent.md`](../modeling-runs/intent.md), [`../valuation-certification/intent.md`](../valuation-certification/intent.md), [`../roll-certification/intent.md`](../roll-certification/intent.md), [`../roll-exports/intent.md`](../roll-exports/intent.md), [`../valuation-writes/intent.md`](../valuation-writes/intent.md), [`../platform-architecture/intent.md`](../platform-architecture/intent.md) |
 
 ## Problem
 
-An assessment office produces an assessment period's roll with four tools,
-each run by its own users, that pass their work to one another through
-civil-os:
+An assessment office produces an assessment period's roll with several
+tools, each run by its own users, that pass their work to one another
+through civil-os:
 
 1. **[Land Painter](https://github.com/JohnKossa/land_painter)** draws
    neighborhoods and tunes land tables against sales. It exports each
@@ -26,12 +26,16 @@ civil-os:
    models on the model groups its user picks. A run values each parcel in
    its groups as a whole. Its vacant-land model values the land alone, and
    SHAP contributions explain each prediction.
-3. **[Roll Reviewer](https://github.com/civil-labs/opencama-roll-reviewer)**
+3. **Cost tools** look each improvement up in a cost book, a schedule of
+   construction costs, and estimate its replacement cost new, its
+   depreciation and its cost value.
+4. **[Roll Reviewer](https://github.com/civil-labs/opencama-roll-reviewer)**
    imports several runs, from openavmkit or other tools, for different
-   parcels and neighborhoods. Its user decides which run's value applies to
-   each parcel and improvement, keeps the draft roll, and once the roll is
-   final pushes it to civil-os, recording where each value came from.
-4. **[opengrids](https://github.com/JohnKossa/opengrids_engine)** takes a
+   parcels and neighborhoods, and cost estimates for improvements. Its user
+   decides which source's value applies to each parcel and improvement,
+   keeps the draft roll, and once the roll is final pushes it to civil-os,
+   recording where each value came from.
+5. **[opengrids](https://github.com/JohnKossa/opengrids_engine)** takes a
    certified roll and every modeling object behind it, and builds a
    comparable-sales grid for every property in that assessment period. Each
    grid's adjustments must agree with the model that produced the subject's
@@ -73,10 +77,16 @@ this, each on its own, and don't line up end to end:
   and per improvement, and opengrids needs that choice for every value.
 - **Parcels and improvements are valued differently.** openavmkit values
   a parcel as a whole, and its land through the vacant model. Land Painter
-  values land through land tables. The roll holds a land, market and
+  values land through land tables. Cost tools value improvements one at a
+  time. The roll holds a land, market and
   assessed value per parcel, and a value per improvement. How a parcel's
   value is split, and which tool each part came from, isn't recorded
   anywhere.
+- **Cost estimates have no home.** The runs intent stores model runs:
+  per-parcel predictions by model group, with SHAP contributions. A cost
+  estimate is per improvement, from a cost book, with no model or sales,
+  and is only evidence if the book and edition are recorded. The datasets
+  intent asks where cost values come from, since civil-os holds none.
 - **Roll exports assume the model lives outside civil-os.** They say a
   grid's "SHAP contributions and predictions come from the valuation model,
   not civil-os", and give opengrids the neighborhoods with legal standing
@@ -93,7 +103,7 @@ this, each on its own, and don't line up end to end:
 1. **One module.** Everything in this workflow belongs to the real property
    assessment module ([`../platform-architecture/intent.md`](../platform-architecture/intent.md)):
    - valuations and rolls, moved out of `core`;
-   - modeling datasets, input sets and runs;
+   - modeling datasets, input sets, runs and cost estimate sets;
    - their catalog tables, object storage purposes, batch job kinds, RPCs
      and policy package.
    References inside the module may use foreign keys. References to core
@@ -103,10 +113,14 @@ this, each on its own, and don't line up end to end:
    and naming what it was made from:
 
    ```
-   dataset ──▶ input sets ──▶ runs ──▶ certified roll ──▶ grids
-   (civil-os)   (Land Painter)  (openavmkit,   (Roll Reviewer)   (opengrids)
-                                 other tools)
+   dataset ──┬──▶ input sets ──▶ runs ───────────┬──▶ certified roll ──▶ grids
+             │    (Land Painter) (openavmkit,    │    (Roll Reviewer)    (opengrids)
+             │                   other tools)    │
+             └──▶ cost estimate sets ────────────┘
+                  (cost tools)
    ```
+
+   civil-os makes the dataset; the tools in brackets make the rest.
 
    - **A dataset** ([`../modeling-datasets/intent.md`](../modeling-datasets/intent.md))
      is a snapshot of the module's and the core's data, as files, made on
@@ -119,12 +133,16 @@ this, each on its own, and don't line up end to end:
      holds per-parcel predictions in one format for every tool, the sales
      and universe values its models saw, and its contributions. It names
      its dataset and input sets.
+   - **A cost estimate set** ([`../cost-estimates/intent.md`](../cost-estimates/intent.md))
+     holds per-improvement cost estimates and names its cost book, edition
+     and dataset. Land Painter and openavmkit may use one too.
    - **A certified roll** ([`../valuation-certification/intent.md`](../valuation-certification/intent.md))
      records a source for each value
      ([`../valuation-provenance/intent.md`](../valuation-provenance/intent.md)).
    - **Grids** are built outside civil-os, from the roll and what it cites.
 3. **From a roll back to its evidence.** Given a certified roll's ID, a
-   client can list every run, input set and dataset behind its values, and
+   client can list every run, input set, cost estimate set and dataset
+   behind its values, and
    download their files. That is all opengrids needs.
 4. **Drafts stay in the tools.** civil-os stores what a tool registers and
    the certified roll. Land Painter sessions and Roll Reviewer's draft
@@ -194,9 +212,11 @@ when its work starts:
   2. register a neighborhood set and a land table set built from it;
   3. register two runs that name the dataset and the sets, each covering
      different model groups;
-  4. certify a roll whose values cite one run or the other, parcel by
-     parcel, and a land table set for land;
-  5. from the roll's ID alone, list every run, set and dataset behind each
+  4. register a cost estimate set built from the dataset;
+  5. certify a roll whose values cite one run or the other, parcel by
+     parcel, a land table set for land, and the cost estimate set for some
+     improvements;
+  6. from the roll's ID alone, list every run, set and dataset behind each
      value, and download the files an opengrids example needs to build a
      grid for a parcel valued by each run.
 - Every intent named in "Lines up" agrees with this one, or says where it

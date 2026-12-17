@@ -6,7 +6,7 @@
 | **Date** | 2026-12-16 |
 | **Status** | Draft, written at the owner's request. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **New with it** | [`../modeling-datasets/intent.md`](../modeling-datasets/intent.md), [`../cost-estimates/intent.md`](../cost-estimates/intent.md), [`../valuation-provenance/intent.md`](../valuation-provenance/intent.md) |
+| **New with it** | [`../modeling-datasets/intent.md`](../modeling-datasets/intent.md), [`../cost-estimates/intent.md`](../cost-estimates/intent.md), [`../enrichment-sets/intent.md`](../enrichment-sets/intent.md), [`../valuation-provenance/intent.md`](../valuation-provenance/intent.md) |
 | **Lines up** | [`../modeling-runs/intent.md`](../modeling-runs/intent.md), [`../valuation-certification/intent.md`](../valuation-certification/intent.md), [`../roll-certification/intent.md`](../roll-certification/intent.md), [`../roll-exports/intent.md`](../roll-exports/intent.md), [`../valuation-writes/intent.md`](../valuation-writes/intent.md), [`../platform-architecture/intent.md`](../platform-architecture/intent.md) |
 
 ## Problem
@@ -71,6 +71,13 @@ this, each on its own, and don't line up end to end:
   The SHAP contributions file holds the dollars, not the square footage or
   the time-adjusted price the model saw. The runs intent stores the first
   and not the second.
+- **Enrichment has no home.** openavmkit enriches parcels with data
+  civil-os doesn't hold, such as Census data, distances to water and parks
+  from OpenStreetMap, and the office's own columns, such as waterfront
+  access. When the models use them, the SHAP contributions explain values
+  with them, and opengrids must show them on grids. They aren't civil-os
+  fields, their sources drift, and several runs and tools use the same
+  ones.
 - **A roll records its sources once, optionally, for the whole roll.**
   Valuation certification lists "optionally the modeling runs it came
   from" among its metadata questions. The workflow picks a run per parcel
@@ -78,8 +85,8 @@ this, each on its own, and don't line up end to end:
 - **Parcels and improvements are valued differently.** openavmkit values
   a parcel as a whole, and its land through the vacant model. Land Painter
   values land through land tables. Cost tools value improvements one at a
-  time. The roll holds a land, market and
-  assessed value per parcel, and a value per improvement. How a parcel's
+  time. The roll holds a land, market and assessed value per parcel, and a
+  value per improvement. How a parcel's
   value is split, and which tool each part came from, isn't recorded
   anywhere.
 - **Cost estimates have no home.** The runs intent stores model runs:
@@ -113,11 +120,13 @@ this, each on its own, and don't line up end to end:
    and naming what it was made from:
 
    ```
-   dataset ──┬──▶ input sets ──▶ runs ───────────┬──▶ certified roll ──▶ grids
-             │    (Land Painter) (openavmkit,    │    (Roll Reviewer)    (opengrids)
-             │                   other tools)    │
-             └──▶ cost estimate sets ────────────┘
-                  (cost tools)
+   dataset ─┬─▶ input sets ──────┐
+            │   (Land Painter)   │
+            ├─▶ enrichment sets ─┴─▶ runs ───────────┐
+            │   (openavmkit,         (openavmkit,    │
+            │    other tools)         other tools)   │
+            └─▶ cost estimate sets ──────────────────┴─▶ certified roll ──▶ grids
+                (cost tools)                             (Roll Reviewer)    (opengrids)
    ```
 
    civil-os makes the dataset; the tools in brackets make the rest.
@@ -132,7 +141,12 @@ this, each on its own, and don't line up end to end:
    - **A run** ([`../modeling-runs/intent.md`](../modeling-runs/intent.md))
      holds per-parcel predictions in one format for every tool, the sales
      and universe values its models saw, and its contributions. It names
-     its dataset and input sets.
+     its dataset, input sets and enrichment sets, and tags each feature as
+     a dataset field, an enrichment field or one it derived itself.
+   - **An enrichment set** ([`../enrichment-sets/intent.md`](../enrichment-sets/intent.md))
+     holds per-parcel values from outside civil-os, with a dictionary
+     defining each field and its source. Runs and land table sets name
+     the sets whose fields they use.
    - **A cost estimate set** ([`../cost-estimates/intent.md`](../cost-estimates/intent.md))
      holds per-improvement cost estimates and names its cost book, edition
      and dataset. Land Painter and openavmkit may use one too.
@@ -141,8 +155,8 @@ this, each on its own, and don't line up end to end:
      ([`../valuation-provenance/intent.md`](../valuation-provenance/intent.md)).
    - **Grids** are built outside civil-os, from the roll and what it cites.
 3. **From a roll back to its evidence.** Given a certified roll's ID, a
-   client can list every run, input set, cost estimate set and dataset
-   behind its values, and
+   client can list every run, input set, enrichment set, cost estimate set
+   and dataset behind its values, and
    download their files. That is all opengrids needs.
 4. **Drafts stay in the tools.** civil-os stores what a tool registers and
    the certified roll. Land Painter sessions and Roll Reviewer's draft
@@ -172,10 +186,11 @@ when its work starts:
     model group and market value, with land value when the run has one.
     Tool-specific files are optional.
   - A run stores the sales and universe values its models saw, beside the
-    contributions.
-  - Runs and input sets name the dataset they were built from.
+    contributions, and tags where each feature came from.
+  - Runs and input sets name the dataset they were built from, and the
+    enrichment sets whose fields they use.
   - A land table set holds the tables, their adjustments, with filters on
-    dataset fields, and the per-parcel results.
+    dataset or enrichment fields, and the per-parcel results.
   - This answers its question on linking runs to rolls: rolls cite runs,
     and a run a certified roll cites can't be deleted.
 - **[`valuation-certification`](../valuation-certification/intent.md):**

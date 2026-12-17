@@ -68,6 +68,9 @@ All in the real property assessment module
 4. **Field names are civil-os's, documented and versioned.** An input set
    or run that filters or models on a field names it as the dataset does.
    Land Painter's adjustments then mean the same thing in every office.
+   Fields civil-os doesn't hold come from enrichment sets
+   ([`../enrichment-sets/intent.md`](../enrichment-sets/intent.md)), named
+   by set and field.
 5. **Input sets and runs name their dataset.** Registering one checks that
    the dataset exists, and that its keys are in it.
 6. **One exporter.** A certified roll's export

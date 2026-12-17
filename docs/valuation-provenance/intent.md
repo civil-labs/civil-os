@@ -70,8 +70,8 @@ All in the real property assessment module
    are all the module's own, so sources are foreign keys. A run, set or
    dataset that a certified roll cites can't be deleted.
 4. **From a roll to its evidence.** One read takes a certified roll and
-   returns every run, input set and dataset its values cite, directly or
-   through the runs, with the parcels each covers. Each one's files can
+   returns every run, input set, enrichment set, cost estimate set and
+   dataset its values cite, directly or through the runs, with the parcels each covers. Each one's files can
    then be downloaded with signed URLs. This is what opengrids pulls to
    build an assessment period's grids.
 5. **Corrections keep sources.** A value corrected after certification,

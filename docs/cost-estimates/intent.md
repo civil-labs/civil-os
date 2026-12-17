@@ -51,8 +51,7 @@ All in the real property assessment module
    ([`../modeling-runs/intent.md`](../modeling-runs/intent.md)): signed
    uploads, then a batch job that checks the files and records the
    catalog. Once registered, it never changes. A revised estimate is a
-   new set naming the old one as its source, holding only the estimates
-   that changed. The rest is read from its source.
+   new set naming the old one as its source.
 2. **A catalog row per set**, with:
    - a public_id;
    - who made it, and when;
@@ -68,14 +67,12 @@ All in the real property assessment module
 3. **A civil-os format, not a tool's.** An estimates file has one row per
    improvement, keyed by the improvement's public_id, with:
    - replacement cost new;
-   - depreciation: its parts when the tool gives them, or its total;
+   - depreciation, with its parts when the tool gives them;
+   - the cost value;
    - the cost book entry each was looked up from, and the multipliers
      that vary by improvement, such as quality.
-   Nothing computable or held elsewhere is stored: the cost value is
-   replacement cost new less depreciation, a total follows from its
-   parts, and the characteristics the tool looked up (area, quality,
-   age) come from the set's dataset. civil-os computes the cost value
-   when the set is downloaded or a roll that cites it is checked.
+   The characteristics the tool looked up (area, quality, age) aren't
+   repeated: they're in the set's dataset.
    Converting a tool's export happens outside the registration job.
 4. **Keys are checked, not tied.** Improvement public_ids are checked
    against the set's dataset at registration, and stored without foreign
@@ -94,9 +91,10 @@ All in the real property assessment module
 
 - **civil-os doesn't hold cost books.** Many are licensed. A set records
   which book and entry an estimate came from, not the book's tables.
-- **Only new data is stored**
+- **No repeated data**
   ([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md),
-  Constraints).
+  Constraints): set-wide values once, and characteristics named from the
+  dataset, not copied.
 - **The format is tool-neutral and versioned.**
 - **Synthetic data only**, including any example cost book entries.
 - **Schema changes:** the owner generates the migrations

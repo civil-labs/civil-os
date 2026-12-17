@@ -58,9 +58,7 @@ All in the real property assessment module
    ([`../modeling-runs/intent.md`](../modeling-runs/intent.md), items 6 and
    7): signed uploads, then a batch job that checks the files and records
    the catalog. A registered set never changes. A change is a new set that
-   names the old one as its source and holds only what changed: the
-   columns it adds or replaces, and the rows whose values differ. The rest
-   is read from its source.
+   names the old one as its source.
 2. **A catalog row per set**, with:
    - a public_id;
    - who made it, and when;
@@ -72,9 +70,9 @@ All in the real property assessment module
 3. **Values in a values file:** one row per parcel, keyed by its public_id,
    with one column per enrichment field. Keys are checked against the
    set's dataset at registration, and stored without foreign keys.
-   A field civil-os holds, or can compute from what it holds, isn't
-   enrichment: land area from geometry, a centroid's coordinates and the
-   like come from the dataset, and registration rejects them.
+   A field the set's dataset already holds, such as a centroid's
+   coordinates or its computed acreage, isn't enrichment: runs name the
+   dataset's field, and registration rejects a copy.
 4. **The set defines its own fields.** A field dictionary, part of the
    set, describes each column:
    - its name, unique within the set;
@@ -95,9 +93,7 @@ All in the real property assessment module
    Only the last kind is stored in the run.
 7. **Listed and downloaded like other objects.** Any caller the policy
    allows can list sets and download their files. opengrids reads the
-   values a grid shows, and their meaning and source, from the set. When
-   a set is a revision, the download assembles it from its sources on
-   request; the assembled file is a cache and expires.
+   values a grid shows, and their meaning and source, from the set.
 8. **Evidence for a roll.** A set that a cited run or input set names is
    part of the roll's evidence
    ([`../valuation-provenance/intent.md`](../valuation-provenance/intent.md),
@@ -107,10 +103,10 @@ All in the real property assessment module
 
 - **civil-os never fetches enrichment data.** Tools gather it. civil-os
   stores and checks what they register.
-- **Only new data is stored**
+- **No repeated data**
   ([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md),
-  Constraints). A set holds only values that exist nowhere else in
-  civil-os.
+  Constraints). A set holds values no other object holds, and runs name
+  its fields rather than copy them.
 - **The format is tool-neutral and versioned**, apart from the fields
   themselves, which each set defines.
 - **Licenses travel with the data.** Each field records its source's
@@ -127,8 +123,6 @@ All in the real property assessment module
   checksums its catalog states.
 - A set whose values file has a column its dictionary doesn't describe,
   or a parcel not in its dataset, is rejected with the reasons.
-- A revision that changes one field for a few parcels stores only those
-  values, and downloads in full, matching its source everywhere else.
 - A run that uses the waterfront flag names the set. An opengrids example
   built from the roll's evidence shows the flag on a grid, with its
   description and source.
@@ -145,7 +139,7 @@ All in the real property assessment module
   were measured to (a downtown, the water polygons), as evidence for an
   appeal?
 - **Detecting copies.** How does registration tell that a field repeats
-  one civil-os holds: by name only, or by comparing values?
+  one the dataset holds: by name only, or by comparing values?
 - **Field types.** Which types are allowed: numbers, booleans, categories
   with their categories listed, dates, text?
 - **Becoming a civil-os field.** When every office uses a field, such as

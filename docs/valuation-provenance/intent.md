@@ -64,8 +64,7 @@ All in the real property assessment module
    - every run or set named is registered;
    - every parcel it is cited for is in it;
    - the value matches the source's, within a tolerance, unless it's
-     marked as adjusted, with a reason. The difference follows from the
-     value and its source, so it isn't stored.
+     marked as adjusted, with a reason and the difference recorded.
    An unknown source or a parcel missing from it rejects the roll, with
    the reasons.
 3. **Sources are references inside the module.** Rolls, runs and input sets
@@ -74,8 +73,8 @@ All in the real property assessment module
 4. **From a roll to its evidence.** One read takes a certified roll and
    returns every run, input set, enrichment set, cost estimate set and
    dataset its values cite, directly or through the runs, with the parcels
-   each covers. Each one's files can then be downloaded with signed URLs. This is what opengrids pulls to
-   build an assessment period's grids.
+   each covers. Each one's files can then be downloaded with signed URLs.
+   This is what opengrids pulls to build an assessment period's grids.
 5. **Corrections keep sources.** A value corrected after certification,
    for instance by an appeal decision
    ([`../valuation-writes/intent.md`](../valuation-writes/intent.md)),
@@ -94,14 +93,12 @@ All in the real property assessment module
   changes ([`../modeling-runs/intent.md`](../modeling-runs/intent.md),
   item 7), so a source means the same thing years later.
 - **The values are still the record.** A source explains a value and never
-  replaces it. Reads and tax figures use the stored values. They are the
-  one place the workflow keeps a copy: a value taken unchanged from a run
-  repeats its prediction
-  ([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md),
+  replaces it. Reads and tax figures use the stored values.
+- **Sources are references.** A source is the cited object, the
+  derivation rule's name, or a manual value's reason. What the cited
+  object already holds, such as a parcel's model group, isn't copied
+  into it ([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md),
   Constraints).
-- **Sources store only references.** A source is the cited object, the
-  derivation rule's name, or a manual value's reason. Nothing it could
-  look up in the cited object is copied into it.
 - **Synthetic data only.**
 - **Schema changes:** the owner generates the migrations
   ([`atlas-migrations` skill](../../.claude/skills/atlas-migrations/SKILL.md)).

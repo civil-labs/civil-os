@@ -70,8 +70,8 @@ cover everything around it.
   writing another's tables.
 - "Voiding a referenced record is rejected" would let one office block another's
   correction.
-- Each domain means something different by legal time: tax years for assessment,
-  recording instants for the clerk, real time for parking.
+- Each domain means something different by legal time: assessment periods for
+  assessment, recording instants for the clerk, real time for parking.
 
 **Not every jurisdiction wants every domain.** A city may want parking but not
 assessment. A county may want assessment and recordings but run parking on another

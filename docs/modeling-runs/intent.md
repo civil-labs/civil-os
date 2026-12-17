@@ -31,10 +31,10 @@ So:
   generate assessment neighborhoods (groups of parcels that market evidence
   shows trade as a unit) and land tables with tools such as
   [land_painter](https://github.com/JohnKossa/land_painter), then feed them to
-  a run. They are rarely reused in another year or by another modeler, but
-  they are evidence for the values in a roll, and must outlive the run
-  unchanged. Today they live on the modeler's disk, in each tool's own
-  export format. The neighborhood tables hold only neighborhoods with legal
+  a run. They are rarely reused in another assessment period or by another
+  modeler, but they are evidence for the values in a roll, and must outlive
+  the run unchanged. Today they live on the modeler's disk, in each tool's
+  own export format. The neighborhood tables hold only neighborhoods with legal
   standing ([`../archive/neighborhood-writes/intent.md`](../archive/neighborhood-writes/intent.md)).
 
 Runs aren't certified values and must stay out of the legal valuation tables

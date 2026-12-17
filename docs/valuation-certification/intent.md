@@ -58,9 +58,9 @@ Certified rolls only. Modeling runs have their own tables
 
 ## Questions for the spec
 
-- **Roll metadata:** name or tax year, who certified it and when, the uploaded
-  file's reference and checksum, and optionally the modeling runs it came from
-  (a nullable link, never a foreign key into run tables).
+- **Roll metadata:** name or assessment period, who certified it and when, the
+  uploaded file's reference and checksum, and optionally the modeling runs it
+  came from (a nullable link, never a foreign key into run tables).
 - **`valuation_date`:** drop it, or keep it as the assessment date, which can
   fall outside the roll's range?
 - **Correct verbs.** One Correct per row (`CorrectParcelValuation`), a bulk

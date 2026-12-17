@@ -69,7 +69,7 @@ All in the real property assessment module
    returns every run, input set and dataset its values cite, directly or
    through the runs, with the parcels each covers. Each one's files can
    then be downloaded with signed URLs. This is what opengrids pulls to
-   build a year's grids.
+   build an assessment period's grids.
 5. **Corrections keep sources.** A value corrected after certification,
    for instance by an appeal decision
    ([`../valuation-writes/intent.md`](../valuation-writes/intent.md)),

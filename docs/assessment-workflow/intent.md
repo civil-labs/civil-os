@@ -11,8 +11,9 @@
 
 ## Problem
 
-An assessment office produces a year's roll with four tools, each run by
-its own users, that pass their work to one another through civil-os:
+An assessment office produces an assessment period's roll with four tools,
+each run by its own users, that pass their work to one another through
+civil-os:
 
 1. **[Land Painter](https://github.com/JohnKossa/land_painter)** draws
    neighborhoods and tunes land tables against sales. It exports each
@@ -32,8 +33,9 @@ its own users, that pass their work to one another through civil-os:
    final pushes it to civil-os, recording where each value came from.
 4. **[opengrids](https://github.com/JohnKossa/opengrids_engine)** takes a
    certified roll and every modeling object behind it, and builds a
-   comparable-sales grid for every property that year. Each grid's
-   adjustments must agree with the model that produced the subject's value.
+   comparable-sales grid for every property in that assessment period. Each
+   grid's adjustments must agree with the model that produced the subject's
+   value.
 
 Each step needs the step before it to have left its output in civil-os,
 unchanged and findable by ID. The intents written so far cover pieces of
@@ -141,7 +143,7 @@ when its work starts:
   uses. Its useful parts move there:
   - the certified view of parcel and improvement rows, read from history at
     the certification time;
-  - roll names and years;
+  - roll names and assessment periods;
   - its open questions on undoing a certification and on what else is
     frozen.
   Roll exports and valuation writes then depend on valuation certification

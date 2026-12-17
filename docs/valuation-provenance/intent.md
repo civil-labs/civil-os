@@ -45,8 +45,10 @@ That choice is lost on the way in:
 
 ## Proposed outcome
 
-All in the real property assessment module
-([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md)).
+All in the real property assessment module, built in `core` first for a
+demo and moved into the module later
+([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md),
+outcome 1).
 
 1. **Every value in a certified roll names its source**, per component.
    For each parcel's market value and land value, and each improvement's
@@ -67,8 +69,9 @@ All in the real property assessment module
      marked as adjusted, with a reason and the difference recorded.
    An unknown source or a parcel missing from it rejects the roll, with
    the reasons.
-3. **Sources are references inside the module.** Rolls, runs and input sets
-   are all the module's own, so sources are foreign keys. A run, set or
+3. **Sources are foreign keys.** Rolls, runs and the sets sit together,
+   in `core` for the demo and in the module after, so sources are foreign
+   keys. A run, set or
    dataset that a certified roll cites can't be deleted.
 4. **From a roll to its evidence.** One read takes a certified roll and
    returns every run, input set, enrichment set, cost estimate set and

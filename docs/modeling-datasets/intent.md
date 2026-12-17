@@ -43,8 +43,10 @@ civil-os holds all of these, but can't hand them over as a whole:
 
 ## Proposed outcome
 
-All in the real property assessment module
-([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md)).
+All in the real property assessment module, built in `core` first for a
+demo and moved into the module later
+([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md),
+outcome 1).
 
 1. **A dataset is a snapshot, made on request.** A client asks for one, as
    of a legal date. A batch job writes it to object storage, reading one

@@ -44,8 +44,10 @@ civil-os has no place for them:
 
 ## Proposed outcome
 
-All in the real property assessment module
-([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md)).
+All in the real property assessment module, built in `core` first for a
+demo and moved into the module later
+([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md),
+outcome 1).
 
 1. **A cost estimate set** is registered like an input set or run
    ([`../modeling-runs/intent.md`](../modeling-runs/intent.md)): signed

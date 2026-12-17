@@ -105,19 +105,29 @@ this, each on its own, and don't line up end to end:
 - **The tables aren't the module's.** Valuations are in `core`. The
   platform intent moves assessment's tables into the module's own schema,
   and valuation certification changes `core.valuations` in place. Runs,
-  input sets, datasets and rolls belong together in one module.
+  input sets, datasets and rolls belong together in one module, but that
+  move waits until after a working demo (outcome 1).
 
 ## Proposed outcome
 
-1. **One module.** Everything in this workflow belongs to the real property
-   assessment module ([`../platform-architecture/intent.md`](../platform-architecture/intent.md)):
-   - valuations and rolls, moved out of `core`;
-   - modeling datasets, input sets, runs and cost estimate sets;
+1. **One module, later.** Everything in this workflow belongs to the real
+   property assessment module ([`../platform-architecture/intent.md`](../platform-architecture/intent.md)):
+   - valuations and rolls;
+   - modeling datasets, input sets, enrichment sets, runs and cost
+     estimate sets;
    - their catalog tables, object storage purposes, batch job kinds, RPCs
      and policy package.
-   References inside the module may use foreign keys. References to core
-   records (parcels, improvements, transfers) are public_ids, checked when
-   written.
+
+   To get a working demo of the workflow out quickly, it's built in `core`
+   first, next to `core.valuations`, which stay where they are. Object
+   keys and job kinds use the `assessment` module ID the object storage
+   docs already use. Moving the tables, RPCs and policy into the module
+   comes after, as its own breaking change, which the owner accepts.
+
+   References between these tables may use foreign keys, in `core` now
+   and inside the module later. References to parcels, improvements and
+   transfers are public_ids, checked when written, so the move doesn't
+   turn them into references across modules.
 2. **A chain of immutable, registered objects**, each named by public_id
    and naming what it was made from:
 
@@ -211,7 +221,7 @@ when its work starts:
   - This answers its question on linking runs to rolls: rolls cite runs,
     and a run a certified roll cites can't be deleted.
 - **[`valuation-certification`](../valuation-certification/intent.md):**
-  - Its roll lives in the module's schema.
+  - Its roll moves to the module's schema with the rest, after the demo.
   - Its upload carries a source for each value, as in the provenance
     intent.
 - **[`roll-exports`](../roll-exports/intent.md):**
@@ -274,10 +284,12 @@ when its work starts:
   `CIVIL_OS_JOB_RUNNER_ASSESSMENT_ROLL_UPLOADS_BUCKET_URL`). Is real
   property assessment that module, or will personal property, exemptions
   or appeals be modules of their own, and the ID say which this is?
+  Object keys carry the ID from the demo on, so it's best settled before
+  the first object is stored.
 - **Order of work.** Datasets come first, since input sets and runs name
   them. Then input sets, runs, valuation certification with provenance, and
-  exports. Does moving valuations out of `core` come before certification,
-  or with it?
+  exports. Moving it all into the module comes last, after the demo
+  works.
 - **Grids back in civil-os.** opengrids' grids defend values in appeals.
   Should a roll's grids be registered in civil-os too, like runs, or stay
   with the grid application?

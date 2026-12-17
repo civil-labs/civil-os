@@ -10,18 +10,18 @@
 
 ## Problem
 
-An assessment roll is certified once a year: from then on, its values are
-the official ones, used for tax bills and defended in appeals. Work
+An assessment roll is certified once per assessment period: from then on, its
+values are the official ones, used for tax bills and defended in appeals. Work
 downstream of the roll needs to know which values those are and that they
 won't change underneath it. One example is the comparable-sales grids that
-defend a year's values in appeals. Another is studies of what changes to
-land or improvements do to values at different tax rates.
+defend an assessment period's values in appeals. Another is studies of what
+changes to land or improvements do to values at different tax rates.
 
 civil-os has no notion of certification:
 
 - `core.valuations` is a valuation run: `public_id`, `legacy_id`,
   `valuation_date`, `system_updated_at` and `trace_id`. It has no name or
-  year, no status, and nothing that says whether it's final.
+  assessment period, no status, and nothing that says whether it's final.
 - `parcel_valuations` and `improvement_valuations` hold each run's market
   and assessed values, with a `legal_valid_range`. Loaders write them by
   SQL, and nothing stops a row of a finished run from being changed.
@@ -49,8 +49,9 @@ the one the database held at the moment of certification.
    improvement and neighborhood rows as they were at the certification
    time, from the history tables. Later corrections to those rows don't
    change it.
-5. **Valuations are easier to tell apart:** a name or roll year, so a
-   client can find "the 2027 roll" without knowing its UUID.
+5. **Valuations are easier to tell apart:** a name or assessment period,
+   so a client can find "the 2027 roll" without knowing its UUID. An
+   assessment period need not be a year.
 
 ## Constraints
 
@@ -90,9 +91,9 @@ the one the database held at the moment of certification.
   too (its `valuation_date`)? The parcel and improvement rows are left
   writable, and the certified view comes from history; is that enough, or
   must some of them be frozen as well?
-- **Roll year and name.** A unique roll year per deployment, a free-text
-  name, or both? Several runs a year (preliminary, final) suggest a name
-  plus a year that isn't unique.
+- **Assessment period and name.** A unique assessment period per
+  deployment, a free-text name, or both? Several runs per period
+  (preliminary, final) suggest a name plus a period that isn't unique.
 - **Which legal time** the certified view resolves at: `valuation_date`,
   the roll's lien date, or the legal ranges of the value rows themselves
   ([`../valuation-legal-time/intent.md`](../valuation-legal-time/intent.md)

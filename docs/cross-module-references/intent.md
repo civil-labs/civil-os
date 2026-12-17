@@ -11,9 +11,9 @@
 ## Problem
 
 The platform architecture intent splits civil-os into a core and modules,
-each owning its own schema. It says references **into the core** get
-foreign keys, and references **between modules** are `public_id`s with no
-foreign key. Nothing says how those references are kept correct.
+each owning its own schema. References that leave a schema, **between
+modules** or **into the core**, are `public_id`s with no foreign key.
+Nothing says how those references are kept correct.
 
 A plain foreign key between two module schemas would work today, since all
 schemas share one database, but it conflicts with the platform intent:
@@ -33,8 +33,11 @@ schemas share one database, but it conflicts with the platform intent:
   table (e.g. `parcels`) and can't say the record was live at the legal time
   that matters. It catches an ID that never existed, and not much more.
 
-References across instances (federated IDs, in the platform intent) can't
-have foreign keys at all, and need the same answer.
+All of this holds for the core too. The core is always on, but a module
+moved to its own cluster is in a different database from it, and a core
+record can be voided like any other. References across instances
+(federated IDs, in the platform intent) can't have foreign keys at all,
+and need the same answer.
 
 Without one:
 
@@ -46,7 +49,10 @@ Without one:
 
 ## Proposed outcome
 
-Three layers, and no foreign keys between modules:
+Three layers, and no foreign keys between modules or into the core. The
+core counts as an owning module here: references to core records are
+checked, followed and reconciled the same way, and core voids, retires and
+merges are events like any module's.
 
 1. **Checked on write.** Before a module stores a reference, it asks the
    owning module, through that module's read interface, whether the record
@@ -80,9 +86,9 @@ federation is specced.
 
 ## Constraints
 
-- **The platform intent stands:** no foreign keys between modules, and
-  "reject" is never the rule for voids of referenced records. References into
-  the core keep their foreign keys.
+- **The platform intent stands:** no foreign keys between modules or into
+  the core, and "reject" is never the rule for voids of referenced records.
+  Foreign keys stay inside one schema.
 - **No office blocks another.** Nothing in these layers stops the owning
   module from voiding, retiring or merging its records.
 - **The same interface in-process and across services.** The write check
@@ -147,9 +153,6 @@ federation is specced.
 - **Legal time.** Does layer 1 check the reference's whole legal range, or
   only its start? Does a retire that shortens a target's life count as an
   event for references past the new end?
-- **Core references.** References into the core keep foreign keys, but a
-  voided core record has the same "who's told" problem. Do core records emit
-  the same events, with modules declaring rules for them too?
 - **Report delivery.** Who sees the reconciliation report, and how: a read,
   a file in object storage, or a notification to the office's admins?
 

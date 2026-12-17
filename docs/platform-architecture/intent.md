@@ -104,9 +104,13 @@ is a custom export today, if it exists at all.
 - **Only a table's module writes it.** Other modules use the owning module's code to
   read it, not their own SQL against its tables. Tests or lint check this, not
   database grants.
-- **References between modules** are public_ids without foreign keys. Only references
-  into the core get foreign keys. Voiding a core record that other modules refer to
-  follows a rule for references between modules, not "reject".
+- **Foreign keys stay inside one schema.** A reference that leaves its schema, to
+  another module or to the core, is a public_id without a foreign key. A module moved
+  to its own cluster is in a different database from the core, and Postgres has no
+  foreign keys across databases. The core differs from a module only in being always
+  on, so a module never has to handle the core being disabled. Voiding a record that
+  other schemas refer to follows a rule for references across schemas, not "reject"
+  ([`../cross-module-references/intent.md`](../cross-module-references/intent.md)).
 - **Each module says what its legal time means**, within the bitemporal write pattern.
 - **What isn't core moves out of `core`** into its module's schema, assessment's
   tables first, leaving `core` to hold only the shared core, once its contents are
@@ -210,8 +214,8 @@ questions below are grouped the same way.
   parties, payments, object storage, jobs and audit are core, and which are modules?
   For example, are parcels and parties core, or part of assessment, with other modules
   depending on assessment? Is payments a module that only some instances enable? The
-  answer decides what every instance must run and what other modules may refer to
-  with foreign keys.
+  answer decides what every instance must run and what every module may depend
+  on.
 - **Enforcing module boundaries in code:** a Go package layout per module, and a
   test or lint that fails when one module's SQL names another module's schema.
 - **When a module needs its own service or role.** Moving a module's schema to its
@@ -220,9 +224,11 @@ questions below are grouped the same way.
 - **Migrations per module.** Atlas generates one migration history today. Does each
   module get its own, so a disabled module's schema can be left out entirely?
 - **Moving assessment out of `core`:** a large rename for every query, the migrations
-  and the history triggers. When, and in how many steps?
-- **References between modules:** what happens to them when the record they point to
-  is voided? Kept as a dangling reference, flagged, or refused only for core records?
+  and the history triggers, and its foreign keys to core records become public_ids
+  with the cross-module checks. When, and in how many steps?
+- **References between schemas:** what happens to them when the record they point to
+  is voided? Kept as a dangling reference or flagged, but never refused, core records
+  included.
 
 **Enabling modules**
 

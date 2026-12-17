@@ -51,7 +51,8 @@ All in the real property assessment module
    ([`../modeling-runs/intent.md`](../modeling-runs/intent.md)): signed
    uploads, then a batch job that checks the files and records the
    catalog. Once registered, it never changes. A revised estimate is a
-   new set naming the old one as its source.
+   new set naming the old one as its source, holding only the estimates
+   that changed. The rest is read from its source.
 2. **A catalog row per set**, with:
    - a public_id;
    - who made it, and when;
@@ -60,15 +61,21 @@ All in the real property assessment module
    - the valuation date the costs are meant for;
    - the dataset it was built from
      ([`../modeling-datasets/intent.md`](../modeling-datasets/intent.md));
+   - multipliers that apply to the whole set, such as a local or time
+     multiplier, once;
    - free-text notes;
    - each file's checksum and row count.
 3. **A civil-os format, not a tool's.** An estimates file has one row per
    improvement, keyed by the improvement's public_id, with:
    - replacement cost new;
-   - depreciation, with its parts when the tool gives them;
-   - the cost value;
-   - the cost book entry each was looked up from, and any multipliers
-     applied (local, time, quality).
+   - depreciation: its parts when the tool gives them, or its total;
+   - the cost book entry each was looked up from, and the multipliers
+     that vary by improvement, such as quality.
+   Nothing computable or held elsewhere is stored: the cost value is
+   replacement cost new less depreciation, a total follows from its
+   parts, and the characteristics the tool looked up (area, quality,
+   age) come from the set's dataset. civil-os computes the cost value
+   when the set is downloaded or a roll that cites it is checked.
    Converting a tool's export happens outside the registration job.
 4. **Keys are checked, not tied.** Improvement public_ids are checked
    against the set's dataset at registration, and stored without foreign
@@ -87,6 +94,9 @@ All in the real property assessment module
 
 - **civil-os doesn't hold cost books.** Many are licensed. A set records
   which book and entry an estimate came from, not the book's tables.
+- **Only new data is stored**
+  ([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md),
+  Constraints).
 - **The format is tool-neutral and versioned.**
 - **Synthetic data only**, including any example cost book entries.
 - **Schema changes:** the owner generates the migrations
@@ -115,6 +125,10 @@ All in the real property assessment module
   land table set or a run?
 - **openavmkit.** Should a run that uses cost values as a feature name the
   cost estimate set they came from, as it names input sets?
+- **Characteristics a tool changed.** A cost tool may correct an
+  improvement's area or quality before looking it up. Is the corrected
+  value stored in the set, as new data, or must the correction go into
+  civil-os first?
 - **Retention** for sets nothing cites.
 
 ## Out of scope

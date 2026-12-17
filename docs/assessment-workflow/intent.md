@@ -69,8 +69,10 @@ this, each on its own, and don't line up end to end:
 - **A run's contributions arrive without the values they explain.** A grid
   shows each comparable's characteristics and the adjustment for each one.
   The SHAP contributions file holds the dollars, not the square footage or
-  the time-adjusted price the model saw. The runs intent stores the first
-  and not the second.
+  the time-adjusted price the model saw. Most of those values are already
+  in civil-os, or in an enrichment set. What's missing is a way for a run
+  to name them, and the values the run made itself, such as time-adjusted
+  prices.
 - **Enrichment has no home.** openavmkit enriches parcels with data
   civil-os doesn't hold, such as Census data, distances to water and parks
   from OpenStreetMap, and the office's own columns, such as waterfront
@@ -132,27 +134,35 @@ this, each on its own, and don't line up end to end:
    civil-os makes the dataset; the tools in brackets make the rest.
 
    - **A dataset** ([`../modeling-datasets/intent.md`](../modeling-datasets/intent.md))
-     is a snapshot of the module's and the core's data, as files, made on
-     request. It is what Land Painter and openavmkit start from.
+     is a point in time: a legal date and a system time. Its files are
+     built from history on request and never stored. It is what Land
+     Painter and openavmkit start from.
    - **An input set** ([`../modeling-runs/intent.md`](../modeling-runs/intent.md),
      items 6 to 10) is a neighborhood set or a land table set. A land table
-     set holds its adjustments and its per-parcel land values. It names the
-     dataset it was built from.
+     set holds its tables and adjustments, and names the neighborhood set
+     they apply to. Its per-parcel land values follow from those and the
+     dataset, so they are computed, not stored. It names the dataset it
+     was built from.
    - **A run** ([`../modeling-runs/intent.md`](../modeling-runs/intent.md))
-     holds per-parcel predictions in one format for every tool, the sales
-     and universe values its models saw, and its contributions. It names
-     its dataset, input sets and enrichment sets, and tags each feature as
-     a dataset field, an enrichment field or one it derived itself.
+     holds per-parcel predictions in one format for every tool, and its
+     contributions. Of the values its models saw, it stores only those it
+     made itself, such as time-adjusted prices or spatial lags, and the
+     choices it made, such as which sales it used. Every other feature
+     names a dataset or enrichment field. It names its dataset, input sets
+     and enrichment sets.
    - **An enrichment set** ([`../enrichment-sets/intent.md`](../enrichment-sets/intent.md))
      holds per-parcel values from outside civil-os, with a dictionary
      defining each field and its source. Runs and land table sets name
      the sets whose fields they use.
    - **A cost estimate set** ([`../cost-estimates/intent.md`](../cost-estimates/intent.md))
-     holds per-improvement cost estimates and names its cost book, edition
-     and dataset. Land Painter and openavmkit may use one too.
+     holds per-improvement cost estimates (replacement cost new and
+     depreciation; the cost value follows from them) and names its cost
+     book, edition and dataset. Land Painter and openavmkit may use one too.
    - **A certified roll** ([`../valuation-certification/intent.md`](../valuation-certification/intent.md))
      records a source for each value
      ([`../valuation-provenance/intent.md`](../valuation-provenance/intent.md)).
+     Its values are stored once, in the valuation tables. The uploaded
+     file is deleted once it's loaded.
    - **Grids** are built outside civil-os, from the roll and what it cites.
 3. **From a roll back to its evidence.** Given a certified roll's ID, a
    client can list every run, input set, enrichment set, cost estimate set
@@ -185,24 +195,38 @@ when its work starts:
   - A run has a required, tool-neutral predictions file: per parcel, the
     model group and market value, with land value when the run has one.
     Tool-specific files are optional.
-  - A run stores the sales and universe values its models saw, beside the
-    contributions, and tags where each feature came from.
+  - A run stores only the feature values it made itself, beside the
+    contributions, and the choices it made (the sales it used, its
+    training and test split). Every other feature names a dataset or
+    enrichment field, so its values aren't copied.
+  - Its "grid-ready contributions file" (item 5) is dropped: it would
+    copy the contributions. opengrids reads the contributions file.
+  - Neighborhoods with legal standing (item 9) aren't snapshotted into a
+    neighborhood set. That set is a reference instead: a definition at a
+    legal date and system time, built from history on request, as a
+    dataset is.
   - Runs and input sets name the dataset they were built from, and the
     enrichment sets whose fields they use.
-  - A land table set holds the tables, their adjustments, with filters on
-    dataset or enrichment fields, and the per-parcel results.
+  - A land table set holds the tables and their adjustments, with filters
+    on dataset or enrichment fields, and names its neighborhood set. Its
+    per-parcel results are computed, from a formula civil-os documents,
+    not stored.
   - This answers its question on linking runs to rolls: rolls cite runs,
     and a run a certified roll cites can't be deleted.
 - **[`valuation-certification`](../valuation-certification/intent.md):**
   - Its roll lives in the module's schema.
   - Its upload carries a source for each value, as in the provenance
     intent.
+  - The uploaded file is deleted once its rows are loaded. The roll
+    records the file's checksum, not the file.
 - **[`roll-exports`](../roll-exports/intent.md):**
   - A roll's export carries each value's source.
   - The grids' contributions and spatial ladder come from the runs and
     neighborhood sets the roll cites.
   - Its "exports of current data" question becomes the datasets intent.
-  - The two may share one exporter and one file schema.
+  - The two share one exporter and one file schema.
+  - Exports are built on request from history and expire, as datasets
+    are. They are never stored.
 
 ## Constraints
 
@@ -212,6 +236,30 @@ when its work starts:
   in each tool.
 - **Registered objects never change.** A change is a new object naming the
   old one, as the runs intent already says for input sets.
+- **Only new data is stored.** A registered object holds only data that
+  exists nowhere else in civil-os:
+  - **Nothing civil-os can rebuild is stored.** Data in civil-os's tables
+    is named by a point in time and rebuilt from history. That covers
+    datasets, roll exports and neighborhood sets of neighborhoods with
+    legal standing.
+  - **Nothing another object holds is copied.** An object names the other
+    object's fields instead.
+  - **Nothing computable is stored.** That covers per-parcel land values
+    from a land table set, and cost values from replacement cost and
+    depreciation. civil-os documents each formula and computes the values
+    when a file is built or a roll is checked.
+  - **A revision stores only what changed.** A new object naming its
+    source holds only the rows or columns that differ. The full set is
+    assembled on request.
+  - **Uploads that are loaded into tables are deleted once loaded.**
+  - **Built files are a cache.** Files civil-os builds on request expire,
+    and are built again when asked for.
+  The one exception is the certified roll. Its values are the legal
+  record, read by every parcel read and tax figure, so they are stored
+  in the valuation tables even when they equal a run's prediction. They
+  are frozen there, not left to depend on a file in object storage.
+  When opengrids pulls a roll and its evidence, no file it downloads
+  repeats another's data, apart from those values.
 - **Evidence outlives its parcels.** Keys to core records are checked when
   an object is registered and stored without foreign keys. Voiding or
   splitting a parcel never changes a run, a set or a certified roll.
@@ -248,6 +296,13 @@ when its work starts:
   them. Then input sets, runs, valuation certification with provenance, and
   exports. Does moving valuations out of `core` come before certification,
   or with it?
+- **Roll values and predictions.** A roll value taken unchanged from a
+  run repeats that run's prediction. Is that copy acceptable, as the legal
+  record, or should runs' predictions be rows that a roll value can point
+  to rather than repeat?
+- **Computed values and tolerance.** A land value computed from a land
+  table set must match the tool's to the cent. Does the format pin
+  rounding, and does certification recompute every cited value?
 - **Grids back in civil-os.** opengrids' grids defend values in appeals.
   Should a roll's grids be registered in civil-os too, like runs, or stay
   with the grid application?

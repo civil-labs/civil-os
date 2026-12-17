@@ -43,12 +43,10 @@ civil-os can't hold them today:
   caches what it pulls so a rerun sees the same data. Rerun later without
   that cache, the same settings give different values, so the values used
   must be stored, not just how they were made.
-- **They're used by more than one run, and more than one tool.** A run
-  stores the values its models saw
-  ([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md)).
-  But one enrichment feeds several trial runs, and Land Painter may adjust
-  land values on the same waterfront flag. Stored only inside each run, it
-  is copied each time, with nothing to say it is the same data or where it
+- **They're used by more than one run, and more than one tool.** One
+  enrichment feeds several trial runs, and Land Painter may adjust land
+  values on the same waterfront flag. Stored inside each run, it would be
+  copied each time, with nothing to say it is the same data or where it
   came from.
 
 ## Proposed outcome
@@ -60,7 +58,9 @@ All in the real property assessment module
    ([`../modeling-runs/intent.md`](../modeling-runs/intent.md), items 6 and
    7): signed uploads, then a batch job that checks the files and records
    the catalog. A registered set never changes. A change is a new set that
-   names the old one as its source.
+   names the old one as its source and holds only what changed: the
+   columns it adds or replaces, and the rows whose values differ. The rest
+   is read from its source.
 2. **A catalog row per set**, with:
    - a public_id;
    - who made it, and when;
@@ -72,6 +72,9 @@ All in the real property assessment module
 3. **Values in a values file:** one row per parcel, keyed by its public_id,
    with one column per enrichment field. Keys are checked against the
    set's dataset at registration, and stored without foreign keys.
+   A field civil-os holds, or can compute from what it holds, isn't
+   enrichment: land area from geometry, a centroid's coordinates and the
+   like come from the dataset, and registration rejects them.
 4. **The set defines its own fields.** A field dictionary, part of the
    set, describes each column:
    - its name, unique within the set;
@@ -86,14 +89,15 @@ All in the real property assessment module
 5. **Fields are named by set and name.** A run, a land table set or a grid
    that uses an enrichment field names the set and the field. Two sets may
    then use the same column name for different things.
-6. **Runs say where each feature came from.** A run's stored feature values
-   tag each column as a dataset field, an enrichment field (set and name),
-   or a feature the run derived itself, such as a spatial lag of its own
-   sales. Derived features stay in the run, not in a set.
+6. **Runs name enrichment fields, never copy them.** Each of a run's
+   features is a dataset field, an enrichment field (set and name), or a
+   feature the run made itself, such as a spatial lag of its own sales.
+   Only the last kind is stored in the run.
 7. **Listed and downloaded like other objects.** Any caller the policy
-   allows can list sets and download their files. opengrids gets the
-   values a grid shows from the run's feature values, and their meaning
-   and source from the set's dictionary.
+   allows can list sets and download their files. opengrids reads the
+   values a grid shows, and their meaning and source, from the set. When
+   a set is a revision, the download assembles it from its sources on
+   request; the assembled file is a cache and expires.
 8. **Evidence for a roll.** A set that a cited run or input set names is
    part of the roll's evidence
    ([`../valuation-provenance/intent.md`](../valuation-provenance/intent.md),
@@ -103,6 +107,10 @@ All in the real property assessment module
 
 - **civil-os never fetches enrichment data.** Tools gather it. civil-os
   stores and checks what they register.
+- **Only new data is stored**
+  ([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md),
+  Constraints). A set holds only values that exist nowhere else in
+  civil-os.
 - **The format is tool-neutral and versioned**, apart from the fields
   themselves, which each set defines.
 - **Licenses travel with the data.** Each field records its source's
@@ -119,6 +127,8 @@ All in the real property assessment module
   checksums its catalog states.
 - A set whose values file has a column its dictionary doesn't describe,
   or a parcel not in its dataset, is rejected with the reasons.
+- A revision that changes one field for a few parcels stores only those
+  values, and downloads in full, matching its source everywhere else.
 - A run that uses the waterfront flag names the set. An opengrids example
   built from the roll's evidence shows the flag on a grid, with its
   description and source.
@@ -134,6 +144,8 @@ All in the real property assessment module
 - **Shapes.** Should a set also store the reference shapes its distances
   were measured to (a downtown, the water polygons), as evidence for an
   appeal?
+- **Detecting copies.** How does registration tell that a field repeats
+  one civil-os holds: by name only, or by comparing values?
 - **Field types.** Which types are allowed: numbers, booleans, categories
   with their categories listed, dates, text?
 - **Becoming a civil-os field.** When every office uses a field, such as

@@ -40,8 +40,8 @@ That choice is lost on the way in:
   The roll holds land, market and assessed values per parcel, and a value
   per improvement. An office may take the market value from a run, the
   land value from a land table, and an outbuilding's value from a cost
-  estimate, and split the rest between a parcel's improvements. Nothing records which part came from
-  where, or how it was split.
+  estimate, and split the rest between a parcel's improvements. Nothing
+  records which part came from where, or how it was split.
 
 ## Proposed outcome
 
@@ -51,7 +51,8 @@ All in the real property assessment module
 1. **Every value in a certified roll names its source**, per component.
    For each parcel's market value and land value, and each improvement's
    value, the source is one of:
-   - **a run**: the run, and the model group that valued the parcel;
+   - **a run**: the run; the model group that valued the parcel is in the
+     run's predictions, so it isn't repeated;
    - **a land table set**: for land values;
    - **a cost estimate set**: for improvement values;
    - **derived**: computed from the parcel's other values, such as market
@@ -63,7 +64,8 @@ All in the real property assessment module
    - every run or set named is registered;
    - every parcel it is cited for is in it;
    - the value matches the source's, within a tolerance, unless it's
-     marked as adjusted with the difference recorded.
+     marked as adjusted, with a reason. The difference follows from the
+     value and its source, so it isn't stored.
    An unknown source or a parcel missing from it rejects the roll, with
    the reasons.
 3. **Sources are references inside the module.** Rolls, runs and input sets
@@ -71,8 +73,8 @@ All in the real property assessment module
    dataset that a certified roll cites can't be deleted.
 4. **From a roll to its evidence.** One read takes a certified roll and
    returns every run, input set, enrichment set, cost estimate set and
-   dataset its values cite, directly or through the runs, with the parcels each covers. Each one's files can
-   then be downloaded with signed URLs. This is what opengrids pulls to
+   dataset its values cite, directly or through the runs, with the parcels
+   each covers. Each one's files can then be downloaded with signed URLs. This is what opengrids pulls to
    build an assessment period's grids.
 5. **Corrections keep sources.** A value corrected after certification,
    for instance by an appeal decision
@@ -92,7 +94,14 @@ All in the real property assessment module
   changes ([`../modeling-runs/intent.md`](../modeling-runs/intent.md),
   item 7), so a source means the same thing years later.
 - **The values are still the record.** A source explains a value and never
-  replaces it. Reads and tax figures use the stored values.
+  replaces it. Reads and tax figures use the stored values. They are the
+  one place the workflow keeps a copy: a value taken unchanged from a run
+  repeats its prediction
+  ([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md),
+  Constraints).
+- **Sources store only references.** A source is the cited object, the
+  derivation rule's name, or a manual value's reason. Nothing it could
+  look up in the cited object is copied into it.
 - **Synthetic data only.**
 - **Schema changes:** the owner generates the migrations
   ([`atlas-migrations` skill](../../.claude/skills/atlas-migrations/SKILL.md)).

@@ -43,7 +43,7 @@ data a result came from.
 | Owner names | **Left out**, as in roll exports. No party data is written. |
 | Format | **GeoParquet 1.1** for files with geometry, **Parquet** for the rest, a **JSON manifest**, all in one object storage purpose. Each file's format is listed in [Files](#files). |
 | Schema version | **A string, `major.minor`**, starting at `"1.0"`. Adding a file or column bumps the minor version; anything else bumps the major ([Field names](#field-names)). |
-| Files in the API | **An enum**, `ModelingDatasetFile`, not an open string name ([Public API](#public-api)). |
+| File names in the API | **An enum**, `ModelingDatasetFileName`, not an open string ([Public API](#public-api)). |
 | Who may request and download | **By method in policy**: the default policy lets any authenticated caller call every RPC here, as for writes today. |
 | Who requested it | **Not recorded yet.** Backends don't know the caller until [`../users/intent.md`](../users/intent.md) lands, as for operations. The column is added then. |
 | Downloads | **Signed by database-reader**, which gets read-only access to the purpose's bucket ([Storage](#storage)). |
@@ -402,11 +402,11 @@ message ModelingDataset {
   google.protobuf.Timestamp read_at = 6;
   string schema_version = 7;              // "1.0"…
   google.protobuf.Timestamp create_time = 8;
-  repeated ModelingDatasetFileInfo files = 9;
+  repeated ModelingDatasetFile files = 9;
 }
 
-message ModelingDatasetFileInfo {
-  ModelingDatasetFile file = 1;
+message ModelingDatasetFile {
+  ModelingDatasetFileName name = 1;
   optional int64 row_count = 2;             // unset for the manifest
   int64 size_bytes = 3;
   civil.public.storage.v1.Checksum checksum = 4;
@@ -414,42 +414,42 @@ message ModelingDatasetFileInfo {
 
 message GetModelingDatasetDownloadUrlsRequest {
   string id = 1;
-  repeated ModelingDatasetFile files = 2;  // empty: every file
+  repeated ModelingDatasetFileName names = 2;  // empty: every file
 }
 message GetModelingDatasetDownloadUrlsResponse {
   repeated ModelingDatasetDownload downloads = 1;
 }
 message ModelingDatasetDownload {
-  ModelingDatasetFile file = 1;
+  ModelingDatasetFileName name = 1;
   civil.public.storage.v1.DownloadTarget target = 2;
 }
 
 // One value per file of every schema version so far. The value's name is
-// MODELING_DATASET_FILE_ and the file's name in upper case.
-enum ModelingDatasetFile {
-  MODELING_DATASET_FILE_UNSPECIFIED = 0;
-  MODELING_DATASET_FILE_MANIFEST = 1;
-  MODELING_DATASET_FILE_PARCELS = 2;
-  MODELING_DATASET_FILE_PARCEL_GEOMETRY = 3;
-  MODELING_DATASET_FILE_PARCEL_NEIGHBORHOODS = 4;
-  MODELING_DATASET_FILE_IMPROVEMENTS = 5;
-  MODELING_DATASET_FILE_PARCEL_IMPROVEMENTS = 6;
-  MODELING_DATASET_FILE_SALES = 7;
-  MODELING_DATASET_FILE_SALE_PARCELS = 8;
-  MODELING_DATASET_FILE_SALE_IMPROVEMENTS = 9;
-  MODELING_DATASET_FILE_SALE_CODES = 10;
-  MODELING_DATASET_FILE_PARCEL_VALUES = 11;
-  MODELING_DATASET_FILE_IMPROVEMENT_VALUES = 12;
-  MODELING_DATASET_FILE_LAND_USES = 13;
-  MODELING_DATASET_FILE_LAND_USE_TYPES = 14;
-  MODELING_DATASET_FILE_IMPROVEMENT_TYPES = 15;
-  MODELING_DATASET_FILE_IMPROVEMENT_CONDITIONS = 16;
-  MODELING_DATASET_FILE_IMPROVEMENT_QUALITIES = 17;
-  MODELING_DATASET_FILE_NEIGHBORHOODS = 18;
-  MODELING_DATASET_FILE_NEIGHBORHOOD_DEFINITIONS = 19;
-  MODELING_DATASET_FILE_TRANSFER_CODES = 20;
-  MODELING_DATASET_FILE_TRANSFER_CODE_TYPES = 21;
-  MODELING_DATASET_FILE_ADDRESSES = 22;
+// MODELING_DATASET_FILE_NAME_ and the file's name in upper case.
+enum ModelingDatasetFileName {
+  MODELING_DATASET_FILE_NAME_UNSPECIFIED = 0;
+  MODELING_DATASET_FILE_NAME_MANIFEST = 1;
+  MODELING_DATASET_FILE_NAME_PARCELS = 2;
+  MODELING_DATASET_FILE_NAME_PARCEL_GEOMETRY = 3;
+  MODELING_DATASET_FILE_NAME_PARCEL_NEIGHBORHOODS = 4;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENTS = 5;
+  MODELING_DATASET_FILE_NAME_PARCEL_IMPROVEMENTS = 6;
+  MODELING_DATASET_FILE_NAME_SALES = 7;
+  MODELING_DATASET_FILE_NAME_SALE_PARCELS = 8;
+  MODELING_DATASET_FILE_NAME_SALE_IMPROVEMENTS = 9;
+  MODELING_DATASET_FILE_NAME_SALE_CODES = 10;
+  MODELING_DATASET_FILE_NAME_PARCEL_VALUES = 11;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENT_VALUES = 12;
+  MODELING_DATASET_FILE_NAME_LAND_USES = 13;
+  MODELING_DATASET_FILE_NAME_LAND_USE_TYPES = 14;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENT_TYPES = 15;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENT_CONDITIONS = 16;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENT_QUALITIES = 17;
+  MODELING_DATASET_FILE_NAME_NEIGHBORHOODS = 18;
+  MODELING_DATASET_FILE_NAME_NEIGHBORHOOD_DEFINITIONS = 19;
+  MODELING_DATASET_FILE_NAME_TRANSFER_CODES = 20;
+  MODELING_DATASET_FILE_NAME_TRANSFER_CODE_TYPES = 21;
+  MODELING_DATASET_FILE_NAME_ADDRESSES = 22;
 }
 ```
 
@@ -473,12 +473,9 @@ version, so clients get the set from the generated code and can't misspell
 one, and a handler switches on a closed type. Adding a file adds a value,
 which `buf breaking` allows, and a client built before it sees an unknown
 value only in a dataset of the newer version. Proto maps can't be keyed by
-an enum, so the response is a list. The API calls them files, not file
-names: `files` in the request, `file` on each download and on
-`ModelingDatasetFileInfo`, the message that describes a file as written.
-The manifest, the catalog's `name` column and [field names](#field-names)
-keep the lower-case spelling (`parcels`), which the enum maps to
-one-to-one.
+an enum, so the response is a list. The manifest, the catalog's `name`
+column and [field names](#field-names) keep the lower-case spelling
+(`parcels`), which the enum maps to one-to-one.
 
 Field names and validation messages are settled in the plan.
 
@@ -550,7 +547,7 @@ schema stays a contract with the modeling tools.
   a key colliding with a column.
 - Manifest: columns listed with their types, `properties.*` included, and
   `schema_version` `"1.0"`.
-- Every `ModelingDatasetFile` value but `UNSPECIFIED` maps to a file
+- Every `ModelingDatasetFileName` value but `UNSPECIFIED` maps to a file
   the exporter writes, and back.
 
 ### Integration tests (testcontainers PostGIS and SeaweedFS)

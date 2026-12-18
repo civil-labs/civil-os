@@ -8,6 +8,7 @@
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Part of** | [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
 | **Depends on** | [`../archive/object-storage/spec.md`](../archive/object-storage/spec.md), [`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md) |
+| **Spec** | [`spec.md`](spec.md) |
 | **Used by** | [`../modeling-runs/intent.md`](../modeling-runs/intent.md) (input sets and runs name the dataset they were built from), [`../roll-exports/intent.md`](../roll-exports/intent.md) |
 
 ## Problem

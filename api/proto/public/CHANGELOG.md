@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.9.0](https://github.com/civil-labs/civil-os/compare/public-api-v0.8.0...public-api-v0.9.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* NeighborhoodDefinition.is_legal and Neighborhood.neighborhood_definition_ids are removed, and their field numbers reused by etag and a single neighborhood_definition_id. The migration drops every neighborhood assignment and its history, and fails on a database that still has neighborhoods: run the pre-migration script in the release notes first, then reload. Readers and writers from earlier releases can't run against the migrated schema.
+
+### Features
+
+* add affordance type write APIs ([#193](https://github.com/civil-labs/civil-os/issues/193)) ([ca75946](https://github.com/civil-labs/civil-os/commit/ca7594679a72e1bca39d87846e551ca08cf4ac6d))
+* add improvement type write APIs ([#177](https://github.com/civil-labs/civil-os/issues/177)) ([50bf50f](https://github.com/civil-labs/civil-os/commit/50bf50f4e5f749236818bdf5b91df40aa16f6281))
+* add land use write APIs ([#171](https://github.com/civil-labs/civil-os/issues/171)) ([400db71](https://github.com/civil-labs/civil-os/commit/400db718b3c98641b76d21fb56147cf5a35b331b))
+* add the public storage messages ([#212](https://github.com/civil-labs/civil-os/issues/212)) ([e606c05](https://github.com/civil-labs/civil-os/commit/e606c0567448512ce08fc4181b942c89ea2a1ed5))
+* create, correct and change parties ([#204](https://github.com/civil-labs/civil-os/issues/204)) ([40a7d50](https://github.com/civil-labs/civil-os/commit/40a7d508f959b88e3111d729c2ea707d382d006c))
+* create, correct and delete neighborhoods and definitions ([#220](https://github.com/civil-labs/civil-os/issues/220)) ([dc10161](https://github.com/civil-labs/civil-os/commit/dc101612dd7cc555f5333f83aebf386917281160))
+* create, correct, change and delete parcel neighborhoods ([#221](https://github.com/civil-labs/civil-os/issues/221)) ([5f328e0](https://github.com/civil-labs/civil-os/commit/5f328e007216504225384aeedde1e78c0959631e))
+* legal-only neighborhoods, each in one definition ([dd5a7e7](https://github.com/civil-labs/civil-os/commit/dd5a7e714c3f23b3afd57f5ee193704eb6f5f258))
+* operations API ([#230](https://github.com/civil-labs/civil-os/issues/230)) ([d316e04](https://github.com/civil-labs/civil-os/commit/d316e0411917fd3418235e73e8cc3f1b6fe64839))
+* party bounds and etags, and parties without a mailing address ([#202](https://github.com/civil-labs/civil-os/issues/202)) ([2dee9cf](https://github.com/civil-labs/civil-os/commit/2dee9cf535db3e619ecd8152c7ae9ec5de03a2cd))
+* retire and void parties, and correct their boundaries ([#205](https://github.com/civil-labs/civil-os/issues/205)) ([b5f696b](https://github.com/civil-labs/civil-os/commit/b5f696b34e3031e5440c8550bddb8fb572a91ed2))
+* retire parcel neighborhoods and correct their boundaries ([#222](https://github.com/civil-labs/civil-os/issues/222)) ([0839350](https://github.com/civil-labs/civil-os/commit/0839350c1e79747cb1e3a3fbf866fb6eeda20fe2))
+
 ## [0.8.0](https://github.com/civil-labs/civil-os/compare/public-api-v0.7.0...public-api-v0.8.0) (2026-12-08)
 
 

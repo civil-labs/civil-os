@@ -11,9 +11,9 @@
 
 This spec adds modeling datasets: a snapshot of the jurisdiction's
 parcels, improvements, sales and prior values, written as files by a batch
-job and kept. It is the first feature to store files and the first job
-kind outside `core`. The order of the work goes in `plan.md`, written after
-this spec is accepted.
+job and kept. It is the first feature to store files, the first job kind
+outside `core`, and the first tables in a module's own schema. The order
+of the work goes in `plan.md`, written after this spec is accepted.
 
 ## Problem
 
@@ -27,12 +27,13 @@ data a result came from.
 
 | Question | Decision |
 |---|---|
-| Where it lives | **`core` for now, keyed as the `assessment` module** ([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md), outcome 1). The tables are in `core`; the object storage purpose and the job kind use the `assessment` module ID. Moving the tables, RPCs and policy into the module is a later, breaking change. |
+| Module ID | **`real_property_assessment`** (owner, 2026-12-18), answering the open question in [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md). The Postgres schema, the object storage purpose, the job kind and the worker pool all use it. |
+| Where the tables live | **The `real_property_assessment` schema, not `core`.** Both tables are new, refer to nothing in `core` by foreign key (`valuation_id` is a public_id), and are the module's catalog, which the object storage spec puts in per-module tables. Starting them in the module's schema saves moving them later. This departs from the workflow intent's outcome 1 ("built in `core` first") for these tables only: `core.valuations` stays where it is, and the RPCs and policy stay in today's services until the module move. The cost: when later assessment tables (input sets, runs) go in the same schema, a reference from `core.valuations` to a run crosses schemas, so it's a public_id without a foreign key, until valuations move too. |
 | Sale-time characteristics | **Versions, each stored once** (owner, 2026-12-17). Files with legal time hold one row per version: the version in effect at the dataset's legal date, plus any other version in effect at the date of a sale the dataset holds. Sales join to them by key and date. Nothing is copied onto sales ([Versions](#versions)). |
 | Which sales | **Every transfer in the requested window, by default, with an optional code filter** (owner, 2026-12-17). The request names `sales_since`. It may also name transfer codes: only transfers with at least one of them are included. civil-os doesn't judge validity; tools and input sets do, and their flags belong to them. |
 | Scope | **The whole jurisdiction** (owner, 2026-12-17). A request names only its legal date, sales window, code filter and, optionally, a valuation for prior values. Filters by neighborhood or land use can be added later without breaking anything. |
 | Reuse | **None.** Every request writes a new dataset, even for the same arguments: its system time differs, and so may its data. |
-| Deletion and retention | **None yet** (owner, 2026-12-17). There is no delete RPC and no retention job. Both come with the first feature that cites a dataset, so the rule that a cited dataset can't be deleted is built with the citations. |
+| Deletion and retention | **None in this spec** (owner, 2026-12-17). There is no delete RPC and no retention job. Deletion, retention and manual pins (a dataset kept for a whole modeling period, before anything cites it) have their own intent, `docs/modeling-dataset-retention/intent.md` (PR #238). |
 | Time adjustment | **Raw prices.** A time-adjusted price is made by a tool and belongs to the input set or run that made it. |
 | Cost values | **Not joined.** A cost estimate set is built from a dataset, so a dataset can't include one. Tools join the two. |
 | Derived fields | **Only what needs the geometry**: centroid longitude and latitude and the geodesic area. Age needs a tool's reference date, acreage is a unit conversion, and distances come from enrichment sets. |
@@ -40,7 +41,9 @@ data a result came from.
 | Office-specific properties | **Flattened.** `properties` JSON on parcel and improvement attributes becomes one column per top-level key, `properties.<key>`, typed from the values in the snapshot ([Properties](#properties)). |
 | Lookups | **Their own files, keyed by public_id.** A parcel row holds its land use's ID, not its code and name, so a lookup's data is stored once. |
 | Owner names | **Left out**, as in roll exports. No party data is written. |
-| Format | **GeoParquet 1.1** for files with geometry, **Parquet** for the rest, a **JSON manifest**, all in one object storage purpose. |
+| Format | **GeoParquet 1.1** for files with geometry, **Parquet** for the rest, a **JSON manifest**, all in one object storage purpose. Each file's format is listed in [Files](#files). |
+| Schema version | **A string, `major.minor`**, starting at `"1.0"`. Adding a file or column bumps the minor version; anything else bumps the major ([Field names](#field-names)). |
+| File names in the API | **An enum**, `ModelingDatasetFileName`, not an open string ([Public API](#public-api)). |
 | Who may request and download | **By method in policy**: the default policy lets any authenticated caller call every RPC here, as for writes today. |
 | Who requested it | **Not recorded yet.** Backends don't know the caller until [`../users/intent.md`](../users/intent.md) lands, as for operations. The column is added then. |
 | Downloads | **Signed by database-reader**, which gets read-only access to the purpose's bucket ([Storage](#storage)). |
@@ -105,33 +108,33 @@ record doesn't have is null.
 
 **Parcels**
 
-| File | Rows | Columns |
-|---|---|---|
-| `parcels` | Versions of `parcel_attributes` | `parcel_id`, `legacy_id`, `valid_from`, `valid_to`, `land_use_id`, `address_id`, `land_area_sq_m`, `frontage_m`, `depth_m`, `properties.*` |
-| `parcel_geometry` (GeoParquet) | Versions of `geo.parcel_geometry` | `parcel_id`, `valid_from`, `valid_to`, `geometry` (MultiPolygon, EPSG:4326, WKB), `centroid_longitude`, `centroid_latitude`, `geodesic_area_sq_m` |
-| `parcel_neighborhoods` | Versions of `parcel_neighborhoods` | `parcel_id`, `neighborhood_id`, `valid_from`, `valid_to` |
+| File | Format | Rows | Columns |
+|---|---|---|---|
+| `parcels` | Parquet | Versions of `parcel_attributes` | `parcel_id`, `legacy_id`, `valid_from`, `valid_to`, `land_use_id`, `address_id`, `land_area_sq_m`, `frontage_m`, `depth_m`, `properties.*` |
+| `parcel_geometry` | GeoParquet | Versions of `geo.parcel_geometry` | `parcel_id`, `valid_from`, `valid_to`, `geometry` (MultiPolygon, EPSG:4326, WKB), `centroid_longitude`, `centroid_latitude`, `geodesic_area_sq_m` |
+| `parcel_neighborhoods` | Parquet | Versions of `parcel_neighborhoods` | `parcel_id`, `neighborhood_id`, `valid_from`, `valid_to` |
 
 A parcel without geometry has rows in `parcels` and none in
 `parcel_geometry`, as reads list it with none.
 
 **Improvements**
 
-| File | Rows | Columns |
-|---|---|---|
-| `improvements` | Versions of `improvement_attributes` | `improvement_id`, `legacy_id`, `valid_from`, `valid_to`, `improvement_type_id`, `improvement_condition_id`, `improvement_quality_id`, `address_id`, `area_sq_m`, `full_bathrooms`, `half_bathrooms`, `bedrooms`, `year_built`, `effective_year_built`, `units`, `depreciation_modifier_override`, `quality_adjustment_modifier_override`, `properties.*` |
-| `parcel_improvements` | Versions of `parcel_improvements` | `parcel_id`, `improvement_id`, `is_primary`, `valid_from`, `valid_to` |
+| File | Format | Rows | Columns |
+|---|---|---|---|
+| `improvements` | Parquet | Versions of `improvement_attributes` | `improvement_id`, `legacy_id`, `valid_from`, `valid_to`, `improvement_type_id`, `improvement_condition_id`, `improvement_quality_id`, `address_id`, `area_sq_m`, `full_bathrooms`, `half_bathrooms`, `bedrooms`, `year_built`, `effective_year_built`, `units`, `depreciation_modifier_override`, `quality_adjustment_modifier_override`, `properties.*` |
+| `parcel_improvements` | Parquet | Versions of `parcel_improvements` | `parcel_id`, `improvement_id`, `is_primary`, `valid_from`, `valid_to` |
 
 An improvement may sit on more than one parcel, so the link is its own
 file.
 
 **Sales**
 
-| File | Rows | Columns |
-|---|---|---|
-| `sales` | One per transfer in the window (and the code filter) | `sale_id`, `legacy_id`, `transfer_timestamp`, `transfer_amount`, `deed_book`, `deed_page` |
-| `sale_parcels` | One per sale and parcel | `sale_id`, `parcel_id`, `transferred_share` |
-| `sale_improvements` | One per sale and improvement transferred on its own | `sale_id`, `improvement_id`, `transferred_share` |
-| `sale_codes` | One per sale and code | `sale_id`, `transfer_code_id` |
+| File | Format | Rows | Columns |
+|---|---|---|---|
+| `sales` | Parquet | One per transfer in the window (and the code filter) | `sale_id`, `legacy_id`, `transfer_timestamp`, `transfer_amount`, `deed_book`, `deed_page` |
+| `sale_parcels` | Parquet | One per sale and parcel | `sale_id`, `parcel_id`, `transferred_share` |
+| `sale_improvements` | Parquet | One per sale and improvement transferred on its own | `sale_id`, `improvement_id`, `transferred_share` |
+| `sale_codes` | Parquet | One per sale and code | `sale_id`, `transfer_code_id` |
 
 `transferred_share` is the sum of the grantees' shares of that parcel or
 improvement. Grantors and grantees themselves are parties, and left out. A
@@ -139,35 +142,35 @@ sale whose parcels are all voided is left out.
 
 **Prior values**, only when the request names a valuation:
 
-| File | Rows | Columns |
-|---|---|---|
-| `parcel_values` | One per dataset parcel with a value in effect at `legal_as_of` | `parcel_id`, `market_value`, `assessed_value` |
-| `improvement_values` | The same, per improvement | `improvement_id`, `market_value`, `assessed_value` |
+| File | Format | Rows | Columns |
+|---|---|---|---|
+| `parcel_values` | Parquet | One per dataset parcel with a value in effect at `legal_as_of` | `parcel_id`, `market_value`, `assessed_value` |
+| `improvement_values` | Parquet | The same, per improvement | `improvement_id`, `market_value`, `assessed_value` |
 
 **Lookups**, the rows the other files refer to:
 
-| File | Columns |
-|---|---|
-| `land_uses` | `land_use_id`, `land_use_type_id`, `code`, `name` |
-| `land_use_types` | `land_use_type_id`, `code`, `name` |
-| `improvement_types` | `improvement_type_id`, `code`, `name` |
-| `improvement_conditions` | `improvement_condition_id`, `legacy_id`, `name`, `depreciation_modifier` |
-| `improvement_qualities` | `improvement_quality_id`, `legacy_id`, `name`, `quality_adjustment_modifier` |
-| `neighborhoods` | `neighborhood_id`, `neighborhood_definition_id`, `legacy_id`, `name` |
-| `neighborhood_definitions` | `neighborhood_definition_id`, `legacy_id`, `name` |
-| `transfer_codes` | `transfer_code_id`, `transfer_code_type_id`, `legacy_id`, `name`, `description` |
-| `transfer_code_types` | `transfer_code_type_id`, `legacy_id`, `name`, `description` |
-| `addresses` | `address_id`, `formatted_address`, `locality`, `postal_code`, `administrative_area_code`, `country_code`, `longitude`, `latitude` |
+| File | Format | Columns |
+|---|---|---|
+| `land_uses` | Parquet | `land_use_id`, `land_use_type_id`, `code`, `name` |
+| `land_use_types` | Parquet | `land_use_type_id`, `code`, `name` |
+| `improvement_types` | Parquet | `improvement_type_id`, `code`, `name` |
+| `improvement_conditions` | Parquet | `improvement_condition_id`, `legacy_id`, `name`, `depreciation_modifier` |
+| `improvement_qualities` | Parquet | `improvement_quality_id`, `legacy_id`, `name`, `quality_adjustment_modifier` |
+| `neighborhoods` | Parquet | `neighborhood_id`, `neighborhood_definition_id`, `legacy_id`, `name` |
+| `neighborhood_definitions` | Parquet | `neighborhood_definition_id`, `legacy_id`, `name` |
+| `transfer_codes` | Parquet | `transfer_code_id`, `transfer_code_type_id`, `legacy_id`, `name`, `description` |
+| `transfer_code_types` | Parquet | `transfer_code_type_id`, `legacy_id`, `name`, `description` |
+| `addresses` | Parquet | `address_id`, `formatted_address`, `locality`, `postal_code`, `administrative_area_code`, `country_code`, `longitude`, `latitude` |
 
 Descriptions of land uses and improvement types are left out: they explain
 a code to a person and aren't modeling data. Each lookup file holds only
 the rows the dataset refers to.
 
-**`manifest.json`**:
+**`manifest`** (JSON, saved as `manifest.json`):
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": "1.0",
   "dataset_id": "…",
   "legal_as_of": "…",
   "read_at": "…",
@@ -192,10 +195,17 @@ A field is named `<file>.<column>`, such as `parcels.land_area_sq_m` or
 enrichment sets name the fields they use this way, with the dataset's ID,
 and never copy their values.
 
-The files and columns above are **schema version 1**, documented in the
-public API README. Adding a file or column is a minor change. Removing or
-renaming one, or changing its type or meaning, is a breaking change to the
-public API (`!`) and a new schema version. `properties.*` columns are the
+The files and columns above are **schema version `"1.0"`**, documented in
+the public API README. The version is a string, `major.minor`:
+
+- Adding a file or column is a minor change: `"1.1"`. A tool written for
+  `1.0` reads a `1.1` dataset, ignoring what it doesn't know.
+- Removing or renaming a file or column, or changing its type or meaning,
+  is a breaking change to the public API (`!`) and a new major version:
+  `"2.0"`.
+
+A tool checks the major version, and the minor only when it needs a file or
+column added since. `properties.*` columns are the
 office's, so their set varies between datasets and isn't part of the
 schema version.
 
@@ -222,18 +232,18 @@ One object storage purpose:
 
 | Module | Purpose | Max size | Content types |
 |---|---|---|---|
-| `assessment` | `datasets` | 5000 MiB per file | `application/vnd.apache.parquet`, `application/json` |
+| `real_property_assessment` | `datasets` | 5000 MiB per file | `application/vnd.apache.parquet`, `application/json` |
 
 Files are written by the job directly, not uploaded, at
-`assessment/datasets/<dataset id>/<file id>.<ext>`. The file ID is the
+`real_property_assessment/datasets/<dataset id>/<file id>.<ext>`. The file ID is the
 file's catalog row's public_id. A file over the limit fails the job
 (`FAILED_PRECONDITION`, naming the file).
 
 **Bucket settings:**
 
-- `CIVIL_OS_JOB_RUNNER_ASSESSMENT_DATASETS_BUCKET_URL`, required: job-runner
+- `CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL`, required: job-runner
   writes the files.
-- `CIVIL_OS_DATABASE_READER_ASSESSMENT_DATASETS_BUCKET_URL`, required:
+- `CIVIL_OS_DATABASE_READER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL`, required:
   database-reader signs downloads. It needs only `s3:GetObject` (or the
   host's equivalent) and signing rights, not the object storage spec's
   write grants.
@@ -244,10 +254,11 @@ acceptance criterion 9) must pass before it's released.
 
 ### Tables
 
-Both in `core`, both immutable once written, with no history twin, as for
-catalog rows.
+Both in a new **`real_property_assessment`** schema, both immutable once
+written, with no history twin, as for catalog rows. The schema is declared
+in the Atlas HCL with the tables.
 
-**`core.modeling_datasets`**
+**`real_property_assessment.modeling_datasets`**
 
 | Column | Type | Notes |
 |---|---|---|
@@ -258,18 +269,18 @@ catalog rows.
 | `transfer_code_ids` | `uuid[]` | Null when no filter. The filter as requested: the codes' names are in the dataset's `transfer_codes` file. |
 | `valuation_id` | `uuid` | The valuation's public_id, null when none. No foreign key: the dataset holds the values, and the valuation's later fate doesn't change them. |
 | `read_at` | `timestamptz` | The snapshot's system time. |
-| `schema_version` | `integer` | |
+| `schema_version` | `text` | Check: matches `^[0-9]+\.[0-9]+$`. |
 | `created_at` | `timestamptz` | Default `now()`: when the dataset was recorded. |
 | `system_updated_at`, `trace_id` | | As every table. `trace_id` is the starting request's. |
 
-**`core.modeling_dataset_files`**, the catalog, with the columns the object
+**`real_property_assessment.modeling_dataset_files`**, the catalog, with the columns the object
 storage spec requires (`status` always `recorded`, since nothing is
 uploaded) and:
 
 | Column | Type | Notes |
 |---|---|---|
-| `modeling_dataset_id` | `bigint` | Foreign key to `core.modeling_datasets`. |
-| `name` | `text` | `parcels`, `manifest`, and so on. Unique with the dataset. |
+| `modeling_dataset_id` | `bigint` | Foreign key to `real_property_assessment.modeling_datasets`, inside the schema. |
+| `name` | `text` | `parcels`, `manifest`, and so on, as in the manifest and field names. Unique with the dataset. |
 | `row_count` | `bigint` | Null for the manifest. |
 
 A dataset row is inserted with all its file rows in one transaction, at
@@ -277,8 +288,9 @@ the end of the job, so a dataset is either complete or absent.
 
 ### The job
 
-Kind **`assessment.modeling_dataset`**, in a new `assessment` worker pool
-(`CIVIL_OS_JOB_RUNNER_ASSESSMENT_WORKERS`, default 2):
+Kind **`real_property_assessment.modeling_dataset`**, in a new
+`real_property_assessment` worker pool
+(`CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_WORKERS`, default 2):
 
 - **Request:** the validated request, with `legal_as_of` resolved.
 - **Response:** the `ModelingDataset`.
@@ -314,6 +326,50 @@ field.
 job code, so roll exports can reuse it for a certified roll's files
 ([`intent.md`](intent.md), outcome 6).
 
+### Size and time
+
+Rough estimates, to plan storage and the job's timeout. The memory test
+logs the real figures for a generated county, and the plan records them
+here.
+
+**Assumptions**, per parcel: 0.9 improvements; 1.2 versions of each record
+with legal time (the one at `legal_as_of`, and some at sale dates); 0.5
+sales, from a five-year window of every transfer, each covering 1.2
+parcels with 1.5 codes; one address; ten `properties` keys; polygons of
+about ten vertices. Parquet is compressed with zstd, and public_ids as
+36-character strings compress to about half.
+
+| File | Bytes per parcel |
+|---|---|
+| `parcel_geometry` | ~300 |
+| `parcels` | ~120 |
+| `improvements`, `parcel_improvements` | ~180 |
+| `addresses` and the other lookups | ~80 |
+| Sales files | ~75 |
+| Prior values | ~65 |
+| `parcel_neighborhoods` | ~60 |
+| **Total** | **~900, about 1 KB, in about 10 rows** |
+
+**Time**, for one worker writing files in turn: about 100,000 rows a
+second read, encoded and hashed; the centroid and geodesic area at about
+30,000 geometries a second; a few minutes at most to resolve the sets into
+temporary tables; uploads at 50 MB/s or more.
+
+| Parcels | Size | Rows | Time |
+|---|---|---|---|
+| 10,000 | ~10 MB | ~100,000 | under 30 s |
+| 100,000 | ~100 MB | ~1 million | 1–2 min |
+| 500,000 | ~500 MB | ~5 million | 3–10 min |
+| 1,000,000 | ~1 GB | ~10 million | 5–20 min |
+
+Each figure could be half or double. Most of the spread is in the sales
+window and how many transfers a county records, polygon detail, and the
+number of `properties` keys. The largest file, `parcel_geometry`, is about
+300 MB at a million parcels, far under the 5000 MiB limit, and the 4-hour
+timeout leaves a wide margin. At about $0.023 per GB-month (S3 Standard),
+keeping a million-parcel dataset costs about 2 cents a month, which
+matters to retention only in bulk.
+
 ### Public API
 
 A new `civil.public.modeling.v1` package. Input sets and runs join it
@@ -344,13 +400,13 @@ message ModelingDataset {
   repeated string transfer_code_ids = 4;
   optional string valuation_id = 5;
   google.protobuf.Timestamp read_at = 6;
-  int32 schema_version = 7;
+  string schema_version = 7;              // "1.0"…
   google.protobuf.Timestamp create_time = 8;
   repeated ModelingDatasetFile files = 9;
 }
 
 message ModelingDatasetFile {
-  string name = 1;                          // "parcels", "manifest", …
+  ModelingDatasetFileName name = 1;
   optional int64 row_count = 2;             // unset for the manifest
   int64 size_bytes = 3;
   civil.public.storage.v1.Checksum checksum = 4;
@@ -358,10 +414,42 @@ message ModelingDatasetFile {
 
 message GetModelingDatasetDownloadUrlsRequest {
   string id = 1;
-  repeated string names = 2;                // empty: every file
+  repeated ModelingDatasetFileName names = 2;  // empty: every file
 }
 message GetModelingDatasetDownloadUrlsResponse {
-  map<string, civil.public.storage.v1.DownloadTarget> targets = 1;  // by file name
+  repeated ModelingDatasetDownload downloads = 1;
+}
+message ModelingDatasetDownload {
+  ModelingDatasetFileName name = 1;
+  civil.public.storage.v1.DownloadTarget target = 2;
+}
+
+// One value per file of every schema version so far. The value's name is
+// MODELING_DATASET_FILE_NAME_ and the file's name in upper case.
+enum ModelingDatasetFileName {
+  MODELING_DATASET_FILE_NAME_UNSPECIFIED = 0;
+  MODELING_DATASET_FILE_NAME_MANIFEST = 1;
+  MODELING_DATASET_FILE_NAME_PARCELS = 2;
+  MODELING_DATASET_FILE_NAME_PARCEL_GEOMETRY = 3;
+  MODELING_DATASET_FILE_NAME_PARCEL_NEIGHBORHOODS = 4;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENTS = 5;
+  MODELING_DATASET_FILE_NAME_PARCEL_IMPROVEMENTS = 6;
+  MODELING_DATASET_FILE_NAME_SALES = 7;
+  MODELING_DATASET_FILE_NAME_SALE_PARCELS = 8;
+  MODELING_DATASET_FILE_NAME_SALE_IMPROVEMENTS = 9;
+  MODELING_DATASET_FILE_NAME_SALE_CODES = 10;
+  MODELING_DATASET_FILE_NAME_PARCEL_VALUES = 11;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENT_VALUES = 12;
+  MODELING_DATASET_FILE_NAME_LAND_USES = 13;
+  MODELING_DATASET_FILE_NAME_LAND_USE_TYPES = 14;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENT_TYPES = 15;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENT_CONDITIONS = 16;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENT_QUALITIES = 17;
+  MODELING_DATASET_FILE_NAME_NEIGHBORHOODS = 18;
+  MODELING_DATASET_FILE_NAME_NEIGHBORHOOD_DEFINITIONS = 19;
+  MODELING_DATASET_FILE_NAME_TRANSFER_CODES = 20;
+  MODELING_DATASET_FILE_NAME_TRANSFER_CODE_TYPES = 21;
+  MODELING_DATASET_FILE_NAME_ADDRESSES = 22;
 }
 ```
 
@@ -373,9 +461,21 @@ message GetModelingDatasetDownloadUrlsResponse {
   paginated with `first` (1 to 100, default 25) and `after`, returning
   `datasets` and a `PageInfo`. Accepts Connect GET. Filters wait for a
   need.
-- **`GetModelingDatasetDownloadUrls`**: 15-minute signed `GET`s, with the
-  saved file name `<name>.parquet` or `manifest.json`. An unknown name is
-  `INVALID_ARGUMENT`.
+- **`GetModelingDatasetDownloadUrls`**: 15-minute signed `GET`s, one per
+  file asked for, in the order asked (or the enum's order, for every
+  file), with the saved file name `<name>.parquet` or `manifest.json`.
+  `UNSPECIFIED`, or a file the dataset doesn't hold (prior values with no
+  valuation, or a file added in a later schema version than the
+  dataset's), is `INVALID_ARGUMENT`, naming it.
+
+**Why an enum.** The files are a fixed set, changed only by a schema
+version, so clients get the set from the generated code and can't misspell
+one, and a handler switches on a closed type. Adding a file adds a value,
+which `buf breaking` allows, and a client built before it sees an unknown
+value only in a dataset of the newer version. Proto maps can't be keyed by
+an enum, so the response is a list. The manifest, the catalog's `name`
+column and [field names](#field-names) keep the lower-case spelling
+(`parcels`), which the enum maps to one-to-one.
 
 Field names and validation messages are settled in the plan.
 
@@ -393,19 +493,49 @@ describes.
 ### Database grants
 
 - **job-runner:** `SELECT` on every `core` and `geo` table the exporter
-  reads (listed in the plan), `INSERT` on `core.modeling_datasets` and
-  `core.modeling_dataset_files`, and `USAGE` on their sequences.
-- **database-reader:** `SELECT` on both new tables.
+  reads (listed in the plan), `USAGE` on the `real_property_assessment`
+  schema, `INSERT` on `real_property_assessment.modeling_datasets` and
+  `real_property_assessment.modeling_dataset_files`, and `USAGE` on their
+  sequences.
+- **database-reader:** `USAGE` on the schema and `SELECT` on both new
+  tables.
 
 ### Configuration
 
 | Service | Variable | Required | Default |
 |---|---|---|---|
-| job-runner | `CIVIL_OS_JOB_RUNNER_ASSESSMENT_DATASETS_BUCKET_URL` | yes | |
-| job-runner | `CIVIL_OS_JOB_RUNNER_ASSESSMENT_WORKERS` | no | `2` |
-| database-reader | `CIVIL_OS_DATABASE_READER_ASSESSMENT_DATASETS_BUCKET_URL` | yes | |
+| job-runner | `CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL` | yes | |
+| job-runner | `CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_WORKERS` | no | `2` |
+| database-reader | `CIVIL_OS_DATABASE_READER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL` | yes | |
 
 Compose points both bucket settings at the `civil-os-dev` bucket.
+
+### Other exports
+
+A modeling dataset is shaped for model fitting. An export for other
+analysis, such as a city studying land use near transit, or a valuation
+impact study ([`../roll-exports/intent.md`](../roll-exports/intent.md)),
+would share the read snapshot, the exporter and object storage, and likely
+differ in:
+
+- **Time.** One row per parcel as of a date. Sale-time versions serve
+  sales comparison, and confuse a spreadsheet.
+- **Shape.** Analysts in a GIS or spreadsheet want codes resolved to names
+  on each row, not lookup files to join. Stored that way it would repeat a
+  lookup on every row, so flattening is better done when downloading or in
+  the client.
+- **Area.** Part of the jurisdiction, clipped to a city or other boundary.
+- **Content.** Zoning, affordances, improvement geometry or certified
+  values; often no sales, or only those with chosen codes.
+- **Format.** GeoPackage, CSV or one GeoParquet file, for desktop tools.
+- **Audience.** Possibly published as open data, with policy deciding who
+  may download it and what is redacted.
+- **Lifetime.** Refreshed on a schedule behind a stable "latest" link, and
+  kept for less time.
+
+These would be their own kinds, with their own file schema, purpose and
+retention, not options on `CreateModelingDataset`, so the modeling file
+schema stays a contract with the modeling tools.
 
 ## Testing
 
@@ -415,7 +545,10 @@ Compose points both bucket settings at the `civil-os-dev` bucket.
   `legal_as_of` defaulting to the request time.
 - Properties typing: each JSON type, mixed types, nested values, nulls, and
   a key colliding with a column.
-- Manifest: columns listed with their types, `properties.*` included.
+- Manifest: columns listed with their types, `properties.*` included, and
+  `schema_version` `"1.0"`.
+- Every `ModelingDatasetFileName` value but `UNSPECIFIED` maps to a file
+  the exporter writes, and back.
 
 ### Integration tests (testcontainers PostGIS and SeaweedFS)
 
@@ -440,7 +573,8 @@ On synthetic fixtures, extended where needed:
   records one with new file IDs.
 - **Memory:** on a generated county of 250,000 parcels, the job's peak heap
   stays under a bound set in the plan, and roughly level with the fixture
-  run's.
+  run's. The test also logs the dataset's size and the job's time, to check
+  [the estimates](#size-and-time).
 
 ### e2e (local stack)
 
@@ -457,7 +591,7 @@ On synthetic fixtures, extended where needed:
   and download one, the versions rule with a pandas example for the
   universe and for a sale's characteristics, every file and column of
   schema version 1, field names, and the properties columns.
-- **`docs/architecture.md`:** the new settings, the `assessment` worker
+- **`docs/architecture.md`:** the new settings, the `real_property_assessment` schema and worker
   pool, and the first storage purpose.
 - **The intent:** its open questions marked answered here.
 
@@ -475,7 +609,7 @@ On synthetic fixtures, extended where needed:
 5. `ListModelingDatasets`, `GetModelingDataset` and
    `GetModelingDatasetDownloadUrls` work through the gateway, and the URLs
    expire.
-6. The public README documents schema version 1.
+6. The public README documents schema version `"1.0"`.
 7. `buf breaking` passes, and the release is `feat:`.
 
 ## Out of scope
@@ -491,5 +625,6 @@ On synthetic fixtures, extended where needed:
   measurement need.
 - **CSV.** Parquet only.
 - **Converting a dataset into a tool's own layout**, a client step.
-- **Moving the tables into the assessment module.**
+- **Moving the RPCs and policy into the real property assessment
+  module**, and `core.valuations` into its schema.
 - **Recording who requested a dataset**, until the caller is known.

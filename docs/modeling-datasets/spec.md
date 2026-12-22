@@ -243,7 +243,7 @@ file's catalog row's public_id. A file over the limit fails the job
 
 - `CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL`, required: job-runner
   writes the files.
-- `CIVIL_OS_DATABASE_READER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL`, required:
+- `CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL`, required:
   database-reader signs downloads. It needs only `s3:GetObject` (or the
   host's equivalent) and signing rights, not the object storage spec's
   write grants.
@@ -271,6 +271,7 @@ in the Atlas HCL with the tables.
 | `read_at` | `timestamptz` | The snapshot's system time. |
 | `schema_version` | `text` | Check: matches `^[0-9]+\.[0-9]+$`. |
 | `created_at` | `timestamptz` | Default `now()`: when the dataset was recorded. |
+| `operation_id` | `uuid` | Unique. The public_id of the operation that made the dataset, so a retry never records a second one ([The job](#the-job)). No foreign key: operations are deleted after their retention. Not in the API. |
 | `system_updated_at`, `trace_id` | | As every table. `trace_id` is the starting request's. |
 
 **`real_property_assessment.modeling_dataset_files`**, the catalog, with the columns the object
@@ -300,9 +301,11 @@ Kind **`real_property_assessment.modeling_dataset`**, in a new
 
 Each attempt:
 
-1. Opens the read-only snapshot and resolves the parcels, improvements and
-   sales in the dataset into temporary tables, so every file reads the same
-   sets.
+1. Opens the snapshot and resolves the parcels, improvements and sales in
+   the dataset into temporary tables, so every file reads the same sets.
+   Postgres refuses `CREATE TEMP TABLE` in a read-only transaction, so the
+   transaction creates them first (`ON COMMIT DROP`), then runs
+   `SET TRANSACTION READ ONLY` before it reads or fills anything.
 2. Finds the `properties` columns.
 3. Writes each file in turn, streaming: rows from a cursor into Arrow
    record batches of at most 65,536 rows, each written as a Parquet row
@@ -316,6 +319,12 @@ overwrites an earlier attempt's objects. An attempt that fails before step
 5 leaves objects with no catalog rows: orphans that the object storage
 cleanup job removes once it exists. A retry reads a new snapshot, so its
 `read_at` is its own.
+
+**One dataset per operation.** If job-runner stops after step 5 but before
+the operation is finished, the job runs again. An attempt first looks for a
+dataset with its `operation_id`, and returns that one if it exists. If two
+attempts overlap after a lost lease, the unique `operation_id` refuses the
+second insert, and that attempt returns the first one's dataset.
 
 **Starting it** checks the request in job-runner before queuing: the time
 bounds, that each transfer code and the valuation exist, and the bucket is
@@ -494,7 +503,7 @@ describes.
 
 - **job-runner:** `SELECT` on every `core` and `geo` table the exporter
   reads (listed in the plan), `USAGE` on the `real_property_assessment`
-  schema, `INSERT` on `real_property_assessment.modeling_datasets` and
+  schema, `SELECT` and `INSERT` on `real_property_assessment.modeling_datasets` and
   `real_property_assessment.modeling_dataset_files`, and `USAGE` on their
   sequences.
 - **database-reader:** `USAGE` on the schema and `SELECT` on both new
@@ -506,7 +515,7 @@ describes.
 |---|---|---|---|
 | job-runner | `CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL` | yes | |
 | job-runner | `CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_WORKERS` | no | `2` |
-| database-reader | `CIVIL_OS_DATABASE_READER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL` | yes | |
+| database-reader | `CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL` | yes | |
 
 Compose points both bucket settings at the `civil-os-dev` bucket.
 
@@ -571,10 +580,12 @@ On synthetic fixtures, extended where needed:
   files.
 - An attempt that fails before recording leaves no dataset row, and a retry
   records one with new file IDs.
-- **Memory:** on a generated county of 250,000 parcels, the job's peak heap
-  stays under a bound set in the plan, and roughly level with the fixture
-  run's. The test also logs the dataset's size and the job's time, to check
-  [the estimates](#size-and-time).
+- **Memory:** on generated counties of 100,000 and 250,000 parcels, the
+  job's peak heap stays under a bound set in the plan, and is roughly level
+  between the two. (The fixtures don't fill one batch, so they can't show
+  it.) The test also logs each dataset's size and the job's time, to check
+  [the estimates](#size-and-time). It's too heavy for CI, so it runs
+  locally (`mise run perf:datasets`), and its output goes in the PR.
 
 ### e2e (local stack)
 

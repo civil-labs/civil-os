@@ -5,7 +5,7 @@
 //	mise run test:e2e  // starts or rebuilds the stack, then runs these tests
 //
 // or, without mise: docker compose up --build --wait, then
-// go test -tags e2e ./test/e2e/...
+// go test -tags e2e ./test/e2e/... (with uv on PATH, for read_dataset.py).
 //
 // CIVIL_OS_E2E_GATEWAY_URL and CIVIL_OS_E2E_ISSUER_URL override the defaults
 // (http://localhost:8080 and http://localhost:5556/dex).

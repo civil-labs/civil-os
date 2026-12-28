@@ -10,6 +10,7 @@ import (
 	"google.golang.org/protobuf/types/known/anypb"
 
 	publicoperationsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/operations/v1"
+	meshmodelingv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/modeling/v1"
 	meshoperationsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/operations/v1"
 	meshoperationsv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/operations/v1/operationsv1connect"
 )
@@ -23,9 +24,10 @@ type OperationServer struct {
 }
 
 // operationResponses maps each kind's mesh response type to its public
-// one. A kind with a response adds its mapping here, in its own spec. No
-// kind has one yet.
-var operationResponses = map[protoreflect.FullName]func(*anypb.Any) (*anypb.Any, error){}
+// one. A kind with a response adds its mapping here.
+var operationResponses = map[protoreflect.FullName]func(*anypb.Any) (*anypb.Any, error){
+	(&meshmodelingv1.ModelingDataset{}).ProtoReflect().Descriptor().FullName(): mapModelingDatasetResponse,
+}
 
 func (s *OperationServer) GetOperation(
 	ctx context.Context,

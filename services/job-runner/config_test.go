@@ -93,7 +93,7 @@ func TestRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := newRegistry(cfg)
+	r, err := newRegistry(cfg, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,4 +101,23 @@ func TestRegistry(t *testing.T) {
 	if !ok || k.Interval != 5*time.Second || !k.Periodic() {
 		t.Errorf("core.operation_retention: %+v, registered %v", k, ok)
 	}
+	k, ok = r.Kind(modelingDatasetKindName)
+	if !ok || k.FullName() != "real_property_assessment.modeling_dataset" || k.Periodic() ||
+		k.MaxAttempts != 3 || k.Timeout != 4*time.Hour {
+		t.Errorf("%s: %+v, registered %v", modelingDatasetKindName, k, ok)
+	}
+}
+
+// job-runner refuses to start without the bucket of a purpose it writes to.
+func TestOpenStoreNamesTheMissingSetting(t *testing.T) {
+	const name = "CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL"
+	env := envconfig.FromMap(testutil.WithEnv(testutil.SharedEnv(), map[string]string{name: "-"}))
+	if _, err := openStore(t.Context(), env); err == nil || !strings.Contains(err.Error(), name) {
+		t.Errorf("err = %v, want one naming %s", err, name)
+	}
+	store, err := openStore(t.Context(), envconfig.FromMap(testutil.SharedEnv()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.Close()
 }

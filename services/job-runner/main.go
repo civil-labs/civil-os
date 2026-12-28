@@ -19,8 +19,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/civil-labs/civil-os/internal/envconfig"
+	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/modeling/v1/modelingv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/operations/v1/operationsv1connect"
 	"github.com/civil-labs/civil-os/internal/jobs"
+	"github.com/civil-labs/civil-os/internal/modelingdatasets"
+	"github.com/civil-labs/civil-os/internal/objectstore"
 )
 
 func main() {
@@ -45,7 +48,15 @@ func start(logger *slog.Logger, logLevel *slog.LevelVar) error {
 	}
 	logLevel.Set(config.LogLevel)
 
-	registry, err := newRegistry(config)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	store, err := openStore(ctx, env)
+	if err != nil {
+		return fmt.Errorf("failed to open object storage: %w", err)
+	}
+	defer store.Close()
+	registry, err := newRegistry(config, store)
 	if err != nil {
 		return err
 	}
@@ -59,16 +70,28 @@ func start(logger *slog.Logger, logLevel *slog.LevelVar) error {
 		slog.Any("workers", workers),
 	)
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	return run(ctx, config, registry, workers, logger)
 }
 
-// newRegistry registers every module's job kinds.
-func newRegistry(config *Config) (*jobs.Registry, error) {
-	r := jobs.NewRegistry()
-	if err := r.Register(retentionKind(config.Retention, config.RetentionInterval, retentionBatch)); err != nil {
+// openStore opens the bucket of every purpose job-runner's kinds write to.
+func openStore(ctx context.Context, env envconfig.Env) (*objectstore.Store, error) {
+	var purposes objectstore.Registry
+	if err := purposes.Register(modelingdatasets.Purpose); err != nil {
 		return nil, err
+	}
+	return objectstore.OpenAll(ctx, env, service, &purposes)
+}
+
+// newRegistry registers every module's job kinds.
+func newRegistry(config *Config, store *objectstore.Store) (*jobs.Registry, error) {
+	r := jobs.NewRegistry()
+	for _, k := range []jobs.Kind{
+		retentionKind(config.Retention, config.RetentionInterval, retentionBatch),
+		modelingDatasetKind(store),
+	} {
+		if err := r.Register(k); err != nil {
+			return nil, err
+		}
 	}
 	return r, nil
 }
@@ -97,9 +120,16 @@ func run(ctx context.Context, config *Config, registry *jobs.Registry, workers m
 		db.Close()
 	}()
 
+	datasetKind, ok := registry.Kind(modelingDatasetKindName)
+	if !ok {
+		return fmt.Errorf("job kind %s isn't registered", modelingDatasetKindName)
+	}
+
 	h := &health{}
 	mux := http.NewServeMux()
 	mux.Handle(operationsv1connect.NewOperationsJobServiceHandler(&OperationServer{db: db, logger: logger}))
+	mux.Handle(modelingv1connect.NewModelingDatasetsJobServiceHandler(
+		&ModelingDatasetServer{db: db, kind: datasetKind, logger: logger}))
 	mux.Handle(grpchealth.NewHandler(h))
 	mux.Handle("GET /health", h)
 	p := new(http.Protocols)

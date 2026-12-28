@@ -1,0 +1,207 @@
+syntax = "proto3";
+
+package civil.public.modeling.v1;
+
+import "buf/validate/validate.proto";
+import "civil/public/operations/v1/operations.proto";
+import "civil/public/pagination/v1/pagination.proto";
+import "civil/public/storage/v1/storage.proto";
+import "google/protobuf/timestamp.proto";
+
+// Modeling datasets: snapshots of the jurisdiction's parcels, improvements,
+// sales and prior values, as Parquet files with a JSON manifest, for tools
+// that fit land and property value models.
+//
+// A dataset is made in the background, read from one database snapshot, and
+// never changes afterwards. Its files, columns and field names are a
+// versioned contract, documented in the public API README.
+service ModelingDatasetsService {
+  // Starts making a dataset, and returns the operation to follow
+  // (`OperationsService.GetOperation`). When it succeeds, its response is the
+  // `ModelingDataset`. Each call makes a new dataset, even for a request made
+  // before.
+  //
+  // `INVALID_ARGUMENT` when `sales_since` is after `legal_as_of` or a transfer
+  // code doesn't exist, `NOT_FOUND` when the valuation doesn't, and
+  // `UNAVAILABLE` on an instance that doesn't run jobs. The operation fails
+  // with `FAILED_PRECONDITION` when a parcel's or improvement's `properties`
+  // can't be written as columns, naming the key.
+  rpc CreateModelingDataset(CreateModelingDatasetRequest) returns (CreateModelingDatasetResponse) {}
+
+  // Returns the dataset. `NOT_FOUND` when it doesn't exist, which includes one
+  // still being made.
+  rpc GetModelingDataset(GetModelingDatasetRequest) returns (GetModelingDatasetResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Returns the datasets, newest first (by `create_time`, then ID).
+  rpc ListModelingDatasets(ListModelingDatasetsRequest) returns (ListModelingDatasetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Returns a signed URL for each file asked for, valid for 15 minutes.
+  // `NOT_FOUND` when the dataset doesn't exist, and `INVALID_ARGUMENT`, naming
+  // the file, when the dataset doesn't hold one asked for.
+  rpc GetModelingDatasetDownloadUrls(GetModelingDatasetDownloadUrlsRequest) returns (GetModelingDatasetDownloadUrlsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message CreateModelingDatasetRequest {
+  // The legal date the dataset describes. Defaults to the time of the
+  // request.
+  optional google.protobuf.Timestamp legal_as_of = 1;
+
+  // The start of the sales window, which ends at `legal_as_of`. Both ends are
+  // in it.
+  google.protobuf.Timestamp sales_since = 2 [(buf.validate.field).required = true];
+
+  // Only sales with at least one of these transfer codes. Empty includes
+  // every sale in the window. A repeated ID counts once.
+  repeated string transfer_code_ids = 3 [(buf.validate.field).repeated = {
+    max_items: 1000
+    items: {
+      string: {uuid: true}
+    }
+  }];
+
+  // Includes this valuation's values in effect at `legal_as_of`, as the prior
+  // values. Unset, the dataset has none.
+  optional string valuation_id = 4 [(buf.validate.field).string.uuid = true];
+}
+
+message CreateModelingDatasetResponse {
+  // The operation making the dataset. Its response is a `ModelingDataset`.
+  civil.public.operations.v1.Operation operation = 1;
+}
+
+// A finished dataset. Nothing changes it.
+message ModelingDataset {
+  // The dataset's UUID.
+  string id = 1;
+
+  // The legal date it describes.
+  google.protobuf.Timestamp legal_as_of = 2;
+
+  // The start of its sales window.
+  google.protobuf.Timestamp sales_since = 3;
+
+  // The transfer codes its sales were filtered by. Empty when they weren't.
+  repeated string transfer_code_ids = 4;
+
+  // The valuation its prior values come from. Unset when it has none.
+  optional string valuation_id = 5;
+
+  // When the database was read: changes recorded later aren't in it.
+  google.protobuf.Timestamp read_at = 6;
+
+  // The version of its files and columns, `<major>.<minor>`, such as `1.0`.
+  // See the public API README.
+  string schema_version = 7;
+
+  // When it was finished.
+  google.protobuf.Timestamp create_time = 8;
+
+  // Its files, in the order of `ModelingDatasetFileName`.
+  repeated ModelingDatasetFile files = 9;
+}
+
+message ModelingDatasetFile {
+  ModelingDatasetFileName name = 1;
+
+  // How many rows it has. Unset for the manifest.
+  optional int64 row_count = 2;
+
+  int64 size_bytes = 3;
+
+  civil.public.storage.v1.Checksum checksum = 4;
+}
+
+// One value per file of every schema version so far. The value's name is
+// `MODELING_DATASET_FILE_NAME_` and the file's name in upper case: the
+// manifest and field names write it in lower case, such as `parcels`.
+enum ModelingDatasetFileName {
+  MODELING_DATASET_FILE_NAME_UNSPECIFIED = 0;
+  MODELING_DATASET_FILE_NAME_MANIFEST = 1;
+  MODELING_DATASET_FILE_NAME_PARCELS = 2;
+  MODELING_DATASET_FILE_NAME_PARCEL_GEOMETRY = 3;
+  MODELING_DATASET_FILE_NAME_PARCEL_NEIGHBORHOODS = 4;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENTS = 5;
+  MODELING_DATASET_FILE_NAME_PARCEL_IMPROVEMENTS = 6;
+  MODELING_DATASET_FILE_NAME_SALES = 7;
+  MODELING_DATASET_FILE_NAME_SALE_PARCELS = 8;
+  MODELING_DATASET_FILE_NAME_SALE_IMPROVEMENTS = 9;
+  MODELING_DATASET_FILE_NAME_SALE_CODES = 10;
+  MODELING_DATASET_FILE_NAME_PARCEL_VALUES = 11;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENT_VALUES = 12;
+  MODELING_DATASET_FILE_NAME_LAND_USES = 13;
+  MODELING_DATASET_FILE_NAME_LAND_USE_TYPES = 14;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENT_TYPES = 15;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENT_CONDITIONS = 16;
+  MODELING_DATASET_FILE_NAME_IMPROVEMENT_QUALITIES = 17;
+  MODELING_DATASET_FILE_NAME_NEIGHBORHOODS = 18;
+  MODELING_DATASET_FILE_NAME_NEIGHBORHOOD_DEFINITIONS = 19;
+  MODELING_DATASET_FILE_NAME_TRANSFER_CODES = 20;
+  MODELING_DATASET_FILE_NAME_TRANSFER_CODE_TYPES = 21;
+  MODELING_DATASET_FILE_NAME_ADDRESSES = 22;
+}
+
+message GetModelingDatasetRequest {
+  // The dataset's UUID.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetModelingDatasetResponse {
+  ModelingDataset dataset = 1;
+}
+
+message ListModelingDatasetsRequest {
+  // The page size, 1 to 100. Defaults to 25.
+  optional int32 first = 1 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 100
+  }];
+
+  // Return the datasets after this cursor, from a previous page.
+  optional string after = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 512
+  }];
+}
+
+message ListModelingDatasetsResponse {
+  // The page's datasets, newest first. Fewer than `first` only on the last
+  // page.
+  repeated ModelingDataset datasets = 1;
+  civil.public.pagination.v1.PageInfo page_info = 2;
+}
+
+message GetModelingDatasetDownloadUrlsRequest {
+  // The dataset's UUID.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The files to download, each at most once. Empty means every file.
+  repeated ModelingDatasetFileName names = 2 [(buf.validate.field).repeated = {
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+}
+
+message GetModelingDatasetDownloadUrlsResponse {
+  // One per file asked for, in the order asked, or in the order of
+  // `ModelingDatasetFileName` for every file.
+  repeated ModelingDatasetDownload downloads = 1;
+}
+
+message ModelingDatasetDownload {
+  ModelingDatasetFileName name = 1;
+
+  // Where to download it. A browser saves it as `<name>.parquet`, or
+  // `manifest.json`.
+  civil.public.storage.v1.DownloadTarget target = 2;
+}

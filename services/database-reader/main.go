@@ -14,6 +14,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/civil-labs/civil-os/internal/envconfig"
+	"github.com/civil-labs/civil-os/internal/modelingdatasets"
+	"github.com/civil-labs/civil-os/internal/objectstore"
 
 	"connectrpc.com/grpchealth"
 
@@ -21,6 +23,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/affordances/v1/affordancesv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/improvements/v1/improvementsv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/landuses/v1/landusesv1connect"
+	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/modeling/v1/modelingv1connect"
 	meshneighborhoodsv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/neighborhoods/v1/neighborhoodsv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/operations/v1/operationsv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1/parcelsv1connect"
@@ -31,7 +34,9 @@ import (
 )
 
 type APIServer struct {
-	db     *pgxpool.Pool
+	db *pgxpool.Pool
+	// store signs the downloads of dataset files.
+	store  *objectstore.Store
 	logger *slog.Logger
 	// searchCap is the most hits SearchParcelsAddresses returns across
 	// all pages.
@@ -54,7 +59,8 @@ func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel}))
 	slog.SetDefault(logger)
 
-	config, err := LoadConfig(envconfig.FromOS())
+	env := envconfig.FromOS()
+	config, err := LoadConfig(env)
 	if err != nil {
 		logger.Error("failed to load config", slog.Any("error", err))
 		os.Exit(1)
@@ -69,16 +75,33 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := run(ctx, config, logger); err != nil {
+	store, err := openStore(ctx, env)
+	if err != nil {
+		logger.Error("failed to open object storage", slog.Any("error", err))
+		os.Exit(1)
+	}
+	defer store.Close()
+
+	if err := run(ctx, config, store, logger); err != nil {
 		logger.Error("reader stopped with an error", slog.Any("error", err))
 		os.Exit(1)
 	}
 	logger.Info("teardown complete. exiting.")
 }
 
+// openStore opens the bucket of every purpose whose downloads the reader
+// signs.
+func openStore(ctx context.Context, env envconfig.Env) (*objectstore.Store, error) {
+	var purposes objectstore.Registry
+	if err := purposes.Register(modelingdatasets.Purpose); err != nil {
+		return nil, err
+	}
+	return objectstore.OpenAll(ctx, env, service, &purposes)
+}
+
 // run connects to the database and serves until ctx is cancelled
 // (SIGINT/SIGTERM), then shuts down gracefully and closes the pool.
-func run(ctx context.Context, config *Config, logger *slog.Logger) error {
+func run(ctx context.Context, config *Config, store *objectstore.Store, logger *slog.Logger) error {
 	dbPoolConfig, err := BuildPoolConfig(config)
 	if err != nil {
 		return fmt.Errorf("invalid database configuration: %w", err)
@@ -106,7 +129,7 @@ func run(ctx context.Context, config *Config, logger *slog.Logger) error {
 	p.SetUnencryptedHTTP2(true)
 	httpSrv := http.Server{
 		Addr:      fmt.Sprintf(":%d", config.Port),
-		Handler:   newHandler(dbPool, logger),
+		Handler:   newHandler(dbPool, store, logger),
 		Protocols: p,
 	}
 
@@ -134,9 +157,10 @@ func run(ctx context.Context, config *Config, logger *slog.Logger) error {
 }
 
 // newHandler builds the service's Connect handlers and gRPC health check.
-func newHandler(pool *pgxpool.Pool, logger *slog.Logger, opts ...handlerOption) http.Handler {
+func newHandler(pool *pgxpool.Pool, store *objectstore.Store, logger *slog.Logger, opts ...handlerOption) http.Handler {
 	srv := &APIServer{
 		db:        pool,
+		store:     store,
 		logger:    logger,
 		searchCap: defaultSearchCap,
 	}
@@ -178,6 +202,9 @@ func newHandler(pool *pgxpool.Pool, logger *slog.Logger, opts ...handlerOption) 
 	path11, handler11 := operationsv1connect.NewOperationsReadServiceHandler(srv)
 	mux.Handle(path11, handler11)
 
+	path12, handler12 := modelingv1connect.NewModelingDatasetsReadServiceHandler(srv)
+	mux.Handle(path12, handler12)
+
 	// Pass the fully qualified name of the service so the health check
 	// can report on this specific service, as well as the global server status.
 	checker := grpchealth.NewStaticChecker(
@@ -192,6 +219,7 @@ func newHandler(pool *pgxpool.Pool, logger *slog.Logger, opts ...handlerOption) 
 		addressesv1connect.AddressesReadServiceName,
 		affordancesv1connect.AffordancesReadServiceName,
 		operationsv1connect.OperationsReadServiceName,
+		modelingv1connect.ModelingDatasetsReadServiceName,
 	)
 
 	healthPath, healthHandler := grpchealth.NewHandler(checker)

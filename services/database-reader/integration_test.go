@@ -23,6 +23,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/improvements/v1/improvementsv1connect"
 	landusesv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/landuses/v1"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/landuses/v1/landusesv1connect"
+	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/modeling/v1/modelingv1connect"
 	neighborhoodsv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/neighborhoods/v1"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/neighborhoods/v1/neighborhoodsv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/operations/v1/operationsv1connect"
@@ -34,6 +35,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/valuations/v1/valuationsv1connect"
 	zoningv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/zoning/v1"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/zoning/v1/zoningv1connect"
+	"github.com/civil-labs/civil-os/internal/objectstore"
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
@@ -54,6 +56,7 @@ type readerClients struct {
 	parties       partiesv1connect.PartiesReadServiceClient
 	affordances   affordancesv1connect.AffordancesReadServiceClient
 	operations    operationsv1connect.OperationsReadServiceClient
+	datasets      modelingv1connect.ModelingDatasetsReadServiceClient
 }
 
 func startReader(t *testing.T) readerClients {
@@ -65,7 +68,13 @@ func startReader(t *testing.T) readerClients {
 // database directly or need a handler option.
 func startReaderOn(t *testing.T, pool *pgxpool.Pool, opts ...handlerOption) readerClients {
 	t.Helper()
-	srv := httptest.NewServer(newHandler(pool, slog.New(slog.DiscardHandler), opts...))
+	return startReaderWithStore(t, pool, nil, opts...)
+}
+
+// startReaderWithStore is startReaderOn for tests that download files.
+func startReaderWithStore(t *testing.T, pool *pgxpool.Pool, store *objectstore.Store, opts ...handlerOption) readerClients {
+	t.Helper()
+	srv := httptest.NewServer(newHandler(pool, store, slog.New(slog.DiscardHandler), opts...))
 	t.Cleanup(srv.Close)
 	c := http.DefaultClient
 	return readerClients{
@@ -80,6 +89,7 @@ func startReaderOn(t *testing.T, pool *pgxpool.Pool, opts ...handlerOption) read
 		parties:       partiesv1connect.NewPartiesReadServiceClient(c, srv.URL),
 		affordances:   affordancesv1connect.NewAffordancesReadServiceClient(c, srv.URL),
 		operations:    operationsv1connect.NewOperationsReadServiceClient(c, srv.URL),
+		datasets:      modelingv1connect.NewModelingDatasetsReadServiceClient(c, srv.URL),
 	}
 }
 

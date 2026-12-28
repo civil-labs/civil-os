@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 	"connectrpc.com/grpchealth"
 
+	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/modeling/v1/modelingv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/operations/v1/operationsv1connect"
 )
 
@@ -18,7 +19,9 @@ type health struct{ serving atomic.Bool }
 // Check implements grpchealth.Checker, for the server as a whole ("") and
 // each mesh service it serves.
 func (h *health) Check(_ context.Context, req *grpchealth.CheckRequest) (*grpchealth.CheckResponse, error) {
-	if req.Service != "" && req.Service != operationsv1connect.OperationsJobServiceName {
+	switch req.Service {
+	case "", operationsv1connect.OperationsJobServiceName, modelingv1connect.ModelingDatasetsJobServiceName:
+	default:
 		return nil, connect.NewError(connect.CodeNotFound, nil)
 	}
 	if h.serving.Load() {

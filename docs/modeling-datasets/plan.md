@@ -226,9 +226,12 @@ commit:
 - `civil.public.modeling.v1`, as the spec gives it, with the three reads
   marked idempotent so Connect accepts GET; and `civil.mesh.modeling.v1`
   with `ModelingDatasetsReadService` and `ModelingDatasetsJobService`. Then
-  `mise run generate`.
+  `mise run generate`. A request takes at most 1,000 transfer codes. The
+  mesh has its own copy of the storage messages it carries
+  (`civil.mesh.storage.v1`), as it does of `PageInfo`.
 - The purpose, declared once in a package that job-runner and the reader
-  both register it from. Both open their buckets at startup, and refuse to
+  both register it from (`internal/modelingdatasets`), with the file names'
+  enum mapping and the dataset reads. Both open their buckets at startup, and refuse to
   start without the setting.
 - job-runner: the kind `real_property_assessment.modeling_dataset` (3
   attempts, 4 hours), its request the mesh create request with

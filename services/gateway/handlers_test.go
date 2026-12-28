@@ -32,6 +32,7 @@ import (
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/improvements/v1/improvementsv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/instance/v1/instancev1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/landuses/v1/landusesv1connect"
+	publicmodelingv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/modeling/v1/modelingv1connect"
 	publicneighborhoodsv1 "github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1"
 	publicneighborhoodsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1/neighborhoodsv1connect"
 	publicoperationsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/operations/v1/operationsv1connect"
@@ -351,6 +352,7 @@ var publicServices = []string{
 	publicpartiesv1connect.PartiesServiceName,
 	affordancesv1connect.AffordancesServiceName,
 	publicoperationsv1connect.OperationsServiceName,
+	publicmodelingv1connect.ModelingDatasetsServiceName,
 }
 
 // localMethods answer without calling the mesh.

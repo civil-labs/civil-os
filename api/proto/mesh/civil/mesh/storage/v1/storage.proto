@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package civil.mesh.storage.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// The mesh copies of the civil.public.storage.v1 messages that mesh
+// responses carry.
+
+message SignedRequest {
+  string url = 1;
+  string method = 2;
+  map<string, string> required_headers = 3;
+}
+
+message DownloadTarget {
+  SignedRequest request = 1;
+  google.protobuf.Timestamp expires_at = 2;
+  Checksum checksum = 3;
+}
+
+enum ChecksumAlgorithm {
+  CHECKSUM_ALGORITHM_UNSPECIFIED = 0;
+  CHECKSUM_ALGORITHM_SHA256 = 1;
+}
+
+message Checksum {
+  ChecksumAlgorithm algorithm = 1;
+  // Lower-case hex.
+  string value = 2;
+}

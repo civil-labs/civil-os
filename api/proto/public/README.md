@@ -17,11 +17,13 @@ one port.
 | `civil.public.addresses.v1` | `AddressesService` | Addresses by ID. Each carries the legal bounds and `etag` of the row it was read from, and its country's and administrative area's `id`s; the area also carries its own country's `id`. Countries (`GetCountries`, `GetCountriesByName`), each with an `etag` of its own; one country's names (`GetCountryNames`), with `own` marking its own name; and one country's administrative areas (`GetAdministrativeAreas`), each with an `etag`, all unpaginated. Writes: `CreateAddress`, `CorrectAddress`, `ChangeAddress`, `RetireAddress`, `VoidAddress`, `MoveAddressBoundary`, `RemoveAddressBoundary`; and for countries, `CreateCountry`, `CorrectCountry`, `DeleteCountry`, `AddCountryName`, `RemoveCountryName`; and for administrative areas, `CreateAdministrativeArea`, `CorrectAdministrativeArea`, `DeleteAdministrativeArea` (see [Writes](#writes)). |
 | `civil.public.parties.v1` | `PartiesService` | Parties (owners, grantors, grantees) by ID, each with the legal bounds and `etag` of the row it was read from, and the parties with a mailing address (paginated). See [Parties without a mailing address](#parties-without-a-mailing-address). Writes: `CreateParty`, `CorrectParty`, `ChangeParty`, `RetireParty`, `VoidParty`, `MovePartyBoundary`, `RemovePartyBoundary` (see [Writes](#writes)). |
 | `civil.public.operations.v1` | `OperationsService` | Long-running operations: `GetOperation`, `ListOperations` (newest first, by kind or state, paginated) and `CancelOperation`. The reads accept Connect GET. See [Long-running operations](#long-running-operations). |
+| `civil.public.modeling.v1` | `ModelingDatasetsService` | Modeling datasets, snapshots of parcels, improvements, sales and prior values as Parquet files: `CreateModelingDataset` (starts an operation), `GetModelingDataset`, `ListModelingDatasets` (newest first, paginated) and `GetModelingDatasetDownloadUrls`. The reads accept Connect GET. See [Modeling datasets](#modeling-datasets). |
 | `civil.public.instance.v1` | `InstanceService` | Instance metadata and auth issuer (no token needed) |
 
-Two packages only hold messages that other services share:
-`civil.public.pagination.v1` (`PageInfo`) and `civil.public.recordings.v1`
-(`Recording`, a document recorded with the county clerk).
+Three packages only hold messages that other services share:
+`civil.public.pagination.v1` (`PageInfo`), `civil.public.recordings.v1`
+(`Recording`, a document recorded with the county clerk) and
+`civil.public.storage.v1` (checksums and signed URLs).
 
 Sales comparables are served by `ParcelsService.GetSalesComparables`.
 
@@ -230,8 +232,9 @@ APIs that can return many results are paginated with cursors.
 (`ParcelsService.GetParcelsByAddressId` and `GetParcelsByPartyId`,
 `ImprovementsService.GetImprovementsByAddressId` and
 `PartiesService.GetPartiesByAddressId`),
-`ParcelsService.SearchParcelsAddresses` and
-`OperationsService.ListOperations`. They share these rules:
+`ParcelsService.SearchParcelsAddresses`,
+`OperationsService.ListOperations` and
+`ModelingDatasetsService.ListModelingDatasets`. They share these rules:
 
 - **Request:** `optional int32 first` (the page size) and
   `optional string after` (a cursor from a previous page).
@@ -262,10 +265,10 @@ APIs that can return many results are paginated with cursors.
 
 ## Long-running operations
 
-Work that takes minutes, such as registering a modeling run, runs in the
+Work that takes minutes, such as making a modeling dataset, runs in the
 background. The RPC that starts it lives on its domain's service and
-returns at once with an `Operation` (`civil.public.operations.v1`). No
-civil-os RPC starts one yet: each feature that needs one adds it.
+returns at once with an `Operation` (`civil.public.operations.v1`).
+`ModelingDatasetsService.CreateModelingDataset` is the first.
 
 To follow an operation:
 
@@ -293,8 +296,9 @@ as `core.operation_retention`) and `state`, and is paginated (see
 [Pagination](#pagination)).
 
 Finished operations are kept for 30 days by default, then deleted:
-`GetOperation` is `NOT_FOUND` after that. Instances without job-runner
-answer `CancelOperation` with `UNAVAILABLE`, and run no jobs.
+`GetOperation` is `NOT_FOUND` after that. What an operation made, such as a
+dataset, is kept. Instances without job-runner answer `CancelOperation` and
+the RPCs that start work with `UNAVAILABLE`, and run no jobs.
 
 For now, any caller the instance's policy allows can read and cancel any
 operation. Operation IDs are random.
@@ -358,6 +362,150 @@ A parcel has at most one neighborhood per definition at a time.
 Every `NeighborhoodsService` read has no side effects, so it can be called
 with Connect GET and cached.
 
+## Modeling datasets
+
+A modeling dataset is a snapshot of the jurisdiction's parcels, improvements,
+sales and prior values, as Parquet files with a JSON manifest, for tools that
+fit land and property value models. `ModelingDatasetsService`
+(`civil.public.modeling.v1`) makes and serves them.
+
+**Requesting one.**
+
+1. Call `CreateModelingDataset` with `sales_since`, the start of the sales
+   window. Optionally give:
+   - `legal_as_of`, the legal date the dataset describes and the end of the
+     sales window. It defaults to now.
+   - `transfer_code_ids` (up to 1,000), to include only sales with at least
+     one of these codes.
+   - `valuation_id`, to include that valuation's values.
+2. Follow the operation it returns (see
+   [Long-running operations](#long-running-operations)). It takes seconds to
+   minutes, depending on the county's size. Its `response` is the
+   `ModelingDataset`.
+3. Call `GetModelingDatasetDownloadUrls` with the dataset's `id`, and
+   optionally the files you want. Download each `target` before it expires in
+   15 minutes, and check it against its checksum (see
+   [Downloading](#uploading-and-downloading-files)).
+
+A dataset never changes, whatever is corrected later: `read_at` says when
+the database was read. Asking again makes another. `ListModelingDatasets`
+lists them newest first, and `GetModelingDataset` returns one. The three
+reads accept Connect GET. Instances without job-runner answer
+`CreateModelingDataset` with `UNAVAILABLE`.
+
+**What's in it.**
+
+- The parcels live at `legal_as_of`, and those a sale in the dataset covers,
+  even if retired since. The improvements on them.
+- The sales in the window. A sale whose parcels and improvements are all
+  voided is left out.
+- Voided records are left out everywhere, as in the API's reads, and so is
+  an improvement that has only ever been on voided parcels.
+- Buyers, sellers and owners aren't in it.
+
+### Versions
+
+The files with `valid_from` and `valid_to` hold **versions**: a row says what
+was true of a record from `valid_from` until just before `valid_to`. Null
+means no start, or still in effect. A record has a row for the version at
+`legal_as_of`, and one for each earlier version in effect when it was sold, so
+one record can have several rows. Each version is there once.
+
+```python
+import pandas as pd
+
+parcels = pd.read_parquet("parcels.parquet")
+sales = pd.read_parquet("sales.parquet")
+sale_parcels = pd.read_parquet("sale_parcels.parquet")
+
+def at(table, when):
+    """The versions in effect at a time: one, or one per row."""
+    return table[
+        (table["valid_from"].isna() | (table["valid_from"] <= when))
+        & (table["valid_to"].isna() | (table["valid_to"] > when))
+    ]
+
+# The universe to value: one row per parcel, as of the dataset's legal date.
+universe = at(parcels, pd.Timestamp("2026-01-01T00:00:00Z"))  # legal_as_of
+
+# What was sold: one row per sale and parcel, as it was on the day.
+sold = sale_parcels.merge(sales, on="sale_id").merge(parcels, on="parcel_id")
+sold = at(sold, sold["transfer_timestamp"])
+```
+
+The files are versioned apart: a parcel redrawn in 2024 has two rows in
+`parcel_geometry` and may have one in `parcels`. Apply the same rule to each.
+
+### Files and columns
+
+This is **schema version `1.0`**. Each file is `<name>.parquet`, and the
+manifest `manifest.json`. IDs are the API's UUIDs, as strings. Timestamps are
+UTC, in microseconds. A column marked `?` can be null.
+
+| File | One row per | Columns |
+|---|---|---|
+| `parcels` | version of a parcel's attributes | `parcel_id` string, `legacy_id` string?, `valid_from` timestamp?, `valid_to` timestamp?, `land_use_id` string, `address_id` string?, `land_area_sq_m` double?, `frontage_m` double?, `depth_m` double?, then `properties.*` |
+| `parcel_geometry` (GeoParquet) | version of a parcel's shape | `parcel_id` string, `valid_from` timestamp?, `valid_to` timestamp?, `geometry` geometry, `centroid_longitude` double?, `centroid_latitude` double?, `geodesic_area_sq_m` double |
+| `parcel_neighborhoods` | version of a parcel's place in a neighborhood | `parcel_id` string, `neighborhood_id` string, `valid_from` timestamp?, `valid_to` timestamp? |
+| `improvements` | version of an improvement's attributes | `improvement_id` string, `legacy_id` string?, `valid_from` timestamp?, `valid_to` timestamp?, `improvement_type_id` string, `improvement_condition_id` string?, `improvement_quality_id` string?, `address_id` string?, `area_sq_m` double?, `full_bathrooms` int32?, `half_bathrooms` int32?, `bedrooms` int32?, `year_built` int32?, `effective_year_built` int32?, `units` int32?, `depreciation_modifier_override` decimal(5,4)?, `quality_adjustment_modifier_override` double?, then `properties.*` |
+| `parcel_improvements` | version of an improvement's place on a parcel | `parcel_id` string, `improvement_id` string, `is_primary` boolean, `valid_from` timestamp?, `valid_to` timestamp? |
+| `sales` | transfer | `sale_id` string, `legacy_id` string?, `transfer_timestamp` timestamp, `transfer_amount` decimal(19,4)?, `deed_book` string?, `deed_page` string? |
+| `sale_parcels` | sale and parcel it covers | `sale_id` string, `parcel_id` string, `transferred_share` decimal(9,4)? |
+| `sale_improvements` | sale and improvement transferred on its own | `sale_id` string, `improvement_id` string, `transferred_share` decimal(9,4)? |
+| `sale_codes` | sale and transfer code | `sale_id` string, `transfer_code_id` string |
+| `parcel_values` | parcel, for the valuation requested | `parcel_id` string, `market_value` decimal(19,4), `assessed_value` decimal(19,4) |
+| `improvement_values` | improvement, for the valuation requested | `improvement_id` string, `market_value` decimal(19,4), `assessed_value` decimal(19,4) |
+| `land_uses` | land use | `land_use_id` string, `land_use_type_id` string?, `code` string?, `name` string |
+| `land_use_types` | land use type | `land_use_type_id` string, `code` string?, `name` string |
+| `improvement_types` | improvement type | `improvement_type_id` string, `code` string?, `name` string |
+| `improvement_conditions` | improvement condition | `improvement_condition_id` string, `legacy_id` string?, `name` string, `depreciation_modifier` decimal(5,4) |
+| `improvement_qualities` | improvement quality | `improvement_quality_id` string, `legacy_id` string?, `name` string, `quality_adjustment_modifier` double |
+| `neighborhoods` | neighborhood | `neighborhood_id` string, `neighborhood_definition_id` string, `legacy_id` string?, `name` string |
+| `neighborhood_definitions` | neighborhood definition | `neighborhood_definition_id` string, `legacy_id` string?, `name` string |
+| `transfer_codes` | transfer code | `transfer_code_id` string, `transfer_code_type_id` string?, `legacy_id` string?, `name` string, `description` string? |
+| `transfer_code_types` | transfer code type | `transfer_code_type_id` string, `legacy_id` string?, `name` string, `description` string? |
+| `addresses` | address | `address_id` string, `formatted_address` string, `locality` string?, `postal_code` string?, `administrative_area_code` string?, `country_code` string?, `longitude` double?, `latitude` double? |
+
+- **Without a valuation**, a dataset has no `parcel_values` and no
+  `improvement_values`.
+- **A parcel without geometry** is in `parcels` and not in
+  `parcel_geometry`. Geometry is MultiPolygons in EPSG:4326:
+  `geopandas.read_parquet` reads it.
+- **`transferred_share`** is the buyers' shares added up: 1 is the whole.
+- **The lookups**, from `land_uses` down, hold only what the other files
+  refer to, once each, as of `legal_as_of`. Every key in the files is found
+  in its lookup. A key to an address, condition or quality that is voided,
+  or has no record by `legal_as_of`, is null.
+- **`properties.*`** are the office's own characteristics: one column per
+  top-level key in the records' `properties`, such as `properties.view`.
+  They are `double`, `boolean` or `string` when every value is one, and
+  otherwise `string`, holding JSON. A key that would repeat another column's
+  name, or a number too large for a double, fails the operation with
+  `FAILED_PRECONDITION`, naming it.
+
+**`manifest`** has the `schema_version`, `dataset_id`, `legal_as_of`,
+`read_at`, `sales_since`, `transfer_code_ids`, `valuation` (its `id` and
+`valuation_date`, or null) and `files`. Each file has its `name`, `format`
+(`parquet` or `geoparquet`), `row_count`, `size_bytes`, `sha256` and
+`columns`, `properties.*` included, each with its `name`, `type` and
+`nullable`. Read it first: it says what the other files hold.
+
+### Field names and versions
+
+Name a field `<file>.<column>`, such as `parcels.land_area_sq_m` or
+`improvements.properties.view`, with the dataset's ID.
+
+`schema_version` is `<major>.<minor>`:
+
+- a new file or column raises the minor version: a tool written for `1.0`
+  reads `1.1`, ignoring what it doesn't know;
+- removing or renaming one, or changing its type or meaning, raises the
+  major version, and is a breaking change to this API.
+
+Check the major version, and the minor only when you need something added
+since. `properties.*` columns differ between offices and datasets, and aren't
+part of the version.
+
 ## Vector tiles
 
 Map tiles aren't part of this protobuf API. The gateway serves them over plain
@@ -376,9 +524,9 @@ Until then, treat `get_parcel_tiles` as the only supported source.
 
 ## Uploading and downloading files
 
-Features that store files (certified rolls first) have their own RPCs, one
-to ask for an upload URL and one that uses the upload. They share the
-messages in `civil.public.storage.v1`. Files go straight between the client
+Features that store files have their own RPCs: to ask for an upload URL and
+to use the upload, or to download. [Modeling datasets](#modeling-datasets),
+the first, are only downloaded. They share the messages in `civil.public.storage.v1`. Files go straight between the client
 and the store through signed URLs, never through the API, and the server
 chooses every object key.
 

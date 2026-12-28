@@ -268,6 +268,8 @@ commit:
 **3.4 Docs** (`docs: modeling datasets`): everything in the spec's Docs
 section, and `docs/architecture.md`'s example setting and its "No purpose
 exists yet" note.
+A unit test holds the README's columns to the exporter's schema, and an
+integration test runs the job as a role with only the documented grants.
 
 **Checks:** `mise run check`; `buf format --diff --exit-code` in `api/`;
 generated-code freshness; `buf breaking`; `mise run test:integration`; e2e

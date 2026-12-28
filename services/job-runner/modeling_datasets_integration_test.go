@@ -469,3 +469,54 @@ func TestCreateModelingDatasetRefuses(t *testing.T) {
 		t.Errorf("%d operations queued for refused requests", n)
 	}
 }
+
+// The grants docs/architecture.md lists for job-runner's role (Modeling
+// datasets) are all the job and its RPC need.
+func TestModelingDatasetGrants(t *testing.T) {
+	r := newDatasetRig(t)
+	role := pgx.Identifier{"job_runner_" + strings.ReplaceAll(uuid.NewString(), "-", "")}.Sanitize()
+	db := pgx.Identifier{r.db.Config().ConnConfig.Database}.Sanitize()
+	r.exec(t, `CREATE ROLE `+role)
+	t.Cleanup(func() { r.exec(t, `DROP OWNED BY `+role); r.exec(t, `DROP ROLE `+role) })
+	r.exec(t, `REVOKE TEMPORARY ON DATABASE `+db+` FROM PUBLIC`)
+	for _, grant := range []string{
+		`USAGE ON SCHEMA jobs`,
+		`SELECT, INSERT, UPDATE, DELETE ON jobs.operations`,
+		`TEMPORARY ON DATABASE ` + db,
+		`USAGE ON SCHEMA core, geo, extensions, real_property_assessment`,
+		`SELECT ON geo.parcel_geometry, core.parcels, core.parcel_attributes, core.parcel_neighborhoods,
+			core.parcel_improvements, core.improvements, core.improvement_attributes, core.improvement_types,
+			core.improvement_conditions, core.improvement_condition_attributes, core.improvement_qualities,
+			core.improvement_quality_attributes, core.land_uses, core.land_use_types, core.neighborhoods,
+			core.neighborhood_definitions, core.addresses, core.address_attributes, core.countries,
+			core.administrative_areas, core.real_property_transfers, core.real_property_transfer_party_parcels,
+			core.real_property_transfer_party_improvements, core.real_property_transfer_code_assignments,
+			core.real_property_transfer_codes, core.real_property_transfer_code_types, core.valuations,
+			core.parcel_valuations, core.improvement_valuations`,
+		`SELECT, INSERT ON real_property_assessment.modeling_datasets, real_property_assessment.modeling_dataset_files`,
+	} {
+		r.exec(t, `GRANT `+grant+` TO `+role)
+	}
+
+	cfg := r.db.Config()
+	cfg.AfterConnect = func(ctx context.Context, c *pgx.Conn) error {
+		_, err := c.Exec(ctx, `SET ROLE `+role)
+		return err
+	}
+	limited, err := pgxpool.NewWithConfig(context.Background(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer limited.Close()
+
+	valuation := tu.FixtureID(tu.ValuationPrefix, 1)
+	req := datasetRequest()
+	req.TransferCodeIds, req.ValuationId = []string{tu.FixtureID(tu.TransferCodePrefix, 1)}, &valuation
+	srv := &ModelingDatasetServer{db: limited, kind: r.kind, logger: discard}
+	if _, err := srv.CreateModelingDataset(context.Background(), connect.NewRequest(req)); err != nil {
+		t.Errorf("starting: %v", err)
+	}
+	if _, err := r.kind.Run(context.Background(), &jobs.Job{ID: uuid.NewString(), Request: req, Attempt: 1, TraceID: datasetTrace, DB: limited}); err != nil {
+		t.Errorf("running: %v", err)
+	}
+}

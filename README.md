@@ -34,7 +34,7 @@ This starts the following, all on fictional data in open ocean:
 - a local [Dex](https://dexidp.io) OIDC server;
 - [SeaweedFS](https://github.com/seaweedfs/seaweedfs), an S3-compatible
   object store, at <http://s3.localhost:8333>, holding the instance metadata
-  in a `civil-os-dev` bucket;
+  and modeling datasets in a `civil-os-dev` bucket;
 - the gateway on <http://localhost:8080>, with the reader, writer and tile
   server behind it.
 

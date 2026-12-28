@@ -248,9 +248,10 @@ file's catalog row's public_id. A file over the limit fails the job
   host's equivalent) and signing rights, not the object storage spec's
   write grants.
 
-This is the first feature to store files, so the owner's manual AWS check
-([`../object-storage/spec.md`](../object-storage/spec.md),
-acceptance criterion 9) must pass before it's released.
+This is the first feature to store files, so part 1 of the owner's manual AWS
+check ([`../object-storage/spec.md`](../object-storage/spec.md), acceptance
+criterion 9) must pass before it's released. Part 2 covers client uploads,
+which datasets don't have.
 
 ### Tables
 

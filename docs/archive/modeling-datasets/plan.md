@@ -298,9 +298,9 @@ in its own compose project.
   - `valuations`, `parcel_valuations`, `improvement_valuations`;
 - the reader's grants, as in the spec.
 
-**Before release:** the owner's manual AWS check (object storage spec,
-acceptance criterion 9) must pass on PR 3's build. The release PR waits for
-it.
+**Before release:** part 1 of the owner's manual AWS check (object storage
+spec, acceptance criterion 9) must pass on PR 3's build. The release PR
+waits for it.
 
 ## PR 4: archive (`docs/archive-modeling-datasets`)
 

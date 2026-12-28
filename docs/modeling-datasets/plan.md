@@ -87,7 +87,8 @@ Checked against the code on `main` at `131af3d`.
    the worker counts.
 6. **job-runner's pool runs queries in `Exec` mode**, which returns results
    as text. The exporter asks for binary results per query, so WKB isn't
-   sent as hex.
+   sent as hex. pgx v5.9.1 ignores that request in `Exec` mode, so those
+   queries also name `DescribeExec` mode (found in step 2.3).
 7. **The fixtures can't show level memory**, since they don't fill one
    65,536-row batch. The memory test compares two generated counties. The
    spec is corrected.
@@ -103,6 +104,19 @@ Where the spec leaves room, this plan reads it as follows:
 - A sale is left out when it has parcels or improvements and all of them
   are voided. One with no property recorded stays, with no `sale_parcels`
   or `sale_improvements` rows.
+- An improvement that has only ever been on voided parcels is left out like
+  a voided one, as reads hide it. It counts as voided for the rule above.
+- A file's key to a lookup with legal time (`address_id`,
+  `improvement_condition_id`, `improvement_quality_id`) is null when that
+  record is voided, or has no version by `legal_as_of`, so every key
+  resolves.
+- `valid_from` is null when a version has no start, as `valid_to` is when it
+  has no end.
+- `properties` that aren't a JSON object have no keys. A key whose values
+  are all null is a `string` column. A number too large for a double fails
+  the job (`FAILED_PRECONDITION`, naming the key).
+- The schema allows an improvement on one parcel at a time today. The files
+  don't depend on that, and the test for two parcels drops the constraint.
 - `parcel_improvements` holds only links whose parcel and improvement are
   both in the dataset, so every key in it resolves.
 - `numeric(5,4)` columns are `decimal(5,4)`. `transferred_share`, a sum, is
@@ -168,9 +182,11 @@ both.
 **2.3 The export** (`feat: modeling dataset exporter`):
 
 - The snapshot of finding 2, with `read_at` from its `now()`.
-- Temporary tables, in order: the sales; the dataset's parcels; (parcel,
-  date) points, one for `legal_as_of` and one per sale; then the
-  improvements and their points the same way.
+- Temporary tables, in order: the improvements to hide; the sales; the
+  dataset's parcels; (parcel, date) points, one for `legal_as_of` and one
+  per sale; the improvements and their points the same way; the attribute
+  versions of both, which the properties and lookups are found from; and the
+  version of each address, condition and quality they refer to.
 - A file of versions selects the rows whose `legal_valid_range` contains
   any of the record's points, with `EXISTS`, so each is written once.
 - Every query hides voided records. PostGIS functions are called with their

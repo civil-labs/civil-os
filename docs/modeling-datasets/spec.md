@@ -571,7 +571,8 @@ On synthetic fixtures, extended where needed:
 - A parcel retired before `legal_as_of`, sold in the window, is in the
   dataset; a voided parcel isn't, nor its sale rows.
 - A parcel without geometry is in `parcels` and not in `parcel_geometry`.
-- An improvement on two parcels has two `parcel_improvements` rows.
+- An improvement on two parcels has two `parcel_improvements` rows. (The
+  schema allows one at a time today, so the test drops that constraint.)
 - The code filter keeps only transfers with a listed code; no filter keeps
   every transfer in the window.
 - A named valuation writes `parcel_values` and `improvement_values`; none

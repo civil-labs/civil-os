@@ -250,8 +250,8 @@ file's catalog row's public_id. A file over the limit fails the job
 
 This is the first feature to store files, so part 1 of the owner's manual AWS
 check ([`../object-storage/spec.md`](../object-storage/spec.md), acceptance
-criterion 9) must pass before it's released. Part 2 covers client uploads,
-which datasets don't have.
+criterion 9) must pass in one environment before any other gets the release.
+Part 2 covers client uploads, which datasets don't have.
 
 ### Tables
 

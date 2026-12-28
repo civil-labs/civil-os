@@ -30,8 +30,10 @@ func TestPurposeValidation(t *testing.T) {
 		{"valid", func(*Purpose) {}, ""},
 		{"lifetime shorter than default", func(p *Purpose) { p.URLLifetime = time.Second }, ""},
 		{"maximum size", func(p *Purpose) { p.MaxSize = MaxUploadSize }, ""},
+		{"module with an underscore", func(p *Purpose) { p.Module = "real_property_assessment" }, ""},
 		{"upper-case module", func(p *Purpose) { p.Module = "Assessment" }, "module name"},
 		{"module starting with a digit", func(p *Purpose) { p.Module = "1assessment" }, "module name"},
+		{"module starting with an underscore", func(p *Purpose) { p.Module = "_assessment" }, "module name"},
 		{"purpose with an underscore", func(p *Purpose) { p.Name = "roll_uploads" }, "purpose name"},
 		{"empty purpose", func(p *Purpose) { p.Name = "" }, "purpose name"},
 		{"reserved module pending", func(p *Purpose) { p.Module = "pending" }, `module name "pending" is reserved`},
@@ -84,6 +86,16 @@ func TestRegistry(t *testing.T) {
 		t.Errorf("colliding setting: %v", err)
 	}
 
+	dashed, underscored := testPurpose(), testPurpose()
+	dashed.Module, underscored.Module = "land-use", "land_use"
+	var both Registry
+	if err := both.Register(dashed); err != nil {
+		t.Fatal(err)
+	}
+	if err := both.Register(underscored); err == nil || !strings.Contains(err.Error(), "same bucket URL setting") {
+		t.Errorf("land-use and land_use: %v", err)
+	}
+
 	other := testPurpose()
 	other.Name = "exports"
 	if err := r.Register(other); err != nil {
@@ -112,6 +124,11 @@ func TestSettingName(t *testing.T) {
 	if got, want := SettingName("JOB_RUNNER", p), "CIVIL_OS_JOB_RUNNER_ASSESSMENT_ROLL_UPLOADS_BUCKET_URL"; got != want {
 		t.Errorf("SettingName = %q, want %q", got, want)
 	}
+	p.Module, p.Name = "real_property_assessment", "datasets"
+	if got, want := SettingName(envconfig.Reader, p), "CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL"; got != want {
+		t.Errorf("SettingName = %q, want %q", got, want)
+	}
+	p = testPurpose()
 	if got, want := SettingName(envconfig.Writer, p), "CIVIL_OS_WRITER_ASSESSMENT_ROLL_UPLOADS_BUCKET_URL"; got != want {
 		t.Errorf("SettingName = %q, want %q", got, want)
 	}

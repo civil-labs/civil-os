@@ -21,6 +21,9 @@ const DefaultURLLifetime = 15 * time.Minute
 var reservedNames = []string{"pending", "tmp", "system"}
 
 var (
+	// Module names may have underscores, as the schemas and job kinds they
+	// share a name with do.
+	moduleRE     = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 	nameRE       = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 	identifierRE = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
 )
@@ -29,7 +32,8 @@ var (
 // assessment module's certified roll uploads. The module that owns it
 // declares it in Go and registers it at startup.
 type Purpose struct {
-	// Module and Name are lower-case [a-z][a-z0-9-]*, unique together.
+	// Module is lower-case [a-z][a-z0-9_-]* and Name [a-z][a-z0-9-]*, unique
+	// together.
 	Module string
 	Name   string
 
@@ -75,10 +79,11 @@ func (p Purpose) settingSuffix() string {
 // validate checks the purpose on its own, without the registry.
 func (p Purpose) validate() error {
 	var errs []string
-	for _, n := range []struct{ what, v string }{{"module", p.Module}, {"purpose", p.Name}} {
-		if !nameRE.MatchString(n.v) {
-			errs = append(errs, fmt.Sprintf("%s name %q must match [a-z][a-z0-9-]*", n.what, n.v))
-		}
+	if !moduleRE.MatchString(p.Module) {
+		errs = append(errs, fmt.Sprintf("module name %q must match [a-z][a-z0-9_-]*", p.Module))
+	}
+	if !nameRE.MatchString(p.Name) {
+		errs = append(errs, fmt.Sprintf("purpose name %q must match [a-z][a-z0-9-]*", p.Name))
 	}
 	if slices.Contains(reservedNames, p.Module) {
 		errs = append(errs, fmt.Sprintf("module name %q is reserved", p.Module))

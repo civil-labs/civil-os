@@ -87,6 +87,7 @@ func run(ctx context.Context, config *Config, registry *jobs.Registry, workers m
 	poolConfig.ConnConfig.Database = config.DatabaseName
 	poolConfig.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeExec
 	poolConfig.ConnConfig.TLSConfig = nil
+	poolConfig.MaxConns = poolSize(poolConfig.MaxConns, workers)
 	db, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
 		return fmt.Errorf("failed to initialize database pool: %w", err)
@@ -140,6 +141,22 @@ func run(ctx context.Context, config *Config, registry *jobs.Registry, workers m
 		stopRunner()
 		return shutdown(&httpSrv, runnerDone, logger)
 	}
+}
+
+// spareConns are the connections left when every worker holds one: for
+// lease renewals, the scheduler and the RPCs.
+const spareConns = 4
+
+// poolSize is the most connections the pool may open: pgx's default, or
+// enough for every worker to hold one for its whole job, as an export does,
+// with some to spare. Without them a busy pool would hold up lease renewals,
+// and running jobs would lose their leases.
+func poolSize(defaultSize int32, workers map[string]int) int32 {
+	n := int32(spareConns)
+	for _, w := range workers {
+		n += int32(w)
+	}
+	return max(defaultSize, n)
 }
 
 // waitForDatabase pings until the database answers or ctx ends.

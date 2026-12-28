@@ -338,8 +338,7 @@ job code, so roll exports can reuse it for a certified roll's files
 ### Size and time
 
 Rough estimates, to plan storage and the job's timeout. The memory test
-logs the real figures for a generated county, and the plan records them
-here.
+logs the real figures for a generated county, given after the estimates.
 
 **Assumptions**, per parcel: 0.9 improvements; 1.2 versions of each record
 with legal time (the one at `legal_as_of`, and some at sale dates); 0.5
@@ -378,6 +377,22 @@ number of `properties` keys. The largest file, `parcel_geometry`, is about
 timeout leaves a wide margin. At about $0.023 per GB-month (S3 Standard),
 keeping a million-parcel dataset costs about 2 cents a month, which
 matters to retention only in bulk.
+
+**Measured** by the memory test (2026-12-27, one 12-CPU machine running
+the exporter, Postgres and SeaweedFS), on generated counties with every file,
+prior values included:
+
+| Parcels | Size | Rows | Time | Peak heap |
+|---|---|---|---|---|
+| 100,000 | 41 MB | 1.0 million | 9 s | 235 MiB |
+| 250,000 | 101 MB | 2.4 million | 22 s | 303 MiB |
+
+That is about 405 bytes per parcel, 97 of them `parcel_geometry`: half the
+estimate, and faster. The generated values are more regular than a real
+county's and only 7% of its records have a second version, so the
+estimates above stand as the ones to plan with. The heap stops growing once
+the batches and upload buffers are full: a file of 2 million polygons peaks
+at 348 MiB, against 315 for 500,000.
 
 ### Public API
 

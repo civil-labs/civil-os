@@ -199,10 +199,16 @@ both.
 
 **2.4 Memory test** (`test: modeling dataset memory check`): build tag
 `perf`, `mise run perf:datasets`. It generates counties of 100,000 and
-250,000 parcels and exports each. Peak heap must stay under **512 MiB**, and
-the larger county's within 1.25 times the smaller's. It logs sizes and
-times, which go in the spec's [Size and time](spec.md#size-and-time)
-section in the same commit.
+250,000 parcels and exports each. Peak heap must stay under **512 MiB**. It
+logs sizes and times, which go in the spec's
+[Size and time](spec.md#size-and-time) section in the same commit.
+
+The first plan also held the larger county's peak to 1.25 times the
+smaller's. Repeated runs gave 1.0 to 1.6: the smaller county never fills the
+batches and upload buffers, so the two differ though neither grows without
+bound. So the counties, each exported twice, are held to 1.5 times, and
+generated files of 500,000 and 2,000,000 polygons, which fill every buffer,
+to 1.25 times.
 
 **Checks:** `mise run check`; `mise run test:integration`;
 `mise run perf:datasets`.

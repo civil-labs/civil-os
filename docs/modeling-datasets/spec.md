@@ -266,7 +266,7 @@ in the Atlas HCL with the tables.
 | `public_id` | `uuid` | Unique, default `gen_random_uuid()`. v4: it travels in object keys ([`../uuidv7-public-ids/intent.md`](../uuidv7-public-ids/intent.md)). |
 | `legal_as_of` | `timestamptz` | |
 | `sales_since` | `timestamptz` | Check: `sales_since <= legal_as_of`. |
-| `transfer_code_ids` | `uuid[]` | Null when no filter. The filter as requested: the codes' names are in the dataset's `transfer_codes` file. |
+| `transfer_code_ids` | `uuid[]` | Null when no filter. Check: never empty, and no null elements, so null is the only way to say "no filter". The filter as requested, without duplicates: the codes' names are in the dataset's `transfer_codes` file. An array, not a child table (owner, 2026-12-27): it's written once and read whole, and a child table couldn't have a foreign key to the codes in `core` either. |
 | `valuation_id` | `uuid` | The valuation's public_id, null when none. No foreign key: the dataset holds the values, and the valuation's later fate doesn't change them. |
 | `read_at` | `timestamptz` | The snapshot's system time. |
 | `schema_version` | `text` | Check: matches `^[0-9]+\.[0-9]+$`. |

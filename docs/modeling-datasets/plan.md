@@ -117,8 +117,9 @@ Where the spec leaves room, this plan reads it as follows:
 
 - `schema "real_property_assessment"`;
 - `modeling_datasets`, with the spec's columns, unique `public_id` and
-  `operation_id`, the `sales_since` and `schema_version` checks, and an
-  index on `(created_at, modeling_dataset_id)`, newest first, for the list;
+  `operation_id`, the `sales_since`, `transfer_code_ids` and
+  `schema_version` checks, and an index on
+  `(created_at, modeling_dataset_id)`, newest first, for the list;
 - `modeling_dataset_files`, with the catalog columns of the object storage
   spec, its foreign key, uniqueness of `(modeling_dataset_id, name)` and of
   `object_key`, and the check tying `status` to `object_key` and
@@ -211,8 +212,9 @@ commit:
   attempts, 4 hours), its request the mesh create request with
   `legal_as_of` resolved. It looks for its operation's dataset first, then
   exports, then inserts the dataset and file rows in one transaction.
-  `CreateModelingDataset` checks the request as the spec says, then queues
-  it.
+  `CreateModelingDataset` checks the request as the spec says, removes
+  duplicate transfer codes, then queues it. An empty code list is stored as
+  null.
 - Reader: get, list and download URLs. The list's cursor holds the last
   dataset's public ID, as for operations. Downloads go through
   `Store.IssueDownload`.

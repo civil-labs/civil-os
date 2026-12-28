@@ -24,6 +24,13 @@ schema "jobs" {
   comment = "schema for the batch job queue"
 }
 
+// The first module schema outside core: the module's own records and file
+// catalogs, with no foreign keys into core (docs/modeling-datasets/spec.md,
+// Decisions: Where the tables live).
+schema "real_property_assessment" {
+  comment = "schema for the real property assessment module"
+}
+
 extension "postgis" {
   schema = schema.extensions
 
@@ -5938,6 +5945,263 @@ table "operations" {
 }
 
 ##############################
+### Real Property Assessment
+##############################
+
+// Snapshots of the jurisdiction's data, written as files by a batch job
+// (docs/modeling-datasets/spec.md, Tables). Immutable once written, so no
+// history twin. A dataset and all its files are inserted in one transaction.
+table "modeling_datasets" {
+  schema = schema.real_property_assessment
+
+  column "modeling_dataset_id" {
+    type = bigint
+    null = false
+
+    identity {
+      generated = ALWAYS
+    }
+  }
+
+  column "public_id" {
+    type    = uuid
+    null    = false
+    default = sql("gen_random_uuid()")
+  }
+
+  column "legal_as_of" {
+    type = timestamptz
+    null = false
+  }
+
+  column "sales_since" {
+    type = timestamptz
+    null = false
+  }
+
+  // The code filter as requested, public_ids. Null when there was none.
+  column "transfer_code_ids" {
+    type = sql("uuid[]")
+    null = true
+  }
+
+  // The valuation's public_id. No foreign key: the dataset holds the values,
+  // and the valuation's later fate doesn't change them.
+  column "valuation_id" {
+    type = uuid
+    null = true
+  }
+
+  // The snapshot's system time.
+  column "read_at" {
+    type = timestamptz
+    null = false
+  }
+
+  // The version of the file layout, <major>.<minor>.
+  column "schema_version" {
+    type = text
+    null = false
+  }
+
+  // The public_id of the operation that made the dataset. No foreign key:
+  // operations are deleted after their retention.
+  column "operation_id" {
+    type = uuid
+    null = false
+  }
+
+  column "created_at" {
+    type    = timestamptz
+    null    = false
+    default = sql("now()")
+  }
+
+  column "system_updated_at" {
+    type    = timestamptz
+    null    = false
+    default = sql("now()")
+  }
+
+  column "trace_id" {
+    type = varchar(32)
+    null = false
+  }
+
+  primary_key {
+    columns = [column.modeling_dataset_id]
+  }
+
+  index "idx_modeling_datasets_public_id" {
+    unique  = true
+    columns = [column.public_id]
+  }
+
+  // One dataset per operation, so a retry never records a second one.
+  index "idx_modeling_datasets_operation_id" {
+    unique  = true
+    columns = [column.operation_id]
+  }
+
+  // ListModelingDatasets: newest first.
+  index "idx_modeling_datasets_list" {
+    on {
+      column = column.created_at
+      desc   = true
+    }
+    on {
+      column = column.modeling_dataset_id
+      desc   = true
+    }
+  }
+
+  check "chk_modeling_datasets_sales_since" {
+    expr = "sales_since <= legal_as_of"
+  }
+
+  // Null is the only way to say "no filter". cardinality is null for a null
+  // array, so the check passes.
+  check "chk_modeling_datasets_transfer_code_ids" {
+    expr = "cardinality(transfer_code_ids) > 0 AND array_position(transfer_code_ids, NULL) IS NULL"
+  }
+
+  check "chk_modeling_datasets_schema_version" {
+    expr = "schema_version ~ '^[0-9]+\\.[0-9]+$'"
+  }
+}
+
+// The catalog of dataset files (docs/archive/object-storage/spec.md, Catalog
+// rows). Rows are inserted already recorded, since nothing is uploaded.
+table "modeling_dataset_files" {
+  schema = schema.real_property_assessment
+
+  column "modeling_dataset_file_id" {
+    type = bigint
+    null = false
+
+    identity {
+      generated = ALWAYS
+    }
+  }
+
+  // The last part of the object's key.
+  column "public_id" {
+    type    = uuid
+    null    = false
+    default = sql("gen_random_uuid()")
+  }
+
+  column "modeling_dataset_id" {
+    type = bigint
+    null = false
+  }
+
+  // parcels, manifest and so on, as in the manifest.
+  column "name" {
+    type = text
+    null = false
+  }
+
+  // Null for the manifest.
+  column "row_count" {
+    type = bigint
+    null = true
+  }
+
+  column "object_key" {
+    type = text
+    null = true
+  }
+
+  column "status" {
+    type = text
+    null = false
+  }
+
+  column "size_bytes" {
+    type = bigint
+    null = false
+  }
+
+  // No check lists the algorithms, so adding one needs no migration.
+  column "checksum_algorithm" {
+    type = text
+    null = false
+  }
+
+  column "checksum" {
+    type = bytea
+    null = false
+  }
+
+  column "content_type" {
+    type = text
+    null = false
+  }
+
+  column "created_at" {
+    type    = timestamptz
+    null    = false
+    default = sql("now()")
+  }
+
+  column "recorded_at" {
+    type = timestamptz
+    null = true
+  }
+
+  column "system_updated_at" {
+    type    = timestamptz
+    null    = false
+    default = sql("now()")
+  }
+
+  column "trace_id" {
+    type = varchar(32)
+    null = false
+  }
+
+  primary_key {
+    columns = [column.modeling_dataset_file_id]
+  }
+
+  foreign_key "fk_modeling_dataset_id" {
+    columns     = [column.modeling_dataset_id]
+    ref_columns = [table.modeling_datasets.column.modeling_dataset_id]
+    on_delete   = RESTRICT
+  }
+
+  index "idx_modeling_dataset_files_public_id" {
+    unique  = true
+    columns = [column.public_id]
+  }
+
+  index "idx_modeling_dataset_files_object_key" {
+    unique  = true
+    columns = [column.object_key]
+  }
+
+  // Also finds a dataset's files, for reads and the foreign key.
+  index "idx_modeling_dataset_files_dataset_name" {
+    unique  = true
+    columns = [column.modeling_dataset_id, column.name]
+  }
+
+  check "chk_modeling_dataset_files_size" {
+    expr = "size_bytes > 0"
+  }
+
+  check "chk_modeling_dataset_files_status_values" {
+    expr = "status IN ('pending', 'recorded')"
+  }
+
+  // A recorded row has its key and time; a pending one has neither.
+  check "chk_modeling_dataset_files_status" {
+    expr = "(status = 'recorded') = (object_key IS NOT NULL) AND (status = 'recorded') = (recorded_at IS NOT NULL)"
+  }
+}
+
+##############################
 ### Geometry Functions
 ##############################
 
@@ -7115,6 +7379,38 @@ trigger "touch_improvement_types_system_updated_at" {
 
 trigger "touch_operations_system_updated_at" {
   on = table.operations
+
+  before {
+    insert = false
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.touch_system_updated_at
+  }
+}
+
+trigger "touch_modeling_datasets_system_updated_at" {
+  on = table.modeling_datasets
+
+  before {
+    insert = false
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.touch_system_updated_at
+  }
+}
+
+trigger "touch_modeling_dataset_files_system_updated_at" {
+  on = table.modeling_dataset_files
 
   before {
     insert = false

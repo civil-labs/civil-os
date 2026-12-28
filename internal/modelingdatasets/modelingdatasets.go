@@ -1,6 +1,6 @@
 // Package modelingdatasets is what job-runner, which makes modeling datasets,
 // and the database reader, which serves them, share
-// (docs/modeling-datasets/spec.md).
+// (docs/archive/modeling-datasets/spec.md).
 package modelingdatasets
 
 import (

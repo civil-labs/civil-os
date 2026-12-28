@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// Request is what a dataset holds (docs/modeling-datasets/spec.md, What a
+// Request is what a dataset holds (docs/archive/modeling-datasets/spec.md, What a
 // dataset holds). The caller has checked it.
 type Request struct {
 	DatasetID  uuid.UUID

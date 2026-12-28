@@ -8,7 +8,7 @@ import "civil/mesh/storage/v1/storage.proto";
 import "google/protobuf/timestamp.proto";
 
 // Reads modeling datasets. Served by the database reader; see
-// docs/modeling-datasets/spec.md for the contract.
+// docs/archive/modeling-datasets/spec.md for the contract.
 service ModelingDatasetsReadService {
   rpc GetModelingDataset(GetModelingDatasetRequest) returns (GetModelingDatasetResponse) {}
   rpc ListModelingDatasets(ListModelingDatasetsRequest) returns (ListModelingDatasetsResponse) {}

@@ -97,7 +97,7 @@ extensions, all in the `extensions` schema.
   keys to or from `core`. It holds modeling datasets
   (`modeling_datasets`, and `modeling_dataset_files`, their file catalog).
   Both are written once, so they have no history twins
-  ([`modeling-datasets/spec.md`](modeling-datasets/spec.md)).
+  ([`archive/modeling-datasets/spec.md`](archive/modeling-datasets/spec.md)).
 - **Voiding.** A parcel recorded in error is marked `is_voided`. Every current
   read hides voided parcels, and parcel writes treat them as not found.
 - **Writes say which time they act in**
@@ -262,7 +262,7 @@ public service, which returns an **operation**, and follows it with
 ## Modeling datasets
 
 `real_property_assessment.modeling_dataset` is the kind behind
-`CreateModelingDataset` ([`modeling-datasets/spec.md`](modeling-datasets/spec.md)).
+`CreateModelingDataset` ([`archive/modeling-datasets/spec.md`](archive/modeling-datasets/spec.md)).
 The files and columns are a public contract, described in
 [`api/proto/public/README.md`](../api/proto/public/README.md#modeling-datasets).
 

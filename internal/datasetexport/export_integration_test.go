@@ -24,7 +24,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// The cases of docs/modeling-datasets/spec.md, Testing. Each test has its own
+// The cases of docs/archive/modeling-datasets/spec.md, Testing. Each test has its own
 // copy of the fixtures and adds the rows it needs.
 
 var (

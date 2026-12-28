@@ -14,7 +14,7 @@ import (
 )
 
 // Tests for the real_property_assessment tables
-// (docs/modeling-datasets/spec.md, Tables; docs/modeling-datasets/plan.md,
+// (docs/archive/modeling-datasets/spec.md, Tables; docs/archive/modeling-datasets/plan.md,
 // step 1.2).
 
 // insertDataset inserts a valid dataset made by the given operation, and

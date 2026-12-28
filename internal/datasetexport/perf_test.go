@@ -25,7 +25,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// TestMemory is the memory check (docs/modeling-datasets/plan.md, step 2.4):
+// TestMemory is the memory check (docs/archive/modeling-datasets/plan.md, step 2.4):
 // an export takes a bounded heap, whatever the county's size. It also logs
 // each file's size and time, for the spec's Size and time.
 //

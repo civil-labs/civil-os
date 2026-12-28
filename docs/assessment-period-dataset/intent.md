@@ -7,7 +7,7 @@
 | **Status** | Draft, written at the owner's request. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Part of** | [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
-| **Depends on** | [`../modeling-datasets/spec.md`](../modeling-datasets/spec.md) |
+| **Depends on** | [`../archive/modeling-datasets/spec.md`](../archive/modeling-datasets/spec.md) |
 | **Enables** | [`../valuation-certification/intent.md`](../valuation-certification/intent.md), amended with this intent |
 | **Related** | [`../modeling-dataset-retention/intent.md`](../modeling-dataset-retention/intent.md), [`../modeling-runs/intent.md`](../modeling-runs/intent.md), [`../valuation-provenance/intent.md`](../valuation-provenance/intent.md), [`../valuation-writes/intent.md`](../valuation-writes/intent.md), [`../roll-exports/intent.md`](../roll-exports/intent.md) |
 

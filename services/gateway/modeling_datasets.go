@@ -17,7 +17,7 @@ import (
 
 // ModelingDatasetServer serves ModelingDatasetsService: reads from the
 // database reader, starting a dataset to job-runner
-// (docs/modeling-datasets/spec.md).
+// (docs/archive/modeling-datasets/spec.md).
 type ModelingDatasetServer struct {
 	dbReaderClient  meshmodelingv1connect.ModelingDatasetsReadServiceClient
 	jobRunnerClient meshmodelingv1connect.ModelingDatasetsJobServiceClient // nil when job-runner isn't configured

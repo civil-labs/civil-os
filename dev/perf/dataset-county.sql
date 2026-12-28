@@ -1,9 +1,9 @@
 -- A generated county for the modeling dataset memory check
--- (docs/modeling-datasets/plan.md, step 2.4; internal/datasetexport/perf_test.go).
+-- (docs/archive/modeling-datasets/plan.md, step 2.4; internal/datasetexport/perf_test.go).
 -- Everything here is invented. Loaded on top of database/fixtures/synthetic.sql
 -- with the number of parcels in the setting perf.parcels.
 --
--- Per parcel, as docs/modeling-datasets/spec.md assumes (Size and time): 0.9
+-- Per parcel, as docs/archive/modeling-datasets/spec.md assumes (Size and time): 0.9
 -- improvements, 1.2 versions of each record with legal time, 0.5 sales in five
 -- years, each of 1.2 parcels with 1.5 codes, one address, ten properties and a
 -- polygon of ten vertices.

@@ -26,7 +26,7 @@ import (
 )
 
 // modelingDatasetKindName is the full name of the kind that makes a modeling
-// dataset (docs/modeling-datasets/spec.md, The job).
+// dataset (docs/archive/modeling-datasets/spec.md, The job).
 const modelingDatasetKindName = modelingdatasets.Module + ".modeling_dataset"
 
 func modelingDatasetKind(store *objectstore.Store) jobs.Kind {

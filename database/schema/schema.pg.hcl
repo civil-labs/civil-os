@@ -25,7 +25,7 @@ schema "jobs" {
 }
 
 // The first module schema outside core: the module's own records and file
-// catalogs, with no foreign keys into core (docs/modeling-datasets/spec.md,
+// catalogs, with no foreign keys into core (docs/archive/modeling-datasets/spec.md,
 // Decisions: Where the tables live).
 schema "real_property_assessment" {
   comment = "schema for the real property assessment module"
@@ -5949,7 +5949,7 @@ table "operations" {
 ##############################
 
 // Snapshots of the jurisdiction's data, written as files by a batch job
-// (docs/modeling-datasets/spec.md, Tables). Immutable once written, so no
+// (docs/archive/modeling-datasets/spec.md, Tables). Immutable once written, so no
 // history twin. A dataset and all its files are inserted in one transaction.
 table "modeling_datasets" {
   schema = schema.real_property_assessment

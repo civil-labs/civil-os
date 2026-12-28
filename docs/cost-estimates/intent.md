@@ -7,7 +7,7 @@
 | **Status** | Draft, written at the owner's request. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Part of** | [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
-| **Depends on** | [`../modeling-datasets/intent.md`](../modeling-datasets/intent.md), [`../archive/object-storage/spec.md`](../archive/object-storage/spec.md), [`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md) |
+| **Depends on** | [`../archive/modeling-datasets/intent.md`](../archive/modeling-datasets/intent.md), [`../archive/object-storage/spec.md`](../archive/object-storage/spec.md), [`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md) |
 | **Used by** | [`../valuation-provenance/intent.md`](../valuation-provenance/intent.md) (a cost estimate set is a source for improvement values) |
 
 ## Problem
@@ -61,7 +61,7 @@ outcome 1).
    - the cost book: its name, edition and effective date;
    - the valuation date the costs are meant for;
    - the dataset it was built from
-     ([`../modeling-datasets/intent.md`](../modeling-datasets/intent.md));
+     ([`../archive/modeling-datasets/intent.md`](../archive/modeling-datasets/intent.md));
    - multipliers that apply to the whole set, such as a local or time
      multiplier, once;
    - free-text notes;

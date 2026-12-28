@@ -33,6 +33,10 @@ run = "go test -tags integration ./..."
 description = "Address search latency check on 500,000 synthetic parcels (needs Docker; local only, not in CI)"
 run = "go test -tags perf -run TestSearchLatency -v -count=1 -timeout 90m ./services/database-reader"
 
+[tasks."perf:datasets"]
+description = "Modeling dataset memory check on generated counties of 100,000 and 250,000 parcels (needs Docker; local only, not in CI)"
+run = "go test -tags perf -run TestMemory -v -count=1 -timeout 30m ./internal/datasetexport"
+
 [tasks."test:e2e"]
 description = "Start (or rebuild) the compose stack, then run the end-to-end smoke tests against it"
 depends = ["up"]

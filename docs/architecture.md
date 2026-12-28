@@ -30,9 +30,9 @@ serves one jurisdiction.
 | Service | Code | Default port | Role |
 |---|---|---|---|
 | gateway | `services/gateway` | 8080 | The only public entry point. Validates OAuth 2.0 access tokens for civil-os's audience, applies CORS, serves the public API, maps public requests to mesh calls, and proxies `/tiles/` to the tile server. |
-| database-reader | `services/database-reader` | 50051 | Serves every mesh `*ReadService` with read-only SQL: parcels, improvements, land uses, zoning, affordance types, valuations, neighborhoods, real property transfers, addresses, parties and operations. |
+| database-reader | `services/database-reader` | 50051 | Serves every mesh `*ReadService` with read-only SQL: parcels, improvements, land uses, zoning, affordance types, valuations, neighborhoods, real property transfers, addresses, parties, operations and modeling datasets, whose files it signs download URLs for. |
 | database-writer | `services/database-writer` | 50052 | Serves `ParcelsWriteService` (the parcel writes), `AddressesWriteService` (the address, country and administrative area writes) `LandUsesWriteService` (the land use and land use type writes), `ImprovementsWriteService` (the improvement type writes), `AffordancesWriteService` (the affordance type writes), `PartiesWriteService` (the party writes) and `NeighborhoodsWriteService` (the neighborhood and definition writes). Optional: without it, the gateway answers writes with `Unavailable`. |
-| job-runner | `services/job-runner` | 50053 | Runs batch jobs: claims queued operations from `jobs.operations`, runs them in a worker pool per module, and schedules periodic jobs, such as `core.operation_retention`. Serves `OperationsJobService` (cancelling) and, as later features add them, each domain's `*JobService` (starting jobs). Optional: without it, the gateway answers starting and cancelling jobs with `Unavailable`, and nothing runs queued jobs. See [Jobs](#jobs). |
+| job-runner | `services/job-runner` | 50053 | Runs batch jobs: claims queued operations from `jobs.operations`, runs them in a worker pool per module, and schedules periodic jobs, such as `core.operation_retention`. Serves `OperationsJobService` (cancelling) and each domain's `*JobService` (starting jobs), of which `ModelingDatasetsJobService` is the first. Optional: without it, the gateway answers starting and cancelling jobs with `Unavailable`, and nothing runs queued jobs. See [Jobs](#jobs). |
 | tile-server | `services/tile-server` | 3000 | [Martin](https://maplibre.org/martin/), serving vector tiles from the database's `core.get_parcel_tiles` function. |
 
 ## Public and mesh APIs
@@ -67,8 +67,8 @@ and `NeighborhoodsWriteService`. The public API keeps one service for both
 reads and writes: the gateway sends the parcel, address, country,
 administrative area, land use, improvement type, affordance type, party,
 neighborhood and neighborhood definition writes to the writer,
-`CancelOperation` (and, later, the RPCs that start jobs) to job-runner, and
-every other RPC to the reader.
+`CancelOperation` and the RPCs that start jobs (`CreateModelingDataset`) to
+job-runner, and every other RPC to the reader.
 
 Each service gets its own database credentials
 (`CIVIL_OS_READER_DB_*`, `CIVIL_OS_WRITER_DB_*` and `CIVIL_OS_JOB_RUNNER_DB_*`). Deployments should give the
@@ -92,6 +92,12 @@ extensions, all in the `extensions` schema.
   delete, so the database records what it believed and when. Every write
   carries a `trace_id`. The writer takes it from the request's W3C
   `traceparent` header, or generates one.
+- **Modules.** Most tables are in `core`. The real property assessment
+  module has its own schema, `real_property_assessment`, with no foreign
+  keys to or from `core`. It holds modeling datasets
+  (`modeling_datasets`, and `modeling_dataset_files`, their file catalog).
+  Both are written once, so they have no history twins
+  ([`modeling-datasets/spec.md`](modeling-datasets/spec.md)).
 - **Voiding.** A parcel recorded in error is marked `is_voided`. Every current
   read hides voided parcels, and parcel writes treat them as not found.
 - **Writes say which time they act in**
@@ -152,10 +158,9 @@ The rules:
   Martin's `RUST_LOG` instead.
 - **Bucket URLs** are one setting per object storage purpose a service runs:
   `CIVIL_OS_<SERVICE>_<MODULE>_<PURPOSE>_BUCKET_URL`, upper case with `-` as
-  `_` (for example `CIVIL_OS_JOB_RUNNER_ASSESSMENT_ROLL_UPLOADS_BUCKET_URL`).
-  Each is required when its module is enabled. See
-  [Object storage](#object-storage). No purpose exists yet, so the table
-  below has none.
+  `_` (for example
+  `CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL`). Each
+  is required. See [Object storage](#object-storage).
 
 The Old name column maps each variable to the pre-monorepo name it replaced.
 The rename isn't backwards compatible, so deployments must switch image names
@@ -178,11 +183,13 @@ and variables together.
 | gateway | `CIVIL_OS_GATEWAY_POLICY_DIR`: a directory of Rego files that replaces the default authorization policy, reloaded when it changes (see Authorization) | (new) | no; unset uses the embedded default | |
 | reader | `CIVIL_OS_READER_PORT` | `CIVIL_PORT` | no | `50051` |
 | reader | `CIVIL_OS_READER_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | `CIVIL_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | yes (port defaults to `5432`) | |
+| reader | `CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL`: the bucket of modeling dataset files, which the reader signs downloads from | (new) | yes | |
 | writer | `CIVIL_OS_WRITER_PORT` | `CIVIL_PORT` | no | `50052` |
 | writer | `CIVIL_OS_WRITER_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | `CIVIL_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | yes (port defaults to `5432`) | |
 | job-runner | `CIVIL_OS_JOB_RUNNER_PORT` | (new) | no | `50053` |
 | job-runner | `CIVIL_OS_JOB_RUNNER_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | (new) | yes (port defaults to `5432`) | |
-| job-runner | `CIVIL_OS_JOB_RUNNER_<MODULE>_WORKERS`: how many of a module's jobs run at once, for each module with job kinds (today `CORE`) | (new) | no | `2` |
+| job-runner | `CIVIL_OS_JOB_RUNNER_<MODULE>_WORKERS`: how many of a module's jobs run at once, for each module with job kinds (today `CORE` and `REAL_PROPERTY_ASSESSMENT`) | (new) | no | `2` |
+| job-runner | `CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL`: the bucket job-runner writes modeling dataset files to | (new) | yes | |
 | job-runner | `CIVIL_OS_JOB_RUNNER_SHUTDOWN_GRACE`: how long running jobs get to finish on `SIGTERM` | (new) | no | `30s` |
 | job-runner | `CIVIL_OS_JOB_RUNNER_OPERATION_RETENTION`: how long finished operations are kept | (new) | no | `720h` |
 | job-runner | `CIVIL_OS_JOB_RUNNER_OPERATION_RETENTION_INTERVAL`: how often retention runs | (new) | no | `1h` |
@@ -195,6 +202,8 @@ parse, or is zero or negative, stops it at startup, naming the variable.
 the five services it runs PostGIS, Dex, and SeaweedFS, an S3-compatible
 object store at `http://s3.localhost:8333`. The gateway reads its instance
 metadata from SeaweedFS through an `s3://` URL with the local endpoint.
+job-runner writes modeling datasets to it, and the reader signs their
+downloads, each with an identity of its own (`dev/seaweedfs/s3.json`).
 
 ## Jobs
 
@@ -228,6 +237,9 @@ public service, which returns an **operation**, and follows it with
 - **Cancellation** is cooperative. A queued job is cancelled at once. A
   running one is asked to stop, sees it at its next lease renewal, and ends
   `cancelled` unless it finishes first.
+- **Connections.** job-runner's pool has room for every worker to hold a
+  connection for its whole job, as an export does, and four more for lease
+  renewals, scheduling and RPCs. Count them when raising a worker count.
 - **Periodic jobs.** job-runner checks every 10 seconds and queues a
   periodic kind's next job once the last ended its interval ago. A unique
   index keeps it to one live job per kind across replicas.
@@ -239,12 +251,51 @@ public service, which returns an **operation**, and follows it with
   leaves out one with no mapping rather than show a mesh type.
 - **Grants.** job-runner's role needs `USAGE` on `jobs`, and `SELECT`,
   `INSERT`, `UPDATE` and `DELETE` on `jobs.operations`, plus what each
-  kind's spec lists. The reader's role needs `USAGE` on `jobs` and
+  kind's spec lists: for `real_property_assessment.modeling_dataset`, see
+  [Modeling datasets](#modeling-datasets). The reader's role needs `USAGE` on `jobs` and
   `SELECT` on `jobs.operations`.
 - **Who can see an operation.** Anyone the policy lets call
   `OperationsService`, for now. Operation IDs are random, and a deployment
   that wants to limit `ListOperations` or `CancelOperation` does so in its
   policy.
+
+## Modeling datasets
+
+`real_property_assessment.modeling_dataset` is the kind behind
+`CreateModelingDataset` ([`modeling-datasets/spec.md`](modeling-datasets/spec.md)).
+The files and columns are a public contract, described in
+[`api/proto/public/README.md`](../api/proto/public/README.md#modeling-datasets).
+
+- **The exporter** (`internal/datasetexport`) reads everything in one
+  `REPEATABLE READ` transaction, streams each table into a Parquet file and
+  stores it, then writes a manifest. No file is held in memory: a county of
+  250,000 parcels takes about 300 MiB at its peak
+  (`mise run perf:datasets`).
+- **Recording.** The dataset and its catalog rows are inserted in one
+  transaction at the end, so a dataset is complete or absent. An attempt
+  that fails before that leaves files no row names.
+- **One per operation.** A retry after the dataset was recorded returns
+  that dataset.
+- **job-runner's grants**, besides those for jobs:
+  - `TEMPORARY` on the database, for the snapshot's temporary tables;
+  - `USAGE` on the schemas `core`, `geo`, `extensions` and
+    `real_property_assessment`;
+  - `SELECT` on `geo.parcel_geometry` and, in `core`: `parcels`,
+    `parcel_attributes`, `parcel_neighborhoods`, `parcel_improvements`,
+    `improvements`, `improvement_attributes`, `improvement_types`,
+    `improvement_conditions`, `improvement_condition_attributes`,
+    `improvement_qualities`, `improvement_quality_attributes`, `land_uses`,
+    `land_use_types`, `neighborhoods`, `neighborhood_definitions`,
+    `addresses`, `address_attributes`, `countries`, `administrative_areas`,
+    `real_property_transfers`, `real_property_transfer_party_parcels`,
+    `real_property_transfer_party_improvements`,
+    `real_property_transfer_code_assignments`,
+    `real_property_transfer_codes`, `real_property_transfer_code_types`,
+    `valuations`, `parcel_valuations` and `improvement_valuations`;
+  - `SELECT` and `INSERT` on `real_property_assessment.modeling_datasets`
+    and `modeling_dataset_files`.
+- **The reader's grants:** `USAGE` on `real_property_assessment`, and
+  `SELECT` on its two tables.
 
 ## Object storage
 
@@ -261,6 +312,10 @@ algorithms it accepts, and its catalog table. The module that owns it
 declares it in Go and registers it at startup. A service refuses to start
 if a registered purpose's bucket URL is missing or can't be opened, and
 names every such setting.
+
+| Purpose | Services | Holds |
+|---|---|---|
+| `real_property_assessment/datasets` | job-runner writes, the reader signs downloads | Modeling dataset files. Written by the job, never uploaded by a client. |
 
 **Buckets are opaque and may be shared.** Each purpose has its own bucket
 URL setting, and a deployment may point any number of purposes, across
@@ -319,10 +374,19 @@ of it; civil-os creates nothing.
 | Object grants | `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` on `<bucket>/pending/<module>/*` and `<bucket>/<module>/*` for each module the service runs (or the whole bucket); `s3:ListBucket` on the bucket, so a missing key reads as not found. | The store's equivalent. | `Storage Blob Data Contributor` on the container, optionally narrowed by an ABAC condition to the module's prefixes. |
 | Signing | No extra grant: the URL acts as the signing identity. | Signed with the access key. | `Microsoft.Storage/storageAccounts/blobServices/generateUserDelegationKey` on the account (in `Storage Blob Delegator`), for user delegation SAS. |
 | Pending expiry | Lifecycle rule: prefix `pending/`, expire after 7 days. | The store's lifecycle or TTL on `pending/`, if any; otherwise the deployment clears it until the cleanup job exists. | Lifecycle management rule: `prefixMatch` `<container>/pending/`, delete 7 days after creation. |
-| Unfinished multipart | Lifecycle rule: abort incomplete multipart uploads after 7 days (unused today). | The equivalent, if supported. | None needed. |
+| Unfinished multipart | Lifecycle rule: abort incomplete multipart uploads after 7 days. job-runner writes large files in parts, and one it stops while writing leaves them. | The equivalent, if supported. | None needed. |
 | Encryption | On by default (SSE-S3). With SSE-KMS, the identity also needs `kms:GenerateDataKey` and `kms:Decrypt` on the key. Block SSE-C. | The store's at-rest encryption, if any. | On by default. A customer-managed key is set on the account and needs nothing from the service. |
 | CORS | `PUT` and `GET` from the gateway's allowed origins. Allow header `Content-Type`. Expose `ETag`. | The same, where supported. | `PUT` and `GET` from the gateway's allowed origins. Allow headers `Content-Type`, `x-ms-blob-type` and `x-ms-version`. Expose `ETag`. |
 | Public access | Blocked. | Off. | Off. |
+
+**A purpose that isn't uploaded to needs less.** For
+`real_property_assessment/datasets`, on
+`<bucket>/real_property_assessment/datasets/*`:
+
+- job-runner writes: `s3:PutObject` and `s3:AbortMultipartUpload` on S3;
+  `Storage Blob Data Contributor` on Azure.
+- the reader signs downloads: `s3:GetObject` on S3; `Storage Blob Data
+  Reader` and `generateUserDelegationKey` on Azure.
 
 On S3 the signed URL binds the content type and length as signed headers,
 and the SHA-256 checksum in its query string, so the store refuses a

@@ -25,6 +25,8 @@ func SharedEnv() map[string]string {
 		"CIVIL_OS_READER_DB_PASS": "reader-pass",
 		"CIVIL_OS_READER_DB_NAME": "civil",
 
+		"CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL": "s3://reader-datasets?region=us-east-1",
+
 		"CIVIL_OS_WRITER_PORT":      "50062",
 		"CIVIL_OS_WRITER_LOG_LEVEL": "error",
 		"CIVIL_OS_WRITER_DB_HOST":   "writer-db",
@@ -42,6 +44,8 @@ func SharedEnv() map[string]string {
 		"CIVIL_OS_JOB_RUNNER_CORE_WORKERS":                 "3",
 		"CIVIL_OS_JOB_RUNNER_SHUTDOWN_GRACE":               "45s",
 		"CIVIL_OS_JOB_RUNNER_OPERATION_RETENTION_INTERVAL": "5s",
+
+		"CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL": "s3://job-runner-datasets?region=us-east-1",
 	}
 }
 

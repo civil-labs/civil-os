@@ -148,7 +148,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
-          install_args: go
+          install_args: go uv
       - name: Start the stack and run the smoke tests
         run: mise run test:e2e
       - name: Token task works

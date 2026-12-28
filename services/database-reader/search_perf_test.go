@@ -100,7 +100,7 @@ func TestSearchLatency(t *testing.T) {
 	t.Logf("dataset load: %s; trigram index build (CREATE INDEX, not CONCURRENTLY): %s", loadTime.Round(time.Millisecond), indexTime.Round(time.Millisecond))
 
 	samples := perfSamples(t, pool)
-	srv := httptest.NewServer(newHandler(pool, slog.New(slog.DiscardHandler)))
+	srv := httptest.NewServer(newHandler(pool, nil, slog.New(slog.DiscardHandler)))
 	t.Cleanup(srv.Close)
 	client := parcelsv1connect.NewParcelsReadServiceClient(http.DefaultClient, srv.URL)
 

@@ -19,6 +19,7 @@ import (
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/improvements/v1/improvementsv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/instance/v1/instancev1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/landuses/v1/landusesv1connect"
+	publicmodelingv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/modeling/v1/modelingv1connect"
 	publicneighborhoodsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/neighborhoods/v1/neighborhoodsv1connect"
 	publicoperationsv1connect "github.com/civil-labs/civil-os/api/gen/go/civil/public/operations/v1/operationsv1connect"
 	"github.com/civil-labs/civil-os/api/gen/go/civil/public/parcels/v1/parcelsv1connect"
@@ -31,6 +32,7 @@ import (
 	meshaffordancesv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/affordances/v1/affordancesv1connect"
 	meshimprovementsv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/improvements/v1/improvementsv1connect"
 	meshlandusesv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/landuses/v1/landusesv1connect"
+	meshmodelingv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/modeling/v1/modelingv1connect"
 	meshneighborhoodsv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/neighborhoods/v1/neighborhoodsv1connect"
 	meshoperationsv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/operations/v1/operationsv1connect"
 	meshparcelsv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/parcels/v1/parcelsv1connect"
@@ -423,10 +425,19 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 		dbReaderClient: meshoperationsv1connect.NewOperationsReadServiceClient(http.DefaultClient, dbReaderAddress),
 		logger:         logger,
 	}
-	// Jobs are optional: without a job-runner host, cancelling (and, later,
-	// starting) a job returns Unavailable. Reading operations still works.
+	modelingDatasetsServer := &ModelingDatasetServer{
+		dbReaderClient: meshmodelingv1connect.NewModelingDatasetsReadServiceClient(http.DefaultClient, dbReaderAddress),
+		operations:     operationsServer,
+		logger:         logger,
+	}
+	// Jobs are optional: without a job-runner host, starting or cancelling one
+	// returns Unavailable. Reading operations and what they made still works.
 	if config.JobRunnerHost != "" {
 		operationsServer.jobRunnerClient = meshoperationsv1connect.NewOperationsJobServiceClient(
+			http.DefaultClient,
+			"http://"+config.JobRunnerHost,
+		)
+		modelingDatasetsServer.jobRunnerClient = meshmodelingv1connect.NewModelingDatasetsJobServiceClient(
 			http.DefaultClient,
 			"http://"+config.JobRunnerHost,
 		)
@@ -437,6 +448,12 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 		authed,
 	)
 	mux.Handle(operationsPath, CORSMiddleware(auth(operationsHandler), logger))
+
+	modelingDatasetsPath, modelingDatasetsHandler := publicmodelingv1connect.NewModelingDatasetsServiceHandler(
+		modelingDatasetsServer,
+		authed,
+	)
+	mux.Handle(modelingDatasetsPath, CORSMiddleware(auth(modelingDatasetsHandler), logger))
 
 	mux.Handle("/tiles/", CORSMiddleware(auth(authorizer.Tiles(proxy)), logger))
 	mux.HandleFunc("/health", HealthCheckHandler())

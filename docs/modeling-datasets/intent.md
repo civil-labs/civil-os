@@ -118,27 +118,36 @@ outcome 1).
 - The exporter's memory stays flat on a generated county much larger than
   the fixtures.
 
-## Open questions (carry into spec)
+## Open questions (answered in [`spec.md`](spec.md))
 
 - **Time adjustment.** Land Painter assumes sale prices are already time
   adjusted; openavmkit adjusts them itself. A dataset carries raw prices.
   A time-adjusted price is made by a tool, and belongs to the input set or
   run that made it.
+  **Answer:** raw prices only. Out of scope.
 - **Which sales.** How long a window, and does the dataset filter on
   transfer codes for valid sales, or flag them and leave the filter to the
   tools? Land Painter lets a user flag sales: the flags belong to the
   input set that used them.
+  **Answer:** the request gives the window, and may filter on codes.
+  `sale_codes` has every sale's codes, so tools can filter too.
 - **Cost values.** Land Painter can use cost-approach values. They come
   from cost estimate sets
   ([`../cost-estimates/intent.md`](../cost-estimates/intent.md)), which
   are built from a dataset. Does a dataset request take a cost estimate
   set to join in, or do tools join the two?
+  **Answer:** tools join them. Cost values are out of scope.
 - **Reuse.** Should a request for the same legal date and filters as an
   existing dataset return that dataset rather than write another? Can one
   be requested for part of the jurisdiction?
+  **Answer:** no to both. Every request makes a dataset of the whole
+  jurisdiction.
 - **Derived fields.** Which computed fields (acreage, front feet, age,
   distances) does the exporter write, and which do the tools compute?
+  **Answer:** the exporter writes only what needs the database's geometry:
+  each parcel's centroid and geodesic area. Tools compute the rest.
 - **Retention** for datasets nothing cites.
+  **Answer:** none yet. It comes with the first feature that cites one.
 
 ## Out of scope
 

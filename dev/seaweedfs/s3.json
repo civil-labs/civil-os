@@ -11,6 +11,26 @@
       "actions": ["Read:civil-os-dev", "List:civil-os-dev"]
     },
     {
+      "name": "job-runner",
+      "credentials": [
+        {
+          "accessKey": "civil-os-dev-job-runner",
+          "secretKey": "civil-os-dev-job-runner-secret-local-only"
+        }
+      ],
+      "actions": ["Write:civil-os-dev"]
+    },
+    {
+      "name": "reader",
+      "credentials": [
+        {
+          "accessKey": "civil-os-dev-reader",
+          "secretKey": "civil-os-dev-reader-secret-local-only"
+        }
+      ],
+      "actions": ["Read:civil-os-dev"]
+    },
+    {
       "name": "setup",
       "credentials": [
         {

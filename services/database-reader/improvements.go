@@ -215,7 +215,7 @@ func (s *APIServer) GetImprovementsById(
 		LEFT JOIN core.address_attributes aa ON aa.address_id = a.address_id AND aa.legal_valid_range @> $1::timestamptz
 		LEFT JOIN core.valuations v ON v.public_id = $3::uuid
 		LEFT JOIN core.improvement_valuations iv ON iv.improvement_id = i.improvement_id
-		       AND iv.valuation_id = v.valuation_id AND iv.legal_valid_range @> $1::timestamptz
+		       AND iv.valuation_id = v.valuation_id
 		WHERE i.public_id = ANY($2::uuid[]) AND NOT i.is_voided
 		  AND `+improvementOnVisibleParcelSQL,
 		at, req.Msg.ImprovementIds, req.Msg.ValuationId)

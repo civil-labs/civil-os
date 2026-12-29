@@ -120,6 +120,7 @@ message ImprovementShare {
 message GetImprovementsByIdRequest {
   repeated string improvement_ids = 1;
   optional google.protobuf.Timestamp legal_as_of = 2;
+  // Alone picks the values: legal_as_of doesn't affect them.
   optional string valuation_id = 3;
 }
 

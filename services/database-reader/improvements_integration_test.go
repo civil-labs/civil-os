@@ -306,6 +306,36 @@ func TestImprovementsByID(t *testing.T) {
 	})
 }
 
+// TestValuationPicksValues: a named valuation's land and improvement values
+// don't depend on the legal date, although each row has a legal range
+// (docs/valuation-read-rule/spec.md, "The read rule").
+func TestValuationPicksValues(t *testing.T) {
+	r := startReader(t)
+	parcel, imp := tu.ParcelID(tu.UnchangedParcel), tu.ImprovementID(tu.UnchangedParcel)
+	type values struct{ marketLand, assessedLand, market, assessed string }
+	for n, want := range map[int]values{
+		tu.CurrentValuation: {"165000.0000", "148500.0000", "106000.0000", "95400.0000"},
+		tu.EarlierValuation: {"155000.0000", "139500.0000", "96000.0000", "86400.0000"},
+	} {
+		val := tu.FixtureID(tu.ValuationPrefix, n)
+		// Now, before either valuation's rows start, and within the earlier's.
+		for _, when := range []*timestamppb.Timestamp{nil, at(before), at(time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC))} {
+			res, err := r.parcels.GetParcelsWithImprovementSummaryByParcelId(context.Background(), connect.NewRequest(&parcelsv1.GetParcelsWithImprovementSummaryByParcelIdRequest{
+				ParcelIds: []string{parcel}, LegalAsOf: when, ValuationId: &val,
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			d := res.Msg.Parcels[parcel].GetParcelDetails()
+			m := improvementsByID(t, r, when, &val, imp)[imp]
+			got := values{d.GetMarketLandValue(), d.GetAssessedLandValue(), m.GetMarketValue(), m.GetAssessedValue()}
+			if got != want {
+				t.Errorf("valuation %d at %v = %v, want %v", n, when.AsTime(), got, want)
+			}
+		}
+	}
+}
+
 // TestImprovementsByIDVisibility voids records in its own database copy.
 func TestImprovementsByIDVisibility(t *testing.T) {
 	pool := tu.FixtureDatabase(t).Pool(t)

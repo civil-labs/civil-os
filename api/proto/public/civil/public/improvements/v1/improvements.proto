@@ -224,8 +224,8 @@ message Improvement {
   repeated ImprovementShare parties = 17;
 
   // The market value in the requested valuation, as a decimal string. Set
-  // only when a `valuation_id` is given and has a value for this improvement
-  // at `legal_as_of`.
+  // only when a `valuation_id` is given and that valuation has a value for
+  // this improvement, whatever the `legal_as_of`.
   optional string market_value = 18 [(buf.validate.field).string = {
     // Up to 15 digits before the decimal point and 4 after, matching the
     // database column, numeric(19,4).
@@ -282,7 +282,8 @@ message GetImprovementsByIdRequest {
   }];
 
   // A valuation's UUID. With one, each improvement carries its
-  // `market_value` and `assessed_value` in that valuation.
+  // `market_value` and `assessed_value` in that valuation. It alone picks the
+  // values: `legal_as_of` doesn't affect them.
   optional string valuation_id = 3 [(buf.validate.field).string.uuid = true];
 }
 

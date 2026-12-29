@@ -703,8 +703,8 @@ type Improvement struct {
 	// parcel's owners in that case.
 	Parties []*ImprovementShare `protobuf:"bytes,17,rep,name=parties,proto3" json:"parties,omitempty"`
 	// The market value in the requested valuation, as a decimal string. Set
-	// only when a `valuation_id` is given and has a value for this improvement
-	// at `legal_as_of`.
+	// only when a `valuation_id` is given and that valuation has a value for
+	// this improvement, whatever the `legal_as_of`.
 	MarketValue *string `protobuf:"bytes,18,opt,name=market_value,json=marketValue,proto3,oneof" json:"market_value,omitempty"`
 	// The assessed value in the requested valuation, as a decimal string. Set
 	// exactly when `market_value` is.
@@ -1005,7 +1005,8 @@ type GetImprovementsByIdRequest struct {
 	// The legal time to read at. Defaults to now.
 	LegalAsOf *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=legal_as_of,json=legalAsOf,proto3,oneof" json:"legal_as_of,omitempty"`
 	// A valuation's UUID. With one, each improvement carries its
-	// `market_value` and `assessed_value` in that valuation.
+	// `market_value` and `assessed_value` in that valuation. It alone picks the
+	// values: `legal_as_of` doesn't affect them.
 	ValuationId   *string `protobuf:"bytes,3,opt,name=valuation_id,json=valuationId,proto3,oneof" json:"valuation_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

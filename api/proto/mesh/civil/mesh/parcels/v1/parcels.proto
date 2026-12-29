@@ -207,6 +207,7 @@ message GetParcelsWithImprovementSummaryByParcelIdRequest {
 
   optional google.protobuf.Timestamp legal_as_of = 2;
 
+  // Alone picks the values: legal_as_of doesn't affect them.
   optional string valuation_id = 3;
 
   optional string neighborhood_definition_id = 4;
@@ -222,6 +223,7 @@ message GetParcelsWithImprovementSummaryByFeatureIdRequest {
 
   optional google.protobuf.Timestamp legal_as_of = 2;
 
+  // Alone picks the values: legal_as_of doesn't affect them.
   optional string valuation_id = 3;
 
   optional string neighborhood_definition_id = 4;

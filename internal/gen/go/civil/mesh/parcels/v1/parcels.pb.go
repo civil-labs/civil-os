@@ -253,12 +253,14 @@ type ParcelImprovementsSummary struct {
 	// total_full_bathrooms + 0.5 * total_half_bathrooms.
 	// Always >= 0, in steps of 0.5. 0 when the parcel has no improvements or no
 	// bathroom counts are recorded.
-	TotalBathrooms                float64 `protobuf:"fixed64,4,opt,name=total_bathrooms,json=totalBathrooms,proto3" json:"total_bathrooms,omitempty"`
-	TotalBedrooms                 int32   `protobuf:"varint,5,opt,name=total_bedrooms,json=totalBedrooms,proto3" json:"total_bedrooms,omitempty"`
-	TotalUnits                    int32   `protobuf:"varint,6,opt,name=total_units,json=totalUnits,proto3" json:"total_units,omitempty"`
-	PrimaryYearBuilt              *int32  `protobuf:"varint,7,opt,name=primary_year_built,json=primaryYearBuilt,proto3,oneof" json:"primary_year_built,omitempty"`
-	PrimaryEffectiveYearBuilt     *int32  `protobuf:"varint,8,opt,name=primary_effective_year_built,json=primaryEffectiveYearBuilt,proto3,oneof" json:"primary_effective_year_built,omitempty"`
-	PrimaryConditionId            *string `protobuf:"bytes,9,opt,name=primary_condition_id,json=primaryConditionId,proto3,oneof" json:"primary_condition_id,omitempty"`
+	TotalBathrooms            float64 `protobuf:"fixed64,4,opt,name=total_bathrooms,json=totalBathrooms,proto3" json:"total_bathrooms,omitempty"`
+	TotalBedrooms             int32   `protobuf:"varint,5,opt,name=total_bedrooms,json=totalBedrooms,proto3" json:"total_bedrooms,omitempty"`
+	TotalUnits                int32   `protobuf:"varint,6,opt,name=total_units,json=totalUnits,proto3" json:"total_units,omitempty"`
+	PrimaryYearBuilt          *int32  `protobuf:"varint,7,opt,name=primary_year_built,json=primaryYearBuilt,proto3,oneof" json:"primary_year_built,omitempty"`
+	PrimaryEffectiveYearBuilt *int32  `protobuf:"varint,8,opt,name=primary_effective_year_built,json=primaryEffectiveYearBuilt,proto3,oneof" json:"primary_effective_year_built,omitempty"`
+	PrimaryConditionId        *string `protobuf:"bytes,9,opt,name=primary_condition_id,json=primaryConditionId,proto3,oneof" json:"primary_condition_id,omitempty"`
+	// The value totals cover the improvements on the parcel at the valuation's
+	// date. 0 when it had none, unset when their value isn't known.
 	TotalMarketImprovementValue   *string `protobuf:"bytes,10,opt,name=total_market_improvement_value,json=totalMarketImprovementValue,proto3,oneof" json:"total_market_improvement_value,omitempty"`
 	TotalAssessedImprovementValue *string `protobuf:"bytes,11,opt,name=total_assessed_improvement_value,json=totalAssessedImprovementValue,proto3,oneof" json:"total_assessed_improvement_value,omitempty"`
 	// The sum of the full bathrooms across the parcel's improvements.
@@ -633,11 +635,12 @@ func (x *ParcelWithImprovementSummary) GetImprovementSummary() *ParcelImprovemen
 }
 
 type GetParcelsWithImprovementSummaryByParcelIdRequest struct {
-	state                    protoimpl.MessageState `protogen:"open.v1"`
-	ParcelIds                []string               `protobuf:"bytes,1,rep,name=parcel_ids,json=parcelIds,proto3" json:"parcel_ids,omitempty"`
-	LegalAsOf                *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=legal_as_of,json=legalAsOf,proto3,oneof" json:"legal_as_of,omitempty"`
-	ValuationId              *string                `protobuf:"bytes,3,opt,name=valuation_id,json=valuationId,proto3,oneof" json:"valuation_id,omitempty"`
-	NeighborhoodDefinitionId *string                `protobuf:"bytes,4,opt,name=neighborhood_definition_id,json=neighborhoodDefinitionId,proto3,oneof" json:"neighborhood_definition_id,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	ParcelIds []string               `protobuf:"bytes,1,rep,name=parcel_ids,json=parcelIds,proto3" json:"parcel_ids,omitempty"`
+	LegalAsOf *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=legal_as_of,json=legalAsOf,proto3,oneof" json:"legal_as_of,omitempty"`
+	// Alone picks the values: legal_as_of doesn't affect them.
+	ValuationId              *string `protobuf:"bytes,3,opt,name=valuation_id,json=valuationId,proto3,oneof" json:"valuation_id,omitempty"`
+	NeighborhoodDefinitionId *string `protobuf:"bytes,4,opt,name=neighborhood_definition_id,json=neighborhoodDefinitionId,proto3,oneof" json:"neighborhood_definition_id,omitempty"`
 	unknownFields            protoimpl.UnknownFields
 	sizeCache                protoimpl.SizeCache
 }
@@ -746,11 +749,12 @@ func (x *GetParcelsWithImprovementSummaryByParcelIdResponse) GetParcels() map[st
 }
 
 type GetParcelsWithImprovementSummaryByFeatureIdRequest struct {
-	state                    protoimpl.MessageState `protogen:"open.v1"`
-	FeatureIds               []int64                `protobuf:"varint,1,rep,packed,name=feature_ids,json=featureIds,proto3" json:"feature_ids,omitempty"`
-	LegalAsOf                *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=legal_as_of,json=legalAsOf,proto3,oneof" json:"legal_as_of,omitempty"`
-	ValuationId              *string                `protobuf:"bytes,3,opt,name=valuation_id,json=valuationId,proto3,oneof" json:"valuation_id,omitempty"`
-	NeighborhoodDefinitionId *string                `protobuf:"bytes,4,opt,name=neighborhood_definition_id,json=neighborhoodDefinitionId,proto3,oneof" json:"neighborhood_definition_id,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	FeatureIds []int64                `protobuf:"varint,1,rep,packed,name=feature_ids,json=featureIds,proto3" json:"feature_ids,omitempty"`
+	LegalAsOf  *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=legal_as_of,json=legalAsOf,proto3,oneof" json:"legal_as_of,omitempty"`
+	// Alone picks the values: legal_as_of doesn't affect them.
+	ValuationId              *string `protobuf:"bytes,3,opt,name=valuation_id,json=valuationId,proto3,oneof" json:"valuation_id,omitempty"`
+	NeighborhoodDefinitionId *string `protobuf:"bytes,4,opt,name=neighborhood_definition_id,json=neighborhoodDefinitionId,proto3,oneof" json:"neighborhood_definition_id,omitempty"`
 	unknownFields            protoimpl.UnknownFields
 	sizeCache                protoimpl.SizeCache
 }

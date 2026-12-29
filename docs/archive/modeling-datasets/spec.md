@@ -62,7 +62,9 @@ A dataset is defined by its request:
 - `transfer_code_ids`: optional. Only transfers with at least one of these
   codes are included. Unknown IDs are `INVALID_ARGUMENT`.
 - `valuation_id`: optional. When set, the dataset includes that valuation's
-  values in effect at `legal_as_of`. Unknown is `NOT_FOUND`.
+  values for its parcels and improvements, whatever the `legal_as_of`
+  ([`../valuation-read-rule/spec.md`](../valuation-read-rule/spec.md)).
+  Unknown is `NOT_FOUND`.
 
 The job reads everything in **one `REPEATABLE READ`, read-only
 transaction**, and records that transaction's start as the dataset's
@@ -144,7 +146,7 @@ sale whose parcels are all voided is left out.
 
 | File | Format | Rows | Columns |
 |---|---|---|---|
-| `parcel_values` | Parquet | One per dataset parcel with a value in effect at `legal_as_of` | `parcel_id`, `market_value`, `assessed_value` |
+| `parcel_values` | Parquet | One per dataset parcel with a value in the named valuation | `parcel_id`, `market_value`, `assessed_value` |
 | `improvement_values` | Parquet | The same, per improvement | `improvement_id`, `market_value`, `assessed_value` |
 
 **Lookups**, the rows the other files refer to:

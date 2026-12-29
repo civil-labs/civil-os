@@ -6874,7 +6874,7 @@ const file_civil_public_parcels_v1_parcels_proto_rawDesc = "" +
 	"\x13_min_lot_size_sq_ftB\x10\n" +
 	"\x0e_max_height_ftB\x1e\n" +
 	"\x1c_max_dwelling_units_per_acreB\x17\n" +
-	"\x15_max_lot_coverage_pct\"\xf0\f\n" +
+	"\x15_max_lot_coverage_pct\"\x84\x10\n" +
 	"\x19ParcelImprovementsSummary\x12\xd6\x01\n" +
 	"\x0fimprovement_ids\x18\x01 \x03(\tB\xac\x01\xbaG\x97\x01:R\x12P['d25f625b-4e82-4761-82ca-10dafc5dcf77', 'a11c834a-9f12-4852-9bca-32dabc5def88']\x92\x02@A list of unique identifiers for the improvements on the parcel.\xbaH\x0e\x92\x01\v\x102\x18\x01\"\x05r\x03\xb0\x01\x01R\x0eimprovementIds\x12p\n" +
 	"\x16primary_improvement_id\x18\x02 \x01(\tB5\xbaG*:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\xbaH\x05r\x03\xb0\x01\x01H\x00R\x14primaryImprovementId\x88\x01\x01\x127\n" +
@@ -6885,10 +6885,10 @@ const file_civil_public_parcels_v1_parcels_proto_rawDesc = "" +
 	"totalUnits\x128\n" +
 	"\x12primary_year_built\x18\a \x01(\x05B\x05\xbaH\x02\x1a\x00H\x01R\x10primaryYearBuilt\x88\x01\x01\x12K\n" +
 	"\x1cprimary_effective_year_built\x18\b \x01(\x05B\x05\xbaH\x02\x1a\x00H\x02R\x19primaryEffectiveYearBuilt\x88\x01\x01\x12\xb0\x01\n" +
-	"\x14primary_condition_id\x18\t \x01(\tBy\xbaGn:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\x92\x02AThe ID of the condition of the primary improvement on this parcel\xbaH\x05r\x03\xb0\x01\x01H\x03R\x12primaryConditionId\x88\x01\x01\x12\xe8\x01\n" +
+	"\x14primary_condition_id\x18\t \x01(\tBy\xbaGn:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\x92\x02AThe ID of the condition of the primary improvement on this parcel\xbaH\x05r\x03\xb0\x01\x01H\x03R\x12primaryConditionId\x88\x01\x01\x12\xb2\x03\n" +
 	"\x1etotal_market_improvement_value\x18\n" +
-	" \x01(\tB\x9d\x01\xbaGu\x92\x02rIs only returned if a valuation_id is provided which contains a valuation for improvements attached to this parcel\xbaH\"r 2\x1e^-?[0-9]{1,15}(\\.[0-9]{1,4})?$H\x04R\x1btotalMarketImprovementValue\x88\x01\x01\x12\xec\x01\n" +
-	" total_assessed_improvement_value\x18\v \x01(\tB\x9d\x01\xbaGu\x92\x02rIs only returned if a valuation_id is provided which contains a valuation for improvements attached to this parcel\xbaH\"r 2\x1e^-?[0-9]{1,15}(\\.[0-9]{1,4})?$H\x05R\x1dtotalAssessedImprovementValue\x88\x01\x01\x129\n" +
+	" \x01(\tB\xe7\x02\xbaG\xbe\x02\x92\x02\xba\x02Only set when a valuation_id is given. Covers the improvements on this parcel at the valuation's date, not at legal_as_of, so it can differ from the sum over improvement_ids. 0.0000 means the parcel had no improvements then. Unset means it had some with no value in the valuation, or its state then isn't recorded.\xbaH\"r 2\x1e^-?[0-9]{1,15}(\\.[0-9]{1,4})?$H\x04R\x1btotalMarketImprovementValue\x88\x01\x01\x12\xb6\x03\n" +
+	" total_assessed_improvement_value\x18\v \x01(\tB\xe7\x02\xbaG\xbe\x02\x92\x02\xba\x02Only set when a valuation_id is given. Covers the improvements on this parcel at the valuation's date, not at legal_as_of, so it can differ from the sum over improvement_ids. 0.0000 means the parcel had no improvements then. Unset means it had some with no value in the valuation, or its state then isn't recorded.\xbaH\"r 2\x1e^-?[0-9]{1,15}(\\.[0-9]{1,4})?$H\x05R\x1dtotalAssessedImprovementValue\x88\x01\x01\x129\n" +
 	"\x14total_full_bathrooms\x18\f \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\x12totalFullBathrooms\x129\n" +
 	"\x14total_half_bathrooms\x18\r \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\x12totalHalfBathroomsB\x19\n" +
 	"\x17_primary_improvement_idB\x15\n" +
@@ -6896,7 +6896,7 @@ const file_civil_public_parcels_v1_parcels_proto_rawDesc = "" +
 	"\x1d_primary_effective_year_builtB\x17\n" +
 	"\x15_primary_condition_idB!\n" +
 	"\x1f_total_market_improvement_valueB#\n" +
-	"!_total_assessed_improvement_value\"\xd9\x12\n" +
+	"!_total_assessed_improvement_value\"\xf1\x13\n" +
 	"\rParcelDetails\x12z\n" +
 	"\tparcel_id\x18\x01 \x01(\tB]\xbaGR:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\x92\x02%The unique identifier for the parcel.\xbaH\x05r\x03\xb0\x01\x01R\bparcelId\x12\"\n" +
 	"\n" +
@@ -6919,10 +6919,10 @@ const file_civil_public_parcels_v1_parcels_proto_rawDesc = "" +
 	"frontageFt\x88\x01\x01\x12.\n" +
 	"\bdepth_ft\x18\f \x01(\x01B\x0e\xbaH\v\x12\t)\x00\x00\x00\x00\x00\x00\x00\x00H\tR\adepthFt\x88\x01\x01\x12\xcf\x01\n" +
 	"\n" +
-	"zoning_ids\x18\r \x03(\tB\xaf\x01\xbaG\x9a\x01:R\x12P['d25f625b-4e82-4761-82ca-10dafc5dcf77', 'a11c834a-9f12-4852-9bca-32dabc5def88']\x92\x02CA list of unique identifiers for the zoning overlays on the parcel.\xbaH\x0e\x92\x01\v\x102\x18\x01\"\x05r\x03\xb0\x01\x01R\tzoningIds\x12\xb6\x01\n" +
-	"\x11market_land_value\x18\x0e \x01(\tB\x84\x01\xbaG\\\x92\x02YIs only returned if a valuation_id is provided which contains a valuation for this parcel\xbaH\"r 2\x1e^-?[0-9]{1,15}(\\.[0-9]{1,4})?$H\n" +
-	"R\x0fmarketLandValue\x88\x01\x01\x12\xba\x01\n" +
-	"\x13assessed_land_value\x18\x0f \x01(\tB\x84\x01\xbaG\\\x92\x02YIs only returned if a valuation_id is provided which contains a valuation for this parcel\xbaH\"r 2\x1e^-?[0-9]{1,15}(\\.[0-9]{1,4})?$H\vR\x11assessedLandValue\x88\x01\x01\x12-\n" +
+	"zoning_ids\x18\r \x03(\tB\xaf\x01\xbaG\x9a\x01:R\x12P['d25f625b-4e82-4761-82ca-10dafc5dcf77', 'a11c834a-9f12-4852-9bca-32dabc5def88']\x92\x02CA list of unique identifiers for the zoning overlays on the parcel.\xbaH\x0e\x92\x01\v\x102\x18\x01\"\x05r\x03\xb0\x01\x01R\tzoningIds\x12\x82\x02\n" +
+	"\x11market_land_value\x18\x0e \x01(\tB\xd0\x01\xbaG\xa7\x01\x92\x02\xa3\x01The parcel's land value in the valuation requested, whatever the legal_as_of. Only set when a valuation_id is given and that valuation has a value for this parcel.\xbaH\"r 2\x1e^-?[0-9]{1,15}(\\.[0-9]{1,4})?$H\n" +
+	"R\x0fmarketLandValue\x88\x01\x01\x12\x86\x02\n" +
+	"\x13assessed_land_value\x18\x0f \x01(\tB\xd0\x01\xbaG\xa7\x01\x92\x02\xa3\x01The parcel's land value in the valuation requested, whatever the legal_as_of. Only set when a valuation_id is given and that valuation has a value for this parcel.\xbaH\"r 2\x1e^-?[0-9]{1,15}(\\.[0-9]{1,4})?$H\vR\x11assessedLandValue\x88\x01\x01\x12-\n" +
 	"\n" +
 	"properties\x18\x10 \x01(\tB\b\xbaH\x05r\x03(\x80(H\fR\n" +
 	"properties\x88\x01\x01\x12\x12\n" +
@@ -6946,12 +6946,12 @@ const file_civil_public_parcels_v1_parcels_proto_rawDesc = "" +
 	"\x0f_legal_valid_to\"\xd2\x01\n" +
 	"\x1cParcelWithImprovementSummary\x12M\n" +
 	"\x0eparcel_details\x18\x01 \x01(\v2&.civil.public.parcels.v1.ParcelDetailsR\rparcelDetails\x12c\n" +
-	"\x13improvement_summary\x18\x02 \x01(\v22.civil.public.parcels.v1.ParcelImprovementsSummaryR\x12improvementSummary\"\xa4\a\n" +
+	"\x13improvement_summary\x18\x02 \x01(\v22.civil.public.parcels.v1.ParcelImprovementsSummaryR\x12improvementSummary\"\xa9\b\n" +
 	"1GetParcelsWithImprovementSummaryByParcelIdRequest\x12\xbb\x01\n" +
 	"\n" +
 	"parcel_ids\x18\x01 \x03(\tB\x9b\x01\xbaG\x84\x01:R\x12P['d25f625b-4e82-4761-82ca-10dafc5dcf77', 'a11c834a-9f12-4852-9bca-32dabc5def88']\x92\x02-A list of unique identifiers for the parcels.\xbaH\x10\x92\x01\r\b\x01\x10d\x18\x01\"\x05r\x03\xb0\x01\x01R\tparcelIds\x12\xef\x01\n" +
-	"\vlegal_as_of\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\xad\x01\xbaG\x96\x01\x92\x02\x92\x01The timestamp to retrieve the parcel data for. Defaults to now. If a parcel does not have data for that time, no data for that parcel is returned.\xbaH\x10\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01H\x00R\tlegalAsOf\x88\x01\x01\x12\x85\x01\n" +
-	"\fvaluation_id\x18\x03 \x01(\tB]\xbaGR:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\x92\x02%The unique identifier of a valuation.\xbaH\x05r\x03\xb0\x01\x01H\x01R\vvaluationId\x88\x01\x01\x12\xf6\x01\n" +
+	"\vlegal_as_of\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\xad\x01\xbaG\x96\x01\x92\x02\x92\x01The timestamp to retrieve the parcel data for. Defaults to now. If a parcel does not have data for that time, no data for that parcel is returned.\xbaH\x10\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01H\x00R\tlegalAsOf\x88\x01\x01\x12\x8a\x02\n" +
+	"\fvaluation_id\x18\x03 \x01(\tB\xe1\x01\xbaG\xd5\x01:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\x92\x02\xa7\x01The unique identifier of a valuation. It alone picks the values returned: legal_as_of doesn't affect them. Without one, or with an unknown one, no values are returned.\xbaH\x05r\x03\xb0\x01\x01H\x01R\vvaluationId\x88\x01\x01\x12\xf6\x01\n" +
 	"\x1aneighborhood_definition_id\x18\x04 \x01(\tB\xb2\x01\xbaG\xa6\x01:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\x92\x02yA neighborhood definition ID from NeighborhoodsService.GetNeighborhoodDefinitions. Without one, neighborhood_id is unset.\xbaH\x05r\x03\xb0\x01\x01H\x02R\x18neighborhoodDefinitionId\x88\x01\x01B\x0e\n" +
 	"\f_legal_as_ofB\x0f\n" +
 	"\r_valuation_idB\x1d\n" +
@@ -6960,12 +6960,12 @@ const file_civil_public_parcels_v1_parcels_proto_rawDesc = "" +
 	"\aparcels\x18\x01 \x03(\v2X.civil.public.parcels.v1.GetParcelsWithImprovementSummaryByParcelIdResponse.ParcelsEntryB=\xbaG:\x92\x027A dictionary of parcels, keyed by their UUID parcel ID.R\aparcels\x1aq\n" +
 	"\fParcelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12K\n" +
-	"\x05value\x18\x02 \x01(\v25.civil.public.parcels.v1.ParcelWithImprovementSummaryR\x05value:\x028\x01\"\x88\x06\n" +
+	"\x05value\x18\x02 \x01(\v25.civil.public.parcels.v1.ParcelWithImprovementSummaryR\x05value:\x028\x01\"\x8d\a\n" +
 	"2GetParcelsWithImprovementSummaryByFeatureIdRequest\x12\x1f\n" +
 	"\vfeature_ids\x18\x01 \x03(\x03R\n" +
 	"featureIds\x12\xef\x01\n" +
-	"\vlegal_as_of\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\xad\x01\xbaG\x96\x01\x92\x02\x92\x01The timestamp to retrieve the parcel data for. Defaults to now. If a parcel does not have data for that time, no data for that parcel is returned.\xbaH\x10\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01H\x00R\tlegalAsOf\x88\x01\x01\x12\x85\x01\n" +
-	"\fvaluation_id\x18\x03 \x01(\tB]\xbaGR:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\x92\x02%The unique identifier of a valuation.\xbaH\x05r\x03\xb0\x01\x01H\x01R\vvaluationId\x88\x01\x01\x12\xf6\x01\n" +
+	"\vlegal_as_of\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\xad\x01\xbaG\x96\x01\x92\x02\x92\x01The timestamp to retrieve the parcel data for. Defaults to now. If a parcel does not have data for that time, no data for that parcel is returned.\xbaH\x10\xb2\x01\r*\v\b\x80\x92\xb8Ø\xfe\xff\xff\xff\x01H\x00R\tlegalAsOf\x88\x01\x01\x12\x8a\x02\n" +
+	"\fvaluation_id\x18\x03 \x01(\tB\xe1\x01\xbaG\xd5\x01:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\x92\x02\xa7\x01The unique identifier of a valuation. It alone picks the values returned: legal_as_of doesn't affect them. Without one, or with an unknown one, no values are returned.\xbaH\x05r\x03\xb0\x01\x01H\x01R\vvaluationId\x88\x01\x01\x12\xf6\x01\n" +
 	"\x1aneighborhood_definition_id\x18\x04 \x01(\tB\xb2\x01\xbaG\xa6\x01:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\x92\x02yA neighborhood definition ID from NeighborhoodsService.GetNeighborhoodDefinitions. Without one, neighborhood_id is unset.\xbaH\x05r\x03\xb0\x01\x01H\x02R\x18neighborhoodDefinitionId\x88\x01\x01B\x0e\n" +
 	"\f_legal_as_ofB\x0f\n" +
 	"\r_valuation_idB\x1d\n" +

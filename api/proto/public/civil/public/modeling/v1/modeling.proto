@@ -65,8 +65,9 @@ message CreateModelingDatasetRequest {
     }
   }];
 
-  // Includes this valuation's values in effect at `legal_as_of`, as the prior
-  // values. Unset, the dataset has none.
+  // Includes this valuation's values, as the prior values, for the parcels
+  // and improvements in the dataset, whatever the `legal_as_of`. Unset, the
+  // dataset has none.
   optional string valuation_id = 4 [(buf.validate.field).string.uuid = true];
 }
 

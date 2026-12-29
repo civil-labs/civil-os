@@ -113,7 +113,6 @@ const DetailsJoins = `
 			JOIN core.valuations v ON pv.valuation_id = v.valuation_id
 			WHERE $2::uuid IS NOT NULL
 				AND v.public_id = $2::uuid
-				AND pv.legal_valid_range @> $1::timestamptz
 		) pv_agg ON p.parcel_id = pv_agg.parcel_id`
 
 // Details holds one row selected with DetailsColumns.

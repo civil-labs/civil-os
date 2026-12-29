@@ -53,7 +53,20 @@
 --         its own 'North Fixture' (5). Parcels 1-5 -> 3 from 2020-01-01;
 --         parcel 6 -> 3 for 2020-01-01..2023-01-01; parcel 7 -> 5 from
 --         2020-01-01
---   * Valuation 1 (2025 roll): parcel market value 100000 + 5000n, assessed 90%.
+--   * Valuations (docs/valuation-read-rule/spec.md). Assessed values are 90% of
+--     market values:
+--       1  2025-01-01  parcels 1-20 at 100000 + 5000n, improvements 1-17 at
+--                      80000 + 2000k. Rows start 2020-01-01, or 2025-01-01 for a
+--                      record that valuation 2 values too, and are open-ended
+--       2  2023-01-01  parcels 13, 16, 18 and 19 at 90000 + 5000n, improvements
+--                      13, 19 and 21 at 70000 + 2000k. Rows end 2025-01-01
+--   * Buildings that changed around valuation 2, none of them primary, each at
+--     its parcel's address with an area of 20 m2 and no condition, quality,
+--     counts or parties:
+--       improvement 19  on parcel 16 until it was demolished on 2024-01-01
+--       improvement 20  built on parcel 18 on 2024-01-01; no valuation has it
+--       improvement 21  on parcel 19, its link dated 2024-01-01 although
+--                       valuation 2 values it
 --   * Address 21 is attached to no parcel, for update tests.
 --   * History (docs/archive/address-party-read-api/spec.md):
 --       party 8    'Fixture Owner 8 Formerly', mailing address 18, until 2023-01-01;
@@ -160,7 +173,8 @@ FROM (VALUES (1, 'Fixture Residential', 'R-1', 0.50, 300.00, 10.00, 25.00, 0.400
 JOIN core.zoning z ON z.public_id = pg_temp.fid('40000000', v.k);
 
 INSERT INTO core.valuations (public_id, legacy_id, valuation_date, trace_id)
-VALUES (pg_temp.fid('60000000', 1), 'FX-2025', '2025-01-01 00:00:00+00', 'fixture');
+VALUES (pg_temp.fid('60000000', 1), 'FX-2025', '2025-01-01 00:00:00+00', 'fixture'),
+       (pg_temp.fid('60000000', 2), 'FX-2023', '2023-01-01 00:00:00+00', 'fixture');
 
 INSERT INTO core.neighborhood_definitions (public_id, name, trace_id) VALUES
   (pg_temp.fid('70000000', 1), 'Fixture districts', 'fixture'),
@@ -335,11 +349,22 @@ JOIN core.neighborhood_definitions d ON d.public_id = pg_temp.fid('70000000', 2)
 WHERE fx.n <= 7;
 
 INSERT INTO core.parcel_valuations (parcel_id, valuation_id, market_value, assessed_value, legal_valid_range, trace_id)
-SELECT p.parcel_id, v.valuation_id, 100000 + 5000 * fx.n, (100000 + 5000 * fx.n) * 0.9, tstzrange('2020-01-01 00:00:00+00', NULL), 'fixture'
+SELECT p.parcel_id, v.valuation_id, 100000 + 5000 * fx.n, (100000 + 5000 * fx.n) * 0.9,
+       CASE WHEN fx.n IN (13, 16, 18, 19) THEN tstzrange('2025-01-01 00:00:00+00', NULL)
+            ELSE tstzrange('2020-01-01 00:00:00+00', NULL) END, 'fixture'
 FROM fx
 JOIN core.parcels p ON p.public_id = pg_temp.fid('a0000000', fx.n)
-CROSS JOIN core.valuations v
+JOIN core.valuations v ON v.public_id = pg_temp.fid('60000000', 1)
 WHERE fx.n <= 20;
+
+-- Valuation 2's rows end where valuation 1's start: a record's rows can't overlap.
+INSERT INTO core.parcel_valuations (parcel_id, valuation_id, market_value, assessed_value, legal_valid_range, trace_id)
+SELECT p.parcel_id, v.valuation_id, 90000 + 5000 * fx.n, (90000 + 5000 * fx.n) * 0.9,
+       tstzrange('2023-01-01 00:00:00+00', '2025-01-01 00:00:00+00'), 'fixture'
+FROM fx
+JOIN core.parcels p ON p.public_id = pg_temp.fid('a0000000', fx.n)
+JOIN core.valuations v ON v.public_id = pg_temp.fid('60000000', 2)
+WHERE fx.n IN (13, 16, 18, 19);
 
 -- Improvements ----------------------------------------------------------------------
 -- Improvement k (1..15) sits on parcel k; improvement 16 is a secondary building on parcel 3;
@@ -420,10 +445,40 @@ JOIN core.improvements i ON i.public_id = pg_temp.fid('53000000', v.improvement_
 JOIN core.parties pt ON pt.public_id = pg_temp.fid('30000000', v.party_n);
 
 INSERT INTO core.improvement_valuations (improvement_id, valuation_id, market_value, assessed_value, legal_valid_range, trace_id)
-SELECT i.improvement_id, v.valuation_id, 80000 + 2000 * k, (80000 + 2000 * k) * 0.9, tstzrange('2020-01-01 00:00:00+00', NULL), 'fixture'
+SELECT i.improvement_id, v.valuation_id, 80000 + 2000 * k, (80000 + 2000 * k) * 0.9,
+       CASE WHEN k = 13 THEN tstzrange('2025-01-01 00:00:00+00', NULL)
+            ELSE tstzrange('2020-01-01 00:00:00+00', NULL) END, 'fixture'
 FROM generate_series(1, 17) k
 JOIN core.improvements i ON i.public_id = pg_temp.fid('53000000', k)
-CROSS JOIN core.valuations v;
+JOIN core.valuations v ON v.public_id = pg_temp.fid('60000000', 1);
+
+-- Improvements 19 to 21: buildings that changed around valuation 2.
+INSERT INTO core.improvements (public_id, legacy_id, trace_id)
+SELECT pg_temp.fid('53000000', k), 'FX-IMP-' || k, 'fixture' FROM generate_series(19, 21) k;
+
+INSERT INTO core.improvement_attributes (improvement_id, address_id, improvement_type_id, area_sq_m, year_built, legal_valid_range, trace_id)
+SELECT i.improvement_id, a.address_id, it.improvement_type_id, 20, v.year_built, v.r, 'fixture'
+FROM (VALUES (19, 16, 1990, tstzrange('2020-01-01 00:00:00+00', '2024-01-01 00:00:00+00')),
+             (20, 18, 2024, tstzrange('2024-01-01 00:00:00+00', NULL)),
+             (21, 19, 1995, tstzrange('2024-01-01 00:00:00+00', NULL))) v(k, parcel_n, year_built, r)
+JOIN core.improvements i ON i.public_id = pg_temp.fid('53000000', v.k)
+JOIN core.addresses a ON a.public_id = pg_temp.fid('20000000', v.parcel_n)
+JOIN core.improvement_types it ON it.public_id = pg_temp.fid('50000000', 2);
+
+INSERT INTO core.parcel_improvements (parcel_id, improvement_id, is_primary, legal_valid_range, trace_id)
+SELECT p.parcel_id, i.improvement_id, false, v.r, 'fixture'
+FROM (VALUES (19, 16, tstzrange('2020-01-01 00:00:00+00', '2024-01-01 00:00:00+00')),
+             (20, 18, tstzrange('2024-01-01 00:00:00+00', NULL)),
+             (21, 19, tstzrange('2024-01-01 00:00:00+00', NULL))) v(k, parcel_n, r)
+JOIN core.improvements i ON i.public_id = pg_temp.fid('53000000', v.k)
+JOIN core.parcels p ON p.public_id = pg_temp.fid('a0000000', v.parcel_n);
+
+INSERT INTO core.improvement_valuations (improvement_id, valuation_id, market_value, assessed_value, legal_valid_range, trace_id)
+SELECT i.improvement_id, v.valuation_id, 70000 + 2000 * k, (70000 + 2000 * k) * 0.9,
+       tstzrange('2023-01-01 00:00:00+00', '2025-01-01 00:00:00+00'), 'fixture'
+FROM (VALUES (13), (19), (21)) x(k)
+JOIN core.improvements i ON i.public_id = pg_temp.fid('53000000', k)
+JOIN core.valuations v ON v.public_id = pg_temp.fid('60000000', 2);
 
 -- Real property transfers -------------------------------------------------------------
 

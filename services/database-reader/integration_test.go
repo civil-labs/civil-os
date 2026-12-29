@@ -167,8 +167,13 @@ func TestReferenceData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := v.Msg.Valuations[tu.FixtureID(tu.ValuationPrefix, 1)]; len(v.Msg.Valuations) != 1 || !got.GetValuationTimestamp().AsTime().Equal(time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)) {
-		t.Errorf("valuations = %v", v.Msg.Valuations)
+	if len(v.Msg.Valuations) != 2 {
+		t.Errorf("valuations = %v, want 2", v.Msg.Valuations)
+	}
+	for n, year := range map[int]int{tu.CurrentValuation: 2025, tu.EarlierValuation: 2023} {
+		if got := v.Msg.Valuations[tu.FixtureID(tu.ValuationPrefix, n)]; !got.GetValuationTimestamp().AsTime().Equal(time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC)) {
+			t.Errorf("valuation %d = %v, want one dated %d-01-01", n, got, year)
+		}
 	}
 
 	nd, err := r.neighborhoods.GetNeighborhoodDefinitions(ctx, connect.NewRequest(&neighborhoodsv1.GetNeighborhoodDefinitionsRequest{}))

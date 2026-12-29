@@ -149,8 +149,9 @@ type CreateModelingDatasetRequest struct {
 	// Only sales with at least one of these transfer codes. Empty includes
 	// every sale in the window. A repeated ID counts once.
 	TransferCodeIds []string `protobuf:"bytes,3,rep,name=transfer_code_ids,json=transferCodeIds,proto3" json:"transfer_code_ids,omitempty"`
-	// Includes this valuation's values in effect at `legal_as_of`, as the prior
-	// values. Unset, the dataset has none.
+	// Includes this valuation's values, as the prior values, for the parcels
+	// and improvements in the dataset, whatever the `legal_as_of`. Unset, the
+	// dataset has none.
 	ValuationId   *string `protobuf:"bytes,4,opt,name=valuation_id,json=valuationId,proto3,oneof" json:"valuation_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

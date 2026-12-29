@@ -6,11 +6,13 @@
 | **Date** | 2026-12-29 |
 | **Status** | Draft. Written from a spec brainstorm on 2026-12-29. Accepted when merged. |
 | **Intent** | None. Written straight from the brainstorm. It fixes the problem described in [`../valuation-legal-time/intent.md`](../valuation-legal-time/intent.md), and follows the read rule proposed in [`../valuation-certification/intent.md`](../valuation-certification/intent.md), item 3, without its schema change. |
+| **Amends** | [`../modeling-datasets/spec.md`](../modeling-datasets/spec.md): which prior values a dataset holds ([Modeling datasets](#modeling-datasets)). |
 | **Needed by** | Record Keeper's valuation selector, [opencama-record-keeper `docs/valuation-selector/spec.md`](https://github.com/civil-labs/opencama-record-keeper/blob/main/docs/valuation-selector/spec.md) |
 
 A client that names a valuation should get that valuation's values. Today it
-may get none, or a total that leaves buildings out. This spec changes how
-three reads choose value rows. No field, message or table changes.
+may get none, or a total that leaves buildings out. This spec changes how the
+parcel and improvement reads, and modeling datasets, choose value rows. No
+field, message, table or dataset column changes.
 
 ## Problem
 
@@ -25,6 +27,7 @@ differently:
 | Parcel land values | `internal/parcelrow` | Yes |
 | Improvement values | `GetImprovementsById` | Yes |
 | Parcel improvement totals | the parcel summary | No |
+| A dataset's `parcel_values` and `improvement_values` | the modeling dataset exporter | Yes |
 
 One parcel's rows can't overlap, even in different valuations. Take a parcel
 with these rows:
@@ -36,6 +39,11 @@ with these rows:
 
 A read of the 2025 valuation that leaves `legal_as_of` unset, in 2026, returns
 no land value, but does return the improvement totals. Nothing says why.
+
+Modeling datasets are hit harder. A dataset is usually made for a new
+assessment date and names the **prior** valuation, whose rows may have ended
+by then. Its value files then come out empty, and the operation still
+succeeds.
 
 ### Historical totals use today's buildings
 
@@ -56,7 +64,8 @@ The summary's `total_market_improvement_value` and
 | What `legal_as_of` controls | **Everything else:** whether the record is visible, its owner, address, land use, characteristics and list of improvements. |
 | Which improvements a parcel's value totals cover | **The ones the valuation has values for that were on the parcel at the valuation's date** ([The totals](#the-totals)), not the ones there at `legal_as_of`. |
 | A parcel with no improvements then | **`0.0000`**, so a client can tell "nothing there" from "value missing". |
-| Schema | **Unchanged.** Dropping the ranges is left to valuation certification. |
+| Modeling datasets | **The same read rule:** a dataset holds the named valuation's value for every parcel and improvement in it. The files' schema version stays `"1.0"`. |
+| Database schema | **Unchanged.** Dropping the ranges is left to valuation certification. |
 | API | **No field changes.** Values appear where there were none, and some totals change, so the descriptions change too. |
 
 ## The read rule
@@ -69,9 +78,10 @@ It applies to:
 - `GetParcelsWithImprovementSummaryByParcelId` and
   `GetParcelsWithImprovementSummaryByFeatureId`: `market_land_value`,
   `assessed_land_value` and the two improvement value totals;
-- `GetImprovementsById`: `market_value` and `assessed_value`.
+- `GetImprovementsById`: `market_value` and `assessed_value`;
+- modeling datasets: `parcel_values` and `improvement_values`.
 
-What stays the same:
+What stays the same for the parcel and improvement reads:
 
 - **Without a `valuation_id`,** no values or value totals are returned.
 - **An unknown `valuation_id`** isn't an error. It returns the records with no
@@ -132,6 +142,30 @@ bedrooms, units) still describe `legal_as_of`. So adding up
 the value totals.** They agree when the parcel's improvements are the same at
 both dates.
 
+## Modeling datasets
+
+| File | Rows today | Rows after |
+|---|---|---|
+| `parcel_values` | One per dataset parcel with a value in effect at `legal_as_of` | One per dataset parcel with a value in the named valuation |
+| `improvement_values` | The same, per improvement | The same, per improvement |
+
+- **Which parcels and improvements are in a dataset doesn't change.**
+  `legal_as_of` and the sales window still decide that. One that is in the
+  dataset only because of a sale gets its value too.
+- **A building demolished before `legal_as_of` has no row,** unless a sale
+  brings it into the dataset. So adding up `improvement_values` by parcel
+  doesn't always give the parcel's prior total. The files hold one value per
+  record, and [the totals](#the-totals) rule doesn't apply to them.
+- **An unknown `valuation_id`** is still `NOT_FOUND`, and a dataset that names
+  no valuation still has neither file.
+- **The schema version stays `"1.0"`.** A change to a column's meaning would
+  need a new major version, but the columns mean what they did: a record's
+  values in the valuation requested, as the public README already says. The
+  files only gain rows that were missing.
+- **Datasets already made don't change.** One whose value files are missing
+  rows has to be made again. Its `row_count` in the manifest shows whether a
+  file is empty.
+
 ## API descriptions
 
 In the public protos and their mesh equivalents:
@@ -143,19 +177,21 @@ In the public protos and their mesh equivalents:
   `Improvement.market_value` no longer says "at `legal_as_of`".
 - The two totals: which improvements they cover, and what `0.0000` and unset
   each mean.
+- `CreateModelingDatasetRequest.valuation_id`: it no longer says "in effect at
+  `legal_as_of`".
 
 The public README gains a short "Values" section with the read rule, the
-totals and the warning above.
+totals and the warning above. Its "Modeling datasets" section says which
+records the value files cover, and that demolished buildings aren't in them.
+The modeling datasets spec's two mentions of values in effect at `legal_as_of`
+are corrected in the same PR as the code.
 
 ## Areas of concern
 
-1. **Modeling datasets have the same problem, and this spec doesn't fix it.**
-   `parcel_values` and `improvement_values` hold a named valuation's values
-   "in effect at `legal_as_of`"
-   ([`../modeling-datasets/spec.md`](../modeling-datasets/spec.md)). A dataset
-   for a new assessment date that names the prior valuation can get empty
-   files. The same rule would fix it, but it changes a merged spec and what a
-   dataset file means. **Recommended:** decide it separately, soon.
+1. **Two datasets with the same request can differ across the upgrade:** one
+   made before it may be missing prior values that one made after it has. Both
+   say schema version `"1.0"`. The release notes must tell modelers to remake
+   datasets that name a prior valuation.
 2. **Displayed totals can change on upgrade** for parcels whose improvements
    changed after the valuation's date. That's the fix, but the release notes
    must say so.
@@ -168,7 +204,8 @@ totals and the warning above.
 4. **Performance.** The totals now look at every improvement ever linked to
    the requested parcels. `parcel_improvements` is indexed by parcel and by
    improvement, so this should be small. `plan.md` measures the summary read
-   before and after on the county-sized data in `dev/perf`.
+   before and after on the county-sized data in `dev/perf`. Datasets only drop
+   a filter, and aren't expected to slow down.
 
 ## Testing
 
@@ -194,12 +231,21 @@ can't show any of this. It gains:
 - `TestImprovementsAgreeWithSummary` still checks the characteristics at every
   date, and checks values only where the improvements are the same at both.
 
+**Dataset exporter integration tests:**
+
+- A dataset whose `legal_as_of` is after the earlier valuation's rows ended,
+  and which names that valuation, has its parcel and improvement values.
+- Naming the other valuation gives that one's values instead.
+- A parcel in the dataset only because of a sale has its value.
+- A demolished building that isn't in the dataset has no row in
+  `improvement_values`.
+
 **E2e:** the gateway returns the earlier valuation's land value and totals for
 one parcel.
 
 ## Release
 
-One `fix:` PR for the reads, descriptions, fixtures and tests. It needs no
+One `fix:` PR for the reads, the dataset exporter, descriptions, fixtures and tests. It needs no
 migration. `buf breaking` passes. Record Keeper's selector requires the first
 civil-os release that contains it.
 
@@ -209,6 +255,8 @@ civil-os release that contains it.
   the same whatever `legal_as_of` is, as long as the record is visible.
 - A parcel's improvement totals don't change when a building is demolished or
   built after the valuation's date.
+- A dataset that names a valuation has that valuation's value for every parcel
+  and improvement in it that has one.
 - No parcel whose total is correct today loses it because its links are dated
   from a load.
 
@@ -219,4 +267,5 @@ civil-os release that contains it.
   ([`../valuation-certification/intent.md`](../valuation-certification/intent.md)).
 - Reading retired parcels or demolished improvements as of today.
 - Changing what `GetValuations` returns.
-- Modeling datasets (see [Areas of concern](#areas-of-concern)).
+- Adding parcel value totals to modeling datasets, or changing which records
+  they hold.

@@ -6874,7 +6874,7 @@ const file_civil_public_parcels_v1_parcels_proto_rawDesc = "" +
 	"\x13_min_lot_size_sq_ftB\x10\n" +
 	"\x0e_max_height_ftB\x1e\n" +
 	"\x1c_max_dwelling_units_per_acreB\x17\n" +
-	"\x15_max_lot_coverage_pct\"\xf0\f\n" +
+	"\x15_max_lot_coverage_pct\"\x84\x10\n" +
 	"\x19ParcelImprovementsSummary\x12\xd6\x01\n" +
 	"\x0fimprovement_ids\x18\x01 \x03(\tB\xac\x01\xbaG\x97\x01:R\x12P['d25f625b-4e82-4761-82ca-10dafc5dcf77', 'a11c834a-9f12-4852-9bca-32dabc5def88']\x92\x02@A list of unique identifiers for the improvements on the parcel.\xbaH\x0e\x92\x01\v\x102\x18\x01\"\x05r\x03\xb0\x01\x01R\x0eimprovementIds\x12p\n" +
 	"\x16primary_improvement_id\x18\x02 \x01(\tB5\xbaG*:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\xbaH\x05r\x03\xb0\x01\x01H\x00R\x14primaryImprovementId\x88\x01\x01\x127\n" +
@@ -6885,10 +6885,10 @@ const file_civil_public_parcels_v1_parcels_proto_rawDesc = "" +
 	"totalUnits\x128\n" +
 	"\x12primary_year_built\x18\a \x01(\x05B\x05\xbaH\x02\x1a\x00H\x01R\x10primaryYearBuilt\x88\x01\x01\x12K\n" +
 	"\x1cprimary_effective_year_built\x18\b \x01(\x05B\x05\xbaH\x02\x1a\x00H\x02R\x19primaryEffectiveYearBuilt\x88\x01\x01\x12\xb0\x01\n" +
-	"\x14primary_condition_id\x18\t \x01(\tBy\xbaGn:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\x92\x02AThe ID of the condition of the primary improvement on this parcel\xbaH\x05r\x03\xb0\x01\x01H\x03R\x12primaryConditionId\x88\x01\x01\x12\xe8\x01\n" +
+	"\x14primary_condition_id\x18\t \x01(\tBy\xbaGn:(\x12&'d25f625b-4e82-4761-82ca-10dafc5dcf77'\x92\x02AThe ID of the condition of the primary improvement on this parcel\xbaH\x05r\x03\xb0\x01\x01H\x03R\x12primaryConditionId\x88\x01\x01\x12\xb2\x03\n" +
 	"\x1etotal_market_improvement_value\x18\n" +
-	" \x01(\tB\x9d\x01\xbaGu\x92\x02rIs only returned if a valuation_id is provided which contains a valuation for improvements attached to this parcel\xbaH\"r 2\x1e^-?[0-9]{1,15}(\\.[0-9]{1,4})?$H\x04R\x1btotalMarketImprovementValue\x88\x01\x01\x12\xec\x01\n" +
-	" total_assessed_improvement_value\x18\v \x01(\tB\x9d\x01\xbaGu\x92\x02rIs only returned if a valuation_id is provided which contains a valuation for improvements attached to this parcel\xbaH\"r 2\x1e^-?[0-9]{1,15}(\\.[0-9]{1,4})?$H\x05R\x1dtotalAssessedImprovementValue\x88\x01\x01\x129\n" +
+	" \x01(\tB\xe7\x02\xbaG\xbe\x02\x92\x02\xba\x02Only set when a valuation_id is given. Covers the improvements on this parcel at the valuation's date, not at legal_as_of, so it can differ from the sum over improvement_ids. 0.0000 means the parcel had no improvements then. Unset means it had some with no value in the valuation, or its state then isn't recorded.\xbaH\"r 2\x1e^-?[0-9]{1,15}(\\.[0-9]{1,4})?$H\x04R\x1btotalMarketImprovementValue\x88\x01\x01\x12\xb6\x03\n" +
+	" total_assessed_improvement_value\x18\v \x01(\tB\xe7\x02\xbaG\xbe\x02\x92\x02\xba\x02Only set when a valuation_id is given. Covers the improvements on this parcel at the valuation's date, not at legal_as_of, so it can differ from the sum over improvement_ids. 0.0000 means the parcel had no improvements then. Unset means it had some with no value in the valuation, or its state then isn't recorded.\xbaH\"r 2\x1e^-?[0-9]{1,15}(\\.[0-9]{1,4})?$H\x05R\x1dtotalAssessedImprovementValue\x88\x01\x01\x129\n" +
 	"\x14total_full_bathrooms\x18\f \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\x12totalFullBathrooms\x129\n" +
 	"\x14total_half_bathrooms\x18\r \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\x12totalHalfBathroomsB\x19\n" +
 	"\x17_primary_improvement_idB\x15\n" +

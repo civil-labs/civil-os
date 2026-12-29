@@ -144,6 +144,8 @@ message ParcelImprovementsSummary {
 
   optional string primary_condition_id = 9;
 
+  // The value totals cover the improvements on the parcel at the valuation's
+  // date. 0 when it had none, unset when their value isn't known.
   optional string total_market_improvement_value = 10;
 
   optional string total_assessed_improvement_value = 11;

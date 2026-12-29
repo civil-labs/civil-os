@@ -253,12 +253,14 @@ type ParcelImprovementsSummary struct {
 	// total_full_bathrooms + 0.5 * total_half_bathrooms.
 	// Always >= 0, in steps of 0.5. 0 when the parcel has no improvements or no
 	// bathroom counts are recorded.
-	TotalBathrooms                float64 `protobuf:"fixed64,4,opt,name=total_bathrooms,json=totalBathrooms,proto3" json:"total_bathrooms,omitempty"`
-	TotalBedrooms                 int32   `protobuf:"varint,5,opt,name=total_bedrooms,json=totalBedrooms,proto3" json:"total_bedrooms,omitempty"`
-	TotalUnits                    int32   `protobuf:"varint,6,opt,name=total_units,json=totalUnits,proto3" json:"total_units,omitempty"`
-	PrimaryYearBuilt              *int32  `protobuf:"varint,7,opt,name=primary_year_built,json=primaryYearBuilt,proto3,oneof" json:"primary_year_built,omitempty"`
-	PrimaryEffectiveYearBuilt     *int32  `protobuf:"varint,8,opt,name=primary_effective_year_built,json=primaryEffectiveYearBuilt,proto3,oneof" json:"primary_effective_year_built,omitempty"`
-	PrimaryConditionId            *string `protobuf:"bytes,9,opt,name=primary_condition_id,json=primaryConditionId,proto3,oneof" json:"primary_condition_id,omitempty"`
+	TotalBathrooms            float64 `protobuf:"fixed64,4,opt,name=total_bathrooms,json=totalBathrooms,proto3" json:"total_bathrooms,omitempty"`
+	TotalBedrooms             int32   `protobuf:"varint,5,opt,name=total_bedrooms,json=totalBedrooms,proto3" json:"total_bedrooms,omitempty"`
+	TotalUnits                int32   `protobuf:"varint,6,opt,name=total_units,json=totalUnits,proto3" json:"total_units,omitempty"`
+	PrimaryYearBuilt          *int32  `protobuf:"varint,7,opt,name=primary_year_built,json=primaryYearBuilt,proto3,oneof" json:"primary_year_built,omitempty"`
+	PrimaryEffectiveYearBuilt *int32  `protobuf:"varint,8,opt,name=primary_effective_year_built,json=primaryEffectiveYearBuilt,proto3,oneof" json:"primary_effective_year_built,omitempty"`
+	PrimaryConditionId        *string `protobuf:"bytes,9,opt,name=primary_condition_id,json=primaryConditionId,proto3,oneof" json:"primary_condition_id,omitempty"`
+	// The value totals cover the improvements on the parcel at the valuation's
+	// date. 0 when it had none, unset when their value isn't known.
 	TotalMarketImprovementValue   *string `protobuf:"bytes,10,opt,name=total_market_improvement_value,json=totalMarketImprovementValue,proto3,oneof" json:"total_market_improvement_value,omitempty"`
 	TotalAssessedImprovementValue *string `protobuf:"bytes,11,opt,name=total_assessed_improvement_value,json=totalAssessedImprovementValue,proto3,oneof" json:"total_assessed_improvement_value,omitempty"`
 	// The sum of the full bathrooms across the parcel's improvements.

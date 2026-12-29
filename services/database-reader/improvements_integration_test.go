@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"maps"
 	"math/big"
 	"slices"
 	"testing"
@@ -306,6 +307,36 @@ func TestImprovementsByID(t *testing.T) {
 	})
 }
 
+// TestValuationPicksValues: a named valuation's land and improvement values
+// don't depend on the legal date, although each row has a legal range
+// (docs/valuation-read-rule/spec.md, "The read rule").
+func TestValuationPicksValues(t *testing.T) {
+	r := startReader(t)
+	parcel, imp := tu.ParcelID(tu.UnchangedParcel), tu.ImprovementID(tu.UnchangedParcel)
+	type values struct{ marketLand, assessedLand, market, assessed string }
+	for n, want := range map[int]values{
+		tu.CurrentValuation: {"165000.0000", "148500.0000", "106000.0000", "95400.0000"},
+		tu.EarlierValuation: {"155000.0000", "139500.0000", "96000.0000", "86400.0000"},
+	} {
+		val := tu.FixtureID(tu.ValuationPrefix, n)
+		// Now, before either valuation's rows start, and within the earlier's.
+		for _, when := range []*timestamppb.Timestamp{nil, at(before), at(time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC))} {
+			res, err := r.parcels.GetParcelsWithImprovementSummaryByParcelId(context.Background(), connect.NewRequest(&parcelsv1.GetParcelsWithImprovementSummaryByParcelIdRequest{
+				ParcelIds: []string{parcel}, LegalAsOf: when, ValuationId: &val,
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			d := res.Msg.Parcels[parcel].GetParcelDetails()
+			m := improvementsByID(t, r, when, &val, imp)[imp]
+			got := values{d.GetMarketLandValue(), d.GetAssessedLandValue(), m.GetMarketValue(), m.GetAssessedValue()}
+			if got != want {
+				t.Errorf("valuation %d at %v = %v, want %v", n, when.AsTime(), got, want)
+			}
+		}
+	}
+}
+
 // TestImprovementsByIDVisibility voids records in its own database copy.
 func TestImprovementsByIDVisibility(t *testing.T) {
 	pool := tu.FixtureDatabase(t).Pool(t)
@@ -336,7 +367,9 @@ func TestImprovementsByIDVisibility(t *testing.T) {
 // TestImprovementsAgreeWithSummary: summing GetImprovementsById over a
 // parcel summary's improvement_ids gives the summary's totals, and the
 // improvement whose link to *that* parcel is primary is the summary's
-// primary improvement. Written per parcel, so it holds when an improvement
+// primary improvement. The value totals only agree because every improvement
+// valued here is on the same parcel at both dates: they cover the buildings
+// there at the valuation's date (TestImprovementValueTotals). Written per parcel, so it holds when an improvement
 // sits on several parcels.
 func TestImprovementsAgreeWithSummary(t *testing.T) {
 	r := startReader(t)
@@ -607,12 +640,15 @@ func TestEveryReturnedImprovementIsReadable(t *testing.T) {
 		}
 	}
 
-	// Improvement 17 is on voided parcel 20, so nothing returns it; every
-	// other fixture improvement comes back from at least one read.
-	if from, ok := seen[tu.ImprovementID(17)]; ok {
-		t.Errorf("improvement 17 returned by %s", from)
+	// Improvement 17 is on voided parcel 20, and 19 was demolished, so nothing
+	// returns them now; every other fixture improvement comes back from at
+	// least one read.
+	for _, n := range []int{17, tu.DemolishedImprovement} {
+		if from, ok := seen[tu.ImprovementID(n)]; ok {
+			t.Errorf("improvement %d returned by %s", n, from)
+		}
 	}
-	if want := tu.ImprovementCount - 1; len(seen) != want {
+	if want := tu.ImprovementCount - 2; len(seen) != want {
 		t.Errorf("reads returned %d improvement IDs, want %d", len(seen), want)
 	}
 	var ids []string
@@ -625,4 +661,161 @@ func TestEveryReturnedImprovementIsReadable(t *testing.T) {
 			t.Errorf("improvement %s, returned by %s, can't be read", id, from)
 		}
 	}
+}
+
+// valueTotals reads the parcels' improvement value totals under a valuation,
+// as "market/assessed", or "unset". Reading by feature ID must agree.
+func valueTotals(t *testing.T, r readerClients, valuation string, parcels ...int) map[int]string {
+	t.Helper()
+	ctx := context.Background()
+	var parcelIDs []string
+	var features []int64
+	for _, n := range parcels {
+		parcelIDs = append(parcelIDs, tu.ParcelID(n))
+		features = append(features, tu.ParcelFeatureID(n))
+	}
+	byID, err := r.parcels.GetParcelsWithImprovementSummaryByParcelId(ctx, connect.NewRequest(&parcelsv1.GetParcelsWithImprovementSummaryByParcelIdRequest{
+		ParcelIds: parcelIDs, ValuationId: &valuation,
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	byFeature, err := r.parcels.GetParcelsWithImprovementSummaryByFeatureId(ctx, connect.NewRequest(&parcelsv1.GetParcelsWithImprovementSummaryByFeatureIdRequest{
+		FeatureIds: features, ValuationId: &valuation,
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	total := func(p *parcelsv1.ParcelWithImprovementSummary) string {
+		s := p.GetImprovementSummary()
+		if s == nil {
+			return "no parcel"
+		}
+		if (s.TotalMarketImprovementValue == nil) != (s.TotalAssessedImprovementValue == nil) {
+			t.Errorf("only one total is set: %v", s)
+		}
+		if s.TotalMarketImprovementValue == nil {
+			return "unset"
+		}
+		return s.GetTotalMarketImprovementValue() + "/" + s.GetTotalAssessedImprovementValue()
+	}
+	featureParcels := map[int64]*parcelsv1.ParcelWithImprovementSummary{}
+	for _, p := range byFeature.Msg.Parcels {
+		featureParcels[p.GetParcelDetails().GetFeatureId()] = p
+	}
+	got := map[int]string{}
+	for _, n := range parcels {
+		got[n] = total(byID.Msg.Parcels[tu.ParcelID(n)])
+		if f := total(featureParcels[tu.ParcelFeatureID(n)]); f != got[n] {
+			t.Errorf("parcel %d by feature = %s, by ID %s", n, f, got[n])
+		}
+	}
+	return got
+}
+
+// TestImprovementValueTotals: the totals cover the buildings on the parcel at
+// the valuation's date (docs/valuation-read-rule/spec.md, "The totals").
+func TestImprovementValueTotals(t *testing.T) {
+	const none = "0.0000/0.0000"
+	current, earlier := tu.FixtureID(tu.ValuationPrefix, tu.CurrentValuation), tu.FixtureID(tu.ValuationPrefix, tu.EarlierValuation)
+
+	expect := func(t *testing.T, r readerClients, what, valuation string, want map[int]string) {
+		t.Helper()
+		var all []int
+		for n := range want {
+			all = append(all, n)
+			// Alone, so an improvement's other parcel isn't in the request.
+			if got := valueTotals(t, r, valuation, n)[n]; got != want[n] {
+				t.Errorf("%s: parcel %d alone = %s, want %s", what, n, got, want[n])
+			}
+		}
+		if got := valueTotals(t, r, valuation, all...); !maps.Equal(got, want) {
+			t.Errorf("%s: together = %v, want %v", what, got, want)
+		}
+	}
+
+	t.Run("fixtures", func(t *testing.T) {
+		r := startReader(t)
+		expect(t, r, "2025", current, map[int]string{
+			tu.SecondaryImpParcel: "198000.0000/178200.0000", // improvements 3 and 16
+			tu.UnchangedParcel:    "106000.0000/95400.0000",
+			tu.DemolishedParcel:   none,
+			tu.NewlyBuiltParcel:   "unset", // its building has no value
+			tu.LateLinkParcel:     "unset",
+		})
+		expect(t, r, "2023", earlier, map[int]string{
+			tu.SecondaryImpParcel: "unset",
+			tu.UnchangedParcel:    "96000.0000/86400.0000",
+			tu.DemolishedParcel:   "108000.0000/97200.0000",
+			tu.NewlyBuiltParcel:   none,
+			tu.LateLinkParcel:     "112000.0000/100800.0000",
+		})
+		expect(t, r, "an unknown valuation", tu.MissingID, map[int]string{tu.UnchangedParcel: "unset", 17: "unset"})
+	})
+
+	// Each case changes its own copy of the fixtures.
+	changed := func(t *testing.T, statements ...string) readerClients {
+		t.Helper()
+		pool := tu.FixtureDatabase(t).Pool(t)
+		for _, sql := range statements {
+			if tag, err := pool.Exec(context.Background(), sql); err != nil {
+				t.Fatalf("%v\n%s", err, sql)
+			} else if tag.RowsAffected() != 1 {
+				t.Fatalf("changed %d rows, want 1\n%s", tag.RowsAffected(), sql)
+			}
+		}
+		return startReaderOn(t, pool)
+	}
+	imp := func(n int) string {
+		return fmt.Sprintf("(SELECT improvement_id FROM core.improvements WHERE public_id = '%s')", tu.ImprovementID(n))
+	}
+	parcel := func(n int) string {
+		return fmt.Sprintf("(SELECT parcel_id FROM core.parcels WHERE public_id = '%s')", tu.ParcelID(n))
+	}
+	value := func(n int, valuation, amount, legal string) string {
+		return fmt.Sprintf(`INSERT INTO core.improvement_valuations (improvement_id, valuation_id, market_value, assessed_value, legal_valid_range, trace_id)
+			VALUES (%s, (SELECT valuation_id FROM core.valuations WHERE public_id = '%s'), %s, %s, '%s', 'test')`, imp(n), valuation, amount, amount, legal)
+	}
+
+	t.Run("a building that moved", func(t *testing.T) {
+		r := changed(t,
+			value(tu.MovingImprovement, earlier, "3000", "[2023-01-01Z,2025-01-01Z)"),
+			value(tu.MovingImprovement, current, "5000", "[2025-01-01Z,)"))
+		expect(t, r, "2023", earlier, map[int]string{
+			tu.MovingImprovementEarlierParcel: "3000.0000/3000.0000",
+			tu.MovingImprovementParcel:        "unset", // improvement 12 has no value then
+		})
+		expect(t, r, "2025", current, map[int]string{
+			tu.MovingImprovementEarlierParcel: "102000.0000/91800.0000",
+			tu.MovingImprovementParcel:        "109000.0000/98600.0000",
+		})
+	})
+
+	t.Run("a link that ended before the date", func(t *testing.T) {
+		r := changed(t, `UPDATE core.parcel_improvements SET legal_valid_range = '[2020-01-01Z,2022-01-01Z)' WHERE improvement_id = `+imp(tu.LateLinkImprovement))
+		expect(t, r, "2023", earlier, map[int]string{tu.LateLinkParcel: "112000.0000/100800.0000"})
+	})
+
+	t.Run("several links", func(t *testing.T) {
+		link := func(n int, legal string) string {
+			return fmt.Sprintf(`INSERT INTO core.parcel_improvements (parcel_id, improvement_id, is_primary, legal_valid_range, trace_id)
+				VALUES (%s, %s, false, '%s', 'test')`, parcel(n), imp(tu.LateLinkImprovement), legal)
+		}
+		end := `UPDATE core.parcel_improvements SET legal_valid_range = '%s' WHERE improvement_id = ` + imp(tu.LateLinkImprovement)
+		r := changed(t, fmt.Sprintf(end, "[2021-01-01Z,2022-01-01Z)"), link(17, "[2020-01-01Z,2021-01-01Z)"))
+		expect(t, r, "the later of two before", earlier, map[int]string{tu.LateLinkParcel: "112000.0000/100800.0000", 17: none})
+
+		r = changed(t, fmt.Sprintf(end, "[2024-01-01Z,2025-01-01Z)"), link(17, "[2025-01-01Z,)"), link(10, "[2020-01-01Z,2021-01-01Z)"))
+		expect(t, r, "the earlier of two after", earlier, map[int]string{tu.LateLinkParcel: "112000.0000/100800.0000", 17: none, 10: "unset"})
+	})
+
+	t.Run("a voided building", func(t *testing.T) {
+		r := changed(t, `UPDATE core.improvements SET is_voided = true, voided_at = now() WHERE improvement_id = `+imp(tu.DemolishedImprovement))
+		expect(t, r, "2023", earlier, map[int]string{tu.DemolishedParcel: none})
+	})
+
+	t.Run("no record of the parcel then", func(t *testing.T) {
+		r := changed(t, `UPDATE core.parcel_attributes SET legal_valid_range = '[2024-01-01Z,)' WHERE parcel_id = `+parcel(tu.NewlyBuiltParcel))
+		expect(t, r, "2023", earlier, map[int]string{tu.NewlyBuiltParcel: "unset"})
+	})
 }

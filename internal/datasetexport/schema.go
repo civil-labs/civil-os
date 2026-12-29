@@ -358,7 +358,7 @@ var files = []fileDef{
 			JOIN core.valuations v ON v.valuation_id = pv.valuation_id
 			JOIN pg_temp.dataset_parcels USING (parcel_id)
 			JOIN core.parcels p ON p.parcel_id = pv.parcel_id
-			WHERE v.public_id = @valuation_id::uuid AND pv.legal_valid_range @> @legal_as_of::timestamptz`,
+			WHERE v.public_id = @valuation_id::uuid`,
 		orderBy: "pv.parcel_id",
 	},
 	{
@@ -372,7 +372,7 @@ var files = []fileDef{
 			JOIN core.valuations v ON v.valuation_id = iv.valuation_id
 			JOIN pg_temp.dataset_improvements USING (improvement_id)
 			JOIN core.improvements i ON i.improvement_id = iv.improvement_id
-			WHERE v.public_id = @valuation_id::uuid AND iv.legal_valid_range @> @legal_as_of::timestamptz`,
+			WHERE v.public_id = @valuation_id::uuid`,
 		orderBy: "iv.improvement_id",
 	},
 	{

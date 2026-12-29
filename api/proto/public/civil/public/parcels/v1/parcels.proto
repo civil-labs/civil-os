@@ -345,7 +345,7 @@ message ParcelImprovementsSummary {
       // Strictly caps digits to 15 before the decimal, and up to 4 after. Matches the source DB column, which is numeric(19,4)
       pattern: "^-?[0-9]{1,15}(\\.[0-9]{1,4})?$"
     },
-    (gnostic.openapi.v3.property) = {description: "Is only returned if a valuation_id is provided which contains a valuation for improvements attached to this parcel"}
+    (gnostic.openapi.v3.property) = {description: "Only set when a valuation_id is given. Covers the improvements on this parcel at the valuation's date, not at legal_as_of, so it can differ from the sum over improvement_ids. 0.0000 means the parcel had no improvements then. Unset means it had some with no value in the valuation, or its state then isn't recorded."}
   ];
 
   optional string total_assessed_improvement_value = 11 [
@@ -353,7 +353,7 @@ message ParcelImprovementsSummary {
       // Strictly caps digits to 15 before the decimal, and up to 4 after. Matches the source DB column, which is numeric(19,4)
       pattern: "^-?[0-9]{1,15}(\\.[0-9]{1,4})?$"
     },
-    (gnostic.openapi.v3.property) = {description: "Is only returned if a valuation_id is provided which contains a valuation for improvements attached to this parcel"}
+    (gnostic.openapi.v3.property) = {description: "Only set when a valuation_id is given. Covers the improvements on this parcel at the valuation's date, not at legal_as_of, so it can differ from the sum over improvement_ids. 0.0000 means the parcel had no improvements then. Unset means it had some with no value in the valuation, or its state then isn't recorded."}
   ];
 
   // The sum of the full bathrooms across the parcel's improvements.
@@ -474,7 +474,7 @@ message ParcelDetails {
       // Strictly caps digits to 15 before the decimal, and up to 4 after. Matches the source DB column, which is numeric(19,4)
       pattern: "^-?[0-9]{1,15}(\\.[0-9]{1,4})?$"
     },
-    (gnostic.openapi.v3.property) = {description: "Is only returned if a valuation_id is provided which contains a valuation for this parcel"}
+    (gnostic.openapi.v3.property) = {description: "The parcel's land value in the valuation requested, whatever the legal_as_of. Only set when a valuation_id is given and that valuation has a value for this parcel."}
   ];
 
   optional string assessed_land_value = 15 [
@@ -482,7 +482,7 @@ message ParcelDetails {
       // Strictly caps digits to 15 before the decimal, and up to 4 after. Matches the source DB column, which is numeric(19,4)
       pattern: "^-?[0-9]{1,15}(\\.[0-9]{1,4})?$"
     },
-    (gnostic.openapi.v3.property) = {description: "Is only returned if a valuation_id is provided which contains a valuation for this parcel"}
+    (gnostic.openapi.v3.property) = {description: "The parcel's land value in the valuation requested, whatever the legal_as_of. Only set when a valuation_id is given and that valuation has a value for this parcel."}
   ];
 
   optional string properties = 16 [(buf.validate.field).string = {
@@ -541,7 +541,7 @@ message GetParcelsWithImprovementSummaryByParcelIdRequest {
 
     // Gnostic annotation for example
     (gnostic.openapi.v3.property) = {
-      description: "The unique identifier of a valuation."
+      description: "The unique identifier of a valuation. It alone picks the values returned: legal_as_of doesn't affect them. Without one, or with an unknown one, no values are returned."
       example: {yaml: "'d25f625b-4e82-4761-82ca-10dafc5dcf77'"}
     }
   ];
@@ -577,7 +577,7 @@ message GetParcelsWithImprovementSummaryByFeatureIdRequest {
 
     // Gnostic annotation for example
     (gnostic.openapi.v3.property) = {
-      description: "The unique identifier of a valuation."
+      description: "The unique identifier of a valuation. It alone picks the values returned: legal_as_of doesn't affect them. Without one, or with an unknown one, no values are returned."
       example: {yaml: "'d25f625b-4e82-4761-82ca-10dafc5dcf77'"}
     }
   ];

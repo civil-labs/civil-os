@@ -25,6 +25,7 @@ message CreateModelingDatasetRequest {
   optional google.protobuf.Timestamp legal_as_of = 1;
   google.protobuf.Timestamp sales_since = 2;
   repeated string transfer_code_ids = 3;
+  // Alone picks the values: legal_as_of doesn't affect them.
   optional string valuation_id = 4;
 }
 

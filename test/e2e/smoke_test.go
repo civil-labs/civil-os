@@ -1302,6 +1302,27 @@ func TestSmoke(t *testing.T) {
 		}
 	})
 
+	t.Run("values in an earlier valuation", func(t *testing.T) {
+		// The parcel's building was demolished after the valuation, whose rows
+		// have ended (docs/valuation-read-rule/spec.md).
+		parcels := parcelsv1connect.NewParcelsServiceClient(httpClient, gatewayURL)
+		val, id := tu.FixtureID(tu.ValuationPrefix, tu.EarlierValuation), tu.ParcelID(tu.DemolishedParcel)
+		res, err := parcels.GetParcelsWithImprovementSummaryByParcelId(ctx, authed(token, &parcelsv1.GetParcelsWithImprovementSummaryByParcelIdRequest{
+			ParcelIds: []string{id}, ValuationId: &val,
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := protovalidate.Validate(res.Msg); err != nil {
+			t.Errorf("response breaks its rules: %v", err)
+		}
+		d, s := res.Msg.GetParcels()[id].GetParcelDetails(), res.Msg.GetParcels()[id].GetImprovementSummary()
+		if d.GetMarketLandValue() != "170000.0000" || s.GetTotalMarketImprovementValue() != "108000.0000" || len(s.GetImprovementIds()) != 0 {
+			t.Errorf("parcel 16 in valuation 2: land %q, improvements %q, listed %v; want 170000.0000, 108000.0000 and none",
+				d.GetMarketLandValue(), s.GetTotalMarketImprovementValue(), s.GetImprovementIds())
+		}
+	})
+
 	t.Run("improvements by party", func(t *testing.T) {
 		improvements := improvementsv1connect.NewImprovementsServiceClient(httpClient, gatewayURL)
 		res, err := improvements.GetImprovementsByPartyId(ctx, authed(token, &improvementsv1.GetImprovementsByPartyIdRequest{

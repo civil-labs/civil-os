@@ -135,24 +135,65 @@ func (s *APIServer) getParcelsWithImprovementSummary(
 				COALESCE(SUM(attr.full_bathrooms), 0) AS total_full_bathrooms,
 				COALESCE(SUM(attr.half_bathrooms), 0) AS total_half_bathrooms,
 				COALESCE(SUM(attr.bedrooms), 0) AS total_bedrooms,
-				COALESCE(SUM(attr.units), 0) AS total_units,
-				SUM(val.market_value)::numeric(19,4)::text AS total_market_improvement_value,
-				SUM(val.assessed_value)::numeric(19,4)::text AS total_assessed_improvement_value
+				COALESCE(SUM(attr.units), 0) AS total_units
 			FROM core.parcel_improvements pi
 			JOIN core.improvements imp ON pi.improvement_id = imp.improvement_id
 			LEFT JOIN core.improvement_attributes attr ON imp.improvement_id = attr.improvement_id 
 				AND attr.legal_valid_range @> $1::timestamptz
-			LEFT JOIN core.improvement_valuations val ON imp.improvement_id = val.improvement_id
-				AND $2::uuid IS NOT NULL
-				AND val.valuation_id = (
-					SELECT v.valuation_id 
-					FROM core.valuations v 
-					WHERE v.public_id = $2::uuid
-				)
 			WHERE pi.parcel_id = ANY(ARRAY(SELECT parcel_id FROM matched_parcels))
 				AND pi.legal_valid_range @> $1::timestamptz
 				AND imp.is_voided = false
 			GROUP BY pi.parcel_id
+		),
+		-- The value totals cover the buildings on the parcel at the valuation's
+		-- date, not at legal_as_of (docs/valuation-read-rule/spec.md, "The
+		-- totals"). With no valuation, or an unknown one, this is empty, and so
+		-- is everything read from it.
+		valuation AS (
+			SELECT valuation_id, valuation_date FROM core.valuations WHERE public_id = $2::uuid
+		),
+		-- The one parcel each improvement's value belongs to: where it was at the
+		-- valuation's date, else its earliest link after, else its latest before.
+		-- All its links count, not only those to the requested parcels.
+		value_homes AS (
+			SELECT DISTINCT ON (pi.improvement_id) pi.improvement_id, pi.parcel_id, v.valuation_id
+			FROM valuation v
+			CROSS JOIN core.parcel_improvements pi
+			WHERE pi.improvement_id = ANY(ARRAY(
+				SELECT x.improvement_id FROM core.parcel_improvements x
+				WHERE x.parcel_id = ANY(ARRAY(SELECT parcel_id FROM matched_parcels))
+			))
+			ORDER BY pi.improvement_id,
+				CASE WHEN pi.legal_valid_range @> v.valuation_date THEN 0
+				     WHEN lower(pi.legal_valid_range) > v.valuation_date THEN 1
+				     ELSE 2 END,
+				CASE WHEN lower(pi.legal_valid_range) > v.valuation_date THEN lower(pi.legal_valid_range) END,
+				upper(pi.legal_valid_range) DESC
+		),
+		-- MATERIALIZED, like vacant_then: merged into the joins below, they make a
+		-- read of 100 parcels take nearly twice as long.
+		value_totals AS MATERIALIZED (
+			SELECT h.parcel_id, SUM(iv.market_value) AS market, SUM(iv.assessed_value) AS assessed
+			FROM value_homes h
+			JOIN core.improvements i ON i.improvement_id = h.improvement_id AND NOT i.is_voided
+			JOIN core.improvement_valuations iv ON iv.improvement_id = h.improvement_id
+				AND iv.valuation_id = h.valuation_id
+			GROUP BY h.parcel_id
+		),
+		-- Parcels known to have had no improvement at the valuation's date, whose
+		-- totals are 0. Any other parcel without a value has unknown totals.
+		vacant_then AS MATERIALIZED (
+			SELECT mp.parcel_id
+			FROM matched_parcels mp
+			CROSS JOIN valuation v
+			WHERE EXISTS (
+				SELECT 1 FROM core.parcel_attributes pa
+				WHERE pa.parcel_id = mp.parcel_id AND pa.legal_valid_range @> v.valuation_date
+			) AND NOT EXISTS (
+				SELECT 1 FROM core.parcel_improvements pi
+				JOIN core.improvements i ON i.improvement_id = pi.improvement_id AND NOT i.is_voided
+				WHERE pi.parcel_id = mp.parcel_id AND pi.legal_valid_range @> v.valuation_date
+			)
 		),
 		primary_imp_details AS (
 			SELECT 
@@ -181,14 +222,16 @@ func (s *APIServer) getParcelsWithImprovementSummary(
 			pid.primary_year_built,
 			pid.primary_effective_year_built,
 			pid.primary_condition_id,
-			imp_totals.total_market_improvement_value,
-			imp_totals.total_assessed_improvement_value
+			COALESCE(vt.market, CASE WHEN vac.parcel_id IS NOT NULL THEN 0 END)::numeric(19,4)::text,
+			COALESCE(vt.assessed, CASE WHEN vac.parcel_id IS NOT NULL THEN 0 END)::numeric(19,4)::text
 		FROM matched_parcels mp
 		JOIN core.parcels p ON mp.parcel_id = p.parcel_id`+parcelrow.DetailsJoins+`
 
 		-- Improvements Joins
 		LEFT JOIN imp_totals ON p.parcel_id = imp_totals.parcel_id
 		LEFT JOIN primary_imp_details pid ON p.parcel_id = pid.parcel_id
+		LEFT JOIN value_totals vt ON p.parcel_id = vt.parcel_id
+		LEFT JOIN vacant_then vac ON p.parcel_id = vac.parcel_id
 	`, filterClause)
 
 	rows, err := s.db.Query(ctx, query, targetTime, valuationIDArg, neighborhoodDefIDArg, idsArg)

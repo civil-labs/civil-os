@@ -362,6 +362,33 @@ A parcel has at most one neighborhood per definition at a time.
 Every `NeighborhoodsService` read has no side effects, so it can be called
 with Connect GET and cached.
 
+## Values
+
+A valuation holds a market and an assessed value for each parcel's land and for
+each improvement. `ValuationsService.GetValuations` lists the valuations. Name
+one with `valuation_id` to read its values:
+
+- `GetParcelsWithImprovementSummaryByParcelId` and `...ByFeatureId` return a
+  parcel's `market_land_value` and `assessed_land_value`, and the totals for
+  its improvements. A parcel's value is its land value plus those totals.
+- `GetImprovementsById` returns one improvement's `market_value` and
+  `assessed_value`.
+
+**The valuation alone picks the values.** `legal_as_of` decides everything else
+in the response, such as the owner, the land use and which improvements are
+listed, but not the values. So an older valuation can be read beside the
+parcel's current record.
+
+**The improvement totals cover the buildings that were on the parcel at the
+valuation's date.** One demolished since still counts, and one built since
+doesn't. So adding up values over `improvement_ids`, which are the improvements
+at `legal_as_of`, doesn't always give the totals.
+
+| Improvement total | Meaning |
+|---|---|
+| `0.0000` | The parcel had no improvements at the valuation's date, or theirs were worth nothing |
+| Unset | No `valuation_id` was given, or it's unknown; or the parcel had improvements with no value in the valuation; or its state then isn't recorded |
+
 ## Modeling datasets
 
 A modeling dataset is a snapshot of the jurisdiction's parcels, improvements,
@@ -468,6 +495,11 @@ UTC, in microseconds. A column marked `?` can be null.
 
 - **Without a valuation**, a dataset has no `parcel_values` and no
   `improvement_values`.
+- **With one**, they hold its values for the parcels and improvements in the
+  dataset, whatever the `legal_as_of`. A building demolished before
+  `legal_as_of` isn't in the dataset, unless a sale brings it in, so adding up
+  `improvement_values` by parcel doesn't always give the parcel's total in that
+  valuation.
 - **A parcel without geometry** is in `parcels` and not in
   `parcel_geometry`. Geometry is MultiPolygons in EPSG:4326:
   `geopandas.read_parquet` reads it.

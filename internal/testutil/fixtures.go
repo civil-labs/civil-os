@@ -70,7 +70,7 @@ var (
 // Improvements; see the header of database/fixtures/synthetic.sql and
 // docs/archive/improvement-read-api/spec.md.
 const (
-	ImprovementCount               = 18
+	ImprovementCount               = 21
 	SecondaryImprovement           = 16 // non-primary on parcel 3; parties 5 and voided 11 at 0.5 each
 	HistoricalImprovement          = 4  // earlier attributes until ImprovementHistoryChange
 	OwnerChangeImprovement         = 6  // party 10 until ImprovementOwnerChange, party 6 from then
@@ -88,6 +88,22 @@ var (
 	ImprovementHistoryChange = time.Date(2023, 6, 1, 0, 0, 0, 0, time.UTC)
 	ImprovementOwnerChange   = time.Date(2023, 9, 1, 0, 0, 0, 0, time.UTC)
 	ImprovementMove          = time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+)
+
+// Valuations, and the buildings that changed around EarlierValuation; see the
+// header of database/fixtures/synthetic.sql and
+// docs/valuation-read-rule/spec.md. EarlierValuation values only the four
+// parcels here, and improvements 13, 19 and 21.
+const (
+	CurrentValuation      = 1  // 2025-01-01
+	EarlierValuation      = 2  // 2023-01-01; its rows end 2025-01-01
+	UnchangedParcel       = 13 // improvement 13 throughout, valued in both
+	DemolishedParcel      = 16 // had DemolishedImprovement, and nothing now
+	DemolishedImprovement = 19 // until 2024-01-01
+	NewlyBuiltParcel      = 18 // vacant until NewImprovement
+	NewImprovement        = 20 // from 2024-01-01; no valuation has it
+	LateLinkParcel        = 19 // has LateLinkImprovement
+	LateLinkImprovement   = 21 // linked from 2024-01-01, but valued in EarlierValuation
 )
 
 // Real property transfers; see the header of database/fixtures/synthetic.sql.

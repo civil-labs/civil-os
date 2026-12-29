@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/civil-labs/civil-os/compare/public-api-v0.9.0...public-api-v0.9.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* return a named valuation's own values ([#247](https://github.com/civil-labs/civil-os/issues/247)) ([952363f](https://github.com/civil-labs/civil-os/commit/952363fc42f4b81e73487ba0b22f693d4fa75ec9))
+
 ## [0.9.0](https://github.com/civil-labs/civil-os/compare/public-api-v0.8.0...public-api-v0.9.0) (2026-12-28)
 
 

@@ -172,7 +172,7 @@ The commit amends this plan with the result. If the SDK can't sign a header,
 or SeaweedFS doesn't enforce it, the package still sets it (AWS may enforce
 what SeaweedFS doesn't), record's check covers it on every host
 ([spec](spec.md#recording)), and the owner's manual AWS check
-([spec](spec.md#manual-check-owner-before-the-first-feature-ships)) confirms
+([spec](spec.md#manual-check-owner-before-wider-rollout)) confirms
 what AWS enforces. The test then asserts only what SeaweedFS does.
 
 *Amended in PR 2, with the result.* With `ContentType`, `ContentLength` and

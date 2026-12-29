@@ -71,7 +71,7 @@ type tempTable struct {
 	fill string
 }
 
-// tempTables decide what the dataset holds (docs/modeling-datasets/spec.md,
+// tempTables decide what the dataset holds (docs/archive/modeling-datasets/spec.md,
 // What a dataset holds and Versions). A "point" is a legal time at which a
 // record's versions are wanted: legal_as_of, or the date of a sale in the
 // dataset that reaches the record.

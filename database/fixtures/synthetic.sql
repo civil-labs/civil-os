@@ -53,8 +53,8 @@
 --         its own 'North Fixture' (5). Parcels 1-5 -> 3 from 2020-01-01;
 --         parcel 6 -> 3 for 2020-01-01..2023-01-01; parcel 7 -> 5 from
 --         2020-01-01
---   * Valuations (docs/valuation-read-rule/spec.md). Assessed values are 90% of
---     market values:
+--   * Valuations (docs/archive/valuation-read-rule/spec.md). Assessed values
+--     are 90% of market values:
 --       1  2025-01-01  parcels 1-20 at 100000 + 5000n, improvements 1-17 at
 --                      80000 + 2000k. Rows start 2020-01-01, or 2025-01-01 for a
 --                      record that valuation 2 values too, and are open-ended

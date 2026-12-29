@@ -7,7 +7,7 @@
 | **Status** | Draft, written at the owner's request. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Part of** | [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
-| **Depends on** | The modeling datasets spec (`docs/modeling-datasets/spec.md`, PR #236), [`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md), [`../archive/object-storage/spec.md`](../archive/object-storage/spec.md) |
+| **Depends on** | The modeling datasets spec (`docs/archive/modeling-datasets/spec.md`, PR #236), [`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md), [`../archive/object-storage/spec.md`](../archive/object-storage/spec.md) |
 | **Related** | [`../users/intent.md`](../users/intent.md) (who pinned or deleted), [`../modeling-runs/intent.md`](../modeling-runs/intent.md) (objects that cite a dataset) |
 
 ## Problem

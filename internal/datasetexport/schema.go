@@ -7,7 +7,7 @@ import (
 )
 
 // SchemaVersion is the version of the files and columns below, as
-// major.minor (docs/modeling-datasets/spec.md, Field names). Adding a file or
+// major.minor (docs/archive/modeling-datasets/spec.md, Field names). Adding a file or
 // column raises the minor version, and anything else the major one.
 const SchemaVersion = "1.0"
 

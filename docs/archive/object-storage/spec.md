@@ -477,11 +477,31 @@ Tests skip themselves without Docker, as the database integration tests do.
 - The stack starts with SeaweedFS, and `GetInstanceMetadata` returns the
   metadata from the bucket.
 
-### Manual check (owner, before the first feature ships)
+### Manual check (owner, before wider rollout)
 
-- On an AWS deployment with Pod Identity: issue an upload URL, upload from a
-  browser page on an allowed origin, record it and download it. This proves
-  the IAM grants, the lifecycle rule and CORS as the host table describes.
+On an AWS deployment with Pod Identity, in two parts. Each runs on a
+released version, deployed to one environment first. No other environment
+gets that version, or a later one, until the part passes.
+
+*Amended on 2026-12-28.* The check was one step, due before the release. But
+the first feature, modeling datasets, has no client uploads, so nothing in it
+can run the second part. And migrations are only published for release tags,
+so a deployment can't run the check before the release.
+
+1. **Service writes and downloads**, for the first release with a feature
+   that stores files:
+   - a service writes files, at least one large enough to go up in parts;
+   - a download URL returns a file whose checksum matches, from the command
+     line and from a browser page on an allowed origin;
+   - the URL is refused once it expires;
+   - the bucket has the rule that aborts unfinished multipart uploads.
+2. **Client uploads**, for the first release with a feature that accepts
+   them: issue an upload URL, upload from a browser page on an allowed
+   origin, record it and download it. The bucket has the rule that expires
+   `pending/`.
+
+Together they prove the IAM grants and CORS, and confirm the lifecycle
+rules, as the host table describes.
 
 ## Designed for multipart
 
@@ -556,8 +576,10 @@ What this spec does now to keep that cheap:
 7. Compose runs SeaweedFS, the gateway reads instance metadata from it, and
    `mise run test:e2e` passes.
 8. `docs/architecture.md` documents the conventions and host requirements.
-9. The owner's manual AWS check passes before the first feature that stores
-   files is released.
+9. The owner's [manual AWS check](#manual-check-owner-before-wider-rollout)
+   passes in one environment before any other gets the release: part 1 for
+   the first feature that stores files, and part 2 for the first that
+   accepts client uploads.
 
 ## Out of scope
 

@@ -6,7 +6,7 @@
 | **Date** | 2026-12-16 |
 | **Status** | Draft, written at the owner's request. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **New with it** | [`../modeling-datasets/intent.md`](../modeling-datasets/intent.md), [`../cost-estimates/intent.md`](../cost-estimates/intent.md), [`../enrichment-sets/intent.md`](../enrichment-sets/intent.md), [`../valuation-provenance/intent.md`](../valuation-provenance/intent.md) |
+| **New with it** | [`../archive/modeling-datasets/intent.md`](../archive/modeling-datasets/intent.md), [`../cost-estimates/intent.md`](../cost-estimates/intent.md), [`../enrichment-sets/intent.md`](../enrichment-sets/intent.md), [`../valuation-provenance/intent.md`](../valuation-provenance/intent.md) |
 | **Lines up** | [`../modeling-runs/intent.md`](../modeling-runs/intent.md), [`../valuation-certification/intent.md`](../valuation-certification/intent.md), [`../roll-certification/intent.md`](../roll-certification/intent.md), [`../roll-exports/intent.md`](../roll-exports/intent.md), [`../valuation-writes/intent.md`](../valuation-writes/intent.md), [`../platform-architecture/intent.md`](../platform-architecture/intent.md) |
 
 ## Problem
@@ -144,7 +144,7 @@ this, each on its own, and don't line up end to end:
 
    civil-os makes the dataset; the tools in brackets make the rest.
 
-   - **A dataset** ([`../modeling-datasets/intent.md`](../modeling-datasets/intent.md))
+   - **A dataset** ([`../archive/modeling-datasets/intent.md`](../archive/modeling-datasets/intent.md))
      is a snapshot of the module's and the core's data, as files, made on
      request and kept. It is what Land Painter and openavmkit start from.
    - **An input set** ([`../modeling-runs/intent.md`](../modeling-runs/intent.md),

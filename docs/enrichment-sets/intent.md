@@ -7,7 +7,7 @@
 | **Status** | Draft, written at the owner's request. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Part of** | [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
-| **Depends on** | [`../modeling-datasets/intent.md`](../modeling-datasets/intent.md), [`../archive/object-storage/spec.md`](../archive/object-storage/spec.md), [`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md) |
+| **Depends on** | [`../archive/modeling-datasets/intent.md`](../archive/modeling-datasets/intent.md), [`../archive/object-storage/spec.md`](../archive/object-storage/spec.md), [`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md) |
 | **Used by** | [`../modeling-runs/intent.md`](../modeling-runs/intent.md), [`../valuation-provenance/intent.md`](../valuation-provenance/intent.md) (a roll's evidence) |
 
 ## Problem
@@ -37,7 +37,7 @@ civil-os can't hold them today:
 - **They aren't civil-os fields.** Each office enriches with different
   sources and columns, and their meaning is the modeler's. civil-os can't
   define a column for every one, and a dataset's field names
-  ([`../modeling-datasets/intent.md`](../modeling-datasets/intent.md),
+  ([`../archive/modeling-datasets/intent.md`](../archive/modeling-datasets/intent.md),
   item 4) cover only what civil-os holds.
 - **Their sources drift.** OpenStreetMap changes daily, and openavmkit
   caches what it pulls so a rerun sees the same data. Rerun later without
@@ -66,7 +66,7 @@ outcome 1).
    - who made it, and when;
    - the tool and version that produced it;
    - the dataset its parcels come from
-     ([`../modeling-datasets/intent.md`](../modeling-datasets/intent.md));
+     ([`../archive/modeling-datasets/intent.md`](../archive/modeling-datasets/intent.md));
    - free-text notes;
    - each file's checksum and row count.
 3. **Values in a values file:** one row per parcel, keyed by its public_id,

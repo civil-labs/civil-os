@@ -5,9 +5,9 @@
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-17 |
 | **Status** | Draft. Accepted when merged. |
-| **Intent** | [`intent.md`](intent.md), part of [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
-| **Depends on** | [`../archive/object-storage/spec.md`](../archive/object-storage/spec.md), [`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md) |
-| **Used by** | The input sets and runs specs ([`../modeling-runs/intent.md`](../modeling-runs/intent.md)), cost estimate sets ([`../cost-estimates/intent.md`](../cost-estimates/intent.md)), enrichment sets ([`../enrichment-sets/intent.md`](../enrichment-sets/intent.md)), and roll exports ([`../roll-exports/intent.md`](../roll-exports/intent.md)) |
+| **Intent** | [`intent.md`](intent.md), part of [`../../assessment-workflow/intent.md`](../../assessment-workflow/intent.md) |
+| **Depends on** | [`../object-storage/spec.md`](../object-storage/spec.md), [`../batch-jobs/spec.md`](../batch-jobs/spec.md) |
+| **Used by** | The input sets and runs specs ([`../../modeling-runs/intent.md`](../../modeling-runs/intent.md)), cost estimate sets ([`../../cost-estimates/intent.md`](../../cost-estimates/intent.md)), enrichment sets ([`../../enrichment-sets/intent.md`](../../enrichment-sets/intent.md)), and roll exports ([`../../roll-exports/intent.md`](../../roll-exports/intent.md)) |
 
 This spec adds modeling datasets: a snapshot of the jurisdiction's
 parcels, improvements, sales and prior values, written as files by a batch
@@ -27,7 +27,7 @@ data a result came from.
 
 | Question | Decision |
 |---|---|
-| Module ID | **`real_property_assessment`** (owner, 2026-12-18), answering the open question in [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md). The Postgres schema, the object storage purpose, the job kind and the worker pool all use it. |
+| Module ID | **`real_property_assessment`** (owner, 2026-12-18), answering the open question in [`../../assessment-workflow/intent.md`](../../assessment-workflow/intent.md). The Postgres schema, the object storage purpose, the job kind and the worker pool all use it. |
 | Where the tables live | **The `real_property_assessment` schema, not `core`.** Both tables are new, refer to nothing in `core` by foreign key (`valuation_id` is a public_id), and are the module's catalog, which the object storage spec puts in per-module tables. Starting them in the module's schema saves moving them later. This departs from the workflow intent's outcome 1 ("built in `core` first") for these tables only: `core.valuations` stays where it is, and the RPCs and policy stay in today's services until the module move. The cost: when later assessment tables (input sets, runs) go in the same schema, a reference from `core.valuations` to a run crosses schemas, so it's a public_id without a foreign key, until valuations move too. |
 | Sale-time characteristics | **Versions, each stored once** (owner, 2026-12-17). Files with legal time hold one row per version: the version in effect at the dataset's legal date, plus any other version in effect at the date of a sale the dataset holds. Sales join to them by key and date. Nothing is copied onto sales ([Versions](#versions)). |
 | Which sales | **Every transfer in the requested window, by default, with an optional code filter** (owner, 2026-12-17). The request names `sales_since`. It may also name transfer codes: only transfers with at least one of them are included. civil-os doesn't judge validity; tools and input sets do, and their flags belong to them. |
@@ -45,7 +45,7 @@ data a result came from.
 | Schema version | **A string, `major.minor`**, starting at `"1.0"`. Adding a file or column bumps the minor version; anything else bumps the major ([Field names](#field-names)). |
 | File names in the API | **An enum**, `ModelingDatasetFileName`, not an open string ([Public API](#public-api)). |
 | Who may request and download | **By method in policy**: the default policy lets any authenticated caller call every RPC here, as for writes today. |
-| Who requested it | **Not recorded yet.** Backends don't know the caller until [`../users/intent.md`](../users/intent.md) lands, as for operations. The column is added then. |
+| Who requested it | **Not recorded yet.** Backends don't know the caller until [`../../users/intent.md`](../../users/intent.md) lands, as for operations. The column is added then. |
 | Downloads | **Signed by database-reader**, which gets read-only access to the purpose's bucket ([Storage](#storage)). |
 | Release | **`feat:`**: a new public package, two new tables and a new file format. |
 
@@ -250,9 +250,10 @@ file's catalog row's public_id. A file over the limit fails the job
   host's equivalent) and signing rights, not the object storage spec's
   write grants.
 
-This is the first feature to store files, so the owner's manual AWS check
-([`../archive/object-storage/spec.md`](../archive/object-storage/spec.md),
-acceptance criterion 9) must pass before it's released.
+This is the first feature to store files, so part 1 of the owner's manual AWS
+check ([`../object-storage/spec.md`](../object-storage/spec.md), acceptance
+criterion 9) must pass in one environment before any other gets the release.
+Part 2 covers client uploads, which datasets don't have.
 
 ### Tables
 
@@ -265,7 +266,7 @@ in the Atlas HCL with the tables.
 | Column | Type | Notes |
 |---|---|---|
 | `modeling_dataset_id` | `bigint` identity | Primary key. |
-| `public_id` | `uuid` | Unique, default `gen_random_uuid()`. v4: it travels in object keys ([`../uuidv7-public-ids/intent.md`](../uuidv7-public-ids/intent.md)). |
+| `public_id` | `uuid` | Unique, default `gen_random_uuid()`. v4: it travels in object keys ([`../../uuidv7-public-ids/intent.md`](../../uuidv7-public-ids/intent.md)). |
 | `legal_as_of` | `timestamptz` | |
 | `sales_since` | `timestamptz` | Check: `sales_since <= legal_as_of`. |
 | `transfer_code_ids` | `uuid[]` | Null when no filter. Check: never empty, and no null elements, so null is the only way to say "no filter". The filter as requested, without duplicates: the codes' names are in the dataset's `transfer_codes` file. An array, not a child table (owner, 2026-12-27): it's written once and read whole, and a child table couldn't have a foreign key to the codes in `core` either. |
@@ -540,7 +541,7 @@ Compose points both bucket settings at the `civil-os-dev` bucket.
 
 A modeling dataset is shaped for model fitting. An export for other
 analysis, such as a city studying land use near transit, or a valuation
-impact study ([`../roll-exports/intent.md`](../roll-exports/intent.md)),
+impact study ([`../../roll-exports/intent.md`](../../roll-exports/intent.md)),
 would share the read snapshot, the exporter and object storage, and likely
 differ in:
 

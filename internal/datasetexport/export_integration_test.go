@@ -24,7 +24,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// The cases of docs/modeling-datasets/spec.md, Testing. Each test has its own
+// The cases of docs/archive/modeling-datasets/spec.md, Testing. Each test has its own
 // copy of the fixtures and adds the rows it needs.
 
 var (
@@ -460,7 +460,7 @@ func TestValuation(t *testing.T) {
 
 // TestPriorValuation: a dataset holds the named valuation's values whatever
 // its legal date, here after the earlier valuation's rows ended
-// (docs/valuation-read-rule/spec.md, "Modeling datasets").
+// (docs/archive/valuation-read-rule/spec.md, "Modeling datasets").
 func TestPriorValuation(t *testing.T) {
 	pool := openPool(t, tu.FixtureDatabase(t))
 	req := request()

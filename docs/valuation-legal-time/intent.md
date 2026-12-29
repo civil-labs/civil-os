@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-11-25 |
-| **Status** | Superseded by [`../valuation-certification/intent.md`](../valuation-certification/intent.md), which drops the legal range from valuation rows and gives it to the roll. Was spawned by [`../archive/improvement-read-api/spec.md`](../archive/improvement-read-api/spec.md). |
+| **Status** | Resolved by [`../archive/valuation-read-rule/spec.md`](../archive/valuation-read-rule/spec.md) (#247): a named valuation alone picks its values, whatever the `legal_as_of`. Also superseded by [`../valuation-certification/intent.md`](../valuation-certification/intent.md), which drops the legal range from valuation rows and gives it to the roll. Was spawned by [`../archive/improvement-read-api/spec.md`](../archive/improvement-read-api/spec.md). |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem

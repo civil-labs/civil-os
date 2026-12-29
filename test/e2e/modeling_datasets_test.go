@@ -42,7 +42,7 @@ var storeClient = &http.Client{
 
 // TestModelingDataset makes a dataset, follows its operation, downloads every
 // file with the signed URLs, and reads them with pandas and geopandas
-// (docs/modeling-datasets/spec.md, Testing).
+// (docs/archive/modeling-datasets/spec.md, Testing).
 func TestModelingDataset(t *testing.T) {
 	waitHealthy(t)
 	token := login(t)

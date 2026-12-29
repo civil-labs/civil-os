@@ -16,7 +16,7 @@ type propertyKey struct {
 
 // propertyType is the column type of a key: one JSON type of number, boolean
 // or string keeps its own type, and anything else is JSON text
-// (docs/modeling-datasets/spec.md, Properties). Nulls don't count.
+// (docs/archive/modeling-datasets/spec.md, Properties). Nulls don't count.
 func propertyType(types []string) (t columnType, jsonText bool) {
 	var seen []string
 	for _, typ := range types {

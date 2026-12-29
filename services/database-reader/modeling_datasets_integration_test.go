@@ -25,7 +25,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Modeling dataset reads (docs/modeling-datasets/spec.md, Testing). The rows
+// Modeling dataset reads (docs/archive/modeling-datasets/spec.md, Testing). The rows
 // are inserted as job-runner records them, with small stand-in files.
 
 const (

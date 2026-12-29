@@ -35,7 +35,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// The job and its starting RPC (docs/modeling-datasets/spec.md, Testing). What
+// The job and its starting RPC (docs/archive/modeling-datasets/spec.md, Testing). What
 // the files hold is tested in internal/datasetexport.
 
 const datasetTrace = "4bf92f3577b34da6a3ce929d0e0e4736"

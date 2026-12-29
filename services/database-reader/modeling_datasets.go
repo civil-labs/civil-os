@@ -13,7 +13,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/objectstore"
 )
 
-// Modeling dataset reads (docs/modeling-datasets/spec.md, Public API).
+// Modeling dataset reads (docs/archive/modeling-datasets/spec.md, Public API).
 
 func (s *APIServer) GetModelingDataset(
 	ctx context.Context,

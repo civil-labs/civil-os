@@ -6,10 +6,10 @@
 | **Date** | 2026-12-16 |
 | **Status** | Draft, written at the owner's request. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
-| **Part of** | [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
-| **Depends on** | [`../archive/object-storage/spec.md`](../archive/object-storage/spec.md), [`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md) |
+| **Part of** | [`../../assessment-workflow/intent.md`](../../assessment-workflow/intent.md) |
+| **Depends on** | [`../object-storage/spec.md`](../object-storage/spec.md), [`../batch-jobs/spec.md`](../batch-jobs/spec.md) |
 | **Spec** | [`spec.md`](spec.md) |
-| **Used by** | [`../modeling-runs/intent.md`](../modeling-runs/intent.md) (input sets and runs name the dataset they were built from), [`../roll-exports/intent.md`](../roll-exports/intent.md) |
+| **Used by** | [`../../modeling-runs/intent.md`](../../modeling-runs/intent.md) (input sets and runs name the dataset they were built from), [`../../roll-exports/intent.md`](../../roll-exports/intent.md) |
 
 ## Problem
 
@@ -29,7 +29,7 @@ civil-os holds all of these, but can't hand them over as a whole:
   afresh. A county's parcels take thousands of requests and don't form one
   snapshot.
 - **Roll exports wait for certification.**
-  [`../roll-exports/intent.md`](../roll-exports/intent.md) exports a
+  [`../../roll-exports/intent.md`](../../roll-exports/intent.md) exports a
   certified roll's data. Modeling happens before there is one, and leaves
   "exports of current data" as an open question.
 - **Nothing records the data a result was built on.** A modeler assembles
@@ -46,7 +46,7 @@ civil-os holds all of these, but can't hand them over as a whole:
 
 All in the real property assessment module, built in `core` first for a
 demo and moved into the module later
-([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md),
+([`../../assessment-workflow/intent.md`](../../assessment-workflow/intent.md),
 outcome 1).
 
 1. **A dataset is a snapshot, made on request.** A client asks for one, as
@@ -74,12 +74,12 @@ outcome 1).
    and doesn't copy its values into itself.
    Land Painter's adjustments then mean the same thing in every office.
    Fields civil-os doesn't hold come from enrichment sets
-   ([`../enrichment-sets/intent.md`](../enrichment-sets/intent.md)), named
+   ([`../../enrichment-sets/intent.md`](../../enrichment-sets/intent.md)), named
    by set and field.
 5. **Input sets and runs name their dataset.** Registering one checks that
    the dataset exists, and that its keys are in it.
 6. **One exporter.** A certified roll's export
-   ([`../roll-exports/intent.md`](../roll-exports/intent.md)) is a dataset
+   ([`../../roll-exports/intent.md`](../../roll-exports/intent.md)) is a dataset
    at the certification time, plus the roll's values. The two share the
    code and, where they overlap, the file schema.
 7. **Listed and downloaded like other objects.** Any caller the policy
@@ -92,7 +92,7 @@ outcome 1).
 ## Constraints
 
 - **No repeated data**
-  ([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md),
+  ([`../../assessment-workflow/intent.md`](../../assessment-workflow/intent.md),
   Constraints). A dataset is the one place its fields are stored: the
   objects built from it name them.
 - **The exporter streams.** It never loads a table into memory, and it
@@ -133,7 +133,7 @@ outcome 1).
   `sale_codes` has every sale's codes, so tools can filter too.
 - **Cost values.** Land Painter can use cost-approach values. They come
   from cost estimate sets
-  ([`../cost-estimates/intent.md`](../cost-estimates/intent.md)), which
+  ([`../../cost-estimates/intent.md`](../../cost-estimates/intent.md)), which
   are built from a dataset. Does a dataset request take a cost estimate
   set to join in, or do tools join the two?
   **Answer:** tools join them. Cost values are out of scope.

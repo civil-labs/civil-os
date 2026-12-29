@@ -458,6 +458,45 @@ func TestValuation(t *testing.T) {
 	}
 }
 
+// TestPriorValuation: a dataset holds the named valuation's values whatever
+// its legal date, here after the earlier valuation's rows ended
+// (docs/valuation-read-rule/spec.md, "Modeling datasets").
+func TestPriorValuation(t *testing.T) {
+	pool := openPool(t, tu.FixtureDatabase(t))
+	req := request()
+	req.LegalAsOf = day(2026, 1, 1)
+	named := func(n int) *export {
+		id := uuid.MustParse(tu.FixtureID(tu.ValuationPrefix, n))
+		req.ValuationID = &id
+		return run(t, pool, req)
+	}
+	market := func(e *export, file, column, id string) []string {
+		return values(where(e.rows(t, file), column, id), "market_value")
+	}
+	unchanged, building := tu.ParcelID(tu.UnchangedParcel), tu.ImprovementID(tu.UnchangedParcel)
+	demolished := tu.ImprovementID(tu.DemolishedImprovement)
+
+	e := named(tu.CurrentValuation)
+	wantValues(t, "parcel 13 in 2025", market(e, "parcel_values", "parcel_id", unchanged), "165000")
+	wantValues(t, "improvement 13 in 2025", market(e, "improvement_values", "improvement_id", building), "106000")
+
+	e = named(tu.EarlierValuation)
+	wantValues(t, "parcel 13 in 2023", market(e, "parcel_values", "parcel_id", unchanged), "155000")
+	wantValues(t, "improvement 13 in 2023", market(e, "improvement_values", "improvement_id", building), "96000")
+	wantValues(t, "the demolished improvement", market(e, "improvement_values", "improvement_id", demolished))
+	wantValues(t, "its parcel", market(e, "parcel_values", "parcel_id", tu.ParcelID(tu.DemolishedParcel)), "170000")
+
+	// Retired since, the parcel is in the dataset only through a sale, which
+	// brings the building it had then.
+	exec(t, pool, `UPDATE core.parcel_attributes SET legal_valid_range = '[2020-01-01Z,2024-06-01Z)'
+		WHERE parcel_id = (SELECT parcel_id FROM core.parcels WHERE public_id = $1::uuid)`, tu.ParcelID(tu.DemolishedParcel))
+	wantValues(t, "a retired parcel with no sale", market(named(tu.EarlierValuation), "parcel_values", "parcel_id", tu.ParcelID(tu.DemolishedParcel)))
+	addSale(t, pool, 110, day(2023, 6, 1), tu.DemolishedParcel)
+	e = named(tu.EarlierValuation)
+	wantValues(t, "a sold parcel, retired since", market(e, "parcel_values", "parcel_id", tu.ParcelID(tu.DemolishedParcel)), "170000")
+	wantValues(t, "the building sold with it", market(e, "improvement_values", "improvement_id", demolished), "108000")
+}
+
 // TestSnapshot: a correction committed during the export changes none of its
 // files, and the connection is left clean for the next one.
 func TestSnapshot(t *testing.T) {

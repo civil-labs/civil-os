@@ -142,9 +142,10 @@ type CreateModelingDatasetRequest struct {
 	LegalAsOf       *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=legal_as_of,json=legalAsOf,proto3,oneof" json:"legal_as_of,omitempty"`
 	SalesSince      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=sales_since,json=salesSince,proto3" json:"sales_since,omitempty"`
 	TransferCodeIds []string               `protobuf:"bytes,3,rep,name=transfer_code_ids,json=transferCodeIds,proto3" json:"transfer_code_ids,omitempty"`
-	ValuationId     *string                `protobuf:"bytes,4,opt,name=valuation_id,json=valuationId,proto3,oneof" json:"valuation_id,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Alone picks the values: legal_as_of doesn't affect them.
+	ValuationId   *string `protobuf:"bytes,4,opt,name=valuation_id,json=valuationId,proto3,oneof" json:"valuation_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateModelingDatasetRequest) Reset() {

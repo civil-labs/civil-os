@@ -5,7 +5,7 @@
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-29 |
 | **Status** | Draft. Written from a spec brainstorm on 2026-12-29. Accepted when merged. |
-| **Intent** | None. Written straight from the brainstorm. It fixes the problem described in [`../valuation-legal-time/intent.md`](../valuation-legal-time/intent.md), and follows the read rule proposed in [`../valuation-certification/intent.md`](../valuation-certification/intent.md), item 3, without its schema change. |
+| **Intent** | None. Written straight from the brainstorm. It fixes the problem described in [`../../valuation-legal-time/intent.md`](../../valuation-legal-time/intent.md), and follows the read rule proposed in [`../../valuation-certification/intent.md`](../../valuation-certification/intent.md), item 3, without its schema change. |
 | **Amends** | [`../modeling-datasets/spec.md`](../modeling-datasets/spec.md): which prior values a dataset holds ([Modeling datasets](#modeling-datasets)). |
 | **Needed by** | Record Keeper's valuation selector, [opencama-record-keeper `docs/valuation-selector/spec.md`](https://github.com/civil-labs/opencama-record-keeper/blob/main/docs/valuation-selector/spec.md) |
 
@@ -264,7 +264,7 @@ civil-os release that contains it.
 
 - Dropping `legal_valid_range` from the value tables, giving valuations a
   period or status, and choosing a valuation by date
-  ([`../valuation-certification/intent.md`](../valuation-certification/intent.md)).
+  ([`../../valuation-certification/intent.md`](../../valuation-certification/intent.md)).
 - Reading retired parcels or demolished improvements as of today.
 - Changing what `GetValuations` returns.
 - Adding parcel value totals to modeling datasets, or changing which records

@@ -460,7 +460,7 @@ func TestValuation(t *testing.T) {
 
 // TestPriorValuation: a dataset holds the named valuation's values whatever
 // its legal date, here after the earlier valuation's rows ended
-// (docs/valuation-read-rule/spec.md, "Modeling datasets").
+// (docs/archive/valuation-read-rule/spec.md, "Modeling datasets").
 func TestPriorValuation(t *testing.T) {
 	pool := openPool(t, tu.FixtureDatabase(t))
 	req := request()

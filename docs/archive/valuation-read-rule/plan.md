@@ -203,7 +203,7 @@ the same at both dates, and its comment says why.
 
 After PR 1 merges, move `docs/valuation-read-rule/` to `docs/archive/`, fix
 the links to it, and mark
-[`../valuation-legal-time/intent.md`](../valuation-legal-time/intent.md) as
+[`../../valuation-legal-time/intent.md`](../../valuation-legal-time/intent.md) as
 resolved by it.
 
 ## Findings

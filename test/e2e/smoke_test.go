@@ -1304,7 +1304,7 @@ func TestSmoke(t *testing.T) {
 
 	t.Run("values in an earlier valuation", func(t *testing.T) {
 		// The parcel's building was demolished after the valuation, whose rows
-		// have ended (docs/valuation-read-rule/spec.md).
+		// have ended (docs/archive/valuation-read-rule/spec.md).
 		parcels := parcelsv1connect.NewParcelsServiceClient(httpClient, gatewayURL)
 		val, id := tu.FixtureID(tu.ValuationPrefix, tu.EarlierValuation), tu.ParcelID(tu.DemolishedParcel)
 		res, err := parcels.GetParcelsWithImprovementSummaryByParcelId(ctx, authed(token, &parcelsv1.GetParcelsWithImprovementSummaryByParcelIdRequest{

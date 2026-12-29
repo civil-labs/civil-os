@@ -309,7 +309,7 @@ func TestImprovementsByID(t *testing.T) {
 
 // TestValuationPicksValues: a named valuation's land and improvement values
 // don't depend on the legal date, although each row has a legal range
-// (docs/valuation-read-rule/spec.md, "The read rule").
+// (docs/archive/valuation-read-rule/spec.md, "The read rule").
 func TestValuationPicksValues(t *testing.T) {
 	r := startReader(t)
 	parcel, imp := tu.ParcelID(tu.UnchangedParcel), tu.ImprovementID(tu.UnchangedParcel)
@@ -714,7 +714,7 @@ func valueTotals(t *testing.T, r readerClients, valuation string, parcels ...int
 }
 
 // TestImprovementValueTotals: the totals cover the buildings on the parcel at
-// the valuation's date (docs/valuation-read-rule/spec.md, "The totals").
+// the valuation's date (docs/archive/valuation-read-rule/spec.md, "The totals").
 func TestImprovementValueTotals(t *testing.T) {
 	const none = "0.0000/0.0000"
 	current, earlier := tu.FixtureID(tu.ValuationPrefix, tu.CurrentValuation), tu.FixtureID(tu.ValuationPrefix, tu.EarlierValuation)

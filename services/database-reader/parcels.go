@@ -146,7 +146,7 @@ func (s *APIServer) getParcelsWithImprovementSummary(
 			GROUP BY pi.parcel_id
 		),
 		-- The value totals cover the buildings on the parcel at the valuation's
-		-- date, not at legal_as_of (docs/valuation-read-rule/spec.md, "The
+		-- date, not at legal_as_of (docs/archive/valuation-read-rule/spec.md, "The
 		-- totals"). With no valuation, or an unknown one, this is empty, and so
 		-- is everything read from it.
 		valuation AS (

@@ -92,7 +92,7 @@ var (
 
 // Valuations, and the buildings that changed around EarlierValuation; see the
 // header of database/fixtures/synthetic.sql and
-// docs/valuation-read-rule/spec.md. EarlierValuation values only the four
+// docs/archive/valuation-read-rule/spec.md. EarlierValuation values only the four
 // parcels here, and improvements 13, 19 and 21.
 const (
 	CurrentValuation      = 1  // 2025-01-01

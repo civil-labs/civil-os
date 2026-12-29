@@ -607,12 +607,15 @@ func TestEveryReturnedImprovementIsReadable(t *testing.T) {
 		}
 	}
 
-	// Improvement 17 is on voided parcel 20, so nothing returns it; every
-	// other fixture improvement comes back from at least one read.
-	if from, ok := seen[tu.ImprovementID(17)]; ok {
-		t.Errorf("improvement 17 returned by %s", from)
+	// Improvement 17 is on voided parcel 20, and 19 was demolished, so nothing
+	// returns them now; every other fixture improvement comes back from at
+	// least one read.
+	for _, n := range []int{17, tu.DemolishedImprovement} {
+		if from, ok := seen[tu.ImprovementID(n)]; ok {
+			t.Errorf("improvement %d returned by %s", n, from)
+		}
 	}
-	if want := tu.ImprovementCount - 1; len(seen) != want {
+	if want := tu.ImprovementCount - 2; len(seen) != want {
 		t.Errorf("reads returned %d improvement IDs, want %d", len(seen), want)
 	}
 	var ids []string

@@ -208,7 +208,7 @@ func TestExportThroughObjectStore(t *testing.T) {
 		t.Errorf("manifest %+v", m)
 	}
 	want := map[string]int{
-		"parcels": 20, "parcel_geometry": 19, "improvements": 17, "parcel_improvements": 17,
+		"parcels": 20, "parcel_geometry": 19, "improvements": 19, "parcel_improvements": 19,
 		"sales": 6, "sale_parcels": 7, "sale_improvements": 2, "sale_codes": 3,
 		"land_uses": 3, "land_use_types": 3, "improvement_types": 2, "improvement_qualities": 1,
 		"transfer_codes": 3, "neighborhood_definitions": 2,
@@ -480,8 +480,8 @@ func TestSnapshot(t *testing.T) {
 	if n := len(where(e.rows(t, "improvements"), "area_sq_m", "9999")); n != 0 {
 		t.Errorf("%d improvements have the correction", n)
 	}
-	if n := len(e.rows(t, "parcel_improvements")); n != 17 {
-		t.Errorf("%d parcel improvements; want 17", n)
+	if n := len(e.rows(t, "parcel_improvements")); n != 19 {
+		t.Errorf("%d parcel improvements; want 19", n)
 	}
 
 	after := run(t, pool, request())

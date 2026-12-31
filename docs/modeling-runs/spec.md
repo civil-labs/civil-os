@@ -30,6 +30,7 @@ contributions it builds grids from.
 | Who converts files | **The tool.** civil-os checks files and never changes them (owner, 2026-12-15). |
 | Required files | **Manifest, settings, predictions and sales.** Contributions are optional in the format, since some tools can't make them. Model Runner always sends them, and grids need them. |
 | Which model's results | **Only the final one for each group**, such as the ensemble. Comparing the models inside a run stays in the tool. A file for the others can be added later without breaking anything. |
+| Ensembles | **A run says how each ensemble combined its models, and each row's weights** (owner, 2026-12-31). A median takes each row from the middle model, so neighboring parcels can be explained by different models. Readers need to see that ([Model weights](#model-weights)). |
 | `base_value` | **Written by the tool.** civil-os checks that each row adds up and never fills in the gap, which would hide the errors the check is for ([Adding up](#adding-up)). |
 | Feature values | **A variable names a dataset field if the model saw exactly that value.** Otherwise the run stores the values ([Variables](#variables)). |
 | Predictions as rows | **No, files only.** Values reach the database when a roll is certified. |
@@ -51,6 +52,8 @@ contributions it builds grids from.
 | `contributions_sales.parquet` | No | Sale in `sales.parquet` |
 | `parcel_features.parquet` | If a variable needs it | Valued parcel |
 | `sale_features.parquet` | If a variable needs it | Sale in `sales.parquet` |
+| `parcel_model_weights.parquet` | With `contributions_parcels`, if an ensemble needs it | Valued parcel and model |
+| `sale_model_weights.parquet` | With `contributions_sales`, if an ensemble needs it | Sale and model |
 
 The rules match the draft input sets standard:
 
@@ -76,7 +79,7 @@ The rules match the draft input sets standard:
   "tool": {"name": "Model Runner", "version": "0.2.0"},
   "notes": "Second pass, without the 2021 sales.",
   "model_groups": [
-    {"id": "houses", "name": "Houses", "models": ["lightgbm", "mra", "multi_mra"]}
+    {"id": "houses", "name": "Houses", "models": ["lightgbm", "mra", "multi_mra"], "ensemble": "median"}
   ],
   "variables": [
     {
@@ -104,7 +107,7 @@ The rules match the draft input sets standard:
 | `valuation_date` | The date the values are for. Usually the dataset's legal date, but a tool may let its user choose another. |
 | `tool` | What made the run. Both parts are required. |
 | `notes` | Free text, or null |
-| `model_groups` | Each group with values: its ID in the files, its name, and the models behind its final value. More than one model means an ensemble. |
+| `model_groups` | Each group with values: its ID in the files, its name, and the models behind its final value. With more than one model, `ensemble` says how they were combined: `median`, `mean`, `local` (one model chosen by location) or `other`. With one model it's null. |
 | `variables` | Every variable in the final models. Empty only if the run has no contributions. |
 
 ### `settings.json`
@@ -160,8 +163,9 @@ models, or the equivalent for linear ones.
   `predictions`, and `contributions_sales` has the sales of `sales`.
 - **`contributions_parcels` has no `prediction`,** since it would repeat
   `market_value`.
-- **A null means the variable isn't in that group's models.** So within a group,
-  a column is either all null or has no nulls.
+- **A null means the variable isn't in any of that group's models.** So within a
+  group, a column is either all null or has no nulls. A variable that's only
+  missing from the models with weight in a row is 0 there.
 - **A categorical variable is one column.** A tool that splits it into one
   column per category adds them back together.
 
@@ -182,6 +186,33 @@ An ensemble's contributions can add up without meaning much, if the tool
 defines the base as whatever is left over. civil-os can't detect that, because
 it doesn't see the separate models. Model Runner checks it, and shouldn't
 publish contributions that fail.
+
+### Model weights
+
+An ensemble's contributions are its models' contributions, multiplied by each
+model's weight in that row and added up. The weights files hold those weights:
+
+| Column | Type | |
+|---|---|---|
+| `parcel_id` or `sale_id` | string | The row the weight is for |
+| `model` | string | One of the group's `models` |
+| `weight` | number | More than 0, and at most 1. A row's weights add up to 1. |
+
+Models with no weight in a row aren't listed. With a median of three models,
+each parcel usually has one entry, with weight 1.
+
+| `ensemble` | What the files hold |
+|---|---|
+| `median`, `local` | Every row of the group |
+| `mean` | Only rows whose weights aren't equal, such as where a model gave no value. Any other row weighs all the group's models equally. |
+| `other` | Nothing. This is for ensembles that aren't a weighted average, such as stacking. |
+
+A file with nothing to hold is left out. `sale_model_weights` goes with the
+values in `contributions_sales`, not with `held_out_value`, whose weights may
+differ.
+
+civil-os checks that the weights are complete and add up. It can't check that
+they're the right ones, because it doesn't have the separate models' values.
 
 ### Variables
 
@@ -229,7 +260,12 @@ has to:
 - look up each sale's parcel, price, date and location in the dataset;
 - take characteristics from the fields named in `variables`, or from the
   features files;
-- tell opengrids that its sale key is `sale_id`.
+- tell opengrids that its sale key is `sale_id`;
+- allow for mixed models. opengrids fits each rate, such as money per square
+  metre, over a pool of sales. If different models explain those sales, the rate
+  may match none of them. The weights show when that happens. What to do about
+  it, such as fitting only on sales explained by the subject's model, is up to
+  the grid application.
 
 A sale of several parcels has one row here and several in the dataset. Whether
 a grid can use it is up to the grid application.
@@ -319,7 +355,7 @@ keys, since they're in the same module. So a dataset can't be deleted while a
 run uses it.
 
 **`modeling_run_model_groups`:** `modeling_run_id`, `position`, `group_id`,
-`name`, `models` (`text[]`), `parcel_count`, `negative_value_count`,
+`name`, `models` (`text[]`), `ensemble`, `parcel_count`, `negative_value_count`,
 `sale_count`, and for each contributions file the largest gap and the number of
 rows off, null without that file. Unique on the run and `group_id`.
 
@@ -429,6 +465,8 @@ are close, but it needs to:
 - write the values its models saw for the variables it works out, which it
   doesn't store today;
 - write the `variables` list, saying which are unchanged dataset fields;
+- write each ensemble row's model weights, worked out from the models' values the
+  way openavmkit does, which doesn't save them;
 - add each sale's held-out value, which it calculates but doesn't store;
 - rename `price_time_adjusted`, and move its settings and sale decisions to
   `settings.json`;
@@ -448,6 +486,8 @@ exporter:
 
 - a full run, and one with only the required files, are recorded with the right
   counts;
+- a median's weights are refused if a row is missing or doesn't add up to 1, and
+  a mean is accepted without weights files;
 - a parcel retired before the legal date is refused in `predictions`, but a sale
   of it is accepted;
 - a parcel voided after the dataset was made doesn't stop a run;

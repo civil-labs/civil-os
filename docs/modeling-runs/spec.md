@@ -1,0 +1,497 @@
+# Spec: modeling runs
+
+| | |
+|---|---|
+| **Author / product owner** | Jackson |
+| **Date** | 2026-12-31 |
+| **Status** | Draft. Accepted when merged. |
+| **Intent** | [`intent.md`](intent.md), as amended by [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
+| **Depends on** | [`../archive/modeling-datasets/spec.md`](../archive/modeling-datasets/spec.md), [`../archive/object-storage/spec.md`](../archive/object-storage/spec.md), [`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md) |
+| **Lines up with** | The draft input sets standard, [PR #251](https://github.com/civil-labs/civil-os/pull/251) |
+
+A run is one finished set of model values for a dataset's parcels, with the
+evidence behind them. This spec defines the files a modeling tool uploads, the
+checks civil-os makes, and the API to upload, list and download runs. It covers
+runs only, not input sets. The order of work goes in `plan.md`, once this is
+accepted.
+
+## Problem
+
+See the intent. In short: a run stays on the disk of the tool that made it, so
+colleagues can't find it, a certified roll can't cite it, and
+[opengrids](https://github.com/JohnKossa/opengrids_engine) can't get the
+contributions it builds grids from.
+
+## Decisions
+
+| Question | Decision |
+|---|---|
+| First version | **Contributions are included, there's no deletion, and [Model Runner](https://github.com/civil-labs/opencama-model-runner) uploads first** (owner, 2026-12-31). The API is open to any tool. |
+| Who converts files | **The tool.** civil-os checks files and never changes them (owner, 2026-12-15). |
+| Required files | **Manifest, settings, predictions and sales.** Contributions are optional in the format, since some tools can't make them. Model Runner always sends them, and grids need them. |
+| Which model's results | **Only the final one for each group**, such as the ensemble. Comparing the models inside a run stays in the tool. A file for the others can be added later without breaking anything. |
+| `base_value` | **Written by the tool.** civil-os checks that each row adds up and never fills in the gap, which would hide the errors the check is for ([Adding up](#adding-up)). |
+| Feature values | **A variable names a dataset field if the model saw exactly that value.** Otherwise the run stores the values ([Variables](#variables)). |
+| Predictions as rows | **No, files only.** Values reach the database when a roll is certified. |
+| Input sets | **Can't be named yet.** They're added in a minor version once civil-os can register them ([Later additions](#later-additions)). |
+| Checking keys | **Against the dataset's files, not the live tables.** The dataset is what the run valued, and it never changes. |
+| Visibility | **Everyone policy allows** (owner, 2026-12-15). The default policy lets any signed-in caller use every RPC here, as for datasets. |
+| Who uploaded it | **Not recorded yet**, as for datasets. It waits for [`../users/intent.md`](../users/intent.md). |
+| Which service | **job-runner issues upload URLs and runs the check. database-reader serves the rest.** job-runner already writes to the bucket and this schema, so no other service needs to. |
+
+## The files
+
+| File | Required | One row per |
+|---|---|---|
+| `manifest.json` | Yes | |
+| `settings.json` | Yes | |
+| `predictions.parquet` | Yes | Valued parcel |
+| `sales.parquet` | Yes | Sale the models used |
+| `contributions_parcels.parquet` | No | Valued parcel |
+| `contributions_sales.parquet` | No | Sale in `sales.parquet` |
+| `parcel_features.parquet` | If a variable needs it | Valued parcel |
+| `sale_features.parquet` | If a variable needs it | Sale in `sales.parquet` |
+
+The rules match the draft input sets standard:
+
+- **IDs** are civil-os public IDs: lower-case UUIDs with hyphens, as strings.
+- **Names are exact.** A missing required file, column or key is an error, and
+  so is one this spec doesn't list.
+- **Missing values** are null. `NaN` and infinity are errors.
+- **Numbers** may be `float`, `double` or `decimal`. Money is in the dataset's
+  currency.
+- **Row order** never matters.
+- **No personal data:** no names of owners, buyers or sellers, in any file.
+  civil-os can't check this for `settings.json` or notes, so it's the tool's job.
+
+### `manifest.json`
+
+```json
+{
+  "format": "civil-os.modeling-run",
+  "format_version": "1.0",
+  "dataset_id": "3f0c7a52-5d0e-4c55-9a53-0f6f5a3f9f10",
+  "derived_from_id": null,
+  "valuation_date": "2026-01-01",
+  "tool": {"name": "Model Runner", "version": "0.2.0"},
+  "notes": "Second pass, without the 2021 sales.",
+  "model_groups": [
+    {"id": "houses", "name": "Houses", "models": ["lightgbm", "mra", "multi_mra"]}
+  ],
+  "variables": [
+    {
+      "name": "land_use",
+      "label": "Land use",
+      "type": "string",
+      "field": {"source": "dataset", "name": "land_uses.name"}
+    },
+    {
+      "name": "bldg_area_sq_m",
+      "label": "Building area",
+      "type": "number",
+      "field": {"source": "run", "unit": "sq_m"},
+      "description": "Sum of improvements.area_sq_m over the parcel's buildings"
+    }
+  ]
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `format`, `format_version` | As shown. civil-os refuses a version it doesn't know. |
+| `dataset_id` | The dataset the run was made from |
+| `derived_from_id` | The run this one revises, or null. It may be of another dataset. |
+| `valuation_date` | The date the values are for. Usually the dataset's legal date, but a tool may let its user choose another. |
+| `tool` | What made the run. Both parts are required. |
+| `notes` | Free text, or null |
+| `model_groups` | Each group with values: its ID in the files, its name, and the models behind its final value. More than one model means an ensemble. |
+| `variables` | Every variable in the final models. Empty only if the run has no contributions. |
+
+### `settings.json`
+
+The tool's own settings, as any JSON object. civil-os stores it without reading
+it. It should be enough to repeat the run in that tool, including decisions
+about individual sales and the versions of any libraries that matter.
+
+### `predictions.parquet`
+
+| Column | Type | |
+|---|---|---|
+| `parcel_id` | string | Unique. In the dataset, and in effect on its legal date |
+| `model_group` | string | One of the manifest's groups |
+| `market_value` | number | The final value of the whole property, land and buildings |
+| `land_value` | number or null | Optional column, for a run that values land separately |
+
+A run needn't value every parcel. Negative values are allowed and counted,
+since a run is a record of what the models said, not a roll.
+
+### `sales.parquet`
+
+| Column | Type | |
+|---|---|---|
+| `sale_id` | string | Unique, and in the dataset |
+| `model_group` | string | One of the manifest's groups |
+| `adjusted_price` | number or null | The price the models used, if it isn't the dataset's, such as one adjusted for time |
+| `fold` | int32 or null | Which test fold held the sale out. Null if it was only trained on. |
+| `held_out_value` | number or null | Optional column. The final model's value for the sale when it was held out. |
+| `in_ratio_study` | boolean | Whether the tool judged its results on this sale |
+
+`held_out_value` lets anyone repeat the run's ratio study. The predictions
+can't do that, because the final models trained on the same sales.
+
+The sale's parcels aren't here, because the dataset has them in `sale_parcels`.
+Sales the tool left out aren't here either. The reasons belong in
+`settings.json`.
+
+### The contributions files
+
+How much each variable adds to each value, in money: SHAP values for tree
+models, or the equivalent for linear ones.
+
+| Column | `_parcels` | `_sales` | Meaning |
+|---|---|---|---|
+| `parcel_id` | Yes | | |
+| `sale_id` | | Yes | |
+| `base_value` | Yes | Yes | What the contributions are added to |
+| `prediction` | | Yes | The final model's value for the property as it was sold |
+| One per variable | Yes | Yes | What the variable adds. The column has the variable's name. |
+
+- **Rows match exactly:** `contributions_parcels` has the parcels of
+  `predictions`, and `contributions_sales` has the sales of `sales`.
+- **`contributions_parcels` has no `prediction`,** since it would repeat
+  `market_value`.
+- **A null means the variable isn't in that group's models.** So within a group,
+  a column is either all null or has no nulls.
+- **A categorical variable is one column.** A tool that splits it into one
+  column per category adds them back together.
+
+#### Adding up
+
+`base_value` plus a row's contributions should equal its value. Some tools'
+contributions are approximate, so small gaps are allowed:
+
+- A row is **off** if the gap is more than 5% of the value (or of 1, if the
+  value is smaller than that). Model Runner already uses 5%.
+- A file is refused if more than 1% of any group's rows are off. A few odd
+  parcels don't block a run. Contributions in log units, or from another run,
+  do.
+- The largest gap and the number of rows off are recorded for each group, so a
+  reader can judge a run that passed.
+
+An ensemble's contributions can add up without meaning much, if the tool
+defines the base as whatever is left over. civil-os can't detect that, because
+it doesn't see the separate models. Model Runner checks it, and shouldn't
+publish contributions that fail.
+
+### Variables
+
+Each entry in `variables` says where the values the model saw can be found.
+
+| Key | Meaning |
+|---|---|
+| `name` | Lower-case letters, digits and underscores, starting with a letter, up to 63 characters. Unique, and not another column name in this spec. |
+| `label` | What to show people |
+| `type` | `number`, `boolean` or `string` |
+| `field` | Where the values are, as below |
+| `description` | How the run made the value. Required when `source` is `run`. |
+
+**`"source": "dataset"`** means the value is in the dataset, unchanged, for the
+parcel on the dataset's legal date, or for a sale, on the date of the sale.
+`name` is one of:
+
+- a column of `parcels`, including `properties.*`;
+- a numeric column of `parcel_geometry`;
+- a column of `land_uses` or `land_use_types`, for the parcel's land use;
+- a column of `neighborhoods`. The field then also has a
+  `neighborhood_definition_id`, since a parcel has a neighborhood in each
+  definition.
+
+**`"source": "run"`** means the run worked the value out. The values are in
+`parcel_features.parquet` and, if the run has `contributions_sales`, in
+`sale_features.parquet`. Each has its ID column and one column per run-made
+variable, under the variable's name. `unit` is optional.
+
+Anything the tool summed, filled in, chose or calculated is run-made. That
+includes a building's year built, because a parcel can have several buildings
+and the tool chose one. It repeats some dataset values where a parcel has one
+building, but the alternative is for every reader to copy each tool's rules
+exactly, and a small difference would give a grid the wrong characteristics.
+
+The draft input sets standard allows fewer dataset fields: those of `parcels`
+and `parcel_geometry`. The names mean the same where both allow them.
+
+### What opengrids gets
+
+`contributions_sales` holds what opengrids needs for each sale: a money column
+for each variable, `base_value` and `prediction`. The grid application still
+has to:
+
+- look up each sale's parcel, price, date and location in the dataset;
+- take characteristics from the fields named in `variables`, or from the
+  features files;
+- tell opengrids that its sale key is `sale_id`.
+
+A sale of several parcels has one row here and several in the dataset. Whether
+a grid can use it is up to the grid application.
+
+### Later additions
+
+Each is a new optional key or file, so a minor version:
+
+- `input_set_ids` and the field source `set`, when civil-os can register input
+  sets. A run and its sets must name the same dataset.
+- `enrichment_set_ids` and a field source for them.
+- Predictions from each model, not only the final one.
+
+Nothing in version 1.0 depends on parts of the input sets draft that may still
+change. Until then, a run that used a tool's own neighborhoods or land tables
+stores the resulting values as run-made variables, and names the tool in their
+descriptions.
+
+## Uploading a run
+
+1. **Ask for upload URLs** with `CreateModelingRunUploadUrls`, giving each
+   file's name, size, type and SHA-256. The answer has an upload ID and a signed
+   URL for each, valid for 15 minutes.
+2. **Upload** each file to its URL.
+3. **Register** with `CreateModelingRun`, giving the upload IDs. It returns an
+   operation.
+4. **Follow the operation.** On success its response is the run. On failure its
+   error lists what's wrong.
+
+An upload URL that expires before it's used is replaced by asking again. Uploads
+never registered are deleted after 7 days by the bucket's `pending/` rule.
+
+### The job
+
+Kind `real_property_assessment.modeling_run`, with 3 attempts and a 2-hour
+timeout. Each attempt:
+
+1. returns the run if an earlier attempt already recorded it;
+2. checks each upload's size and SHA-256 and copies it to its permanent key;
+3. checks the contents against the rules above;
+4. in one transaction, inserts the run and its groups and marks its files
+   recorded;
+5. deletes the pending uploads.
+
+So a run is complete or absent.
+
+**Problems are reported together.** The job fails with `INVALID_ARGUMENT` and a
+`google.rpc.BadRequest` with one entry for each problem: the file and column,
+what's wrong, how many rows, and up to 5 example IDs. It lists at most 100. A
+problem that prevents further checks, such as an unreadable file, stops the
+checks that depend on it but not the others.
+
+**Memory.** Files are read from the bucket by range, one column at a time, and
+never written to local disk. The job keeps the IDs and one running total per
+row. The plan sets a bound and tests it on generated runs of 100,000 and
+250,000 parcels, as for datasets.
+
+**Untrusted files.** Before reading rows, the job refuses a Parquet file with
+more rows than the dataset has parcels or sales, or more than 500 columns.
+
+**A failed check leaves its copies in the bucket.** Nothing refers to them, and
+the object storage spec's planned cleanup job will delete them. That job doesn't
+exist yet, so tools should check their own files first.
+
+## Storage
+
+| Module | Purpose | Max size | Content types |
+|---|---|---|---|
+| `real_property_assessment` | `runs` | 5000 MiB per file; 1 MiB for the manifest, 10 MiB for settings | `application/vnd.apache.parquet`, `application/json` |
+
+Permanent keys are `real_property_assessment/runs/<upload id>.<ext>`. They don't
+include the run's ID, which doesn't exist until the checks pass.
+
+**Rough size:** a contributions file is about 8 bytes per parcel per variable,
+because these numbers barely compress. With 30 variables that's 24 MB for
+100,000 parcels and 240 MB for a million. A whole run is about twice that.
+
+### Tables
+
+In the `real_property_assessment` schema. Runs are never changed or deleted.
+
+**`modeling_runs`:** `modeling_run_id`, `public_id`, `modeling_dataset_id`,
+`derived_from_id`, `valuation_date`, `format_version`, `tool_name`,
+`tool_version`, `notes`, `operation_id` (unique), `created_at`,
+`system_updated_at`, `trace_id`. The dataset and the earlier run are foreign
+keys, since they're in the same module. So a dataset can't be deleted while a
+run uses it.
+
+**`modeling_run_model_groups`:** `modeling_run_id`, `position`, `group_id`,
+`name`, `models` (`text[]`), `parcel_count`, `negative_value_count`,
+`sale_count`, and for each contributions file the largest gap and the number of
+rows off, null without that file. Unique on the run and `group_id`.
+
+**`modeling_run_files`:** the object storage spec's catalog columns, plus `name`,
+`row_count` (null for JSON) and `modeling_run_id`. A row is inserted as `pending`
+when its URL is issued, before there's a run, so `modeling_run_id` is null until
+the file is recorded. A check constraint enforces that. Unique on the run and
+`name`.
+
+Parcel and sale IDs appear only in files, so a run never blocks changes to a
+parcel or a transfer.
+
+## Public API
+
+Added to `civil.public.modeling.v1`:
+
+```proto
+service ModelingRunsService {
+  rpc CreateModelingRunUploadUrls(...) returns (...) {}
+  rpc CreateModelingRun(...) returns (...) {}               // an Operation
+  rpc GetModelingRun(...) returns (...) {}                  // NO_SIDE_EFFECTS
+  rpc ListModelingRuns(...) returns (...) {}                // NO_SIDE_EFFECTS
+  rpc GetModelingRunDownloadUrls(...) returns (...) {}      // NO_SIDE_EFFECTS
+}
+
+message ModelingRunUpload {
+  ModelingRunFileName name = 1;
+  civil.public.storage.v1.UploadRequestFields file = 2;
+}
+
+message CreateModelingRunRequest {
+  // From CreateModelingRunUploadUrls, one for each file.
+  repeated string upload_ids = 1;
+}
+
+message ModelingRun {
+  string id = 1;
+  string dataset_id = 2;
+  optional string derived_from_id = 3;
+  string valuation_date = 4;  // YYYY-MM-DD
+  string format_version = 5;
+  ModelingTool tool = 6;
+  optional string notes = 7;
+  repeated ModelingRunModelGroup model_groups = 8;
+  repeated ModelingRunFile files = 9;
+  google.protobuf.Timestamp create_time = 10;
+}
+```
+
+- **`ModelingRunFileName`** is an enum with a value for each file.
+- **`CreateModelingRun`** takes everything else from the manifest, so the two
+  can't disagree. It fails at once, before queueing, with:
+  - `INVALID_ARGUMENT` if a required file is missing or one is given twice;
+  - `NOT_FOUND` for an unknown upload;
+  - `ALREADY_EXISTS`, naming the run, if an upload belongs to one. A client that
+    lost an answer can safely call again.
+- **`ListModelingRuns`** is newest first and paged, as for datasets, with an
+  optional `dataset_id`. Filters by person wait for the users work.
+- **`GetModelingRunDownloadUrls`** works like the datasets one.
+
+`valuation_date` is a string because it's a calendar date with no time zone, and
+the public API has no date type yet.
+
+| Public | Mesh service | Served by |
+|---|---|---|
+| `CreateModelingRunUploadUrls`, `CreateModelingRun` | `ModelingRunsJobService` | job-runner |
+| The other three | `ModelingRunsReadService` | database-reader |
+
+`CreateModelingRunUploadUrls` is the first RPC on a `JobService` that doesn't
+start or cancel a job. The mesh naming rule goes by which service answers, so
+the name still fits, and `CLAUDE.md` needs no change.
+
+Without job-runner, runs can be read but not uploaded (`UNAVAILABLE`).
+
+## Deploying
+
+- **Settings, both required:**
+  `CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_RUNS_BUCKET_URL` and
+  `CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_RUNS_BUCKET_URL`. Neither service
+  starts without its own, so deployments must set them before upgrading.
+- **Bucket permissions:**
+
+  | Service | Permissions | On |
+  |---|---|---|
+  | job-runner | get, put, delete | `pending/real_property_assessment/runs/*` |
+  | job-runner | get, put | `real_property_assessment/runs/*` |
+  | job-runner | get (new: it only writes these today) | `real_property_assessment/datasets/*` |
+  | database-reader | get | `real_property_assessment/runs/*` |
+
+- **Database grants:** job-runner gets `SELECT` and `INSERT` on the three tables,
+  `UPDATE` on `modeling_run_files`, and `USAGE` on their sequences.
+  database-reader gets `SELECT` on the three tables.
+- **The owner's AWS check, part 2.** This is the first feature with client
+  uploads, so part 2 of the object storage spec's
+  [manual check](../archive/object-storage/spec.md) must pass in one environment
+  before any other gets the release.
+- **Network.** The tool must reach the bucket's address itself. Model Runner's
+  server uploads, not the browser, so it doesn't rely on the bucket's CORS rules.
+
+## Model Runner
+
+Its publish button gets a spec in its own repo. The run files it stores today
+are close, but it needs to:
+
+- keep only the final model's contributions, and drop the columns this format
+  leaves out;
+- write the values its models saw for the variables it works out, which it
+  doesn't store today;
+- write the `variables` list, saying which are unchanged dataset fields;
+- add each sale's held-out value, which it calculates but doesn't store;
+- rename `price_time_adjusted`, and move its settings and sale decisions to
+  `settings.json`;
+- leave out its log, which isn't part of the format.
+
+Runs finished before that change don't have the feature values, so they need to
+be run again to be published.
+
+## Testing
+
+**Unit:** each rule in [The files](#the-files) has a file that breaks it and the
+problem reported. Also: several problems in one report, the 100-problem limit,
+and the adding-up limits just inside and just outside.
+
+**Integration** (PostGIS and SeaweedFS), on a synthetic dataset made by the
+exporter:
+
+- a full run, and one with only the required files, are recorded with the right
+  counts;
+- a parcel retired before the legal date is refused in `predictions`, but a sale
+  of it is accepted;
+- a parcel voided after the dataset was made doesn't stop a run;
+- an upload whose bytes don't match its SHA-256 is refused;
+- an attempt stopped after copying, or after recording, leads to one run;
+- two registrations of the same uploads at once make one run;
+- a failed check leaves no run, and the uploads can't be downloaded;
+- the memory test above, run locally.
+
+**End to end**, through the gateway: make a dataset, upload a run, list it,
+download every file and compare checksums. A Python check then builds one grid
+from the downloads with a pinned opengrids.
+
+## Acceptance criteria
+
+1. A tool other than civil-os's own code can upload a valid run using only the
+   public API and its README.
+2. Every rule in this spec is enforced, and a file with several problems gets
+   them all in one report.
+3. From a run's ID alone, a client can download its files and its dataset, and
+   build a grid with opengrids.
+4. No file repeats a value from another file, apart from IDs and the run-made
+   variables described above.
+5. A real Model Runner run, on synthetic data, is accepted. This is checked with
+   a hand-written conversion before Model Runner's own work starts, so the
+   format can still change cheaply.
+6. The README documents the format, with a small sample run.
+7. Part 2 of the AWS check passes in the first environment.
+
+## Where this departs from the intent
+
+- **No "grid-ready" file** (item 5), no openavmkit version column, and legal
+  neighborhoods aren't packaged (item 9), as the workflow intent decided.
+- **Keys are checked against the dataset** (item 3), not the live tables.
+- **Who ran it** (item 1) and filtering by person (item 4) wait for the users
+  work. Filtering by valuation date and model waits until there are enough runs
+  to need it.
+- **Input sets** (items 6 to 8, and 10) have their own spec.
+
+## Out of scope
+
+- Deleting runs, and retention.
+- Private runs.
+- Citing a run from a certified roll, and stopping a cited run's deletion
+  ([`../valuation-certification/intent.md`](../valuation-certification/intent.md)).
+- The cleanup job for unused copies.
+- Building grids, or running models, in civil-os.

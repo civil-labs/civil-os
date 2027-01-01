@@ -181,6 +181,12 @@ land_value = base_value × (every multiplier that applies) + (every addition tha
         "breakpoints": [1],
         "rates": [100000, 20000]
       },
+      "allocation": {
+        "land_share": 0.25,
+        "typical_value": 460000,
+        "typical_quantity": 1.5,
+        "description": "Median value and size of the improved lots. The share is from six vacant sales."
+      },
       "adjustments": [
         {
           "name": "View",
@@ -226,6 +232,24 @@ In the example, the first acre is worth 100,000 and each further acre 20,000,
 on top of 5,000 for any parcel. Rates and amounts are in the jurisdiction's
 currency. Other types, such as a logarithmic curve, can be added in a later
 minor version, and a reader refuses a type it doesn't know.
+
+**`allocation`** is optional. It records how the rate was set, if that was by
+taking a share of what a typical property is worth, as in
+[Valuing Land: The Simplest Viable Method](https://blog.landeconomics.org/p/valuing-land-the-simplest-viable):
+
+| Key | |
+|---|---|
+| `land_share` | The share of the typical property's value that's land. More than 0, and at most 1. |
+| `typical_value` | What a typical property with this table is worth, land and buildings together. More than 0. |
+| `typical_quantity` | How much of the table's `quantity` a typical property has, in the same unit. More than 0. |
+| `description` | Where these came from, including whether the share was assumed. Required. |
+
+A typical property's `base_value` should then be about `land_share` ×
+`typical_value`. In the example, 1.5 acres comes to 115,000, which is 25% of
+460,000. civil-os doesn't refuse a table that differs, because people round
+rates, but a reader can compare the two. Land values are calculated from `rate`
+alone. Tables can all have the same share, or each have their own. The modeling
+runs spec records the same figures for runs that value land this way.
 
 **`adjustments`** each have:
 
@@ -409,8 +433,10 @@ aren't exported. Nothing says which dataset the data came from.
    supported here.
 7. **Why a sale was disqualified.** Should `sales.parquet` have a reason, and
    from a fixed list or free text?
-8. **Evidence for a rate.** Is it worth recording why a rate was chosen, such
-   as the sales behind it or a proposed level, or are notes enough?
+8. **Evidence for a rate.** A table can record the
+   [land share](#land_tablesjson) behind its rate. Do your users set rates that
+   way? Is it worth recording other reasons, such as the sales behind a rate or
+   a proposed level, or are notes enough?
 9. **Opening a set.** Would you want to load one made by another tool and
    carry on from it? Does anything here prevent that?
 10. **Sales.** A set describes parcels on the dataset's legal date, but a model

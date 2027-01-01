@@ -451,10 +451,14 @@ exist yet, so tools should check their own files first.
 
 | Module | Purpose | Max size | Content types |
 |---|---|---|---|
-| `real_property_assessment` | `runs` | 5000 MiB per file; 1 MiB for the manifest, 10 MiB for settings | `application/vnd.apache.parquet`, `application/json` |
+| `real_property_assessment` | `modeling_runs` | 5000 MiB per file; 1 MiB for the manifest, 10 MiB for settings | `application/vnd.apache.parquet`, `application/json` |
 
-Permanent keys are `real_property_assessment/runs/<upload id>.<ext>`. They don't
-include the run's ID, which doesn't exist until the checks pass.
+Permanent keys are
+`real_property_assessment/modeling_runs/<upload id>.<ext>`. They don't include
+the run's ID, which doesn't exist until the checks pass.
+
+`internal/objectstore` doesn't allow underscores in purpose names today, so this
+work changes its rule to match the one for module names.
 
 **Rough size:** a contributions file is about 8 bytes per parcel per variable,
 because these numbers barely compress. With 30 variables that's 24 MB for
@@ -579,17 +583,17 @@ Without job-runner, runs can be read but not uploaded (`UNAVAILABLE`).
 ## Deploying
 
 - **Settings, both required:**
-  `CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_RUNS_BUCKET_URL` and
-  `CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_RUNS_BUCKET_URL`. Neither service
+  `CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_MODELING_RUNS_BUCKET_URL` and
+  `CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_MODELING_RUNS_BUCKET_URL`. Neither service
   starts without its own, so deployments must set them before upgrading.
 - **Bucket permissions:**
 
   | Service | Permissions | On |
   |---|---|---|
-  | job-runner | get, put, delete | `pending/real_property_assessment/runs/*` |
-  | job-runner | get, put | `real_property_assessment/runs/*` |
+  | job-runner | get, put, delete | `pending/real_property_assessment/modeling_runs/*` |
+  | job-runner | get, put | `real_property_assessment/modeling_runs/*` |
   | job-runner | get (new: it only writes these today) | `real_property_assessment/datasets/*` |
-  | database-reader | get | `real_property_assessment/runs/*` |
+  | database-reader | get | `real_property_assessment/modeling_runs/*` |
 
 - **Database grants:** job-runner gets `SELECT` and `INSERT` on the three tables,
   `UPDATE` on `modeling_run_files`, and `USAGE` on their sequences.

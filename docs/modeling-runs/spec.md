@@ -114,7 +114,7 @@ The rules match the draft input sets standard:
 | `property_run_id` | For a land run, the property run that goes with it, or null. It must be a `property` run of the same dataset and valuation date. Always null for a property run. |
 | `land_method` | For a land run, [how the land was valued](#land-runs): `vacant_sales`, `buildings_zeroed`, `residual`, `allocation` or `other`. Null for a property run. |
 | `land_method_description` | How an `other` method works, or where an `allocation`'s values and shares came from. Required for those two, and may be null for the rest. Null for a property run. |
-| `valuation_date` | The date the values are for. Usually the dataset's legal date, but a tool may let its user choose another. |
+| `valuation_date` | The date the values are for, as `YYYY-MM-DD`. It must be a real date, and has no time or time zone. Usually the dataset's legal date, but a tool may let its user choose another. |
 | `tool` | What made the run. Both parts are required. |
 | `notes` | Free text, or null |
 | `model_groups` | Each group with values: its ID in the files, its name, and the models behind its final value. With more than one model, `ensemble` says how they were combined: `median`, `mean` (weighted or not), `local` (one model chosen by location) or `other`. With one model it's null. `ensemble_description` says how an `other` ensemble works, such as "Ridge regression stacked on three models". It's required for `other`, and may be null for the rest. |
@@ -623,8 +623,9 @@ message ModelingRun {
   // `ALLOCATION` and `OTHER`. civil-os doesn't check it.
   optional string land_method_description = 7;
 
-  // The calendar date the values are for, as `YYYY-MM-DD`.
-  string valuation_date = 8;
+  // The calendar date the values are for. It's always a full date, with no time
+  // zone.
+  google.type.Date valuation_date = 8;
 
   // The version of its files and columns, `<major>.<minor>`, such as `1.0`.
   // See the public API README.
@@ -842,8 +843,11 @@ message ModelingRunDownload {
   runs doesn't need them. They're in the manifest.
 - **Filters** by person wait for the users work.
 
-`valuation_date` is a string because it's a calendar date with no time zone, and
-the public API has no date type yet.
+**`valuation_date` is a `google.type.Date`**, from `google/type/date.proto`, and a
+`date` in the database. A timestamp would show as the day before to someone
+further west. A valuation's `valuation_date` and a dataset's `legal_as_of` are
+timestamps, so matching a run's date to one needs the jurisdiction's time zone.
+civil-os doesn't compare them. Rolls are matched to runs by dataset.
 
 | Public | Mesh service | Served by |
 |---|---|---|
@@ -922,6 +926,8 @@ exporter:
 - a land run is recorded with the property run it names, and refused if that's a
   land run or of another dataset or valuation date, if it has no `land_method`,
   or if its ratio study has a sale that isn't vacant;
+- a run is refused if its `valuation_date` isn't a real date, such as
+  `2026-02-30`;
 - a run is refused if the run it revises doesn't exist or has another
   `value_kind`, and accepted if that run is of another dataset;
 - an `other` or `allocation` land method is refused without a description,

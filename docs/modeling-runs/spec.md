@@ -52,8 +52,8 @@ contributions it builds grids from.
 | `contributions_sales.parquet` | No | Sale in `sales.parquet` |
 | `parcel_features.parquet` | If a variable needs it | Valued parcel |
 | `sale_features.parquet` | If a variable needs it | Sale in `sales.parquet` |
-| `parcel_model_weights.parquet` | With `contributions_parcels`, if an ensemble needs it | Valued parcel and model |
-| `sale_model_weights.parquet` | With `contributions_sales`, if an ensemble needs it | Sale and model |
+| `parcel_model_weights.parquet` | With `contributions_parcels`, if a group's ensemble is `median`, `mean` or `local` | Valued parcel and model |
+| `sale_model_weights.parquet` | With `contributions_sales`, if a group's ensemble is `median`, `mean` or `local` | Sale and model |
 
 The rules match the draft input sets standard:
 
@@ -217,15 +217,13 @@ model's weight in that row and added up. The weights files hold those weights:
 Models with no weight in a row aren't listed. With a median of three models,
 each parcel usually has one entry, with weight 1.
 
-| `ensemble` | What the files hold |
-|---|---|
-| `median`, `local` | Every row of the group |
-| `mean` | Only rows whose weights aren't equal, such as where a model gave no value. Any other row weighs all the group's models equally. |
-| `other` | Nothing. This is for ensembles that aren't a weighted average, such as stacking. |
+Every parcel and sale in a `median`, `mean` or `local` group has its weights
+here. Groups with one model aren't listed, and nor are `other` groups, whose
+ensembles aren't a weighted average (stacking, for example). If that leaves no
+groups, the files are left out.
 
-A file with nothing to hold is left out. `sale_model_weights` goes with the
-values in `contributions_sales`, not with `held_out_value`, whose weights may
-differ.
+`sale_model_weights` goes with the values in `contributions_sales`, not with
+`held_out_value`, whose weights may differ.
 
 civil-os checks that the weights are complete and add up. It can't check that
 they're the right ones, because it doesn't have the separate models' values.
@@ -340,7 +338,9 @@ row. The plan sets a bound and tests it on generated runs of 100,000 and
 250,000 parcels, as for datasets.
 
 **Untrusted files.** Before reading rows, the job refuses a Parquet file with
-more rows than the dataset has parcels or sales, or more than 500 columns.
+more rows than the dataset has parcels or sales, or more than 500 columns. A
+weights file has a row for each model, so its limit is that many times the most
+models in any group.
 
 **A failed check leaves its copies in the bucket.** Nothing refers to them, and
 the object storage spec's planned cleanup job will delete them. That job doesn't
@@ -523,8 +523,8 @@ exporter:
 
 - a full run, and one with only the required files, are recorded with the right
   counts;
-- a median's weights are refused if a row is missing or doesn't add up to 1, and
-  a mean is accepted without weights files;
+- a median's or mean's weights are refused if a parcel or sale is missing, or its
+  weights don't add up to 1;
 - a parcel retired before the legal date is refused in `predictions`, but a sale
   of it is accepted;
 - a parcel voided after the dataset was made doesn't stop a run;

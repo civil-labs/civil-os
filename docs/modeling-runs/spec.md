@@ -227,7 +227,7 @@ weights files hold those weights:
 |---|---|---|
 | `parcel_id` or `sale_id` | string | The row the weight is for |
 | `model` | string | One of the group's `models` |
-| `weight` | number | More than 0, and at most 1. A row's weights add up to 1. |
+| `weight` | number | More than 0, and at most 1. A row's weights add up to 1, within 0.00001. |
 
 Models with no weight in a row aren't listed. With a median of three models,
 each parcel usually has one entry, with weight 1.
@@ -428,6 +428,11 @@ timeout. Each attempt:
 
 So a run is complete or absent.
 
+**Two operations for the same uploads make one run.** The transaction locks the
+uploads' rows. An operation that finds them already recorded as one run, with no
+file missing or extra, returns that run. If they don't match one run exactly, it
+fails with `ALREADY_EXISTS`.
+
 **Problems are reported together.** The job fails with `INVALID_ARGUMENT` and a
 `google.rpc.BadRequest` with one entry for each problem: the file and column,
 what's wrong, how many rows, and up to 5 example IDs. It lists at most 100. A
@@ -442,7 +447,9 @@ row. The plan sets a bound and tests it on generated runs of 100,000 and
 **Untrusted files.** Before reading rows, the job refuses a Parquet file with
 more rows than the dataset has parcels or sales, or more than 500 columns. A
 weights file has a row for each model, so its limit is that many times the most
-models in any group.
+models in any group. It also refuses a Parquet footer over 16 MiB, and a file
+that needs more than 256 MiB of memory to read one column. Those stop a small
+file from unpacking into a huge one.
 
 **A failed check leaves its copies in the bucket.** Nothing refers to them, and
 the object storage spec's planned cleanup job will delete them. That job doesn't
@@ -485,8 +492,8 @@ Unique on the run and `group_id`.
 **`modeling_run_files`:** the object storage spec's catalog columns, plus `name`,
 `row_count` (null for JSON) and `modeling_run_id`. A row is inserted as `pending`
 when its URL is issued, before there's a run, so `modeling_run_id` is null until
-the file is recorded. A check constraint enforces that. Unique on the run and
-`name`.
+the file is recorded. A check constraint makes sure a recorded file has its
+`name` and its run. Unique on the run and `name`.
 
 Parcel and sale IDs appear only in files, so a run never blocks changes to a
 parcel or a transfer.
@@ -948,8 +955,11 @@ exporter:
 - the memory test above, run locally.
 
 **End to end**, through the gateway: make a dataset, upload a run, list it,
-download every file and compare checksums. A Python check then builds one grid
-from the downloads with a pinned opengrids.
+download every file and compare checksums.
+
+**Grids:** a Python check builds one grid from a run's files and its dataset's,
+with a pinned opengrids. It runs with the integration tests, on a generated
+county, since the synthetic fixtures have only seven sales.
 
 ## Acceptance criteria
 

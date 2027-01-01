@@ -187,13 +187,16 @@ models, or the equivalent for linear ones.
 `base_value` plus a row's contributions should equal its value. Some tools'
 contributions are approximate, so small gaps are allowed:
 
-- A row is **off** if the gap is more than 5% of the value (or of 1, if the
-  value is smaller than that). Model Runner already uses 5%.
+- A row's **gap ratio** is the size of its gap divided by the size of its value,
+  or by 1 if the value is smaller than that. Signs are ignored.
+- A row is **off** if its gap ratio is more than 0.05. Model Runner already uses
+  5%.
 - A file is refused if more than 1% of any group's rows are off. A few odd
   parcels don't block a run. Contributions in log units, or from another run,
   do.
-- The largest gap and the number of rows off are recorded for each group, so a
-  reader can judge a run that passed.
+- The largest gap ratio and the number of rows off are stored for each group, in
+  [`modeling_run_model_groups`](#tables), and returned with the run. So a reader
+  can judge a run that passed.
 
 An ensemble's contributions can add up without meaning much, if the tool
 defines the base as whatever is left over. civil-os can't detect that, because
@@ -369,8 +372,11 @@ run uses it.
 
 **`modeling_run_model_groups`:** `modeling_run_id`, `position`, `group_id`,
 `name`, `models` (`text[]`), `ensemble`, `parcel_count`, `negative_value_count`,
-`sale_count`, and for each contributions file the largest gap and the number of
-rows off, null without that file. Unique on the run and `group_id`.
+`sale_count`, `parcel_largest_gap_ratio`, `parcel_rows_off_count`,
+`sale_largest_gap_ratio`, `sale_rows_off_count`. The last four come from
+[Adding up](#adding-up): the `parcel_` pair is null without
+`contributions_parcels`, and the `sale_` pair without `contributions_sales`.
+Unique on the run and `group_id`.
 
 **`modeling_run_files`:** the object storage spec's catalog columns, plus `name`,
 `row_count` (null for JSON) and `modeling_run_id`. A row is inserted as `pending`
@@ -416,9 +422,27 @@ message ModelingRun {
   repeated ModelingRunFile files = 9;
   google.protobuf.Timestamp create_time = 10;
 }
+
+message ModelingRunModelGroup {
+  string id = 1;  // The manifest's ID for the group
+  string name = 2;
+  repeated string models = 3;
+  optional ModelingEnsemble ensemble = 4;  // Unset with one model
+  int64 parcel_count = 5;
+  int64 negative_value_count = 6;
+  int64 sale_count = 7;
+  // Unset without contributions_parcels.
+  optional double parcel_largest_gap_ratio = 8;
+  optional int64 parcel_rows_off_count = 9;
+  // Unset without contributions_sales.
+  optional double sale_largest_gap_ratio = 10;
+  optional int64 sale_rows_off_count = 11;
+}
 ```
 
 - **`ModelingRunFileName`** is an enum with a value for each file.
+- **`ModelingEnsemble`** is an enum with a value for each `ensemble` in the
+  manifest.
 - **`CreateModelingRun`** takes everything else from the manifest, so the two
   can't disagree. It fails at once, before queueing, with:
   - `INVALID_ARGUMENT` if a required file is missing or one is given twice;

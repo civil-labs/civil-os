@@ -79,6 +79,7 @@ The rules match the draft input sets standard:
   "value_kind": "property",
   "property_run_id": null,
   "land_method": null,
+  "land_method_description": null,
   "valuation_date": "2026-01-01",
   "tool": {"name": "Model Runner", "version": "0.2.0"},
   "notes": "Second pass, without the 2021 sales.",
@@ -110,7 +111,8 @@ The rules match the draft input sets standard:
 | `derived_from_id` | The run this one revises, or null. It may be of another dataset. |
 | `value_kind` | `property` if the values are for land and buildings together, or `land` for [land alone](#land-runs) |
 | `property_run_id` | For a land run, the property run that goes with it, or null. It must be a `property` run of the same dataset and valuation date. Always null for a property run. |
-| `land_method` | For a land run, how the land was valued, in words: required. Null for a property run. |
+| `land_method` | For a land run, [how the land was valued](#land-runs): `vacant_sales`, `buildings_zeroed`, `residual` or `other`. Null for a property run. |
+| `land_method_description` | How an `other` method works. Required for `other`, and may be null for the rest. Null for a property run. |
 | `valuation_date` | The date the values are for. Usually the dataset's legal date, but a tool may let its user choose another. |
 | `tool` | What made the run. Both parts are required. |
 | `notes` | Free text, or null |
@@ -296,21 +298,25 @@ files, checks and rules, and these differences:
 
 A tool that makes both kinds of value uploads two runs, the property run first.
 
-**How the land was valued** decides what the sales rows hold. In every case,
+**`land_method`** decides what the sales rows hold. In every case,
 `held_out_value` and `prediction` value the same thing as the price the models
-used, so the two can be compared:
+used, so they can be compared with it:
 
-| Method | Sales listed | Price used | `held_out_value` and `prediction` |
-|---|---|---|---|
-| A model of vacant sales | Vacant | The sale's | The land |
-| A property model, with the buildings set to zero for each parcel | Vacant and improved | The sale's | What was sold, with any buildings |
-| A model of what's left after subtracting the buildings' value | Vacant and improved | `adjusted_price`, with the buildings taken out | The land |
+| `land_method` | How it works | Sales listed | Price used | `held_out_value` and `prediction` |
+|---|---|---|---|---|
+| `vacant_sales` | A model of vacant sales | Vacant | The sale's, adjusted for time or not | The land |
+| `buildings_zeroed` | A property model, with the buildings set to zero for each parcel | Vacant and improved | The sale's, adjusted for time or not | What was sold, with any buildings |
+| `residual` | A model of what's left after subtracting the buildings' value | Vacant and improved | `adjusted_price`, with the buildings taken out | The land |
+| `other` | Anything else, including groups or models that use different methods | Either | As described | The same thing as the price |
 
-With the second method, the zeros are values the run made, so those variables
+civil-os checks what it can: with `vacant_sales`, every sale has `is_vacant`
+true, and with `residual`, every sale that isn't vacant has an `adjusted_price`.
+It can't check that the method is the one the tool used.
+
+With `buildings_zeroed`, the zeros are values the run made, so those variables
 are stored in the features files. The contributions add up, but they start from
 the average property and take the buildings off, which is a weaker explanation
-than a model of land alone. `land_method` tells the reader which method it was.
-civil-os stores it but can't check it.
+than a model of land alone.
 
 A land table set also explains its land values, and a roll can cite one
 directly. A land run is for land values that come from a model.
@@ -416,10 +422,11 @@ In the `real_property_assessment` schema. Runs are never changed or deleted.
 
 **`modeling_runs`:** `modeling_run_id`, `public_id`, `modeling_dataset_id`,
 `derived_from_id`, `value_kind`, `property_run_id`, `land_method`,
-`valuation_date`, `format_version`, `tool_name`, `tool_version`, `notes`,
-`operation_id` (unique), `created_at`, `system_updated_at`, `trace_id`. The
-dataset, the earlier run and the property run are foreign keys, since they're in
-the same module. So a dataset can't be deleted while a run uses it.
+`land_method_description`, `valuation_date`, `format_version`, `tool_name`,
+`tool_version`, `notes`, `operation_id` (unique), `created_at`,
+`system_updated_at`, `trace_id`. The dataset, the earlier run and the property
+run are foreign keys, since they're in the same module. So a dataset can't be
+deleted while a run uses it.
 
 **`modeling_run_model_groups`:** `modeling_run_id`, `position`, `group_id`,
 `name`, `models` (`text[]`), `ensemble`, `ensemble_description`, `parcel_count`,
@@ -467,14 +474,15 @@ message ModelingRun {
   optional string derived_from_id = 3;
   ModelingRunValueKind value_kind = 4;  // PROPERTY or LAND
   optional string property_run_id = 5;  // Only for LAND
-  optional string land_method = 6;  // Always set for LAND
-  string valuation_date = 7;  // YYYY-MM-DD
-  string format_version = 8;
-  ModelingTool tool = 9;
-  optional string notes = 10;
-  repeated ModelingRunModelGroup model_groups = 11;
-  repeated ModelingRunFile files = 12;
-  google.protobuf.Timestamp create_time = 13;
+  optional ModelingLandMethod land_method = 6;  // Always set for LAND
+  optional string land_method_description = 7;  // Always set for OTHER
+  string valuation_date = 8;  // YYYY-MM-DD
+  string format_version = 9;
+  ModelingTool tool = 10;
+  optional string notes = 11;
+  repeated ModelingRunModelGroup model_groups = 12;
+  repeated ModelingRunFile files = 13;
+  google.protobuf.Timestamp create_time = 14;
 }
 
 message ModelingRunModelGroup {
@@ -497,6 +505,7 @@ message ModelingRunModelGroup {
 
 - **`ModelingRunFileName`** is an enum with a value for each file.
 - **`ModelingRunValueKind`** is an enum with a value for each `value_kind`.
+- **`ModelingLandMethod`** is an enum with a value for each `land_method`.
 - **`ModelingEnsemble`** is an enum with a value for each `ensemble` in the
   manifest.
 - **`CreateModelingRun`** takes everything else from the manifest, so the two
@@ -588,6 +597,8 @@ exporter:
 - a land run is recorded with the property run it names, and refused if that's a
   land run or of another dataset or valuation date, if it has no `land_method`,
   or if its ratio study has a sale that isn't vacant;
+- an `other` land method is refused without a description, `vacant_sales` with a
+  sale that isn't vacant, and `residual` if such a sale has no `adjusted_price`;
 - a median's or mean's weights are refused if a parcel or sale is missing, or its
   weights don't add up to 1;
 - a parcel retired before the legal date is refused in `predictions`, but a sale

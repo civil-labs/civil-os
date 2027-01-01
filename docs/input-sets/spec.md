@@ -49,7 +49,8 @@ reading of its code at commit `0d76763` and may be wrong.
 | Nesting | **A parent key, to any depth.** A parcel is in exactly one neighborhood, at any level, not only the lowest. |
 | Inherited tables | **Stated, not implied.** Each neighborhood names its table, and several can name the same one. A neighborhood that names none has no land values, whatever its parent has. |
 | Fields | **Named, not copied.** A table says `parcels.land_area_sq_m`, and the reader looks it up in the dataset. |
-| Fields a dataset lacks | **Carried in the set**, with a description of each: columns from the office's own files, and values the tool cleaned or filled in. |
+| Fields a dataset lacks | **Carried in the set**, with a description of each: columns from the office's own files, and values the tool cleaned or filled in. They belong to that set only, as a run's own variables belong to the run (owner, 2027-01-01). |
+| Data from outside sources | **Named, not carried**, where civil-os supports the source. It will download sources such as OpenStreetMap itself ([Enrichment](#enrichment)). |
 | Units | **Stated wherever a number has one.** Datasets are in metres. Rates are usually per acre or per foot. |
 | Land values | **Stored, and must be reproducible.** civil-os recalculates each one from the tables and refuses a set that doesn't agree. |
 | Geometry | **None.** Parcel shapes are in the dataset. A neighborhood's outline is its parcels'. |
@@ -258,8 +259,7 @@ or two adjustments. For a range, use two conditions.
 | `dataset` | `<file>.<column>` in the dataset. Only columns with one value per parcel on the legal date: those of `parcels`, `properties.*` included, and the numeric ones of `parcel_geometry`. |
 | `set` | One of the set's own fields |
 
-[Enrichment sets](../enrichment-sets/intent.md), for data from outside
-civil-os, will be a third source once they exist.
+A third source, for [enrichment](#enrichment), comes later.
 
 **`unit`** is the unit the table works in. The reader divides the stored value
 by the factor below. Without a `unit`, the stored value is used as it is.
@@ -304,6 +304,25 @@ manifest describes each:
   the median".
 - Only fields the tables use are included. A dataset column that hasn't been
   changed isn't: name it instead.
+- **They stay in the set.** Another set that needs the same field carries its
+  own copy, and a set's fields never become an enrichment set.
+- civil-os can check that the land values follow from these fields, but not
+  that the fields are right. An office's lasting facts about a parcel are
+  better kept in civil-os, as the parcel's `properties`. Datasets include
+  those, so every tool can name them.
+
+### Enrichment
+
+civil-os will download data from outside sources itself, starting with
+OpenStreetMap, and calculate values for each parcel, such as the distance to
+water ([intent](../enrichment-sets/intent.md)). The result is a **parcel
+enrichment set**, with its own ID. Once those exist, a minor version of this
+format adds a field source for them, which names the set and the field. The
+set must be for the same dataset.
+
+From then on, a tool should name that field rather than carry its own version
+of it. civil-os can't fully enforce this, so it's a rule for tool authors.
+Until then, such values are the set's own fields.
 
 ### `land_values.parquet`
 
@@ -383,7 +402,9 @@ aren't exported. Nothing says which dataset the data came from.
 4. **Is the check workable?** Can you reproduce your own values within those
    tolerances from what's in the set?
 5. **Fields of the set's own.** Is a description and source for each one
-   reasonable to ask of the person using the tool?
+   reasonable to ask of the person using the tool? Which outside data do your
+   users bring today, and which sources should civil-os support first after
+   OpenStreetMap?
 6. **Filters on dates.** Does anyone adjust land on a date? They aren't
    supported here.
 7. **Why a sale was disqualified.** Should `sales.parquet` have a reason, and

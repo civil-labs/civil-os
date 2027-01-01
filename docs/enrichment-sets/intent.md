@@ -41,22 +41,26 @@ module:
 | **Files kept** | Unless an admin turns that off | Always |
 | **Named by** | Parcel enrichment sets | Runs, land table sets and grids |
 
-1. **A catalog of source types.** civil-os lists the types it supports, with
-   what each provides, its license and whether this deployment has it
-   enabled. Types are part of a civil-os release: adding one is a code
-   change. An admin enables the ones they want, and gives credentials for
-   those that need them.
-2. **Downloading makes an enrichment set.** A permitted user picks a type and
-   its options, and a batch job downloads the source. Each download is a new
-   set with its own ID, and a set never changes. One set can serve many
-   datasets.
+1. **A catalog of types and providers.** A **type** says what the data is:
+   its schema and the parcel fields calculated from it. A **provider** is a
+   place to get it. A type can have several providers, and nothing outside
+   the download depends on which was used ([Providers](#providers)).
+   civil-os lists both, with each provider's license and whether this
+   deployment has it enabled. They're part of a civil-os release: adding
+   one is a code change. An admin enables the providers they want, and gives
+   credentials for those that need them.
+2. **Downloading makes an enrichment set.** A permitted user picks a type, one
+   of its enabled providers and its options, and a batch job downloads the
+   data. Each download is a new set with its own ID, and a set never
+   changes. One set can serve many datasets.
 3. **Calculating makes a parcel enrichment set.** A user names an enrichment
    set and a dataset, and a batch job calculates the type's fields for the
    dataset's parcels. This includes parcels that were split or retired after
    a sale in the dataset, since models train on those sales. The result has
    its own ID and never changes.
 4. **One interface for every type.** All enrichment sets have:
-   - an ID, source type and schema version;
+   - an ID, type and schema version;
+   - the provider it came from;
    - the source's own version or date, where it has one, and when it was
      downloaded;
    - the area covered and the options used;
@@ -68,18 +72,44 @@ module:
    version of the calculation.
 5. **A schema for each type.** What differs is defined by the type, and
    documented and versioned like the dataset's fields:
-   - its request options and credentials;
+   - its request options;
    - its source files and their columns;
    - its parcel fields: each one's name, type, unit and description, and how
      it's calculated.
 6. **Other objects name fields, never copy them.** A run, land table set or
    grid names the parcel enrichment set and the field. civil-os can then
    recalculate a land value that depends on one.
-7. **An admin can stop source files being kept**, for any type, when its
+7. **An admin can stop source files being kept**, for any type, when the
    license doesn't allow it ([Licensing](#licensing)).
-8. **Evidence for a roll.** A parcel enrichment set that a cited run or land
+8. **Values are as of the source's date, and nothing more.** A parcel
+   enrichment set says what was near a parcel when the source was read. It
+   makes no claim about an earlier date, including the date of an old sale.
+   Each tool decides how far back to apply the values, or uses several
+   parcel enrichment sets from different times and compares them. civil-os
+   always shows the date, so that choice can be made.
+9. **Evidence for a roll.** A parcel enrichment set that a cited run or land
    table set names is part of the roll's evidence, with the enrichment set
    behind it. Neither can be deleted while that roll exists.
+
+### Providers
+
+The same data can often be had from more than one place. OpenStreetMap's, for
+example, comes from public query services, regional extract files, or a copy
+an office hosts itself. So the two are kept apart:
+
+| Type | Provider |
+|---|---|
+| The source files' schema | Where to connect, and how |
+| The parcel fields and their calculation | Credentials and usage limits |
+| The request options | License, attribution and terms |
+| | Converting what it returns to the type's schema |
+
+- **Everything after the download sees only the type.** The calculation, and
+  the tools that read the values, work the same for every provider.
+- **A deployment can change provider** without changing its land tables' or
+  runs' field names.
+- **The set still records its provider**, since two providers' data may
+  differ in coverage or date, and an appeal needs to know which was used.
 
 ### OpenStreetMap first
 
@@ -88,14 +118,22 @@ the hardest part, which is measuring from shapes. openavmkit's built-in
 features are the starting list: water, parks, golf courses, universities and
 coastline. The spec decides which to include and the exact tags for each.
 
-A building permit provider, such as Shovels, would be a good second type. It
-has records instead of shapes, an account and a contract, so it would show
-whether the interface really is common. It's not part of the first version.
+**Distances are measured as openavmkit does** (owner, 2027-01-01): the shortest
+straight line from the parcel's boundary to the feature, and 0 if they touch
+or overlap. openavmkit uses an equidistant map projection centred on the
+parcels. Following the same method means its models see nearly the same values whether
+it or civil-os does the measuring.
+
+Building permits would be a good second type, with Shovels as one possible
+provider. They're records instead of shapes, behind an account and a
+contract, so they would show whether the interface really is common. They're
+not part of the first version.
 
 ### Licensing
 
-- **Source files are kept by default.** An admin can turn that off for a
-  type. The job then deletes them once it has finished with them.
+- **Source files are kept by default.** An admin can turn that off for any
+  type, and for each of its providers separately, since the terms are the
+  provider's. The job then deletes them once it has finished with them.
 - **The enrichment set's record always stays**, with its source version,
   dates, license and checksums, marked as not kept. Parcel enrichment sets
   still have something to cite.
@@ -106,7 +144,7 @@ whether the interface really is common. It's not part of the first version.
   - an office can show a distance and how it was calculated, but not the
     shape it was measured to.
 - **A parcel enrichment set is always kept**, since it's what other objects
-  cite. A source whose terms don't allow even that can't be a type.
+  cite. A provider whose terms don't allow even that can't be used.
 
 ### Custom data
 
@@ -127,20 +165,20 @@ civil-os can't fully enforce that.
 ## Constraints
 
 - **Only job-runner reaches the sources.** It needs outbound internet access,
-  which a deployment can limit to the enabled types' hosts. With no type
+  which a deployment can limit to the enabled providers' hosts. With none
   enabled, nothing is fetched and it needs no access.
 - **Credentials are deployment secrets.** They're never in the database, a
   log or the API.
-- **Sources learn as little as possible.** A request gives the area or keys
-  the source needs, and never an owner's name.
+- **Providers learn as little as possible.** A request gives the area or keys
+  the provider needs, and never an owner's name.
 - **Downloaded data is untrusted.** Sizes are limited, and files are checked
   against the type's schema before use.
 - **No repeated data**
   ([`../assessment-workflow/intent.md`](../assessment-workflow/intent.md),
   Constraints). A type has no field for what a dataset already holds, such as
   a parcel's area.
-- **Tests never call a real source.** They use synthetic files in the
-  source's format.
+- **Tests never call a real provider.** They use synthetic files in the
+  provider's format.
 - **Schema changes:** the owner generates the migrations
   ([`atlas-migrations` skill](../../.claude/skills/atlas-migrations/SKILL.md)).
 
@@ -150,12 +188,16 @@ civil-os can't fully enforce that.
   calculates a parcel enrichment set for a dataset, all through the API.
 - Calculating twice from the same enrichment set and dataset gives the same
   values.
+- The same synthetic data from two providers gives the same parcel values,
+  and nothing but the recorded provider and its terms differs.
+- Distances match openavmkit's for the same parcels and features, within a
+  tolerance the spec sets.
 - One enrichment set is used with two datasets, without a second download.
 - With storage turned off, no source files remain after the job, and the
   parcel enrichment set still names its source, version and license.
 - A land table adjusts on distance to water by naming a parcel enrichment
   set's field, and civil-os recalculates its land values.
-- A second, synthetic source type with records instead of shapes is added in
+- A second, synthetic type with records instead of shapes is added in
   a test without changing the shared interface.
 - Deleting a set that a certified roll's evidence depends on is refused.
 
@@ -164,19 +206,20 @@ civil-os can't fully enforce that.
 - **One step or two?** With storage turned off, downloading and calculating
   must be one job. Should they always be, with the option to reuse an
   existing enrichment set?
-- **Where OpenStreetMap data comes from.** A query service or a regional
-  extract file? Public query services have usage limits, and extracts are
-  larger but dated.
+- **The first OpenStreetMap provider.** A query service or a regional extract
+  file? Public query services have usage limits, and extracts are larger but
+  dated.
+- **How broad is a type?** Is it "OpenStreetMap", or "map features", which
+  Overture could also provide? The broader one lets an office switch between
+  them, but both must then fit one list of categories.
 - **The area.** civil-os doesn't hold a jurisdiction's boundary. Is it the
   extent of the parcels, and how far beyond? A lake just outside still
   counts.
 - **Nothing nearby.** How does a field say "no water within the area we
   downloaded", as opposed to "unknown"?
-- **How distances are measured.** From the parcel's edge or its centroid?
-  openavmkit's method should be compared, so its models don't lose accuracy.
-- **Old sales.** A sale from five years ago gets today's distances, though a
-  park may have opened since. Is that acceptable, or are older copies of the
-  source needed?
+- **The smallest features.** Should a tiny pond count as water? openavmkit has
+  settings for a minimum area and length. civil-os needs fixed values, or
+  request options.
 - **Improvements.** Is a field always per parcel? Permits may belong to a
   building.
 - **Matching.** Permits come with addresses or parcel numbers. How are they
@@ -190,7 +233,8 @@ civil-os can't fully enforce that.
 ## Out of scope
 
 - Uploading enrichment, by people or tools.
-- Source types defined by a deployment, or as plugins.
+- Types or providers defined by a deployment, or as plugins.
+- Estimating what was near a parcel at an earlier date.
 - Turning enrichment fields into civil-os fields.
 - Changing openavmkit to read parcel enrichment sets.
 
@@ -199,6 +243,6 @@ civil-os can't fully enforce that.
 | First version (#233) | Now (owner, 2027-01-01) |
 |---|---|
 | Tools gather enrichment and register it. civil-os never fetches it. | civil-os downloads it and calculates the values. Nobody uploads it. |
-| Each set defines its own fields | Each source type does |
+| Each set defines its own fields | Each type does, whichever provider the data came from |
 | One object, tied to a dataset | Two: the source's copy, and the values for a dataset |
 | An office's own columns are enrichment | They're parcel `properties`, or stay in the set or run that used them |

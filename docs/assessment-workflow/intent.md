@@ -133,16 +133,19 @@ this, each on its own, and don't line up end to end:
    and naming what it was made from:
 
    ```
-   dataset ─┬─▶ input sets ──────┐
-            │   (Land Painter)   │
-            ├─▶ enrichment sets ─┴─▶ runs ───────────┐
-            │   (openavmkit,         (openavmkit,    │
-            │    other tools)         other tools)   │
+   enrichment set ──┐
+                    ▼
+   dataset ─┬─▶ parcel enrichment set ─┐
+            │       ▼                  │
+            ├─▶ input sets ────────────┴─▶ runs ─────┐
+            │   (Land Painter)       (openavmkit,    │
+            │                         other tools)   │
             └─▶ cost estimate sets ──────────────────┴─▶ certified roll ──▶ grids
                 (cost tools)                             (Roll Reviewer)    (opengrids)
    ```
 
-   civil-os makes the dataset; the tools in brackets make the rest.
+   civil-os makes the dataset and both kinds of enrichment set; the tools
+   in brackets make the rest.
 
    - **A dataset** ([`../archive/modeling-datasets/intent.md`](../archive/modeling-datasets/intent.md))
      is a snapshot of the module's and the core's data, as files, made on
@@ -155,14 +158,15 @@ this, each on its own, and don't line up end to end:
    - **A run** ([`../modeling-runs/intent.md`](../modeling-runs/intent.md))
      holds per-parcel predictions in one format for every tool, and its
      contributions. Of the values its models saw, it stores only those it
-     made itself, such as time-adjusted prices or spatial lags, and the
-     choices it made, such as which sales it used. Every other feature
-     names a dataset or enrichment field. It names its dataset, input sets
-     and enrichment sets.
+     made itself or brought from elsewhere, such as time-adjusted prices or
+     spatial lags, and the choices it made, such as which sales it used.
+     Every other feature names a dataset or enrichment field. It names its
+     dataset, input sets and parcel enrichment sets.
    - **An enrichment set** ([`../enrichment-sets/intent.md`](../enrichment-sets/intent.md))
-     holds per-parcel values from outside civil-os, with a dictionary
-     defining each field and its source. Runs and land table sets name
-     the sets whose fields they use.
+     is a copy of an outside source, such as OpenStreetMap, that civil-os
+     downloaded. **A parcel enrichment set** holds the values civil-os
+     calculated from one for a dataset's parcels. Runs and land table sets
+     name the parcel enrichment sets whose fields they use.
    - **A cost estimate set** ([`../cost-estimates/intent.md`](../cost-estimates/intent.md))
      holds per-improvement cost estimates and names its cost book, edition
      and dataset. Land Painter and openavmkit may use one too.
@@ -179,7 +183,8 @@ this, each on its own, and don't line up end to end:
 4. **Drafts stay in the tools.** civil-os stores what a tool registers and
    the certified roll. Land Painter sessions and Roll Reviewer's draft
    rolls stay in those tools.
-5. **civil-os stores, checks and serves. It never runs the tools.**
+5. **civil-os stores, checks and serves. It never runs the tools.** It does
+   download and calculate enrichment itself.
    Registering an object checks it (files, checksums, keys, the objects it
    names) in a batch job ([`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md)).
 
@@ -213,9 +218,10 @@ when its work starts:
     neighborhood set: the run's dataset already holds them, so a run that
     uses them names the dataset's field.
   - Runs and input sets name the dataset they were built from, and the
-    enrichment sets whose fields they use.
+    parcel enrichment sets whose fields they use.
   - A land table set holds the tables and their adjustments, with filters
-    on dataset or enrichment fields, and names its neighborhood set. Its
+    on dataset or enrichment fields, or fields of its own, and names its
+    neighborhood set. Its
     per-parcel results hold the computed values (base value, multiplier,
     addition, land value), not the neighborhood, rate or unit of measure
     each parcel's table already gives, nor the units the dataset holds.

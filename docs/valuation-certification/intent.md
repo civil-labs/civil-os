@@ -94,7 +94,7 @@ Certified rolls only. Modeling runs have their own tables
   which can fall outside the roll's range. The dataset's legal date must match
   it.
 - **Inputs to a cited run.** Item 5 checks the sources a roll cites directly.
-  Must the neighborhood, land table and enrichment sets behind a cited run
+  Must the neighborhood, land table and parcel enrichment sets behind a cited run
   also come from the valuation's dataset?
 - **Records voided since the dataset was made.** A voided parcel was never
   real, unlike one that was split. Is a value for it loaded, left out and

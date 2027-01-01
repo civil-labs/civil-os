@@ -89,7 +89,7 @@ A set is a folder of files with fixed names:
   "format_version": "0.1",
   "dataset_id": "3f0c…",
   "neighborhood_set_id": "a71e…",
-  "derived_from_id": null,
+  "revises_id": null,
   "tool": {"name": "Land Painter", "version": "1.4.0"},
   "notes": "Lakefront rates revised after the second review.",
   "fields": []
@@ -102,7 +102,7 @@ A set is a folder of files with fixed names:
 | `format_version` | `major.minor`. A reader refuses a major version it doesn't know. While the major version is 0, any change may break. |
 | `dataset_id` | The dataset the set was made from |
 | `neighborhood_set_id` | Land table sets only: the neighborhood set it applies to, made from the same dataset |
-| `derived_from_id` | The set of the same kind that this one revises, or null |
+| `revises_id` | The set of the same kind that this one revises, or null |
 | `tool` | What made it. Both parts are required. |
 | `notes` | Free text, or null |
 | `fields` | Land table sets only: the set's [own fields](#the-sets-own-fields) |
@@ -453,7 +453,7 @@ The modeling runs work starts from this draft, before 1.0. It may rely on:
   nothing from it;
 - **a set and the run that uses it name the same dataset;**
 - **the common rules:** a folder of named files, a manifest with `format`,
-  `format_version`, `dataset_id`, `derived_from_id`, `tool` and `notes`, and
+  `format_version`, `dataset_id`, `revises_id`, `tool` and `notes`, and
   the rules on IDs, nulls and unknown columns;
 - **how a field is named:** `source`, `name` and `unit`.
 

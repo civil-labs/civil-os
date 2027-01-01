@@ -136,11 +136,24 @@ since a run is a record of what the models said, not a roll.
 | `model_group` | string | One of the manifest's groups |
 | `adjusted_price` | number or null | The price the models used, if it isn't the dataset's, such as one adjusted for time |
 | `fold` | int32 or null | Which test fold held the sale out. Null if it was only trained on. |
-| `held_out_value` | number or null | Optional column. The final model's value for the sale when it was held out. |
+| `held_out_value` | number or null | The final model's value for the sale when it was held out. The column may be left out if no sale is in the ratio study. |
 | `in_ratio_study` | boolean | Whether the tool judged its results on this sale |
 
 `held_out_value` lets anyone repeat the run's ratio study. The predictions
 can't do that, because the final models trained on the same sales.
+
+`fold` shows how each sale was tested: sales with the same number were held out
+together. A reader can then see whether one fold did much worse, or whether
+related sales were split between training and testing, and another model can be
+tested on the same split.
+
+Two rules keep these columns consistent:
+
+- **A sale in the ratio study has a `held_out_value`.** Otherwise the study
+  couldn't be repeated. A tool that doesn't hold sales out sets
+  `in_ratio_study` to false for all of them.
+- **A sale with a `held_out_value` has a `fold`.** A tool with a single set of
+  test sales gives them all the same number.
 
 The sale's parcels aren't here, because the dataset has them in `sale_parcels`.
 Sales the tool left out aren't here either. The reasons belong in

@@ -108,6 +108,9 @@ an office hosts itself. So the two are kept apart:
   the tools that read the values, work the same for every provider.
 - **A deployment can change provider** without changing its land tables' or
   runs' field names.
+- **Different data is a different type.** Overture also maps water and parks,
+  but it's a separate source that gives different results, so it would be its
+  own type and not another provider of OpenStreetMap (owner, 2027-01-01).
 - **The set still records its provider**, since two providers' data may
   differ in coverage or date, and an appeal needs to know which was used.
 
@@ -121,8 +124,8 @@ coastline. The spec decides which to include and the exact tags for each.
 **Distances are measured as openavmkit does** (owner, 2027-01-01): the shortest
 straight line from the parcel's boundary to the feature, and 0 if they touch
 or overlap. openavmkit uses an equidistant map projection centred on the
-parcels. Following the same method means its models see nearly the same values whether
-it or civil-os does the measuring.
+parcels. Following the same method means its models see nearly the same
+values whether it or civil-os does the measuring.
 
 Building permits would be a good second type, with Shovels as one possible
 provider. They're records instead of shapes, behind an account and a
@@ -209,9 +212,6 @@ civil-os can't fully enforce that.
 - **The first OpenStreetMap provider.** A query service or a regional extract
   file? Public query services have usage limits, and extracts are larger but
   dated.
-- **How broad is a type?** Is it "OpenStreetMap", or "map features", which
-  Overture could also provide? The broader one lets an office switch between
-  them, but both must then fit one list of categories.
 - **The area.** civil-os doesn't hold a jurisdiction's boundary. Is it the
   extent of the parcels, and how far beyond? A lake just outside still
   counts.

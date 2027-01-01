@@ -55,6 +55,7 @@ contributions it builds grids from.
 | `sale_features.parquet` | If a variable needs it | Sale in `sales.parquet` |
 | `parcel_model_weights.parquet` | With `contributions_parcels`, if a group's ensemble is `median`, `mean` or `local` | Valued parcel and model |
 | `sale_model_weights.parquet` | With `contributions_sales`, if a group's ensemble is `median`, `mean` or `local` | Sale and model |
+| `allocations.parquet` | If `land_method` is `allocation` | [Allocation area](#allocation) |
 
 The rules match the draft input sets standard:
 
@@ -111,8 +112,8 @@ The rules match the draft input sets standard:
 | `derived_from_id` | The run this one revises, or null. It may be of another dataset. |
 | `value_kind` | `property` if the values are for land and buildings together, or `land` for [land alone](#land-runs) |
 | `property_run_id` | For a land run, the property run that goes with it, or null. It must be a `property` run of the same dataset and valuation date. Always null for a property run. |
-| `land_method` | For a land run, [how the land was valued](#land-runs): `vacant_sales`, `buildings_zeroed`, `residual` or `other`. Null for a property run. |
-| `land_method_description` | How an `other` method works. Required for `other`, and may be null for the rest. Null for a property run. |
+| `land_method` | For a land run, [how the land was valued](#land-runs): `vacant_sales`, `buildings_zeroed`, `residual`, `allocation` or `other`. Null for a property run. |
+| `land_method_description` | How an `other` method works, or where an `allocation`'s values and shares came from. Required for those two, and may be null for the rest. Null for a property run. |
 | `valuation_date` | The date the values are for. Usually the dataset's legal date, but a tool may let its user choose another. |
 | `tool` | What made the run. Both parts are required. |
 | `notes` | Free text, or null |
@@ -132,6 +133,7 @@ about individual sales and the versions of any libraries that matter.
 | `parcel_id` | string | Unique. In the dataset, and in effect on its legal date |
 | `model_group` | string | One of the manifest's groups |
 | `value` | number | The final value: of the whole property, or in a land run, of the land as if vacant |
+| `allocation_area` | string | Only if `land_method` is `allocation`: the parcel's [area](#allocation) |
 
 A run needn't value every parcel. Negative values are allowed and counted,
 since a run is a record of what the models said, not a roll.
@@ -307,11 +309,12 @@ used, so they can be compared with it:
 | `vacant_sales` | A model of vacant sales | Vacant | The sale's, adjusted for time or not | The land |
 | `buildings_zeroed` | A property model, with the buildings set to zero for each parcel | Vacant and improved | The sale's, adjusted for time or not | What was sold, with any buildings |
 | `residual` | A model of what's left after subtracting the buildings' value | Vacant and improved | `adjusted_price`, with the buildings taken out | The land |
+| `allocation` | A share of what's typical in each area, spread by land size ([Allocation](#allocation)) | Any used to set or test the shares, or none | The sale's if vacant, otherwise `adjusted_price`, with the buildings taken out | The land |
 | `other` | Anything else, including groups or models that use different methods | Either | As described | The same thing as the price |
 
 civil-os checks what it can: with `vacant_sales`, every sale has `is_vacant`
-true, and with `residual`, every sale that isn't vacant has an `adjusted_price`.
-It can't check that the method is the one the tool used.
+true, and with `residual` or `allocation`, every sale that isn't vacant has an
+`adjusted_price`. It can't check that the method is the one the tool used.
 
 With `buildings_zeroed`, the zeros are values the run made, so those variables
 are stored in the features files. The contributions add up, but they start from
@@ -320,6 +323,47 @@ than a model of land alone.
 
 A land table set also explains its land values, and a roll can cite one
 directly. A land run is for land values that come from a model.
+
+#### Allocation
+
+This is the "Right Way" in Lars Doucet's
+[Valuing Land: The Simplest Viable Method](https://blog.landeconomics.org/p/valuing-land-the-simplest-viable).
+Each area, usually a neighborhood, gets one land rate, and every parcel in it is
+valued at that rate:
+
+```
+land rate = land_share × typical_value / typical_land_area_sq_m
+value     = land rate × the parcel's land area, with any adjustments
+```
+
+His "Least We Can Do" is the same with one share for the whole jurisdiction,
+even a guessed one. It needs only whole-property values and neighborhoods, and
+no sales. Shares set area by area, from vacant or teardown sales, fit the same
+file.
+
+`allocations.parquet` has one row for each area in `predictions`:
+
+| Column | Type | |
+|---|---|---|
+| `allocation_area` | string | Unique |
+| `land_share` | number | The share of the typical property's value that's land. More than 0, and at most 1. |
+| `typical_value` | number | The whole-property value of a typical property in the area, such as the median. More than 0. |
+| `typical_land_area_sq_m` | number | The land area of a typical property there. More than 0. |
+
+- **A share of each parcel's own value isn't `allocation`.** It gives a better
+  building more valuable land, so the result isn't the land as if vacant. The
+  article calls this the "Wrong Way". A tool that does it uses `other`.
+- **`land_method_description` says where the numbers came from**, such as
+  "Medians of the property run's values, by legal neighborhood. One share of 20%
+  for the whole county, assumed." If the typical values came from a property
+  run, `property_run_id` names it.
+- **Adjustments**, such as a curve for lot size, or a flood plain, are variables
+  in the contributions files, so that the effect of each can be seen.
+- **Without sales**, `sales.parquet` has no rows and there's no ratio study. A
+  tool can still list vacant sales to test the result. A sale that wasn't used
+  to set the shares or typical values counts as held out.
+- **civil-os doesn't recalculate the values**, since it doesn't know a tool's
+  adjustments. A reader can work out each rate from the file.
 
 ### What opengrids gets
 
@@ -475,7 +519,7 @@ message ModelingRun {
   ModelingRunValueKind value_kind = 4;  // PROPERTY or LAND
   optional string property_run_id = 5;  // Only for LAND
   optional ModelingLandMethod land_method = 6;  // Always set for LAND
-  optional string land_method_description = 7;  // Always set for OTHER
+  optional string land_method_description = 7;  // Always set for ALLOCATION and OTHER
   string valuation_date = 8;  // YYYY-MM-DD
   string format_version = 9;
   ModelingTool tool = 10;
@@ -597,8 +641,11 @@ exporter:
 - a land run is recorded with the property run it names, and refused if that's a
   land run or of another dataset or valuation date, if it has no `land_method`,
   or if its ratio study has a sale that isn't vacant;
-- an `other` land method is refused without a description, `vacant_sales` with a
-  sale that isn't vacant, and `residual` if such a sale has no `adjusted_price`;
+- an `other` or `allocation` land method is refused without a description,
+  `vacant_sales` with a sale that isn't vacant, and `residual` or `allocation` if
+  such a sale has no `adjusted_price`;
+- an `allocation` run with one share for every area and no sales is accepted, and
+  one is refused if `predictions` and `allocations` don't have the same areas;
 - a median's or mean's weights are refused if a parcel or sale is missing, or its
   weights don't add up to 1;
 - a parcel retired before the legal date is refused in `predictions`, but a sale

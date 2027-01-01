@@ -127,10 +127,10 @@ or overlap. openavmkit uses an equidistant map projection centred on the
 parcels. Following the same method means its models see nearly the same
 values whether it or civil-os does the measuring.
 
-Building permits would be a good second type, with Shovels as one possible
-provider. They're records instead of shapes, behind an account and a
-contract, so they would show whether the interface really is common. They're
-not part of the first version.
+Building permits from a company such as Shovels would be a good second type.
+They're records instead of shapes, behind an account and a contract, so they
+would show whether the interface really is common. Another company's permits
+would be another type. Neither is part of the first version.
 
 ### Licensing
 

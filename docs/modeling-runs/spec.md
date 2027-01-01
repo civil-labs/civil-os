@@ -204,9 +204,10 @@ contributions are approximate, so small gaps are allowed:
   or by 1 if the value is smaller than that. Signs are ignored.
 - A row is **off** if its gap ratio is more than 0.05. Model Runner already uses
   5%.
-- A file is refused if more than 1% of any group's rows are off. A few odd
-  parcels don't block a run. Contributions in log units, or from another run,
-  do.
+- A file is refused if any group has more than 1% of its rows off, and more than
+  one row off. So a few odd parcels don't block a run, nor does one odd sale in a
+  small group. Contributions in log units, or from another run, do.
+- One refused file refuses the whole run, including its other groups.
 - The largest gap ratio and the number of rows off are stored for each group, in
   [`modeling_run_model_groups`](#tables), and returned with the run. So a reader
   can judge a run that passed.
@@ -907,7 +908,8 @@ be run again to be published.
 
 **Unit:** each rule in [The files](#the-files) has a file that breaks it and the
 problem reported. Also: several problems in one report, the 100-problem limit,
-and the adding-up limits just inside and just outside.
+and the adding-up limits just inside and just outside, including one and two rows
+off in a group of fewer than 100.
 
 **Integration** (PostGIS and SeaweedFS), on a synthetic dataset made by the
 exporter:

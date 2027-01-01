@@ -530,7 +530,7 @@ service ModelingRunsService {
   }
 
   // Returns the runs, newest first (by `create_time`, then ID), optionally only
-  // those of one dataset.
+  // those of one dataset, one value kind, or both.
   rpc ListModelingRuns(ListModelingRunsRequest) returns (ListModelingRunsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -778,15 +778,21 @@ message ListModelingRunsRequest {
   // Only runs made from this dataset.
   optional string dataset_id = 1 [(buf.validate.field).string.uuid = true];
 
+  // Only runs whose values are of this kind.
+  optional ModelingRunValueKind value_kind = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+
   // The page size, 1 to 100. Defaults to 25.
-  optional int32 first = 2 [(buf.validate.field).int32 = {
+  optional int32 first = 3 [(buf.validate.field).int32 = {
     gte: 1
     lte: 100
   }];
 
   // Return the runs after this cursor, from a previous page of the same
   // request.
-  optional string after = 3 [(buf.validate.field).string = {
+  optional string after = 4 [(buf.validate.field).string = {
     min_len: 1
     max_len: 512
   }];
@@ -927,6 +933,7 @@ exporter:
 - an upload whose bytes don't match its SHA-256 is refused;
 - an attempt stopped after copying, or after recording, leads to one run;
 - two registrations of the same uploads at once make one run;
+- runs are listed by dataset, by value kind, and by both;
 - a failed check leaves no run, and the uploads can't be downloaded;
 - the memory test above, run locally.
 

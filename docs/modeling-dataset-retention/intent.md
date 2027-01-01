@@ -39,8 +39,8 @@ All in the real property assessment module, next to the datasets.
    per team using it), and is kept while any is in effect. A pin may have
    an end date, after which it no longer counts.
 2. **Citations keep a dataset.** A dataset that a registered object cites
-   (an input set, run, cost estimate set, enrichment set, or a certified
-   roll's evidence) can't be removed while the citation stands. What a
+   (an input set, run, cost estimate set, parcel enrichment set, or a
+   certified roll's evidence) can't be removed while the citation stands. What a
    certified roll cites is kept for as long as the roll is.
 3. **Retention removes the rest.** A periodic job-runner job removes
    datasets that are neither pinned nor cited, once they are older than a
@@ -57,7 +57,7 @@ All in the real property assessment module, next to the datasets.
    in a log, a notebook or a tool's output still says what it was and
    what became of it. Its files are gone, and download requests say so.
 7. **One pattern for the module.** Input sets, runs, cost estimate sets and
-   enrichment sets follow the same pin, citation and retention rules when
+   both kinds of enrichment set follow the same pin, citation and retention rules when
    they gain deletion, so this design names what's shared.
 
 ## Constraints

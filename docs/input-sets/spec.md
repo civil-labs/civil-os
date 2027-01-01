@@ -413,6 +413,11 @@ aren't exported. Nothing says which dataset the data came from.
    as the sales behind it or a proposed level, or are notes enough?
 9. **Opening a set.** Would you want to load one made by another tool and
    carry on from it? Does anything here prevent that?
+10. **Sales.** A set describes parcels on the dataset's legal date, but a model
+    learns from properties as they were sold. Does your tool work out a
+    neighborhood or land value for a sale as it was then, including sales of
+    parcels that have since been retired? If so, should a set carry them
+    ([more](#open-how-a-run-names-a-sets-values))?
 
 ## What runs may rely on now
 
@@ -429,6 +434,29 @@ The modeling runs work starts from this draft, before 1.0. It may rely on:
 It must not rely on the contents of `land_tables.json`, or on any other file's
 columns. Until civil-os can register input sets, a run can't name one: a run
 that uses the dataset's own legal neighborhoods names that field instead.
+
+### Open: how a run names a set's values
+
+Once sets can be registered, a run lists the ones it used, and its variables can
+name values in them, with the field source `set`. A reader can then go from a
+parcel's value to the neighborhood or land table behind it. Three things need
+settling before 1.0:
+
+1. **Which set a field means.** In a land table set, `set` means that set's own
+   fields. A run can use several sets, so there the field also needs the set's
+   ID. *Proposed:* an `input_set_id` key beside `source` and `name`, in runs
+   only.
+2. **What a set's values are called.** [Nested neighborhoods](#reading-nested-neighborhoods-as-columns)
+   have numbered levels but no field names, and nothing says how to name a land
+   value from outside its set. *Proposed:* `neighborhood.level_0`,
+   `neighborhood.level_1` and so on, which give neighborhood keys, and
+   `land_values.<column>`.
+3. **Values for sales.** A set has none. A parcel retired before the legal date
+   isn't in it, and a parcel that has changed since its sale may have had another
+   land value then. Using the legal date's value for the sale could misstate
+   what the model saw. *Proposed:* the run stores the values its models saw for
+   sales, and names the set's for parcels. Question 10 asks whether sets should
+   carry them instead.
 
 ## In civil-os, later
 
@@ -464,6 +492,8 @@ part of the jurisdiction, and nested levels become columns in one fixed way.
    valid neighborhood set.
 5. The JSON files have published JSON Schemas, and the worked example is a
    complete sample set in this repo.
+6. The [open points on naming a set's values](#open-how-a-run-names-a-sets-values)
+   are settled, and the runs spec agrees with them.
 
 ## Out of scope
 

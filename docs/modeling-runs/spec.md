@@ -76,7 +76,7 @@ The rules match the draft input sets standard:
   "format": "civil-os.modeling-run",
   "format_version": "1.0",
   "dataset_id": "3f0c7a52-5d0e-4c55-9a53-0f6f5a3f9f10",
-  "derived_from_id": null,
+  "revises_id": null,
   "value_kind": "property",
   "property_run_id": null,
   "land_method": null,
@@ -109,7 +109,7 @@ The rules match the draft input sets standard:
 |---|---|
 | `format`, `format_version` | As shown. civil-os refuses a version it doesn't know. |
 | `dataset_id` | The dataset the run was made from |
-| `derived_from_id` | The run this one revises, or null. It may be of another dataset. |
+| `revises_id` | The run this one is a new version of, or null. It must have the same `value_kind`, and may be of another dataset. |
 | `value_kind` | `property` if the values are for land and buildings together, or `land` for [land alone](#land-runs) |
 | `property_run_id` | For a land run, the property run that goes with it, or null. It must be a `property` run of the same dataset and valuation date. Always null for a property run. |
 | `land_method` | For a land run, [how the land was valued](#land-runs): `vacant_sales`, `buildings_zeroed`, `residual`, `allocation` or `other`. Null for a property run. |
@@ -466,7 +466,7 @@ because these numbers barely compress. With 30 variables that's 24 MB for
 In the `real_property_assessment` schema. Runs are never changed or deleted.
 
 **`modeling_runs`:** `modeling_run_id`, `public_id`, `modeling_dataset_id`,
-`derived_from_id`, `value_kind`, `property_run_id`, `land_method`,
+`revises_id`, `value_kind`, `property_run_id`, `land_method`,
 `land_method_description`, `valuation_date`, `format_version`, `tool_name`,
 `tool_version`, `notes`, `operation_id` (unique), `created_at`,
 `system_updated_at`, `trace_id`. The dataset, the earlier run and the property
@@ -604,9 +604,9 @@ message ModelingRun {
   // The dataset it was made from.
   string dataset_id = 2;
 
-  // The run it revises, which may be of another dataset. Unset when it revises
-  // none.
-  optional string derived_from_id = 3;
+  // The run it's a new version of. That run has the same `value_kind`, may be
+  // of another dataset, and isn't changed. Unset when it revises none.
+  optional string revises_id = 3;
 
   // Whether its values are for whole properties or land alone.
   ModelingRunValueKind value_kind = 4;
@@ -920,6 +920,8 @@ exporter:
 - a land run is recorded with the property run it names, and refused if that's a
   land run or of another dataset or valuation date, if it has no `land_method`,
   or if its ratio study has a sale that isn't vacant;
+- a run is refused if the run it revises doesn't exist or has another
+  `value_kind`, and accepted if that run is of another dataset;
 - an `other` or `allocation` land method is refused without a description,
   `vacant_sales` with a sale that isn't vacant, and `residual` or `allocation` if
   such a sale has no `adjusted_price`;

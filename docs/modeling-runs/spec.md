@@ -79,7 +79,7 @@ The rules match the draft input sets standard:
   "tool": {"name": "Model Runner", "version": "0.2.0"},
   "notes": "Second pass, without the 2021 sales.",
   "model_groups": [
-    {"id": "houses", "name": "Houses", "models": ["lightgbm", "mra", "multi_mra"], "ensemble": "median"}
+    {"id": "houses", "name": "Houses", "models": ["lightgbm", "mra", "multi_mra"], "ensemble": "median", "ensemble_description": null}
   ],
   "variables": [
     {
@@ -107,7 +107,7 @@ The rules match the draft input sets standard:
 | `valuation_date` | The date the values are for. Usually the dataset's legal date, but a tool may let its user choose another. |
 | `tool` | What made the run. Both parts are required. |
 | `notes` | Free text, or null |
-| `model_groups` | Each group with values: its ID in the files, its name, and the models behind its final value. With more than one model, `ensemble` says how they were combined: `median`, `mean`, `local` (one model chosen by location) or `other`. With one model it's null. |
+| `model_groups` | Each group with values: its ID in the files, its name, and the models behind its final value. With more than one model, `ensemble` says how they were combined: `median`, `mean` (weighted or not), `local` (one model chosen by location) or `other`. With one model it's null. `ensemble_description` says how an `other` ensemble works, such as "Ridge regression stacked on three models". It's required for `other`, and may be null for the rest. |
 | `variables` | Every variable in the final models. Empty only if the run has no contributions. |
 
 ### `settings.json`
@@ -205,8 +205,9 @@ publish contributions that fail.
 
 ### Model weights
 
-An ensemble's contributions are its models' contributions, multiplied by each
-model's weight in that row and added up. The weights files hold those weights:
+In a `median`, `mean` or `local` ensemble, the contributions are the models'
+contributions, multiplied by each model's weight in that row and added up. The
+weights files hold those weights:
 
 | Column | Type | |
 |---|---|---|
@@ -218,9 +219,13 @@ Models with no weight in a row aren't listed. With a median of three models,
 each parcel usually has one entry, with weight 1.
 
 Every parcel and sale in a `median`, `mean` or `local` group has its weights
-here. Groups with one model aren't listed, and nor are `other` groups, whose
-ensembles aren't a weighted average (stacking, for example). If that leaves no
-groups, the files are left out.
+here. Groups with one model aren't listed, and nor are `other` groups. If that
+leaves no groups, the files are left out.
+
+`other` is only for an ensemble that can't be written as weights that add up to
+1, such as most stacking. An average with fixed weights, such as 50/30/20, is a
+`mean`. For `other`, civil-os stores the tool's `ensemble_description` but can't
+check it. The contributions still have to [add up](#adding-up).
 
 `sale_model_weights` goes with the values in `contributions_sales`, not with
 `held_out_value`, whose weights may differ.
@@ -371,8 +376,8 @@ keys, since they're in the same module. So a dataset can't be deleted while a
 run uses it.
 
 **`modeling_run_model_groups`:** `modeling_run_id`, `position`, `group_id`,
-`name`, `models` (`text[]`), `ensemble`, `parcel_count`, `negative_value_count`,
-`sale_count`, `parcel_largest_gap_ratio`, `parcel_rows_off_count`,
+`name`, `models` (`text[]`), `ensemble`, `ensemble_description`, `parcel_count`,
+`negative_value_count`, `sale_count`, `parcel_largest_gap_ratio`, `parcel_rows_off_count`,
 `sale_largest_gap_ratio`, `sale_rows_off_count`. The last four come from
 [Adding up](#adding-up): the `parcel_` pair is null without
 `contributions_parcels`, and the `sale_` pair without `contributions_sales`.
@@ -428,15 +433,16 @@ message ModelingRunModelGroup {
   string name = 2;
   repeated string models = 3;
   optional ModelingEnsemble ensemble = 4;  // Unset with one model
-  int64 parcel_count = 5;
-  int64 negative_value_count = 6;
-  int64 sale_count = 7;
+  optional string ensemble_description = 5;  // Always set for OTHER
+  int64 parcel_count = 6;
+  int64 negative_value_count = 7;
+  int64 sale_count = 8;
   // Unset without contributions_parcels.
-  optional double parcel_largest_gap_ratio = 8;
-  optional int64 parcel_rows_off_count = 9;
+  optional double parcel_largest_gap_ratio = 9;
+  optional int64 parcel_rows_off_count = 10;
   // Unset without contributions_sales.
-  optional double sale_largest_gap_ratio = 10;
-  optional int64 sale_rows_off_count = 11;
+  optional double sale_largest_gap_ratio = 11;
+  optional int64 sale_rows_off_count = 12;
 }
 ```
 
@@ -523,6 +529,9 @@ exporter:
 
 - a full run, and one with only the required files, are recorded with the right
   counts;
+- an `other` ensemble is refused without an `ensemble_description`, and accepted
+  with one and no weights files;
+- a mean with unequal weights is accepted;
 - a median's or mean's weights are refused if a parcel or sale is missing, or its
   weights don't add up to 1;
 - a parcel retired before the legal date is refused in `predictions`, but a sale

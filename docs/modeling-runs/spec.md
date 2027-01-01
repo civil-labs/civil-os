@@ -492,76 +492,348 @@ parcel or a transfer.
 
 ## Public API
 
-Added to `civil.public.modeling.v1`:
+Added to `civil/public/modeling/v1/modeling.proto`, beside the datasets API.
+Everything new is below. The `storage`, `operations` and `pagination` messages it
+uses already exist.
 
 ```proto
+// Modeling runs: the values one run of a modeling tool gave a dataset's
+// parcels, with the evidence behind them, as Parquet and JSON files.
+//
+// A run is made from files the tool uploads, and never changes afterwards. The
+// files are a versioned contract, documented in the public API README.
 service ModelingRunsService {
-  rpc CreateModelingRunUploadUrls(...) returns (...) {}
-  rpc CreateModelingRun(...) returns (...) {}               // an Operation
-  rpc GetModelingRun(...) returns (...) {}                  // NO_SIDE_EFFECTS
-  rpc ListModelingRuns(...) returns (...) {}                // NO_SIDE_EFFECTS
-  rpc GetModelingRunDownloadUrls(...) returns (...) {}      // NO_SIDE_EFFECTS
+  // Returns an upload URL for each file, valid for 15 minutes. Ask again for
+  // one that expires. Files not registered within 7 days are deleted.
+  //
+  // `INVALID_ARGUMENT`, naming the file, when one is too large or of the wrong
+  // type, and `UNAVAILABLE` on an instance that doesn't run jobs.
+  rpc CreateModelingRunUploadUrls(CreateModelingRunUploadUrlsRequest) returns (CreateModelingRunUploadUrlsResponse) {}
+
+  // Starts checking and recording uploaded files as a run, and returns the
+  // operation to follow (`OperationsService.GetOperation`). When it succeeds,
+  // its response is the `ModelingRun`. When the files break a rule, it fails
+  // with `INVALID_ARGUMENT` and a `google.rpc.BadRequest` listing the problems,
+  // and there's no run.
+  //
+  // Fails at once with `INVALID_ARGUMENT` when a required file is missing or
+  // one is given twice, `NOT_FOUND` when an upload doesn't exist,
+  // `ALREADY_EXISTS`, naming the run, when an upload already belongs to one,
+  // and `UNAVAILABLE` on an instance that doesn't run jobs. Safe to retry: the
+  // same uploads never make two runs.
+  rpc CreateModelingRun(CreateModelingRunRequest) returns (CreateModelingRunResponse) {}
+
+  // Returns the run. `NOT_FOUND` when it doesn't exist, which includes one
+  // still being checked.
+  rpc GetModelingRun(GetModelingRunRequest) returns (GetModelingRunResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Returns the runs, newest first (by `create_time`, then ID), optionally only
+  // those of one dataset.
+  rpc ListModelingRuns(ListModelingRunsRequest) returns (ListModelingRunsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Returns a signed URL for each file asked for, valid for 15 minutes.
+  // `NOT_FOUND` when the run doesn't exist, and `INVALID_ARGUMENT`, naming the
+  // file, when the run doesn't hold one asked for.
+  rpc GetModelingRunDownloadUrls(GetModelingRunDownloadUrlsRequest) returns (GetModelingRunDownloadUrlsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message CreateModelingRunUploadUrlsRequest {
+  // The files to upload, each at most once.
+  repeated ModelingRunUploadFile files = 1 [
+    (buf.validate.field).repeated.min_items = 1,
+    (buf.validate.field).cel = {
+      id: "files.distinct_names"
+      message: "each file must have a different name"
+      expression: "this.map(f, f.name).unique()"
+    }
+  ];
+}
+
+message ModelingRunUploadFile {
+  ModelingRunFileName name = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+
+  // Its size, media type and checksums. The type is `application/json` for the
+  // manifest and settings, and `application/vnd.apache.parquet` for the rest.
+  civil.public.storage.v1.UploadRequestFields file = 2 [(buf.validate.field).required = true];
+}
+
+message CreateModelingRunUploadUrlsResponse {
+  // One per file, in the order asked.
+  repeated ModelingRunUpload uploads = 1;
 }
 
 message ModelingRunUpload {
   ModelingRunFileName name = 1;
-  civil.public.storage.v1.UploadRequestFields file = 2;
+
+  // Where to upload it, and the upload ID to register it with.
+  civil.public.storage.v1.UploadTarget target = 2;
 }
 
 message CreateModelingRunRequest {
-  // From CreateModelingRunUploadUrls, one for each file.
-  repeated string upload_ids = 1;
+  // The run's uploads, from `CreateModelingRunUploadUrls`, one for each file.
+  // Everything else about the run comes from its manifest.
+  repeated string upload_ids = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 100
+    unique: true
+    items: {
+      string: {uuid: true}
+    }
+  }];
 }
 
+message CreateModelingRunResponse {
+  // The operation checking the files. Its response is a `ModelingRun`.
+  civil.public.operations.v1.Operation operation = 1;
+}
+
+// A recorded run. Nothing changes it.
 message ModelingRun {
+  // The run's UUID.
   string id = 1;
+
+  // The dataset it was made from.
   string dataset_id = 2;
+
+  // The run it revises, which may be of another dataset. Unset when it revises
+  // none.
   optional string derived_from_id = 3;
-  ModelingRunValueKind value_kind = 4;  // PROPERTY or LAND
-  optional string property_run_id = 5;  // Only for LAND
-  optional ModelingLandMethod land_method = 6;  // Always set for LAND
-  optional string land_method_description = 7;  // Always set for ALLOCATION and OTHER
-  string valuation_date = 8;  // YYYY-MM-DD
+
+  // Whether its values are for whole properties or land alone.
+  ModelingRunValueKind value_kind = 4;
+
+  // The property run that goes with a land run. Unset for a property run, and
+  // for a land run without one.
+  optional string property_run_id = 5;
+
+  // How a land run valued the land. Unset for a property run.
+  optional ModelingLandMethod land_method = 6;
+
+  // More about the land method, in the tool's words. Always set for
+  // `ALLOCATION` and `OTHER`. civil-os doesn't check it.
+  optional string land_method_description = 7;
+
+  // The calendar date the values are for, as `YYYY-MM-DD`.
+  string valuation_date = 8;
+
+  // The version of its files and columns, `<major>.<minor>`, such as `1.0`.
+  // See the public API README.
   string format_version = 9;
+
+  // The tool that made it.
   ModelingTool tool = 10;
+
+  // Notes from whoever made it. Unset when there are none.
   optional string notes = 11;
+
+  // Its model groups, in the manifest's order.
   repeated ModelingRunModelGroup model_groups = 12;
+
+  // Its files, in the order of `ModelingRunFileName`.
   repeated ModelingRunFile files = 13;
+
+  // When it was recorded.
   google.protobuf.Timestamp create_time = 14;
 }
 
+// What a run's values are for.
+enum ModelingRunValueKind {
+  MODELING_RUN_VALUE_KIND_UNSPECIFIED = 0;
+  // Land and buildings together.
+  MODELING_RUN_VALUE_KIND_PROPERTY = 1;
+  // The land as if vacant, whether or not it has buildings.
+  MODELING_RUN_VALUE_KIND_LAND = 2;
+}
+
+// How a land run valued the land, as the tool reports it.
+enum ModelingLandMethod {
+  MODELING_LAND_METHOD_UNSPECIFIED = 0;
+  // A model of vacant sales.
+  MODELING_LAND_METHOD_VACANT_SALES = 1;
+  // A property model, with the buildings set to zero.
+  MODELING_LAND_METHOD_BUILDINGS_ZEROED = 2;
+  // A model of what's left of prices after subtracting the buildings' value.
+  MODELING_LAND_METHOD_RESIDUAL = 3;
+  // A share of what's typical in each area, spread by land size.
+  MODELING_LAND_METHOD_ALLOCATION = 4;
+  // Anything else. `land_method_description` says what.
+  MODELING_LAND_METHOD_OTHER = 5;
+}
+
+message ModelingTool {
+  // Such as `Model Runner`.
+  string name = 1;
+
+  // The tool's own version, in its own format.
+  string version = 2;
+}
+
+// Parcels valued by the same models.
 message ModelingRunModelGroup {
-  string id = 1;  // The manifest's ID for the group
+  // The group's ID in the run's files. It has no meaning outside the run.
+  string id = 1;
+
+  // Its name, for people.
   string name = 2;
+
+  // The models behind its final values, as the tool names them.
   repeated string models = 3;
-  optional ModelingEnsemble ensemble = 4;  // Unset with one model
-  optional string ensemble_description = 5;  // Always set for OTHER
+
+  // How the models were combined. Unset with one model.
+  optional ModelingEnsemble ensemble = 4;
+
+  // More about the ensemble, in the tool's words. Always set for `OTHER`.
+  // civil-os doesn't check it.
+  optional string ensemble_description = 5;
+
+  // How many parcels it values.
   int64 parcel_count = 6;
+
+  // How many of those values are below zero.
   int64 negative_value_count = 7;
+
+  // How many sales its models used.
   int64 sale_count = 8;
-  // Unset without contributions_parcels.
+
+  // The largest gap between a parcel's value and what its contributions add up
+  // to, as a share of the value: 0.03 is 3%. Unset when the run has no
+  // `CONTRIBUTIONS_PARCELS` file.
   optional double parcel_largest_gap_ratio = 9;
+
+  // How many parcels have a gap ratio above 0.05. Unset when the run has no
+  // `CONTRIBUTIONS_PARCELS` file.
   optional int64 parcel_rows_off_count = 10;
-  // Unset without contributions_sales.
+
+  // The same as `parcel_largest_gap_ratio`, for sales. Unset when the run has
+  // no `CONTRIBUTIONS_SALES` file.
   optional double sale_largest_gap_ratio = 11;
+
+  // The same as `parcel_rows_off_count`, for sales. Unset when the run has no
+  // `CONTRIBUTIONS_SALES` file.
   optional int64 sale_rows_off_count = 12;
+}
+
+// How a group's models were combined, as the tool reports it.
+enum ModelingEnsemble {
+  MODELING_ENSEMBLE_UNSPECIFIED = 0;
+  // The middle model's value, for each row.
+  MODELING_ENSEMBLE_MEDIAN = 1;
+  // An average of the models' values, weighted or not.
+  MODELING_ENSEMBLE_MEAN = 2;
+  // One model for each row, chosen by location.
+  MODELING_ENSEMBLE_LOCAL = 3;
+  // One that can't be written as weights that add up to 1, such as most
+  // stacking. `ensemble_description` says how it works.
+  MODELING_ENSEMBLE_OTHER = 4;
+}
+
+message ModelingRunFile {
+  ModelingRunFileName name = 1;
+
+  // How many rows it has. Unset for the manifest and settings.
+  optional int64 row_count = 2;
+
+  int64 size_bytes = 3;
+
+  civil.public.storage.v1.Checksum checksum = 4;
+}
+
+// One value per file of every format version so far. The value's name is
+// `MODELING_RUN_FILE_NAME_` and the file's name in upper case, without its
+// extension.
+enum ModelingRunFileName {
+  MODELING_RUN_FILE_NAME_UNSPECIFIED = 0;
+  MODELING_RUN_FILE_NAME_MANIFEST = 1;
+  MODELING_RUN_FILE_NAME_SETTINGS = 2;
+  MODELING_RUN_FILE_NAME_PREDICTIONS = 3;
+  MODELING_RUN_FILE_NAME_SALES = 4;
+  MODELING_RUN_FILE_NAME_CONTRIBUTIONS_PARCELS = 5;
+  MODELING_RUN_FILE_NAME_CONTRIBUTIONS_SALES = 6;
+  MODELING_RUN_FILE_NAME_PARCEL_FEATURES = 7;
+  MODELING_RUN_FILE_NAME_SALE_FEATURES = 8;
+  MODELING_RUN_FILE_NAME_PARCEL_MODEL_WEIGHTS = 9;
+  MODELING_RUN_FILE_NAME_SALE_MODEL_WEIGHTS = 10;
+  MODELING_RUN_FILE_NAME_ALLOCATIONS = 11;
+}
+
+message GetModelingRunRequest {
+  // The run's UUID.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetModelingRunResponse {
+  ModelingRun run = 1;
+}
+
+message ListModelingRunsRequest {
+  // Only runs made from this dataset.
+  optional string dataset_id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The page size, 1 to 100. Defaults to 25.
+  optional int32 first = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 100
+  }];
+
+  // Return the runs after this cursor, from a previous page of the same
+  // request.
+  optional string after = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 512
+  }];
+}
+
+message ListModelingRunsResponse {
+  // The page's runs, newest first. Fewer than `first` only on the last page.
+  repeated ModelingRun runs = 1;
+  civil.public.pagination.v1.PageInfo page_info = 2;
+}
+
+message GetModelingRunDownloadUrlsRequest {
+  // The run's UUID.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+
+  // The files to download, each at most once. Empty means every file.
+  repeated ModelingRunFileName names = 2 [(buf.validate.field).repeated = {
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+}
+
+message GetModelingRunDownloadUrlsResponse {
+  // One per file asked for, in the order asked, or in the order of
+  // `ModelingRunFileName` for every file.
+  repeated ModelingRunDownload downloads = 1;
+}
+
+message ModelingRunDownload {
+  ModelingRunFileName name = 1;
+
+  // Where to download it. A browser saves it as `<name>.parquet`, or
+  // `<name>.json` for the manifest and settings.
+  civil.public.storage.v1.DownloadTarget target = 2;
 }
 ```
 
-- **`ModelingRunFileName`** is an enum with a value for each file.
-- **`ModelingRunValueKind`** is an enum with a value for each `value_kind`.
-- **`ModelingLandMethod`** is an enum with a value for each `land_method`.
-- **`ModelingEnsemble`** is an enum with a value for each `ensemble` in the
-  manifest.
-- **`CreateModelingRun`** takes everything else from the manifest, so the two
-  can't disagree. It fails at once, before queueing, with:
-  - `INVALID_ARGUMENT` if a required file is missing or one is given twice;
-  - `NOT_FOUND` for an unknown upload;
-  - `ALREADY_EXISTS`, naming the run, if an upload belongs to one. A client that
-    lost an answer can safely call again.
-- **`ListModelingRuns`** is newest first and paged, as for datasets, with an
-  optional `dataset_id`. Filters by person wait for the users work.
-- **`GetModelingRunDownloadUrls`** works like the datasets one.
+- **Everything about a run comes from its manifest**, so the request and the
+  files can't disagree.
+- **`variables` aren't in `ModelingRun`.** There can be hundreds, and a list of
+  runs doesn't need them. They're in the manifest.
+- **Filters** by person wait for the users work.
 
 `valuation_date` is a string because it's a calendar date with no time zone, and
 the public API has no date type yet.

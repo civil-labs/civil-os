@@ -30,6 +30,7 @@ contributions it builds grids from.
 | Who converts files | **The tool.** civil-os checks files and never changes them (owner, 2026-12-15). |
 | Required files | **Manifest, settings, predictions and sales.** Contributions are optional in the format, since some tools can't make them. Model Runner always sends them, and grids need them. |
 | Which model's results | **Only the final one for each group**, such as the ensemble. Comparing the models inside a run stays in the tool. A file for the others can be added later without breaking anything. |
+| Land values | **A run values either whole properties or land alone, and says which.** Every part of the format then explains a land value as fully as a property's: contributions, weights and a ratio study. A land value with nothing behind it couldn't be defended ([Land runs](#land-runs)). |
 | Ensembles | **A run says how each ensemble combined its models, and each row's weights** (owner, 2026-12-31). A median takes each row from the middle model, so neighboring parcels can be explained by different models. Readers need to see that ([Model weights](#model-weights)). |
 | `base_value` | **Written by the tool.** civil-os checks that each row adds up and never fills in the gap, which would hide the errors the check is for ([Adding up](#adding-up)). |
 | Feature values | **A variable names a dataset field if the model saw exactly that value.** Otherwise the run stores the values ([Variables](#variables)). |
@@ -75,6 +76,9 @@ The rules match the draft input sets standard:
   "format_version": "1.0",
   "dataset_id": "3f0c7a52-5d0e-4c55-9a53-0f6f5a3f9f10",
   "derived_from_id": null,
+  "value_kind": "property",
+  "property_run_id": null,
+  "land_method": null,
   "valuation_date": "2026-01-01",
   "tool": {"name": "Model Runner", "version": "0.2.0"},
   "notes": "Second pass, without the 2021 sales.",
@@ -104,6 +108,9 @@ The rules match the draft input sets standard:
 | `format`, `format_version` | As shown. civil-os refuses a version it doesn't know. |
 | `dataset_id` | The dataset the run was made from |
 | `derived_from_id` | The run this one revises, or null. It may be of another dataset. |
+| `value_kind` | `property` if the values are for land and buildings together, or `land` for [land alone](#land-runs) |
+| `property_run_id` | For a land run, the property run that goes with it, or null. It must be a `property` run of the same dataset and valuation date. Always null for a property run. |
+| `land_method` | For a land run, how the land was valued, in words: required. Null for a property run. |
 | `valuation_date` | The date the values are for. Usually the dataset's legal date, but a tool may let its user choose another. |
 | `tool` | What made the run. Both parts are required. |
 | `notes` | Free text, or null |
@@ -122,8 +129,7 @@ about individual sales and the versions of any libraries that matter.
 |---|---|---|
 | `parcel_id` | string | Unique. In the dataset, and in effect on its legal date |
 | `model_group` | string | One of the manifest's groups |
-| `market_value` | number | The final value of the whole property, land and buildings |
-| `land_value` | number or null | Optional column, for a run that values land separately |
+| `value` | number | The final value: of the whole property, or in a land run, of the land as if vacant |
 
 A run needn't value every parcel. Negative values are allowed and counted,
 since a run is a record of what the models said, not a roll.
@@ -138,6 +144,7 @@ since a run is a record of what the models said, not a roll.
 | `fold` | int32 or null | Which test fold held the sale out. Null if it was only trained on. |
 | `held_out_value` | number or null | The final model's value for the sale when it was held out. The column may be left out if no sale is in the ratio study. |
 | `in_ratio_study` | boolean | Whether the tool judged its results on this sale |
+| `is_vacant` | boolean | Whether the tool treated it as a sale of vacant land. Datasets don't say. |
 
 `held_out_value` lets anyone repeat the run's ratio study. The predictions
 can't do that, because the final models trained on the same sales.
@@ -147,13 +154,15 @@ together. A reader can then see whether one fold did much worse, or whether
 related sales were split between training and testing, and another model can be
 tested on the same split.
 
-Two rules keep these columns consistent:
+Three rules keep these columns consistent:
 
 - **A sale in the ratio study has a `held_out_value`.** Otherwise the study
   couldn't be repeated. A tool that doesn't hold sales out sets
   `in_ratio_study` to false for all of them.
 - **A sale with a `held_out_value` has a `fold`.** A tool with a single set of
   test sales gives them all the same number.
+- **In a land run, a sale in the ratio study has `is_vacant` true.** Only a
+  vacant sale's price is a price for land.
 
 The sale's parcels aren't here, because the dataset has them in `sale_parcels`.
 Sales the tool left out aren't here either. The reasons belong in
@@ -169,13 +178,13 @@ models, or the equivalent for linear ones.
 | `parcel_id` | Yes | | |
 | `sale_id` | | Yes | |
 | `base_value` | Yes | Yes | What the contributions are added to |
-| `prediction` | | Yes | The final model's value for the property as it was sold |
+| `prediction` | | Yes | The final model's value for what was sold, as it was then |
 | One per variable | Yes | Yes | What the variable adds. The column has the variable's name. |
 
 - **Rows match exactly:** `contributions_parcels` has the parcels of
   `predictions`, and `contributions_sales` has the sales of `sales`.
 - **`contributions_parcels` has no `prediction`,** since it would repeat
-  `market_value`.
+  `value`.
 - **A null means the variable isn't in any of that group's models.** So within a
   group, a column is either all null or has no nulls. A variable that's only
   missing from the models with weight in a row is 0 there.
@@ -270,6 +279,42 @@ exactly, and a small difference would give a grid the wrong characteristics.
 The draft input sets standard allows fewer dataset fields: those of `parcels`
 and `parcel_geometry`. The names mean the same where both allow them.
 
+### Land runs
+
+A property run can't explain a land value. Its base value isn't split between
+land and buildings, and a variable such as location adds to both. So land
+values come from a run of their own, with `value_kind` `land`. It has the same
+files, checks and rules, and these differences:
+
+- **Each `value` is for the land as if vacant**, whether or not the parcel has
+  buildings. `contributions_parcels` adds up to that land value.
+- **The ratio study uses vacant sales only.**
+- **`property_run_id`** names the property run it goes with, if there is one, so
+  a reader can compare the two. civil-os doesn't compare them. Land can be worth
+  more than the property, for example where a building is due to be demolished,
+  so that's for the person reviewing the roll.
+
+A tool that makes both kinds of value uploads two runs, the property run first.
+
+**How the land was valued** decides what the sales rows hold. In every case,
+`held_out_value` and `prediction` value the same thing as the price the models
+used, so the two can be compared:
+
+| Method | Sales listed | Price used | `held_out_value` and `prediction` |
+|---|---|---|---|
+| A model of vacant sales | Vacant | The sale's | The land |
+| A property model, with the buildings set to zero for each parcel | Vacant and improved | The sale's | What was sold, with any buildings |
+| A model of what's left after subtracting the buildings' value | Vacant and improved | `adjusted_price`, with the buildings taken out | The land |
+
+With the second method, the zeros are values the run made, so those variables
+are stored in the features files. The contributions add up, but they start from
+the average property and take the buildings off, which is a weaker explanation
+than a model of land alone. `land_method` tells the reader which method it was.
+civil-os stores it but can't check it.
+
+A land table set also explains its land values, and a roll can cite one
+directly. A land run is for land values that come from a model.
+
 ### What opengrids gets
 
 `contributions_sales` holds what opengrids needs for each sale: a money column
@@ -280,6 +325,7 @@ has to:
 - take characteristics from the fields named in `variables`, or from the
   features files;
 - tell opengrids that its sale key is `sale_id`;
+- for a grid of land values, use a land run and only its vacant sales;
 - allow for mixed models. opengrids fits each rate, such as money per square
   metre, over a pool of sales. If different models explain those sales, the rate
   may match none of them. The weights show when that happens. What to do about
@@ -369,11 +415,11 @@ because these numbers barely compress. With 30 variables that's 24 MB for
 In the `real_property_assessment` schema. Runs are never changed or deleted.
 
 **`modeling_runs`:** `modeling_run_id`, `public_id`, `modeling_dataset_id`,
-`derived_from_id`, `valuation_date`, `format_version`, `tool_name`,
-`tool_version`, `notes`, `operation_id` (unique), `created_at`,
-`system_updated_at`, `trace_id`. The dataset and the earlier run are foreign
-keys, since they're in the same module. So a dataset can't be deleted while a
-run uses it.
+`derived_from_id`, `value_kind`, `property_run_id`, `land_method`,
+`valuation_date`, `format_version`, `tool_name`, `tool_version`, `notes`,
+`operation_id` (unique), `created_at`, `system_updated_at`, `trace_id`. The
+dataset, the earlier run and the property run are foreign keys, since they're in
+the same module. So a dataset can't be deleted while a run uses it.
 
 **`modeling_run_model_groups`:** `modeling_run_id`, `position`, `group_id`,
 `name`, `models` (`text[]`), `ensemble`, `ensemble_description`, `parcel_count`,
@@ -419,13 +465,16 @@ message ModelingRun {
   string id = 1;
   string dataset_id = 2;
   optional string derived_from_id = 3;
-  string valuation_date = 4;  // YYYY-MM-DD
-  string format_version = 5;
-  ModelingTool tool = 6;
-  optional string notes = 7;
-  repeated ModelingRunModelGroup model_groups = 8;
-  repeated ModelingRunFile files = 9;
-  google.protobuf.Timestamp create_time = 10;
+  ModelingRunValueKind value_kind = 4;  // PROPERTY or LAND
+  optional string property_run_id = 5;  // Only for LAND
+  optional string land_method = 6;  // Always set for LAND
+  string valuation_date = 7;  // YYYY-MM-DD
+  string format_version = 8;
+  ModelingTool tool = 9;
+  optional string notes = 10;
+  repeated ModelingRunModelGroup model_groups = 11;
+  repeated ModelingRunFile files = 12;
+  google.protobuf.Timestamp create_time = 13;
 }
 
 message ModelingRunModelGroup {
@@ -447,6 +496,7 @@ message ModelingRunModelGroup {
 ```
 
 - **`ModelingRunFileName`** is an enum with a value for each file.
+- **`ModelingRunValueKind`** is an enum with a value for each `value_kind`.
 - **`ModelingEnsemble`** is an enum with a value for each `ensemble` in the
   manifest.
 - **`CreateModelingRun`** takes everything else from the manifest, so the two
@@ -511,9 +561,12 @@ are close, but it needs to:
 - write each ensemble row's model weights, worked out from the models' values the
   way openavmkit does, which doesn't save them;
 - add each sale's held-out value, which it calculates but doesn't store;
-- rename `price_time_adjusted`, and move its settings and sale decisions to
-  `settings.json`;
+- rename `price_time_adjusted` and `market_value`, and add `is_vacant`;
+- move its settings and sale decisions to `settings.json`;
 - leave out its log, which isn't part of the format.
+
+It values whole properties only, so it uploads property runs. Land runs need a
+land model there first, which is that repo's work.
 
 Runs finished before that change don't have the feature values, so they need to
 be run again to be published.
@@ -532,6 +585,9 @@ exporter:
 - an `other` ensemble is refused without an `ensemble_description`, and accepted
   with one and no weights files;
 - a mean with unequal weights is accepted;
+- a land run is recorded with the property run it names, and refused if that's a
+  land run or of another dataset or valuation date, if it has no `land_method`,
+  or if its ratio study has a sale that isn't vacant;
 - a median's or mean's weights are refused if a parcel or sale is missing, or its
   weights don't add up to 1;
 - a parcel retired before the legal date is refused in `predictions`, but a sale
@@ -559,7 +615,8 @@ from the downloads with a pinned opengrids.
    variables described above.
 5. A real Model Runner run, on synthetic data, is accepted. This is checked with
    a hand-written conversion before Model Runner's own work starts, so the
-   format can still change cheaply.
+   format can still change cheaply. A land run written by hand from the same
+   data is accepted too, and opengrids builds a land grid from it.
 6. The README documents the format, with a small sample run.
 7. Part 2 of the AWS check passes in the first environment.
 
@@ -572,6 +629,8 @@ from the downloads with a pinned opengrids.
   work. Filtering by valuation date and model waits until there are enough runs
   to need it.
 - **Input sets** (items 6 to 8, and 10) have their own spec.
+- **Land values are runs of their own.** The workflow intent had a run's
+  predictions hold a land value beside the market value.
 
 ## Out of scope
 

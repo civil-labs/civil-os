@@ -18,6 +18,7 @@ one port.
 | `civil.public.parties.v1` | `PartiesService` | Parties (owners, grantors, grantees) by ID, each with the legal bounds and `etag` of the row it was read from, and the parties with a mailing address (paginated). See [Parties without a mailing address](#parties-without-a-mailing-address). Writes: `CreateParty`, `CorrectParty`, `ChangeParty`, `RetireParty`, `VoidParty`, `MovePartyBoundary`, `RemovePartyBoundary` (see [Writes](#writes)). |
 | `civil.public.operations.v1` | `OperationsService` | Long-running operations: `GetOperation`, `ListOperations` (newest first, by kind or state, paginated) and `CancelOperation`. The reads accept Connect GET. See [Long-running operations](#long-running-operations). |
 | `civil.public.modeling.v1` | `ModelingDatasetsService` | Modeling datasets, snapshots of parcels, improvements, sales and prior values as Parquet files: `CreateModelingDataset` (starts an operation), `GetModelingDataset`, `ListModelingDatasets` (newest first, paginated) and `GetModelingDatasetDownloadUrls`. The reads accept Connect GET. See [Modeling datasets](#modeling-datasets). |
+| `civil.public.modeling.v1` | `ModelingRunsService` | Modeling runs, the values and explanations a modeling tool made from a dataset, as files it uploads: `CreateModelingRunUploadUrls`, `CreateModelingRun` (starts an operation), `GetModelingRun`, `ListModelingRuns` (newest first, by dataset or value kind, paginated) and `GetModelingRunDownloadUrls`. The reads accept Connect GET. See [Modeling runs](#modeling-runs). |
 | `civil.public.instance.v1` | `InstanceService` | Instance metadata and auth issuer (no token needed) |
 
 Three packages only hold messages that other services share:
@@ -233,8 +234,9 @@ APIs that can return many results are paginated with cursors.
 `ImprovementsService.GetImprovementsByAddressId` and
 `PartiesService.GetPartiesByAddressId`),
 `ParcelsService.SearchParcelsAddresses`,
-`OperationsService.ListOperations` and
-`ModelingDatasetsService.ListModelingDatasets`. They share these rules:
+`OperationsService.ListOperations`,
+`ModelingDatasetsService.ListModelingDatasets` and
+`ModelingRunsService.ListModelingRuns`. They share these rules:
 
 - **Request:** `optional int32 first` (the page size) and
   `optional string after` (a cursor from a previous page).
@@ -268,7 +270,8 @@ APIs that can return many results are paginated with cursors.
 Work that takes minutes, such as making a modeling dataset, runs in the
 background. The RPC that starts it lives on its domain's service and
 returns at once with an `Operation` (`civil.public.operations.v1`).
-`ModelingDatasetsService.CreateModelingDataset` is the first.
+`ModelingDatasetsService.CreateModelingDataset` and
+`ModelingRunsService.CreateModelingRun` are the ones so far.
 
 To follow an operation:
 
@@ -297,7 +300,7 @@ as `core.operation_retention`) and `state`, and is paginated (see
 
 Finished operations are kept for 30 days by default, then deleted:
 `GetOperation` is `NOT_FOUND` after that. What an operation made, such as a
-dataset, is kept. Instances without job-runner answer `CancelOperation` and
+dataset or a run, is kept. Instances without job-runner answer `CancelOperation` and
 the RPCs that start work with `UNAVAILABLE`, and run no jobs.
 
 For now, any caller the instance's policy allows can read and cancel any
@@ -538,6 +541,292 @@ Check the major version, and the minor only when you need something added
 since. `properties.*` columns differ between offices and datasets, and aren't
 part of the version.
 
+## Modeling runs
+
+A modeling run is the result of fitting models to a
+[modeling dataset](#modeling-datasets): a value for each parcel, and what's
+needed to explain and check those values. Any tool can upload one.
+`ModelingRunsService` (`civil.public.modeling.v1`) checks each run against its
+dataset before recording it, so every recorded run can be read the same way.
+
+**Uploading one.**
+
+1. Call `CreateModelingRunUploadUrls` with each file's `name`, size, content
+   type and SHA-256. JSON files are `application/json`, and Parquet files
+   `application/vnd.apache.parquet`.
+2. Upload each file to its URL within 15 minutes (see
+   [Uploading](#uploading-and-downloading-files)). Ask again for one that
+   expires.
+3. Call `CreateModelingRun` with the upload IDs, within 7 days. It's safe to
+   retry: the same uploads never make two runs.
+4. Follow the operation it returns (see
+   [Long-running operations](#long-running-operations)). Its `response` is the
+   `ModelingRun`.
+
+**When the files break a rule**, the operation fails with `INVALID_ARGUMENT`
+and there's no run. Its `error.details` holds a `google.rpc.BadRequest` with up
+to 100 problems, found in one pass. Each `field` is a file and column, such as
+`predictions.value`, or a manifest key, such as `manifest.revises_id`. Each
+`description` says what's wrong, in how many rows, with up to 5 example IDs. Fix
+them all and upload every file again. This package doesn't include
+`google.rpc.BadRequest`, so a client needs its generated code to read one.
+
+**Reading runs.** A run never changes. `GetModelingRun` returns one, and
+`ListModelingRuns` lists them newest first, optionally for one `dataset_id`, one
+`value_kind`, or both. `GetModelingRunDownloadUrls` returns signed URLs for its
+files. The three reads accept Connect GET. Instances without job-runner answer
+the two uploading RPCs with `UNAVAILABLE`.
+
+### Run files and columns
+
+This is **format version `1.0`**. Upload each Parquet file under the name here,
+and `manifest` and `settings` as JSON.
+
+| File | One row per | Columns |
+|---|---|---|
+| `predictions` | valued parcel | `parcel_id` string, `model_group` string, `value` number, `allocation_area` string (allocation runs only) |
+| `sales` | sale the models used | `sale_id` string, `model_group` string, `adjusted_price` number?, `fold` int32?, `held_out_value` number? (may be left out), `in_ratio_study` boolean, `is_vacant` boolean |
+| `allocations` | allocation area | `allocation_area` string, `land_share` number, `typical_value` number, `typical_land_area_sq_m` number |
+| `contributions_parcels` | valued parcel | `parcel_id` string, `base_value` number, then a number? for each variable |
+| `contributions_sales` | sale in `sales` | `sale_id` string, `base_value` number, `prediction` number, then a number? for each variable |
+| `parcel_features` | valued parcel | `parcel_id` string, then a value? for each run-made variable |
+| `sale_features` | sale in `sales` | `sale_id` string, then a value? for each run-made variable |
+| `parcel_model_weights` | valued parcel and model | `parcel_id` string, `model` string, `weight` number |
+| `sale_model_weights` | sale and model | `sale_id` string, `model` string, `weight` number |
+
+- **Every run has** `manifest`, `settings`, `predictions` and `sales`.
+  `contributions_parcels` and `contributions_sales` are optional. The others are
+  required when the run needs them, as below, and refused when it doesn't.
+- **Names are exact.** An unlisted file, column or manifest key is an error.
+- **IDs** are the dataset's `parcel_id` and `sale_id`: lower-case UUIDs, as
+  strings. Each appears once in a file, except in the weights files.
+- **A number** may be `float`, `double` or `decimal`. Money is in the dataset's
+  currency. `NaN` and infinity are errors.
+- **Only columns marked `?`** can hold nulls.
+- **Encodings** may be any of Parquet's except `DELTA_BYTE_ARRAY`, which common
+  tools don't use by default.
+- **Row order** doesn't matter.
+- **No personal data:** no names of owners, buyers or sellers in any file,
+  including `settings` and `notes`.
+- **Limits:** 1 MiB for `manifest`, 10 MiB for `settings`, and 5000 MiB and 500
+  columns for each Parquet file.
+
+**`predictions`** holds the final value of each parcel the run valued. Each
+parcel must be in the dataset, and in effect on its `legal_as_of`. A run needn't
+value every parcel. Negative values are allowed, and counted.
+
+**`sales`** holds the sales the models used:
+
+- `adjusted_price` is the price the models used, if it isn't the dataset's.
+- `fold` is the test fold that held the sale out, and null if it was only
+  trained on. Sales with the same number were held out together.
+- `held_out_value` is the final model's value for the sale when it was held out.
+  A sale with one has a `fold`.
+- `in_ratio_study` says whether the tool judged its results on this sale. If so,
+  the sale has a `held_out_value`. Use that for a ratio study, never
+  `predictions`, whose models trained on the same sales.
+- `is_vacant` says whether the tool treated it as a sale of vacant land.
+
+**The contributions files** say how much each variable adds to each value, in
+money, such as SHAP values. They have a row for every row of `predictions` and
+`sales`.
+
+- `base_value` plus the row's contributions should equal the value: `value` in
+  `predictions`, or `prediction`, the final model's value for what was sold.
+- A row is **off** if the gap is more than 5% of the value (or of 1, if the value
+  is smaller than that). A file is refused if more than 1% of a group's rows are
+  off, and more than one row is. The run records each group's largest gap and
+  its number of rows off.
+- A null means the variable isn't in any of that group's models, so within a
+  group a column is all null or has none.
+- A categorical variable is one column. Add its categories' columns together.
+
+**The weights files** are for groups whose `ensemble` is `median`, `mean` or
+`local`. `parcel_model_weights` goes with `contributions_parcels`, and
+`sale_model_weights` with `contributions_sales`. They give each model's weight in
+each row's value. A row's weights are more than 0 and add up to 1. Models with no
+weight in a row aren't listed.
+
+**The features files** hold the values of the run-made variables (see
+[The manifest](#the-manifest)). `parcel_features` is required if there are any,
+and `sale_features` if there's also a `contributions_sales`.
+
+**`settings`** is the tool's own settings, as any JSON object. It should be
+enough to repeat the run in that tool. civil-os stores it without reading it.
+
+### The manifest
+
+| Key | Meaning |
+|---|---|
+| `format`, `format_version` | `civil-os.modeling-run` and `1.0` |
+| `dataset_id` | The dataset the run was made from |
+| `revises_id` | The run this one is a new version of, or null. It has the same `value_kind`, and may be of another dataset. |
+| `value_kind` | `property` for the values of land and buildings together, or `land` for [land alone](#land-runs) |
+| `property_run_id`, `land_method`, `land_method_description` | For [land runs](#land-runs). Null for a property run. |
+| `valuation_date` | The date the values are for, as `YYYY-MM-DD` |
+| `tool` | The `name` and `version` of what made the run |
+| `notes` | Free text, or null |
+| `model_groups` | Each group of parcels modeled together: the `id` used in the files, its `name`, and the `models` behind its final value. With more than one model, `ensemble` is `median`, `mean` (weighted or not), `local` (one model chosen by location) or `other`. `ensemble_description` is required for `other`. |
+| `variables` | Every variable in the final models. Empty only if the run has no contributions. |
+
+A variable's `name` is its column's name: lower-case letters, digits and
+underscores, starting with a letter. It has a `label` to show people, a `type`
+(`number`, `boolean` or `string`), and a `field` that says where its values are:
+
+- **`"source": "dataset"`**: the model saw exactly the dataset's value, as of
+  `legal_as_of`, or the day of the sale. `name` is a field of `parcels`,
+  `land_uses`, `land_use_types` or `neighborhoods`, or a number in
+  `parcel_geometry`, such as `parcels.land_area_sq_m`. One of `neighborhoods`
+  also has a `neighborhood_definition_id`.
+- **`"source": "run"`**: the run worked the value out, such as by adding up a
+  parcel's buildings, and stores it in the features files. It needs a
+  `description` of how, and may have a `unit`.
+
+### Land runs
+
+A property run can't explain a land value, so land values have a run of their
+own, with `value_kind` `land`. Each `value` is for the land as if vacant, and
+only vacant sales can be in the ratio study. `property_run_id` may name the
+property run it goes with, of the same dataset and `valuation_date`.
+
+`land_method` says how the land was valued. `held_out_value` and `prediction`
+always value the same thing as the price used:
+
+| `land_method` | How it works | Rules for `sales` |
+|---|---|---|
+| `vacant_sales` | A model of vacant sales | Every sale has `is_vacant` true |
+| `buildings_zeroed` | A property model, with each parcel's buildings set to zero | |
+| `residual` | A model of what's left after subtracting the buildings' value | A sale that isn't vacant has an `adjusted_price`, with the buildings taken out |
+| `allocation` | A share of what's typical in each area, spread by land size | As for `residual`. There may be no sales. |
+| `other` | Anything else | |
+
+`land_method_description` is required for `allocation` and `other`.
+
+An `allocation` run has an `allocations` file, with the numbers behind each
+area's land rate: `land_share` × `typical_value` ÷ `typical_land_area_sq_m`. Its
+areas are exactly those in `predictions.allocation_area`. A share is more than 0
+and at most 1. A share of each parcel's own value isn't an allocation: use
+`other`.
+
+### A sample run
+
+Three houses, valued by the median of three models. An empty cell is a null.
+
+`manifest`:
+
+```json
+{
+  "format": "civil-os.modeling-run",
+  "format_version": "1.0",
+  "dataset_id": "3f0c7a52-5d0e-4c55-9a53-0f6f5a3f9f10",
+  "revises_id": null,
+  "value_kind": "property",
+  "property_run_id": null,
+  "land_method": null,
+  "land_method_description": null,
+  "valuation_date": "2026-01-01",
+  "tool": {"name": "Example tool", "version": "1.0.0"},
+  "notes": null,
+  "model_groups": [
+    {"id": "houses", "name": "Houses", "models": ["gbm", "mra", "multi_mra"], "ensemble": "median", "ensemble_description": null}
+  ],
+  "variables": [
+    {
+      "name": "land_area_sq_m",
+      "label": "Land area",
+      "type": "number",
+      "field": {"source": "dataset", "name": "parcels.land_area_sq_m"}
+    },
+    {
+      "name": "bldg_area_sq_m",
+      "label": "Building area",
+      "type": "number",
+      "field": {"source": "run", "unit": "sq_m"},
+      "description": "Sum of improvements.area_sq_m over the parcel's buildings"
+    }
+  ]
+}
+```
+
+`settings`:
+
+```json
+{"seed": 7, "folds": 5}
+```
+
+`predictions`:
+
+| parcel_id | model_group | value |
+|---|---|---|
+| 00000000-0000-4000-8000-000000000001 | houses | 254000 |
+| 00000000-0000-4000-8000-000000000002 | houses | 198000 |
+| 00000000-0000-4000-8000-000000000003 | houses | 310000 |
+
+`sales`, of which the last was only trained on:
+
+| sale_id | model_group | adjusted_price | fold | held_out_value | in_ratio_study | is_vacant |
+|---|---|---|---|---|---|---|
+| 11111111-0000-4000-8000-000000000001 | houses | | 0 | 249000 | true | false |
+| 11111111-0000-4000-8000-000000000002 | houses | 201500 | 1 | 206000 | true | false |
+| 11111111-0000-4000-8000-000000000003 | houses | | | | false | false |
+
+`contributions_parcels`. The first row is 240000 + 6000 + 8000 = 254000, the
+parcel's value:
+
+| parcel_id | base_value | land_area_sq_m | bldg_area_sq_m |
+|---|---|---|---|
+| 00000000-0000-4000-8000-000000000001 | 240000 | 6000 | 8000 |
+| 00000000-0000-4000-8000-000000000002 | 240000 | -12000 | -30000 |
+| 00000000-0000-4000-8000-000000000003 | 240000 | 20000 | 50000 |
+
+`contributions_sales`:
+
+| sale_id | base_value | prediction | land_area_sq_m | bldg_area_sq_m |
+|---|---|---|---|---|
+| 11111111-0000-4000-8000-000000000001 | 240000 | 251000 | 6000 | 5000 |
+| 11111111-0000-4000-8000-000000000002 | 240000 | 198000 | -12000 | -30000 |
+| 11111111-0000-4000-8000-000000000003 | 240000 | 300000 | 15000 | 45000 |
+
+`parcel_features`:
+
+| parcel_id | bldg_area_sq_m |
+|---|---|
+| 00000000-0000-4000-8000-000000000001 | 150 |
+| 00000000-0000-4000-8000-000000000002 | 95 |
+| 00000000-0000-4000-8000-000000000003 | 240 |
+
+`sale_features`:
+
+| sale_id | bldg_area_sq_m |
+|---|---|
+| 11111111-0000-4000-8000-000000000001 | 145 |
+| 11111111-0000-4000-8000-000000000002 | 95 |
+| 11111111-0000-4000-8000-000000000003 | 235 |
+
+`parcel_model_weights`. Each value is the middle model's, so that model has all
+the weight:
+
+| parcel_id | model | weight |
+|---|---|---|
+| 00000000-0000-4000-8000-000000000001 | gbm | 1 |
+| 00000000-0000-4000-8000-000000000002 | mra | 1 |
+| 00000000-0000-4000-8000-000000000003 | multi_mra | 1 |
+
+`sale_model_weights`:
+
+| sale_id | model | weight |
+|---|---|---|
+| 11111111-0000-4000-8000-000000000001 | gbm | 1 |
+| 11111111-0000-4000-8000-000000000002 | mra | 1 |
+| 11111111-0000-4000-8000-000000000003 | gbm | 1 |
+
+### Run format versions
+
+`format_version` is `<major>.<minor>`. A new optional key or file raises the
+minor version. Anything that would break a reader or an uploader raises the
+major version, and is a breaking change to this API. civil-os refuses a version
+it doesn't know.
+
 ## Vector tiles
 
 Map tiles aren't part of this protobuf API. The gateway serves them over plain
@@ -557,8 +846,9 @@ Until then, treat `get_parcel_tiles` as the only supported source.
 ## Uploading and downloading files
 
 Features that store files have their own RPCs: to ask for an upload URL and
-to use the upload, or to download. [Modeling datasets](#modeling-datasets),
-the first, are only downloaded. They share the messages in `civil.public.storage.v1`. Files go straight between the client
+to use the upload, or to download. [Modeling runs](#modeling-runs) are
+uploaded and downloaded, and [modeling datasets](#modeling-datasets) are only
+downloaded. They share the messages in `civil.public.storage.v1`. Files go straight between the client
 and the store through signed URLs, never through the API, and the server
 chooses every object key.
 

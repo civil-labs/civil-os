@@ -4,7 +4,7 @@
 |---|---|
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-16 |
-| **Status** | Draft, written while building job-runner ([`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md)), at the owner's request. Accepted when merged. |
+| **Status** | Draft, written while building job-runner ([`../batch-jobs/spec.md`](../batch-jobs/spec.md)), at the owner's request. Accepted when merged. **Changed by the spec** ([`spec.md`](spec.md)): the owner chose `/readyz` and `/livez` in place of `/health` on 2027-01-01. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 
 ## Problem

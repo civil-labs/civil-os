@@ -190,6 +190,8 @@ func fixStrings(m protoreflect.Message) {
 func validString(fd protoreflect.FieldDescriptor) string {
 	name := string(fd.Name())
 	switch {
+	case strings.HasSuffix(string(fd.FullName()), ".storage.v1.Checksum.value"):
+		return strings.Repeat("ab", 32)
 	case name == "id" || strings.HasSuffix(name, "_id") || strings.HasSuffix(name, "_ids"):
 		return testutil.ParcelID(int(fd.Number()))
 	case strings.Contains(name, "value") || strings.Contains(name, "price"):
@@ -353,6 +355,7 @@ var publicServices = []string{
 	affordancesv1connect.AffordancesServiceName,
 	publicoperationsv1connect.OperationsServiceName,
 	publicmodelingv1connect.ModelingDatasetsServiceName,
+	publicmodelingv1connect.ModelingRunsServiceName,
 }
 
 // localMethods answer without calling the mesh.
@@ -807,16 +810,22 @@ func TestTileProxy(t *testing.T) {
 	}
 }
 
+// The gateway is ready with nothing behind it. The old /health is gone.
 func TestHealth(t *testing.T) {
-	g := startGateway(t, nil)
-	res, err := http.Get(g.url + "/health")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-	if res.StatusCode != http.StatusOK || !strings.Contains(string(body), `"OK"`) {
-		t.Errorf("status %d body %s", res.StatusCode, body)
+	g := startGateway(t, func(c *Config) {
+		const nothing = "127.0.0.1:1"
+		c.DBReaderHost, c.DBWriterHost, c.JobRunnerHost, c.TileServerHost = nothing, nothing, nothing, nothing
+		c.IDPHost = nothing
+	})
+	for path, want := range map[string]int{"/readyz": 200, "/livez": 200, "/health": 404} {
+		res, err := http.Get(g.url + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != want {
+			t.Errorf("%s status %d, want %d", path, res.StatusCode, want)
+		}
 	}
 }
 

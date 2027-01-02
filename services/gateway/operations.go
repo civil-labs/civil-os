@@ -6,6 +6,7 @@ import (
 	"log/slog"
 
 	"connectrpc.com/connect"
+	_ "google.golang.org/genproto/googleapis/rpc/errdetails" // writing an operation's error as JSON needs its details' types
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/anypb"
 
@@ -27,6 +28,7 @@ type OperationServer struct {
 // one. A kind with a response adds its mapping here.
 var operationResponses = map[protoreflect.FullName]func(*anypb.Any) (*anypb.Any, error){
 	(&meshmodelingv1.ModelingDataset{}).ProtoReflect().Descriptor().FullName(): mapModelingDatasetResponse,
+	(&meshmodelingv1.ModelingRun{}).ProtoReflect().Descriptor().FullName():     mapModelingRunResponse,
 }
 
 func (s *OperationServer) GetOperation(

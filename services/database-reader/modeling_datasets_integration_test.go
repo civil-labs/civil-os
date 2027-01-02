@@ -21,6 +21,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/envconfig"
 	modelingv1 "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/modeling/v1"
 	"github.com/civil-labs/civil-os/internal/modelingdatasets"
+	"github.com/civil-labs/civil-os/internal/modelingruns"
 	"github.com/civil-labs/civil-os/internal/objectstore"
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
@@ -196,6 +197,7 @@ func TestGetModelingDatasetDownloadUrls(t *testing.T) {
 	weed := tu.StartSeaweedFS(t)
 	store, err := openStore(context.Background(), envconfig.FromMap(map[string]string{
 		objectstore.SettingName(service, modelingdatasets.Purpose): weed.BucketURL(weed.NewBucket(t)),
+		objectstore.SettingName(service, modelingruns.Purpose):     weed.BucketURL(weed.NewBucket(t)),
 	}))
 	if err != nil {
 		t.Fatal(err)

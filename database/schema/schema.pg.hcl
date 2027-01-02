@@ -6201,6 +6201,487 @@ table "modeling_dataset_files" {
   }
 }
 
+// Modeling runs: the values a tool's models gave a dataset's parcels, with the
+// evidence behind them (docs/archive/modeling-runs/spec.md, Tables). A run, its groups
+// and its files are recorded in one transaction and never change, so no history
+// twin.
+table "modeling_runs" {
+  schema = schema.real_property_assessment
+
+  column "modeling_run_id" {
+    type = bigint
+    null = false
+
+    identity {
+      generated = ALWAYS
+    }
+  }
+
+  column "public_id" {
+    type    = uuid
+    null    = false
+    default = sql("gen_random_uuid()")
+  }
+
+  column "modeling_dataset_id" {
+    type = bigint
+    null = false
+  }
+
+  // The run this one is a new version of.
+  column "revises_id" {
+    type = bigint
+    null = true
+  }
+
+  // What the values are for: whole properties, or land alone.
+  column "value_kind" {
+    type = text
+    null = false
+  }
+
+  // The property run that goes with a land run.
+  column "property_run_id" {
+    type = bigint
+    null = true
+  }
+
+  column "land_method" {
+    type = text
+    null = true
+  }
+
+  column "land_method_description" {
+    type = text
+    null = true
+  }
+
+  // A calendar date, with no time zone.
+  column "valuation_date" {
+    type = date
+    null = false
+  }
+
+  // The version of the run's files, <major>.<minor>.
+  column "format_version" {
+    type = text
+    null = false
+  }
+
+  column "tool_name" {
+    type = text
+    null = false
+  }
+
+  column "tool_version" {
+    type = text
+    null = false
+  }
+
+  column "notes" {
+    type = text
+    null = true
+  }
+
+  // The public_id of the operation that recorded the run. No foreign key:
+  // operations are deleted after their retention.
+  column "operation_id" {
+    type = uuid
+    null = false
+  }
+
+  column "created_at" {
+    type    = timestamptz
+    null    = false
+    default = sql("now()")
+  }
+
+  column "system_updated_at" {
+    type    = timestamptz
+    null    = false
+    default = sql("now()")
+  }
+
+  column "trace_id" {
+    type = varchar(32)
+    null = false
+  }
+
+  primary_key {
+    columns = [column.modeling_run_id]
+  }
+
+  foreign_key "fk_modeling_dataset_id" {
+    columns     = [column.modeling_dataset_id]
+    ref_columns = [table.modeling_datasets.column.modeling_dataset_id]
+    on_delete   = RESTRICT
+  }
+
+  foreign_key "fk_revises_id" {
+    columns     = [column.revises_id]
+    ref_columns = [table.modeling_runs.column.modeling_run_id]
+    on_delete   = RESTRICT
+  }
+
+  foreign_key "fk_property_run_id" {
+    columns     = [column.property_run_id]
+    ref_columns = [table.modeling_runs.column.modeling_run_id]
+    on_delete   = RESTRICT
+  }
+
+  index "idx_modeling_runs_public_id" {
+    unique  = true
+    columns = [column.public_id]
+  }
+
+  // One run per operation, so a retry never records a second one.
+  index "idx_modeling_runs_operation_id" {
+    unique  = true
+    columns = [column.operation_id]
+  }
+
+  // ListModelingRuns: newest first.
+  index "idx_modeling_runs_list" {
+    on {
+      column = column.created_at
+      desc   = true
+    }
+    on {
+      column = column.modeling_run_id
+      desc   = true
+    }
+  }
+
+  // ListModelingRuns for one dataset. Also serves the foreign key.
+  index "idx_modeling_runs_dataset_list" {
+    on {
+      column = column.modeling_dataset_id
+    }
+    on {
+      column = column.created_at
+      desc   = true
+    }
+    on {
+      column = column.modeling_run_id
+      desc   = true
+    }
+  }
+
+  check "chk_modeling_runs_value_kind" {
+    expr = "value_kind IN ('property', 'land')"
+  }
+
+  // Null passes: chk_modeling_runs_land_method says when it may be.
+  check "chk_modeling_runs_land_method_values" {
+    expr = "land_method IN ('vacant_sales', 'buildings_zeroed', 'residual', 'allocation', 'other')"
+  }
+
+  check "chk_modeling_runs_land_method" {
+    expr = "(value_kind = 'land') = (land_method IS NOT NULL)"
+  }
+
+  // Required for two methods, and never set without a method.
+  check "chk_modeling_runs_land_method_description" {
+    expr = "(land_method IS NOT NULL OR land_method_description IS NULL) AND (land_method NOT IN ('allocation', 'other') OR land_method_description IS NOT NULL)"
+  }
+
+  check "chk_modeling_runs_property_run" {
+    expr = "property_run_id IS NULL OR value_kind = 'land'"
+  }
+
+  check "chk_modeling_runs_format_version" {
+    expr = "format_version ~ '^[0-9]+\\.[0-9]+$'"
+  }
+}
+
+// A run's model groups, in its manifest's order.
+table "modeling_run_model_groups" {
+  schema = schema.real_property_assessment
+
+  column "modeling_run_model_group_id" {
+    type = bigint
+    null = false
+
+    identity {
+      generated = ALWAYS
+    }
+  }
+
+  column "public_id" {
+    type    = uuid
+    null    = false
+    default = sql("gen_random_uuid()")
+  }
+
+  column "modeling_run_id" {
+    type = bigint
+    null = false
+  }
+
+  // From 0, in the manifest's order.
+  column "position" {
+    type = integer
+    null = false
+  }
+
+  // The group's ID in the run's files. It has no meaning outside the run.
+  column "group_key" {
+    type = text
+    null = false
+  }
+
+  column "name" {
+    type = text
+    null = false
+  }
+
+  column "models" {
+    type = sql("text[]")
+    null = false
+  }
+
+  column "ensemble" {
+    type = text
+    null = true
+  }
+
+  column "ensemble_description" {
+    type = text
+    null = true
+  }
+
+  column "parcel_count" {
+    type = bigint
+    null = false
+  }
+
+  // How many of the parcels' values are below zero.
+  column "negative_value_count" {
+    type = bigint
+    null = false
+  }
+
+  column "sale_count" {
+    type = bigint
+    null = false
+  }
+
+  // How well the contributions add up (docs/archive/modeling-runs/spec.md, Adding up).
+  // Each pair is null when the run doesn't have that contributions file.
+  column "parcel_largest_gap_ratio" {
+    type = double_precision
+    null = true
+  }
+
+  column "parcel_rows_off_count" {
+    type = bigint
+    null = true
+  }
+
+  column "sale_largest_gap_ratio" {
+    type = double_precision
+    null = true
+  }
+
+  column "sale_rows_off_count" {
+    type = bigint
+    null = true
+  }
+
+  primary_key {
+    columns = [column.modeling_run_model_group_id]
+  }
+
+  foreign_key "fk_modeling_run_id" {
+    columns     = [column.modeling_run_id]
+    ref_columns = [table.modeling_runs.column.modeling_run_id]
+    on_delete   = RESTRICT
+  }
+
+  index "idx_modeling_run_model_groups_public_id" {
+    unique  = true
+    columns = [column.public_id]
+  }
+
+  // Also finds a run's groups in order, for reads and the foreign key.
+  index "idx_modeling_run_model_groups_run_position" {
+    unique  = true
+    columns = [column.modeling_run_id, column.position]
+  }
+
+  index "idx_modeling_run_model_groups_run_key" {
+    unique  = true
+    columns = [column.modeling_run_id, column.group_key]
+  }
+
+  check "chk_modeling_run_model_groups_models" {
+    expr = "cardinality(models) > 0 AND array_position(models, NULL) IS NULL"
+  }
+
+  // Null passes: chk_modeling_run_model_groups_ensemble says when it may be.
+  check "chk_modeling_run_model_groups_ensemble_values" {
+    expr = "ensemble IN ('median', 'mean', 'local', 'other')"
+  }
+
+  check "chk_modeling_run_model_groups_ensemble" {
+    expr = "(cardinality(models) > 1) = (ensemble IS NOT NULL)"
+  }
+
+  check "chk_modeling_run_model_groups_ensemble_description" {
+    expr = "(ensemble IS NOT NULL OR ensemble_description IS NULL) AND (ensemble <> 'other' OR ensemble_description IS NOT NULL)"
+  }
+
+  check "chk_modeling_run_model_groups_counts" {
+    expr = "position >= 0 AND parcel_count > 0 AND sale_count >= 0 AND negative_value_count BETWEEN 0 AND parcel_count"
+  }
+
+  check "chk_modeling_run_model_groups_parcel_gaps" {
+    expr = "(parcel_largest_gap_ratio IS NULL) = (parcel_rows_off_count IS NULL) AND parcel_largest_gap_ratio >= 0 AND parcel_rows_off_count BETWEEN 0 AND parcel_count"
+  }
+
+  check "chk_modeling_run_model_groups_sale_gaps" {
+    expr = "(sale_largest_gap_ratio IS NULL) = (sale_rows_off_count IS NULL) AND sale_largest_gap_ratio >= 0 AND sale_rows_off_count BETWEEN 0 AND sale_count"
+  }
+}
+
+// The catalog of run files (docs/archive/object-storage/spec.md, Catalog rows).
+// A row is inserted as pending when its upload URL is issued, before there's a
+// run. The storage package inserts it, and the name is set after.
+table "modeling_run_files" {
+  schema = schema.real_property_assessment
+
+  column "modeling_run_file_id" {
+    type = bigint
+    null = false
+
+    identity {
+      generated = ALWAYS
+    }
+  }
+
+  // The upload ID, and the last part of the object's key.
+  column "public_id" {
+    type    = uuid
+    null    = false
+    default = sql("gen_random_uuid()")
+  }
+
+  column "modeling_run_id" {
+    type = bigint
+    null = true
+  }
+
+  // manifest, predictions and so on, as in the spec, without the extension.
+  column "name" {
+    type = text
+    null = true
+  }
+
+  // Null for the manifest and settings.
+  column "row_count" {
+    type = bigint
+    null = true
+  }
+
+  column "object_key" {
+    type = text
+    null = true
+  }
+
+  column "status" {
+    type = text
+    null = false
+  }
+
+  column "size_bytes" {
+    type = bigint
+    null = false
+  }
+
+  // No check lists the algorithms, so adding one needs no migration.
+  column "checksum_algorithm" {
+    type = text
+    null = false
+  }
+
+  column "checksum" {
+    type = bytea
+    null = false
+  }
+
+  column "content_type" {
+    type = text
+    null = false
+  }
+
+  column "created_at" {
+    type    = timestamptz
+    null    = false
+    default = sql("now()")
+  }
+
+  column "recorded_at" {
+    type = timestamptz
+    null = true
+  }
+
+  column "system_updated_at" {
+    type    = timestamptz
+    null    = false
+    default = sql("now()")
+  }
+
+  column "trace_id" {
+    type = varchar(32)
+    null = false
+  }
+
+  primary_key {
+    columns = [column.modeling_run_file_id]
+  }
+
+  foreign_key "fk_modeling_run_id" {
+    columns     = [column.modeling_run_id]
+    ref_columns = [table.modeling_runs.column.modeling_run_id]
+    on_delete   = RESTRICT
+  }
+
+  index "idx_modeling_run_files_public_id" {
+    unique  = true
+    columns = [column.public_id]
+  }
+
+  index "idx_modeling_run_files_object_key" {
+    unique  = true
+    columns = [column.object_key]
+  }
+
+  // Also finds a run's files, for reads and the foreign key.
+  index "idx_modeling_run_files_run_name" {
+    unique  = true
+    columns = [column.modeling_run_id, column.name]
+  }
+
+  check "chk_modeling_run_files_size" {
+    expr = "size_bytes > 0"
+  }
+
+  check "chk_modeling_run_files_status_values" {
+    expr = "status IN ('pending', 'recorded')"
+  }
+
+  // A recorded row has its key and time; a pending one has neither.
+  check "chk_modeling_run_files_status" {
+    expr = "(status = 'recorded') = (object_key IS NOT NULL) AND (status = 'recorded') = (recorded_at IS NOT NULL)"
+  }
+
+  // Not the other way round: the run is set just before the row is marked
+  // recorded, in the same transaction.
+  check "chk_modeling_run_files_recorded" {
+    expr = "status <> 'recorded' OR (modeling_run_id IS NOT NULL AND name IS NOT NULL)"
+  }
+}
+
 ##############################
 ### Geometry Functions
 ##############################
@@ -7411,6 +7892,38 @@ trigger "touch_modeling_datasets_system_updated_at" {
 
 trigger "touch_modeling_dataset_files_system_updated_at" {
   on = table.modeling_dataset_files
+
+  before {
+    insert = false
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.touch_system_updated_at
+  }
+}
+
+trigger "touch_modeling_runs_system_updated_at" {
+  on = table.modeling_runs
+
+  before {
+    insert = false
+    update = true
+    delete = false
+  }
+
+  for = ROW
+
+  execute {
+    function = function.touch_system_updated_at
+  }
+}
+
+trigger "touch_modeling_run_files_system_updated_at" {
+  on = table.modeling_run_files
 
   before {
     insert = false

@@ -7,7 +7,7 @@
 | **Status** | Draft, written at the owner's request. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Part of** | [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
-| **Depends on** | [`../valuation-certification/intent.md`](../valuation-certification/intent.md), [`../modeling-runs/intent.md`](../modeling-runs/intent.md), [`../cost-estimates/intent.md`](../cost-estimates/intent.md) |
+| **Depends on** | [`../valuation-certification/intent.md`](../valuation-certification/intent.md), [`../archive/modeling-runs/intent.md`](../archive/modeling-runs/intent.md), [`../cost-estimates/intent.md`](../cost-estimates/intent.md) |
 | **Used by** | [`../roll-exports/intent.md`](../roll-exports/intent.md), [`../valuation-writes/intent.md`](../valuation-writes/intent.md) |
 
 ## Problem
@@ -74,9 +74,9 @@ outcome 1).
    keys. A run, set or
    dataset that a certified roll cites can't be deleted.
 4. **From a roll to its evidence.** One read takes a certified roll and
-   returns every run, input set, enrichment set, cost estimate set and
-   dataset its values cite, directly or through the runs, with the parcels
-   each covers. Each one's files can then be downloaded with signed URLs.
+   returns every run, input set, parcel enrichment set (with the enrichment
+   set behind it), cost estimate set and dataset its values cite, directly
+   or through the runs, with the parcels each covers. Each one's files can then be downloaded with signed URLs.
    This is what opengrids pulls to build an assessment period's grids.
 5. **Corrections keep sources.** A value corrected after certification,
    for instance by an appeal decision
@@ -93,7 +93,7 @@ outcome 1).
 - **The format is tool-neutral.** Roll Reviewer is the first client, but
   any tool may push a roll with sources.
 - **Sources are evidence, not live links.** A cited run or set never
-  changes ([`../modeling-runs/intent.md`](../modeling-runs/intent.md),
+  changes ([`../archive/modeling-runs/intent.md`](../archive/modeling-runs/intent.md),
   item 7), so a source means the same thing years later.
 - **The values are still the record.** A source explains a value and never
   replaces it. Reads and tax figures use the stored values.

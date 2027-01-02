@@ -27,6 +27,10 @@ const (
 	// ModelingDatasetsJobServiceName is the fully-qualified name of the ModelingDatasetsJobService
 	// service.
 	ModelingDatasetsJobServiceName = "civil.mesh.modeling.v1.ModelingDatasetsJobService"
+	// ModelingRunsReadServiceName is the fully-qualified name of the ModelingRunsReadService service.
+	ModelingRunsReadServiceName = "civil.mesh.modeling.v1.ModelingRunsReadService"
+	// ModelingRunsJobServiceName is the fully-qualified name of the ModelingRunsJobService service.
+	ModelingRunsJobServiceName = "civil.mesh.modeling.v1.ModelingRunsJobService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -49,6 +53,21 @@ const (
 	// ModelingDatasetsJobServiceCreateModelingDatasetProcedure is the fully-qualified name of the
 	// ModelingDatasetsJobService's CreateModelingDataset RPC.
 	ModelingDatasetsJobServiceCreateModelingDatasetProcedure = "/civil.mesh.modeling.v1.ModelingDatasetsJobService/CreateModelingDataset"
+	// ModelingRunsReadServiceGetModelingRunProcedure is the fully-qualified name of the
+	// ModelingRunsReadService's GetModelingRun RPC.
+	ModelingRunsReadServiceGetModelingRunProcedure = "/civil.mesh.modeling.v1.ModelingRunsReadService/GetModelingRun"
+	// ModelingRunsReadServiceListModelingRunsProcedure is the fully-qualified name of the
+	// ModelingRunsReadService's ListModelingRuns RPC.
+	ModelingRunsReadServiceListModelingRunsProcedure = "/civil.mesh.modeling.v1.ModelingRunsReadService/ListModelingRuns"
+	// ModelingRunsReadServiceGetModelingRunDownloadUrlsProcedure is the fully-qualified name of the
+	// ModelingRunsReadService's GetModelingRunDownloadUrls RPC.
+	ModelingRunsReadServiceGetModelingRunDownloadUrlsProcedure = "/civil.mesh.modeling.v1.ModelingRunsReadService/GetModelingRunDownloadUrls"
+	// ModelingRunsJobServiceCreateModelingRunUploadUrlsProcedure is the fully-qualified name of the
+	// ModelingRunsJobService's CreateModelingRunUploadUrls RPC.
+	ModelingRunsJobServiceCreateModelingRunUploadUrlsProcedure = "/civil.mesh.modeling.v1.ModelingRunsJobService/CreateModelingRunUploadUrls"
+	// ModelingRunsJobServiceCreateModelingRunProcedure is the fully-qualified name of the
+	// ModelingRunsJobService's CreateModelingRun RPC.
+	ModelingRunsJobServiceCreateModelingRunProcedure = "/civil.mesh.modeling.v1.ModelingRunsJobService/CreateModelingRun"
 )
 
 // ModelingDatasetsReadServiceClient is a client for the
@@ -250,4 +269,230 @@ type UnimplementedModelingDatasetsJobServiceHandler struct{}
 
 func (UnimplementedModelingDatasetsJobServiceHandler) CreateModelingDataset(context.Context, *connect.Request[v1.CreateModelingDatasetRequest]) (*connect.Response[v1.CreateModelingDatasetResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.modeling.v1.ModelingDatasetsJobService.CreateModelingDataset is not implemented"))
+}
+
+// ModelingRunsReadServiceClient is a client for the civil.mesh.modeling.v1.ModelingRunsReadService
+// service.
+type ModelingRunsReadServiceClient interface {
+	GetModelingRun(context.Context, *connect.Request[v1.GetModelingRunRequest]) (*connect.Response[v1.GetModelingRunResponse], error)
+	ListModelingRuns(context.Context, *connect.Request[v1.ListModelingRunsRequest]) (*connect.Response[v1.ListModelingRunsResponse], error)
+	GetModelingRunDownloadUrls(context.Context, *connect.Request[v1.GetModelingRunDownloadUrlsRequest]) (*connect.Response[v1.GetModelingRunDownloadUrlsResponse], error)
+}
+
+// NewModelingRunsReadServiceClient constructs a client for the
+// civil.mesh.modeling.v1.ModelingRunsReadService service. By default, it uses the Connect protocol
+// with the binary Protobuf Codec, asks for gzipped responses, and sends uncompressed requests. To
+// use the gRPC or gRPC-Web protocols, supply the connect.WithGRPC() or connect.WithGRPCWeb()
+// options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewModelingRunsReadServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) ModelingRunsReadServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	modelingRunsReadServiceMethods := v1.File_civil_mesh_modeling_v1_modeling_proto.Services().ByName("ModelingRunsReadService").Methods()
+	return &modelingRunsReadServiceClient{
+		getModelingRun: connect.NewClient[v1.GetModelingRunRequest, v1.GetModelingRunResponse](
+			httpClient,
+			baseURL+ModelingRunsReadServiceGetModelingRunProcedure,
+			connect.WithSchema(modelingRunsReadServiceMethods.ByName("GetModelingRun")),
+			connect.WithClientOptions(opts...),
+		),
+		listModelingRuns: connect.NewClient[v1.ListModelingRunsRequest, v1.ListModelingRunsResponse](
+			httpClient,
+			baseURL+ModelingRunsReadServiceListModelingRunsProcedure,
+			connect.WithSchema(modelingRunsReadServiceMethods.ByName("ListModelingRuns")),
+			connect.WithClientOptions(opts...),
+		),
+		getModelingRunDownloadUrls: connect.NewClient[v1.GetModelingRunDownloadUrlsRequest, v1.GetModelingRunDownloadUrlsResponse](
+			httpClient,
+			baseURL+ModelingRunsReadServiceGetModelingRunDownloadUrlsProcedure,
+			connect.WithSchema(modelingRunsReadServiceMethods.ByName("GetModelingRunDownloadUrls")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// modelingRunsReadServiceClient implements ModelingRunsReadServiceClient.
+type modelingRunsReadServiceClient struct {
+	getModelingRun             *connect.Client[v1.GetModelingRunRequest, v1.GetModelingRunResponse]
+	listModelingRuns           *connect.Client[v1.ListModelingRunsRequest, v1.ListModelingRunsResponse]
+	getModelingRunDownloadUrls *connect.Client[v1.GetModelingRunDownloadUrlsRequest, v1.GetModelingRunDownloadUrlsResponse]
+}
+
+// GetModelingRun calls civil.mesh.modeling.v1.ModelingRunsReadService.GetModelingRun.
+func (c *modelingRunsReadServiceClient) GetModelingRun(ctx context.Context, req *connect.Request[v1.GetModelingRunRequest]) (*connect.Response[v1.GetModelingRunResponse], error) {
+	return c.getModelingRun.CallUnary(ctx, req)
+}
+
+// ListModelingRuns calls civil.mesh.modeling.v1.ModelingRunsReadService.ListModelingRuns.
+func (c *modelingRunsReadServiceClient) ListModelingRuns(ctx context.Context, req *connect.Request[v1.ListModelingRunsRequest]) (*connect.Response[v1.ListModelingRunsResponse], error) {
+	return c.listModelingRuns.CallUnary(ctx, req)
+}
+
+// GetModelingRunDownloadUrls calls
+// civil.mesh.modeling.v1.ModelingRunsReadService.GetModelingRunDownloadUrls.
+func (c *modelingRunsReadServiceClient) GetModelingRunDownloadUrls(ctx context.Context, req *connect.Request[v1.GetModelingRunDownloadUrlsRequest]) (*connect.Response[v1.GetModelingRunDownloadUrlsResponse], error) {
+	return c.getModelingRunDownloadUrls.CallUnary(ctx, req)
+}
+
+// ModelingRunsReadServiceHandler is an implementation of the
+// civil.mesh.modeling.v1.ModelingRunsReadService service.
+type ModelingRunsReadServiceHandler interface {
+	GetModelingRun(context.Context, *connect.Request[v1.GetModelingRunRequest]) (*connect.Response[v1.GetModelingRunResponse], error)
+	ListModelingRuns(context.Context, *connect.Request[v1.ListModelingRunsRequest]) (*connect.Response[v1.ListModelingRunsResponse], error)
+	GetModelingRunDownloadUrls(context.Context, *connect.Request[v1.GetModelingRunDownloadUrlsRequest]) (*connect.Response[v1.GetModelingRunDownloadUrlsResponse], error)
+}
+
+// NewModelingRunsReadServiceHandler builds an HTTP handler from the service implementation. It
+// returns the path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewModelingRunsReadServiceHandler(svc ModelingRunsReadServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	modelingRunsReadServiceMethods := v1.File_civil_mesh_modeling_v1_modeling_proto.Services().ByName("ModelingRunsReadService").Methods()
+	modelingRunsReadServiceGetModelingRunHandler := connect.NewUnaryHandler(
+		ModelingRunsReadServiceGetModelingRunProcedure,
+		svc.GetModelingRun,
+		connect.WithSchema(modelingRunsReadServiceMethods.ByName("GetModelingRun")),
+		connect.WithHandlerOptions(opts...),
+	)
+	modelingRunsReadServiceListModelingRunsHandler := connect.NewUnaryHandler(
+		ModelingRunsReadServiceListModelingRunsProcedure,
+		svc.ListModelingRuns,
+		connect.WithSchema(modelingRunsReadServiceMethods.ByName("ListModelingRuns")),
+		connect.WithHandlerOptions(opts...),
+	)
+	modelingRunsReadServiceGetModelingRunDownloadUrlsHandler := connect.NewUnaryHandler(
+		ModelingRunsReadServiceGetModelingRunDownloadUrlsProcedure,
+		svc.GetModelingRunDownloadUrls,
+		connect.WithSchema(modelingRunsReadServiceMethods.ByName("GetModelingRunDownloadUrls")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/civil.mesh.modeling.v1.ModelingRunsReadService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case ModelingRunsReadServiceGetModelingRunProcedure:
+			modelingRunsReadServiceGetModelingRunHandler.ServeHTTP(w, r)
+		case ModelingRunsReadServiceListModelingRunsProcedure:
+			modelingRunsReadServiceListModelingRunsHandler.ServeHTTP(w, r)
+		case ModelingRunsReadServiceGetModelingRunDownloadUrlsProcedure:
+			modelingRunsReadServiceGetModelingRunDownloadUrlsHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedModelingRunsReadServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedModelingRunsReadServiceHandler struct{}
+
+func (UnimplementedModelingRunsReadServiceHandler) GetModelingRun(context.Context, *connect.Request[v1.GetModelingRunRequest]) (*connect.Response[v1.GetModelingRunResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.modeling.v1.ModelingRunsReadService.GetModelingRun is not implemented"))
+}
+
+func (UnimplementedModelingRunsReadServiceHandler) ListModelingRuns(context.Context, *connect.Request[v1.ListModelingRunsRequest]) (*connect.Response[v1.ListModelingRunsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.modeling.v1.ModelingRunsReadService.ListModelingRuns is not implemented"))
+}
+
+func (UnimplementedModelingRunsReadServiceHandler) GetModelingRunDownloadUrls(context.Context, *connect.Request[v1.GetModelingRunDownloadUrlsRequest]) (*connect.Response[v1.GetModelingRunDownloadUrlsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.modeling.v1.ModelingRunsReadService.GetModelingRunDownloadUrls is not implemented"))
+}
+
+// ModelingRunsJobServiceClient is a client for the civil.mesh.modeling.v1.ModelingRunsJobService
+// service.
+type ModelingRunsJobServiceClient interface {
+	CreateModelingRunUploadUrls(context.Context, *connect.Request[v1.CreateModelingRunUploadUrlsRequest]) (*connect.Response[v1.CreateModelingRunUploadUrlsResponse], error)
+	CreateModelingRun(context.Context, *connect.Request[v1.CreateModelingRunRequest]) (*connect.Response[v1.CreateModelingRunResponse], error)
+}
+
+// NewModelingRunsJobServiceClient constructs a client for the
+// civil.mesh.modeling.v1.ModelingRunsJobService service. By default, it uses the Connect protocol
+// with the binary Protobuf Codec, asks for gzipped responses, and sends uncompressed requests. To
+// use the gRPC or gRPC-Web protocols, supply the connect.WithGRPC() or connect.WithGRPCWeb()
+// options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewModelingRunsJobServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) ModelingRunsJobServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	modelingRunsJobServiceMethods := v1.File_civil_mesh_modeling_v1_modeling_proto.Services().ByName("ModelingRunsJobService").Methods()
+	return &modelingRunsJobServiceClient{
+		createModelingRunUploadUrls: connect.NewClient[v1.CreateModelingRunUploadUrlsRequest, v1.CreateModelingRunUploadUrlsResponse](
+			httpClient,
+			baseURL+ModelingRunsJobServiceCreateModelingRunUploadUrlsProcedure,
+			connect.WithSchema(modelingRunsJobServiceMethods.ByName("CreateModelingRunUploadUrls")),
+			connect.WithClientOptions(opts...),
+		),
+		createModelingRun: connect.NewClient[v1.CreateModelingRunRequest, v1.CreateModelingRunResponse](
+			httpClient,
+			baseURL+ModelingRunsJobServiceCreateModelingRunProcedure,
+			connect.WithSchema(modelingRunsJobServiceMethods.ByName("CreateModelingRun")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// modelingRunsJobServiceClient implements ModelingRunsJobServiceClient.
+type modelingRunsJobServiceClient struct {
+	createModelingRunUploadUrls *connect.Client[v1.CreateModelingRunUploadUrlsRequest, v1.CreateModelingRunUploadUrlsResponse]
+	createModelingRun           *connect.Client[v1.CreateModelingRunRequest, v1.CreateModelingRunResponse]
+}
+
+// CreateModelingRunUploadUrls calls
+// civil.mesh.modeling.v1.ModelingRunsJobService.CreateModelingRunUploadUrls.
+func (c *modelingRunsJobServiceClient) CreateModelingRunUploadUrls(ctx context.Context, req *connect.Request[v1.CreateModelingRunUploadUrlsRequest]) (*connect.Response[v1.CreateModelingRunUploadUrlsResponse], error) {
+	return c.createModelingRunUploadUrls.CallUnary(ctx, req)
+}
+
+// CreateModelingRun calls civil.mesh.modeling.v1.ModelingRunsJobService.CreateModelingRun.
+func (c *modelingRunsJobServiceClient) CreateModelingRun(ctx context.Context, req *connect.Request[v1.CreateModelingRunRequest]) (*connect.Response[v1.CreateModelingRunResponse], error) {
+	return c.createModelingRun.CallUnary(ctx, req)
+}
+
+// ModelingRunsJobServiceHandler is an implementation of the
+// civil.mesh.modeling.v1.ModelingRunsJobService service.
+type ModelingRunsJobServiceHandler interface {
+	CreateModelingRunUploadUrls(context.Context, *connect.Request[v1.CreateModelingRunUploadUrlsRequest]) (*connect.Response[v1.CreateModelingRunUploadUrlsResponse], error)
+	CreateModelingRun(context.Context, *connect.Request[v1.CreateModelingRunRequest]) (*connect.Response[v1.CreateModelingRunResponse], error)
+}
+
+// NewModelingRunsJobServiceHandler builds an HTTP handler from the service implementation. It
+// returns the path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewModelingRunsJobServiceHandler(svc ModelingRunsJobServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	modelingRunsJobServiceMethods := v1.File_civil_mesh_modeling_v1_modeling_proto.Services().ByName("ModelingRunsJobService").Methods()
+	modelingRunsJobServiceCreateModelingRunUploadUrlsHandler := connect.NewUnaryHandler(
+		ModelingRunsJobServiceCreateModelingRunUploadUrlsProcedure,
+		svc.CreateModelingRunUploadUrls,
+		connect.WithSchema(modelingRunsJobServiceMethods.ByName("CreateModelingRunUploadUrls")),
+		connect.WithHandlerOptions(opts...),
+	)
+	modelingRunsJobServiceCreateModelingRunHandler := connect.NewUnaryHandler(
+		ModelingRunsJobServiceCreateModelingRunProcedure,
+		svc.CreateModelingRun,
+		connect.WithSchema(modelingRunsJobServiceMethods.ByName("CreateModelingRun")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/civil.mesh.modeling.v1.ModelingRunsJobService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case ModelingRunsJobServiceCreateModelingRunUploadUrlsProcedure:
+			modelingRunsJobServiceCreateModelingRunUploadUrlsHandler.ServeHTTP(w, r)
+		case ModelingRunsJobServiceCreateModelingRunProcedure:
+			modelingRunsJobServiceCreateModelingRunHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedModelingRunsJobServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedModelingRunsJobServiceHandler struct{}
+
+func (UnimplementedModelingRunsJobServiceHandler) CreateModelingRunUploadUrls(context.Context, *connect.Request[v1.CreateModelingRunUploadUrlsRequest]) (*connect.Response[v1.CreateModelingRunUploadUrlsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.modeling.v1.ModelingRunsJobService.CreateModelingRunUploadUrls is not implemented"))
+}
+
+func (UnimplementedModelingRunsJobServiceHandler) CreateModelingRun(context.Context, *connect.Request[v1.CreateModelingRunRequest]) (*connect.Response[v1.CreateModelingRunResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.mesh.modeling.v1.ModelingRunsJobService.CreateModelingRun is not implemented"))
 }

@@ -197,7 +197,8 @@ func TestRequestLogUnknownPath(t *testing.T) {
 
 func TestRequestLogSkipsHealthChecks(t *testing.T) {
 	g, sink := loggedGateway(t)
-	get(t, g.url+"/health", nil)
+	get(t, g.url+"/readyz", nil)
+	get(t, g.url+"/livez", nil)
 
 	res, err := http.Post(g.url+"/"+grpchealth.HealthV1ServiceName+"/Check", "application/json", strings.NewReader("{}"))
 	if err != nil {

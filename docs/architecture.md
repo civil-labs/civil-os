@@ -30,9 +30,9 @@ serves one jurisdiction.
 | Service | Code | Default port | Role |
 |---|---|---|---|
 | gateway | `services/gateway` | 8080 | The only public entry point. Validates OAuth 2.0 access tokens for civil-os's audience, applies CORS, serves the public API, maps public requests to mesh calls, and proxies `/tiles/` to the tile server. |
-| database-reader | `services/database-reader` | 50051 | Serves every mesh `*ReadService` with read-only SQL: parcels, improvements, land uses, zoning, affordance types, valuations, neighborhoods, real property transfers, addresses, parties, operations and modeling datasets, whose files it signs download URLs for. |
+| database-reader | `services/database-reader` | 50051 | Serves every mesh `*ReadService` with read-only SQL: parcels, improvements, land uses, zoning, affordance types, valuations, neighborhoods, real property transfers, addresses, parties, operations, and modeling datasets and runs, whose files it signs download URLs for. |
 | database-writer | `services/database-writer` | 50052 | Serves `ParcelsWriteService` (the parcel writes), `AddressesWriteService` (the address, country and administrative area writes) `LandUsesWriteService` (the land use and land use type writes), `ImprovementsWriteService` (the improvement type writes), `AffordancesWriteService` (the affordance type writes), `PartiesWriteService` (the party writes) and `NeighborhoodsWriteService` (the neighborhood and definition writes). Optional: without it, the gateway answers writes with `Unavailable`. |
-| job-runner | `services/job-runner` | 50053 | Runs batch jobs: claims queued operations from `jobs.operations`, runs them in a worker pool per module, and schedules periodic jobs, such as `core.operation_retention`. Serves `OperationsJobService` (cancelling) and each domain's `*JobService` (starting jobs), of which `ModelingDatasetsJobService` is the first. Optional: without it, the gateway answers starting and cancelling jobs with `Unavailable`, and nothing runs queued jobs. See [Jobs](#jobs). |
+| job-runner | `services/job-runner` | 50053 | Runs batch jobs: claims queued operations from `jobs.operations`, runs them in a worker pool per module, and schedules periodic jobs, such as `core.operation_retention`. Serves `OperationsJobService` (cancelling) and each domain's `*JobService` (starting jobs): `ModelingDatasetsJobService`, and `ModelingRunsJobService`, which also signs the runs' upload URLs. Optional: without it, the gateway answers starting and cancelling jobs with `Unavailable`, and nothing runs queued jobs. See [Jobs](#jobs). |
 | tile-server | `services/tile-server` | 3000 | [Martin](https://maplibre.org/martin/), serving vector tiles from the database's `core.get_parcel_tiles` function. |
 
 ## Public and mesh APIs
@@ -67,8 +67,8 @@ and `NeighborhoodsWriteService`. The public API keeps one service for both
 reads and writes: the gateway sends the parcel, address, country,
 administrative area, land use, improvement type, affordance type, party,
 neighborhood and neighborhood definition writes to the writer,
-`CancelOperation` and the RPCs that start jobs (`CreateModelingDataset`) to
-job-runner, and every other RPC to the reader.
+`CancelOperation`, the RPCs that start jobs (`CreateModelingDataset` and
+`CreateModelingRun`) and `CreateModelingRunUploadUrls` to job-runner, and every other RPC to the reader.
 
 Each service gets its own database credentials
 (`CIVIL_OS_READER_DB_*`, `CIVIL_OS_WRITER_DB_*` and `CIVIL_OS_JOB_RUNNER_DB_*`). Deployments should give the
@@ -95,9 +95,12 @@ extensions, all in the `extensions` schema.
 - **Modules.** Most tables are in `core`. The real property assessment
   module has its own schema, `real_property_assessment`, with no foreign
   keys to or from `core`. It holds modeling datasets
-  (`modeling_datasets`, and `modeling_dataset_files`, their file catalog).
-  Both are written once, so they have no history twins
-  ([`archive/modeling-datasets/spec.md`](archive/modeling-datasets/spec.md)).
+  (`modeling_datasets`, and `modeling_dataset_files`, their file catalog) and
+  modeling runs (`modeling_runs`, `modeling_run_model_groups`, and
+  `modeling_run_files`, their file catalog). A dataset or a run never changes
+  once it's recorded, so none has a history twin
+  ([`archive/modeling-datasets/spec.md`](archive/modeling-datasets/spec.md),
+  [`archive/modeling-runs/spec.md`](archive/modeling-runs/spec.md)).
 - **Voiding.** A parcel recorded in error is marked `is_voided`. Every current
   read hides voided parcels, and parcel writes treat them as not found.
 - **Writes say which time they act in**
@@ -184,12 +187,14 @@ and variables together.
 | reader | `CIVIL_OS_READER_PORT` | `CIVIL_PORT` | no | `50051` |
 | reader | `CIVIL_OS_READER_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | `CIVIL_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | yes (port defaults to `5432`) | |
 | reader | `CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL`: the bucket of modeling dataset files, which the reader signs downloads from | (new) | yes | |
+| reader | `CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_MODELING_RUNS_BUCKET_URL`: the bucket of modeling run files, which the reader signs downloads from | (new) | yes | |
 | writer | `CIVIL_OS_WRITER_PORT` | `CIVIL_PORT` | no | `50052` |
 | writer | `CIVIL_OS_WRITER_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | `CIVIL_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | yes (port defaults to `5432`) | |
 | job-runner | `CIVIL_OS_JOB_RUNNER_PORT` | (new) | no | `50053` |
 | job-runner | `CIVIL_OS_JOB_RUNNER_DB_HOST` / `_PORT` / `_USER` / `_PASS` / `_NAME` | (new) | yes (port defaults to `5432`) | |
 | job-runner | `CIVIL_OS_JOB_RUNNER_<MODULE>_WORKERS`: how many of a module's jobs run at once, for each module with job kinds (today `CORE` and `REAL_PROPERTY_ASSESSMENT`) | (new) | no | `2` |
 | job-runner | `CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL`: the bucket job-runner writes modeling dataset files to | (new) | yes | |
+| job-runner | `CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_MODELING_RUNS_BUCKET_URL`: the bucket of modeling run files, which job-runner signs uploads to, checks and copies | (new) | yes | |
 | job-runner | `CIVIL_OS_JOB_RUNNER_SHUTDOWN_GRACE`: how long running jobs get to finish on `SIGTERM` | (new) | no | `30s` |
 | job-runner | `CIVIL_OS_JOB_RUNNER_OPERATION_RETENTION`: how long finished operations are kept | (new) | no | `720h` |
 | job-runner | `CIVIL_OS_JOB_RUNNER_OPERATION_RETENTION_INTERVAL`: how often retention runs | (new) | no | `1h` |
@@ -202,7 +207,7 @@ parse, or is zero or negative, stops it at startup, naming the variable.
 the five services it runs PostGIS, Dex, and SeaweedFS, an S3-compatible
 object store at `http://s3.localhost:8333`. The gateway reads its instance
 metadata from SeaweedFS through an `s3://` URL with the local endpoint.
-job-runner writes modeling datasets to it, and the reader signs their
+job-runner writes modeling datasets and runs to it, and the reader signs their
 downloads, each with an identity of its own (`dev/seaweedfs/s3.json`).
 
 ## Jobs
@@ -252,7 +257,8 @@ public service, which returns an **operation**, and follows it with
 - **Grants.** job-runner's role needs `USAGE` on `jobs`, and `SELECT`,
   `INSERT`, `UPDATE` and `DELETE` on `jobs.operations`, plus what each
   kind's spec lists: for `real_property_assessment.modeling_dataset`, see
-  [Modeling datasets](#modeling-datasets). The reader's role needs `USAGE` on `jobs` and
+  [Modeling datasets](#modeling-datasets), and for
+  `real_property_assessment.modeling_run`, [Modeling runs](#modeling-runs). The reader's role needs `USAGE` on `jobs` and
   `SELECT` on `jobs.operations`.
 - **Who can see an operation.** Anyone the policy lets call
   `OperationsService`, for now. Operation IDs are random, and a deployment
@@ -295,7 +301,33 @@ The files and columns are a public contract, described in
   - `SELECT` and `INSERT` on `real_property_assessment.modeling_datasets`
     and `modeling_dataset_files`.
 - **The reader's grants:** `USAGE` on `real_property_assessment`, and
-  `SELECT` on its two tables.
+  `SELECT` on these two tables.
+
+## Modeling runs
+
+`real_property_assessment.modeling_run` is the kind behind `CreateModelingRun`
+([`archive/modeling-runs/spec.md`](archive/modeling-runs/spec.md)). A tool uploads a run's files
+with signed URLs, then registers them. The format is a public contract, described
+in [`api/proto/public/README.md`](../api/proto/public/README.md#modeling-runs).
+
+- **The job** checks each upload's size and SHA-256 and copies it to its
+  permanent key. Then it checks the contents against the format's rules and the
+  dataset's files (`internal/modelingruns`), never the live tables. It reads
+  Parquet files from the bucket by range, one column at a time
+  (`mise run perf:runs`).
+- **Recording.** The run, its model groups and its files' catalog rows are
+  written in one transaction at the end, so a run is complete or absent. A
+  failed check leaves its copies in the bucket, and no row names them.
+- **One per set of uploads.** The transaction locks the uploads' rows. A retry,
+  or another operation for the same uploads, returns the run already recorded.
+- **job-runner's grants**, besides those for jobs:
+  - `USAGE` on the schema `real_property_assessment`;
+  - `SELECT` on `modeling_datasets` and `modeling_dataset_files`;
+  - `SELECT` and `INSERT` on `modeling_runs`, `modeling_run_model_groups` and
+    `modeling_run_files`, and `USAGE` on their sequences;
+  - `UPDATE` on `modeling_run_files`.
+- **The reader's grants:** `USAGE` on `real_property_assessment`, and `SELECT`
+  on the three run tables.
 
 ## Object storage
 
@@ -315,7 +347,8 @@ names every such setting.
 
 | Purpose | Services | Holds |
 |---|---|---|
-| `real_property_assessment/datasets` | job-runner writes, the reader signs downloads | Modeling dataset files. Written by the job, never uploaded by a client. |
+| `real_property_assessment/datasets` | job-runner writes and reads, the reader signs downloads | Modeling dataset files. Written by the job, never uploaded by a client. |
+| `real_property_assessment/modeling-runs` | job-runner signs uploads and records them, the reader signs downloads | Modeling run files, uploaded by the tool that made the run. |
 
 **Buckets are opaque and may be shared.** Each purpose has its own bucket
 URL setting, and a deployment may point any number of purposes, across
@@ -383,10 +416,20 @@ of it; civil-os creates nothing.
 `real_property_assessment/datasets`, on
 `<bucket>/real_property_assessment/datasets/*`:
 
-- job-runner writes: `s3:PutObject` and `s3:AbortMultipartUpload` on S3;
+- job-runner writes, and reads to check modeling runs: `s3:PutObject`,
+  `s3:AbortMultipartUpload` and `s3:GetObject` on S3;
   `Storage Blob Data Contributor` on Azure.
 - the reader signs downloads: `s3:GetObject` on S3; `Storage Blob Data
   Reader` and `generateUserDelegationKey` on Azure.
+
+**For `real_property_assessment/modeling-runs`:**
+
+- job-runner: get, put and delete on
+  `<bucket>/pending/real_property_assessment/modeling-runs/*`, and get and put
+  on `<bucket>/real_property_assessment/modeling-runs/*`. It signs uploads, so on
+  Azure it also needs `generateUserDelegationKey`.
+- the reader: get on `<bucket>/real_property_assessment/modeling-runs/*`, as for
+  datasets.
 
 On S3 the signed URL binds the content type and length as signed headers,
 and the SHA-256 checksum in its query string, so the store refuses a
@@ -403,8 +446,8 @@ In compose, SeaweedFS serves the `civil-os-dev` bucket at
 ## Request log
 
 The gateway logs one JSON line per request on stdout, at `INFO`, with `msg` set to
-`request`, after the response finishes. Health checks (`/health` and
-`grpc.health.v1.Health`) aren't logged. The keys follow OpenTelemetry's semantic
+`request`, after the response finishes. Health checks (`/readyz`,
+`/livez` and `grpc.health.v1.Health`) aren't logged. The keys follow OpenTelemetry's semantic
 conventions where one exists:
 
 | Key | Value |
@@ -451,6 +494,39 @@ receivers:
         to: body
 ```
 
+## Health checks
+
+Every Go service answers two checks on its own port, with no authentication:
+
+| | `GET /readyz` | `GET /livez` |
+|---|---|---|
+| **Means** | This service can do its job now. | This process is running and answering HTTP. |
+| **Use it to** | Decide whether to send it traffic. | Decide whether to restart it. |
+| **200** | `{"status":"OK"}` | `{"status":"OK"}` |
+| **503** | `{"status":"UNAVAILABLE"}` | Never sent: a stuck process doesn't answer. |
+
+**Never restart a service on `/readyz`.** It fails while the database is down,
+and a restart doesn't bring the database back.
+
+| Service | `/readyz` is 200 when |
+|---|---|
+| gateway | It's answering. It doesn't check the services behind it: when one is down, the gateway still answers, with `Unavailable`. |
+| database-reader, database-writer | The database answers a ping. |
+| job-runner | It has started, isn't shutting down, and the database answers a ping. |
+| tile-server | It has neither. Martin's `GET /tiles/health` is a fixed 200 that doesn't check the database, so it suits both uses, but never shows an outage. |
+
+- **The ping has 2 seconds**, so a check that allows more than that always gets
+  an answer. It runs for each request, and nothing is cached.
+- **It has its own connection**, one for each process, outside the pool that
+  serves requests. A busy service isn't a broken one.
+- **Object storage isn't checked.** Losing it only affects modeling datasets and
+  runs.
+- **`grpc.health.v1.Health`** gives the same answer as `/readyz`.
+- A service logs `not ready`, with the error, when its answer changes, and
+  `ready again` when it recovers. The checks themselves aren't logged.
+
+`internal/health` holds the code.
+
 ## Authorization
 
 The gateway is the only place civil-os authorizes requests. After authentication,
@@ -468,7 +544,7 @@ request ─► request log ─► CORS ─► authentication ─► authorizatio
 - **Tiles and TileJSON** under `/tiles/` are authorized by middleware. A deny is HTTP
   403 `not allowed`.
 - **Not authorized:** `InstanceService` (public, so clients can find the issuer before
-  signing in) and the health checks.
+  signing in) and the [health checks](#health-checks).
 
 ### Input and output
 

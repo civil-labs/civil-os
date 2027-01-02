@@ -42,9 +42,9 @@ import (
 	meshzoningv1connect "github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/zoning/v1/zoningv1connect"
 
 	"github.com/civil-labs/civil-os/internal/envconfig"
+	"github.com/civil-labs/civil-os/internal/health"
 
 	"connectrpc.com/connect"
-	"connectrpc.com/grpchealth"
 	"connectrpc.com/validate"
 )
 
@@ -430,6 +430,11 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 		operations:     operationsServer,
 		logger:         logger,
 	}
+	modelingRunsServer := &ModelingRunServer{
+		dbReaderClient: meshmodelingv1connect.NewModelingRunsReadServiceClient(http.DefaultClient, dbReaderAddress),
+		operations:     operationsServer,
+		logger:         logger,
+	}
 	// Jobs are optional: without a job-runner host, starting or cancelling one
 	// returns Unavailable. Reading operations and what they made still works.
 	if config.JobRunnerHost != "" {
@@ -438,6 +443,10 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 			"http://"+config.JobRunnerHost,
 		)
 		modelingDatasetsServer.jobRunnerClient = meshmodelingv1connect.NewModelingDatasetsJobServiceClient(
+			http.DefaultClient,
+			"http://"+config.JobRunnerHost,
+		)
+		modelingRunsServer.jobRunnerClient = meshmodelingv1connect.NewModelingRunsJobServiceClient(
 			http.DefaultClient,
 			"http://"+config.JobRunnerHost,
 		)
@@ -455,20 +464,20 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 	)
 	mux.Handle(modelingDatasetsPath, CORSMiddleware(auth(modelingDatasetsHandler), logger))
 
-	mux.Handle("/tiles/", CORSMiddleware(auth(authorizer.Tiles(proxy)), logger))
-	mux.HandleFunc("/health", HealthCheckHandler())
-
-	// Pass the fully qualified name of the service so the health check
-	// can report on this specific service, as well as the global server status.
-	checker := grpchealth.NewStaticChecker(
-		parcelsv1connect.ParcelsServiceName,
+	modelingRunsPath, modelingRunsHandler := publicmodelingv1connect.NewModelingRunsServiceHandler(
+		modelingRunsServer,
+		authed,
 	)
+	mux.Handle(modelingRunsPath, CORSMiddleware(auth(modelingRunsHandler), logger))
 
-	healthPath, healthHandler := grpchealth.NewHandler(checker)
-	mux.Handle(healthPath, healthHandler)
+	mux.Handle("/tiles/", CORSMiddleware(auth(authorizer.Tiles(proxy)), logger))
+
+	// No check: the gateway is ready whenever it answers, even if a service
+	// behind it is down. It still answers those requests, with Unavailable.
+	healthPatterns := health.New(nil, logger, parcelsv1connect.ParcelsServiceName).Register(mux)
 
 	// One log line per request, except health checks.
-	return RequestLog(mux, logger, "/health", healthPath), nil
+	return RequestLog(mux, logger, healthPatterns...), nil
 }
 
 func CORSMiddleware(next http.Handler, logger *slog.Logger) http.Handler {

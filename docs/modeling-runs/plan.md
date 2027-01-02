@@ -194,7 +194,8 @@ sizes and times, which go in the spec's Storage section in the same commit.
 - A generated county with a few hundred sales, as a property run and a land run.
   `test/modelingruns/build_grid.py` builds one grid from each with opengrids, and
   checks that no contribution or characteristic is missing. It pins its packages
-  inline and runs with `uv`.
+  inline and runs with `uv`, which CI's Go job now installs. The county's models
+  are linear, so the grids' rates must be exactly the models'.
 - **By hand, before the PR is opened:** a real Model Runner run on its synthetic
   county is converted to this format, checked, and used for a grid. So is a land
   run written from the same data. The script isn't committed, since Model Runner's

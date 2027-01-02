@@ -51,8 +51,11 @@ func StartSeaweedFS(t testing.TB) SeaweedFS {
 		ctx := context.Background()
 		c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 			ContainerRequest: testcontainers.ContainerRequest{
-				Image:        SeaweedFSImage,
-				Cmd:          []string{"server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"},
+				Image: SeaweedFSImage,
+				// Each bucket takes several volumes, and each test a bucket. The
+				// image's limit depends on the free disk, and CI runs out of it.
+				Cmd: []string{"server", "-dir=/data", "-volume.max=10000", "-s3", "-s3.port=8333",
+					"-s3.config=/etc/seaweedfs/s3.json"},
 				ExposedPorts: []string{"8333/tcp"},
 				Files: []testcontainers.ContainerFile{{
 					Reader:            strings.NewReader(seaweedFSConfig),

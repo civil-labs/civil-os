@@ -96,7 +96,7 @@ func (r perfRun) measure(t *testing.T, parcels int) uint64 {
 		}
 		opened = time.Since(start)
 		if m, found = ParseManifest(r.manifest); found == nil {
-			_, found, err = Check(context.Background(), m, r.files, d)
+			_, found, err = Check(context.Background(), m, r.files, d, nil)
 		}
 	})
 	if err != nil || found != nil {

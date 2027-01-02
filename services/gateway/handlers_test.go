@@ -190,6 +190,8 @@ func fixStrings(m protoreflect.Message) {
 func validString(fd protoreflect.FieldDescriptor) string {
 	name := string(fd.Name())
 	switch {
+	case strings.HasSuffix(string(fd.FullName()), ".storage.v1.Checksum.value"):
+		return strings.Repeat("ab", 32)
 	case name == "id" || strings.HasSuffix(name, "_id") || strings.HasSuffix(name, "_ids"):
 		return testutil.ParcelID(int(fd.Number()))
 	case strings.Contains(name, "value") || strings.Contains(name, "price"):
@@ -353,6 +355,7 @@ var publicServices = []string{
 	affordancesv1connect.AffordancesServiceName,
 	publicoperationsv1connect.OperationsServiceName,
 	publicmodelingv1connect.ModelingDatasetsServiceName,
+	publicmodelingv1connect.ModelingRunsServiceName,
 }
 
 // localMethods answer without calling the mesh.

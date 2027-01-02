@@ -1,5 +1,7 @@
-// Package modelingruns checks the files of an uploaded modeling run against
-// the run format and the dataset the run was made from
-// (docs/modeling-runs/spec.md). It knows nothing of jobs or buckets: it's given
-// files it can read at any offset.
+// Package modelingruns is the modeling run format and what job-runner, which
+// takes runs, and the database reader, which serves them, share
+// (docs/modeling-runs/spec.md).
+//
+// The checks on a run's files know nothing of jobs or buckets: they're given
+// files they can read at any offset.
 package modelingruns

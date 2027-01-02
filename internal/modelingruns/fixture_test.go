@@ -166,7 +166,7 @@ func (x *fixture) check(t testing.TB) (*Result, []Problem) {
 	if found != nil {
 		t.Fatalf("manifest: %v", describe(found))
 	}
-	r, found, err := Check(context.Background(), m, x.files(t), x.openDataset(t))
+	r, found, err := Check(context.Background(), m, x.files(t), x.openDataset(t), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

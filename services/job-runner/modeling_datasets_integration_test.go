@@ -31,6 +31,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/modeling/v1/modelingv1connect"
 	"github.com/civil-labs/civil-os/internal/jobs"
 	"github.com/civil-labs/civil-os/internal/modelingdatasets"
+	"github.com/civil-labs/civil-os/internal/modelingruns"
 	"github.com/civil-labs/civil-os/internal/objectstore"
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
@@ -65,13 +66,7 @@ func newDatasetRig(t *testing.T) *datasetRig {
 		t.Fatal(err)
 	}
 	t.Cleanup(r.db.Close)
-	r.store, err = openStore(context.Background(), envconfig.FromMap(map[string]string{
-		objectstore.SettingName(service, modelingdatasets.Purpose): r.weed.BucketURL(r.bucket),
-	}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { r.store.Close() })
+	r.store = openRigStore(t, r.weed.BucketURL(r.bucket))
 
 	reg := r.registry(t)
 	r.kind, _ = reg.Kind(modelingDatasetKindName)
@@ -83,11 +78,27 @@ func newDatasetRig(t *testing.T) *datasetRig {
 	return r
 }
 
+// openRigStore opens job-runner's store, with every purpose in one bucket.
+func openRigStore(t *testing.T, bucketURL string) *objectstore.Store {
+	t.Helper()
+	store, err := openStore(context.Background(), envconfig.FromMap(map[string]string{
+		objectstore.SettingName(service, modelingdatasets.Purpose): bucketURL,
+		objectstore.SettingName(service, modelingruns.Purpose):     bucketURL,
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { store.Close() })
+	return store
+}
+
 func (r *datasetRig) registry(t *testing.T) *jobs.Registry {
 	t.Helper()
 	reg := jobs.NewRegistry()
-	if err := reg.Register(modelingDatasetKind(r.store)); err != nil {
-		t.Fatal(err)
+	for _, k := range []jobs.Kind{modelingDatasetKind(r.store), modelingRunKind(r.store)} {
+		if err := reg.Register(k); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return reg
 }
@@ -470,19 +481,43 @@ func TestCreateModelingDatasetRefuses(t *testing.T) {
 	}
 }
 
+// withGrants returns a pool whose role has these grants, and those every job
+// needs.
+func (r *datasetRig) withGrants(t *testing.T, grants ...string) *pgxpool.Pool {
+	t.Helper()
+	role := pgx.Identifier{"job_runner_" + strings.ReplaceAll(uuid.NewString(), "-", "")}.Sanitize()
+	r.exec(t, `CREATE ROLE `+role)
+	t.Cleanup(func() { r.exec(t, `DROP OWNED BY `+role); r.exec(t, `DROP ROLE `+role) })
+	r.exec(t, `REVOKE TEMPORARY ON DATABASE `+r.databaseName()+` FROM PUBLIC`)
+	for _, grant := range append([]string{
+		`USAGE ON SCHEMA jobs`,
+		`SELECT, INSERT, UPDATE, DELETE ON jobs.operations`,
+	}, grants...) {
+		r.exec(t, `GRANT `+grant+` TO `+role)
+	}
+	cfg := r.db.Config()
+	cfg.AfterConnect = func(ctx context.Context, c *pgx.Conn) error {
+		_, err := c.Exec(ctx, `SET ROLE `+role)
+		return err
+	}
+	limited, err := pgxpool.NewWithConfig(context.Background(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(limited.Close)
+	return limited
+}
+
+func (r *datasetRig) databaseName() string {
+	return pgx.Identifier{r.db.Config().ConnConfig.Database}.Sanitize()
+}
+
 // The grants docs/architecture.md lists for job-runner's role (Modeling
 // datasets) are all the job and its RPC need.
 func TestModelingDatasetGrants(t *testing.T) {
 	r := newDatasetRig(t)
-	role := pgx.Identifier{"job_runner_" + strings.ReplaceAll(uuid.NewString(), "-", "")}.Sanitize()
-	db := pgx.Identifier{r.db.Config().ConnConfig.Database}.Sanitize()
-	r.exec(t, `CREATE ROLE `+role)
-	t.Cleanup(func() { r.exec(t, `DROP OWNED BY `+role); r.exec(t, `DROP ROLE `+role) })
-	r.exec(t, `REVOKE TEMPORARY ON DATABASE `+db+` FROM PUBLIC`)
-	for _, grant := range []string{
-		`USAGE ON SCHEMA jobs`,
-		`SELECT, INSERT, UPDATE, DELETE ON jobs.operations`,
-		`TEMPORARY ON DATABASE ` + db,
+	limited := r.withGrants(t,
+		`TEMPORARY ON DATABASE `+r.databaseName(),
 		`USAGE ON SCHEMA core, geo, extensions, real_property_assessment`,
 		`SELECT ON geo.parcel_geometry, core.parcels, core.parcel_attributes, core.parcel_neighborhoods,
 			core.parcel_improvements, core.improvements, core.improvement_attributes, core.improvement_types,
@@ -494,20 +529,7 @@ func TestModelingDatasetGrants(t *testing.T) {
 			core.real_property_transfer_codes, core.real_property_transfer_code_types, core.valuations,
 			core.parcel_valuations, core.improvement_valuations`,
 		`SELECT, INSERT ON real_property_assessment.modeling_datasets, real_property_assessment.modeling_dataset_files`,
-	} {
-		r.exec(t, `GRANT `+grant+` TO `+role)
-	}
-
-	cfg := r.db.Config()
-	cfg.AfterConnect = func(ctx context.Context, c *pgx.Conn) error {
-		_, err := c.Exec(ctx, `SET ROLE `+role)
-		return err
-	}
-	limited, err := pgxpool.NewWithConfig(context.Background(), cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer limited.Close()
+	)
 
 	valuation := tu.FixtureID(tu.ValuationPrefix, 1)
 	req := datasetRequest()

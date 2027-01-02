@@ -55,7 +55,7 @@ func TestBuildGrid(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := c.run.write(t)
-			_, found, err := Check(context.Background(), mustParse(t, c.run.manifest), openFolder(t, dir), d)
+			_, found, err := Check(context.Background(), mustParse(t, c.run.manifest), openFolder(t, dir), d, nil)
 			if err != nil {
 				t.Fatal(err)
 			}

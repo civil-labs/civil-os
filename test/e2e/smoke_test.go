@@ -76,12 +76,12 @@ var (
 	httpClient = &http.Client{Timeout: 15 * time.Second}
 )
 
-// waitHealthy polls the gateway's /health until it answers 200.
+// waitHealthy polls the gateway's /readyz until it answers 200.
 func waitHealthy(t *testing.T) {
 	t.Helper()
 	deadline := time.Now().Add(90 * time.Second)
 	for {
-		res, err := httpClient.Get(gatewayURL + "/health")
+		res, err := httpClient.Get(gatewayURL + "/readyz")
 		if err == nil {
 			res.Body.Close()
 			if res.StatusCode == http.StatusOK {

@@ -807,16 +807,22 @@ func TestTileProxy(t *testing.T) {
 	}
 }
 
+// The gateway is ready with nothing behind it. The old /health is gone.
 func TestHealth(t *testing.T) {
-	g := startGateway(t, nil)
-	res, err := http.Get(g.url + "/health")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-	if res.StatusCode != http.StatusOK || !strings.Contains(string(body), `"OK"`) {
-		t.Errorf("status %d body %s", res.StatusCode, body)
+	g := startGateway(t, func(c *Config) {
+		const nothing = "127.0.0.1:1"
+		c.DBReaderHost, c.DBWriterHost, c.JobRunnerHost, c.TileServerHost = nothing, nothing, nothing, nothing
+		c.IDPHost = nothing
+	})
+	for path, want := range map[string]int{"/readyz": 200, "/livez": 200, "/health": 404} {
+		res, err := http.Get(g.url + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != want {
+			t.Errorf("%s status %d, want %d", path, res.StatusCode, want)
+		}
 	}
 }
 

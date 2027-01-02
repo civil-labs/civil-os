@@ -710,6 +710,43 @@ func TestModelingRunUploadGoneMeanwhile(t *testing.T) {
 	}
 }
 
+// The grants docs/architecture.md lists for job-runner's role (Modeling runs)
+// are all the job and its RPCs need.
+func TestModelingRunGrants(t *testing.T) {
+	r := newRunRig(t)
+	const schema = `real_property_assessment.`
+	limited := r.withGrants(t,
+		`USAGE ON SCHEMA real_property_assessment`,
+		`SELECT ON `+schema+`modeling_datasets, `+schema+`modeling_dataset_files`,
+		`SELECT, INSERT ON `+schema+`modeling_runs, `+schema+`modeling_run_model_groups, `+schema+`modeling_run_files`,
+		`USAGE ON SEQUENCE `+schema+`modeling_runs_modeling_run_id_seq, `+
+			schema+`modeling_run_model_groups_modeling_run_model_group_id_seq, `+
+			schema+`modeling_run_files_modeling_run_file_id_seq`,
+		`UPDATE ON `+schema+`modeling_run_files`,
+	)
+	mux := http.NewServeMux()
+	mux.Handle(modelingv1connect.NewModelingRunsJobServiceHandler(
+		&ModelingRunServer{db: limited, store: r.store, kind: r.runKind, logger: discard}))
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	r.runs = modelingv1connect.NewModelingRunsJobServiceClient(http.DefaultClient, srv.URL)
+
+	first := values(r.upload(t, runfiles.Property(r.dataset).Files(t)))
+	r.start(t, first)
+	run, err := r.attempt(limited, uuid.NewString(), first)
+	if err != nil {
+		t.Fatalf("running: %v", err)
+	}
+	land := runfiles.Land(r.dataset, "vacant_sales")
+	land.Manifest["property_run_id"] = run.Id
+	if _, err := r.attempt(limited, uuid.NewString(), values(r.upload(t, land.Files(t)))); err != nil {
+		t.Errorf("a run that names another: %v", err)
+	}
+	if again, err := r.attempt(limited, uuid.NewString(), first); err != nil || again.GetId() != run.Id {
+		t.Errorf("the same uploads again: %v, %v", again, err)
+	}
+}
+
 func TestCreateModelingRunRefuses(t *testing.T) {
 	r := newRunRig(t)
 	files := runfiles.Required(r.dataset).Files(t)

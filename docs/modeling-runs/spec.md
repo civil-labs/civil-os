@@ -481,13 +481,15 @@ In the `real_property_assessment` schema. Runs are never changed or deleted.
 run are foreign keys, since they're in the same module. So a dataset can't be
 deleted while a run uses it.
 
-**`modeling_run_model_groups`:** `modeling_run_id`, `position`, `group_id`,
-`name`, `models` (`text[]`), `ensemble`, `ensemble_description`, `parcel_count`,
-`negative_value_count`, `sale_count`, `parcel_largest_gap_ratio`, `parcel_rows_off_count`,
-`sale_largest_gap_ratio`, `sale_rows_off_count`. The last four come from
+**`modeling_run_model_groups`:** `modeling_run_model_group_id`, `public_id`,
+`modeling_run_id`, `position`, `group_key` (the manifest's `id`), `name`,
+`models` (`text[]`), `ensemble`, `ensemble_description`, `parcel_count`,
+`negative_value_count`, `sale_count`, `parcel_largest_gap_ratio`,
+`parcel_rows_off_count`, `sale_largest_gap_ratio`, `sale_rows_off_count`. The
+last four come from
 [Adding up](#adding-up): the `parcel_` pair is null without
 `contributions_parcels`, and the `sale_` pair without `contributions_sales`.
-Unique on the run and `group_id`.
+Unique on the run and `group_key`, and on the run and `position`.
 
 **`modeling_run_files`:** the object storage spec's catalog columns, plus `name`,
 `row_count` (null for JSON) and `modeling_run_id`. A row is inserted as `pending`
@@ -688,47 +690,51 @@ message ModelingTool {
 
 // Parcels valued by the same models.
 message ModelingRunModelGroup {
-  // The group's ID in the run's files. It has no meaning outside the run.
+  // The group's UUID.
   string id = 1;
 
+  // The group's ID in the run's files: `id` in the manifest, and `model_group`
+  // in the rest. It has no meaning outside the run.
+  string key = 2;
+
   // Its name, for people.
-  string name = 2;
+  string name = 3;
 
   // The models behind its final values, as the tool names them.
-  repeated string models = 3;
+  repeated string models = 4;
 
   // How the models were combined. Unset with one model.
-  optional ModelingEnsemble ensemble = 4;
+  optional ModelingEnsemble ensemble = 5;
 
   // More about the ensemble, in the tool's words. Always set for `OTHER`.
   // civil-os doesn't check it.
-  optional string ensemble_description = 5;
+  optional string ensemble_description = 6;
 
   // How many parcels it values.
-  int64 parcel_count = 6;
+  int64 parcel_count = 7;
 
   // How many of those values are below zero.
-  int64 negative_value_count = 7;
+  int64 negative_value_count = 8;
 
   // How many sales its models used.
-  int64 sale_count = 8;
+  int64 sale_count = 9;
 
   // The largest gap between a parcel's value and what its contributions add up
   // to, as a share of the value: 0.03 is 3%. Unset when the run has no
   // `CONTRIBUTIONS_PARCELS` file.
-  optional double parcel_largest_gap_ratio = 9;
+  optional double parcel_largest_gap_ratio = 10;
 
   // How many parcels have a gap ratio above 0.05. Unset when the run has no
   // `CONTRIBUTIONS_PARCELS` file.
-  optional int64 parcel_rows_off_count = 10;
+  optional int64 parcel_rows_off_count = 11;
 
   // The same as `parcel_largest_gap_ratio`, for sales. Unset when the run has
   // no `CONTRIBUTIONS_SALES` file.
-  optional double sale_largest_gap_ratio = 11;
+  optional double sale_largest_gap_ratio = 12;
 
   // The same as `parcel_rows_off_count`, for sales. Unset when the run has no
   // `CONTRIBUTIONS_SALES` file.
-  optional int64 sale_rows_off_count = 12;
+  optional int64 sale_rows_off_count = 13;
 }
 
 // How a group's models were combined, as the tool reports it.

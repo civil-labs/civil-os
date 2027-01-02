@@ -177,7 +177,7 @@ services:
       seaweedfs-init:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O- --header 'Content-Type: application/json' --post-data '{}' http://127.0.0.1:50053/grpc.health.v1.Health/Check | grep -q SERVING"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:50053/readyz"]
       interval: 2s
       timeout: 3s
       retries: 30

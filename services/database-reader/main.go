@@ -14,10 +14,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/civil-labs/civil-os/internal/envconfig"
+	"github.com/civil-labs/civil-os/internal/health"
 	"github.com/civil-labs/civil-os/internal/modelingdatasets"
 	"github.com/civil-labs/civil-os/internal/objectstore"
-
-	"connectrpc.com/grpchealth"
 
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1/addressesv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/affordances/v1/affordancesv1connect"
@@ -124,12 +123,17 @@ func run(ctx context.Context, config *Config, store *objectstore.Store, logger *
 		logger.Info("ping test to PostgreSQL/PostGIS succeeded")
 	}
 
+	dbHealth := health.NewDatabase(dbPoolConfig.ConnConfig)
+	defer dbHealth.Close()
+	mux := newHandler(dbPool, store, logger)
+	health.New(dbHealth.Ping, logger, services...).Register(mux)
+
 	p := new(http.Protocols)
 	p.SetHTTP1(true)
 	p.SetUnencryptedHTTP2(true)
 	httpSrv := http.Server{
 		Addr:      fmt.Sprintf(":%d", config.Port),
-		Handler:   newHandler(dbPool, store, logger),
+		Handler:   mux,
 		Protocols: p,
 	}
 
@@ -156,8 +160,25 @@ func run(ctx context.Context, config *Config, store *objectstore.Store, logger *
 	}
 }
 
-// newHandler builds the service's Connect handlers and gRPC health check.
-func newHandler(pool *pgxpool.Pool, store *objectstore.Store, logger *slog.Logger, opts ...handlerOption) http.Handler {
+// services are the gRPC services newHandler serves, for
+// grpc.health.v1.Health to report on.
+var services = []string{
+	parcelsv1connect.ParcelsReadServiceName,
+	improvementsv1connect.ImprovementsReadServiceName,
+	landusesv1connect.LandUsesReadServiceName,
+	zoningv1connect.ZoningReadServiceName,
+	meshvaluationsv1connect.ValuationsReadServiceName,
+	meshneighborhoodsv1connect.NeighborhoodsReadServiceName,
+	transfersv1connect.RealPropertyTransfersReadServiceName,
+	partiesv1connect.PartiesReadServiceName,
+	addressesv1connect.AddressesReadServiceName,
+	affordancesv1connect.AffordancesReadServiceName,
+	operationsv1connect.OperationsReadServiceName,
+	modelingv1connect.ModelingDatasetsReadServiceName,
+}
+
+// newHandler builds the service's Connect handlers. run adds the health checks.
+func newHandler(pool *pgxpool.Pool, store *objectstore.Store, logger *slog.Logger, opts ...handlerOption) *http.ServeMux {
 	srv := &APIServer{
 		db:        pool,
 		store:     store,
@@ -204,26 +225,6 @@ func newHandler(pool *pgxpool.Pool, store *objectstore.Store, logger *slog.Logge
 
 	path12, handler12 := modelingv1connect.NewModelingDatasetsReadServiceHandler(srv)
 	mux.Handle(path12, handler12)
-
-	// Pass the fully qualified name of the service so the health check
-	// can report on this specific service, as well as the global server status.
-	checker := grpchealth.NewStaticChecker(
-		parcelsv1connect.ParcelsReadServiceName,
-		improvementsv1connect.ImprovementsReadServiceName,
-		landusesv1connect.LandUsesReadServiceName,
-		zoningv1connect.ZoningReadServiceName,
-		meshvaluationsv1connect.ValuationsReadServiceName,
-		meshneighborhoodsv1connect.NeighborhoodsReadServiceName,
-		transfersv1connect.RealPropertyTransfersReadServiceName,
-		partiesv1connect.PartiesReadServiceName,
-		addressesv1connect.AddressesReadServiceName,
-		affordancesv1connect.AffordancesReadServiceName,
-		operationsv1connect.OperationsReadServiceName,
-		modelingv1connect.ModelingDatasetsReadServiceName,
-	)
-
-	healthPath, healthHandler := grpchealth.NewHandler(checker)
-	mux.Handle(healthPath, healthHandler)
 
 	return mux
 }

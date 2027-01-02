@@ -74,7 +74,7 @@ var (
 		ContentTypes: []string{"text/plain"},
 		Checksums:    []Algorithm{SHA256},
 		CatalogTable: "testmod.uploads", CatalogID: "upload_row_id",
-		URLLifetime:  time.Second,
+		URLLifetime: time.Second,
 	}
 	// otherPurpose belongs to another module and shares the bucket.
 	otherPurpose = Purpose{
@@ -193,6 +193,7 @@ func (h hostEnv) run(t *testing.T) {
 	t.Run("unsupported checksum algorithm", h.testUnsupportedChecksum)
 	t.Run("stale ETag fails the read and the copy", h.testETagPinning)
 	t.Run("server-side write and read", h.testWriteRead)
+	t.Run("ranged reads", h.testOpenAt)
 	t.Run("purposes keep to their prefixes", h.testPrefixes)
 
 	if got, err := h.raw.ReadAll(ctx, "instance-metadata.json"); err != nil || !bytes.Equal(got, foreign) {
@@ -613,6 +614,49 @@ func (h hostEnv) testWriteRead(t *testing.T) {
 	wantCode(t, err, connect.CodeFailedPrecondition, "write")
 	if got, _ := h.raw.ReadAll(ctx, key); string(got) != "synthetic export" {
 		t.Errorf("recorded object overwritten: %q", got)
+	}
+}
+
+func (h hostEnv) testOpenAt(t *testing.T) {
+	ctx := context.Background()
+	key, err := RecordedKey(uploadsPurpose, "ranged", uuid.New(), "bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = h.store.OpenAt(ctx, uploadsPurpose, key)
+	wantCode(t, err, connect.CodeNotFound, "open")
+
+	body := randomBytes(2*readAheadSize+100, 7)
+	if err := h.store.Write(ctx, uploadsPurpose, key, "application/octet-stream", bytes.NewReader(body)); err != nil {
+		t.Fatal(err)
+	}
+	r, err := h.store.OpenAt(ctx, uploadsPurpose, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Size() != int64(len(body)) {
+		t.Errorf("size %d, want %d", r.Size(), len(body))
+	}
+	for _, c := range []struct{ off, n int }{
+		{len(body) - 8, 8}, {0, 4}, {readAheadSize - 5, 50}, {10, 2 * readAheadSize},
+	} {
+		p := make([]byte, c.n)
+		if _, err := r.ReadAt(p, int64(c.off)); err != nil || !bytes.Equal(p, body[c.off:c.off+c.n]) {
+			t.Errorf("%d bytes at %d: %v, or the bytes differ", c.n, c.off, err)
+		}
+	}
+
+	_, err = h.store.OpenAt(ctx, uploadsPurpose, pendingKey(uploadsPurpose, uuid.New()))
+	if err == nil || CodeOf(err) == connect.CodeNotFound {
+		t.Errorf("opening a key outside the purpose: %v", err)
+	}
+
+	// A reader never mixes two versions of an object.
+	if err := h.raw.WriteAll(ctx, key, randomBytes(len(body), 8), nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.ReadAt(make([]byte, 10), 0); err == nil {
+		t.Error("read a changed object")
 	}
 }
 

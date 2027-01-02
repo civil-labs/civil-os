@@ -61,6 +61,9 @@ Merging this plan accepts these. The spec is corrected to match.
    synthetic fixtures have seven sales, too few to fit a rate.
 6. **The memory test runs locally, not in CI**, as for datasets. The bound is the
    same too: 512 MiB.
+7. **The `DELTA_BYTE_ARRAY` encoding is refused** (decided in PR 2). It
+   stores each value as what differs from the one before, so a small file can
+   unpack into gigabytes, and the library does that outside the memory limit.
 
 ## Findings from planning
 
@@ -75,9 +78,16 @@ Checked against the code on `main` at `164c90c`.
 3. **`MarkRecorded` accepts a row already recorded under the same key.** So it
    doesn't stop a second operation from inserting a second run with no files. The
    job locks the rows and checks them first (step 3.1).
-4. **The Parquet library has no limit on a page's unpacked size**, and some bad
-   files make it panic. It does take the memory allocator as a setting, so a
-   capped one covers both the limit and files that lie about their sizes.
+4. **The Parquet library limits a page's unpacked size, but not a column's
+   memory**, and some bad files make it panic. It takes the page limit and the
+   memory allocator as settings, so a capped one covers most of the rest. Some
+   decoders allocate outside it, so step 2.3 checks those itself.
+   *(Corrected in PR 2: this first said there was no page limit.)* PR 2 found
+   three more ways for a small file to fill the memory, and closes each: some
+   codecs unpack more than a page declares, a dictionary of empty text takes six
+   times its size, and a 16 MiB footer of tiny entries takes over 500 MiB. So a
+   footer can have at most 1,000,000 entries, enough for 500 columns in over 200
+   row groups.
 5. **Purpose limits are per purpose, not per file.** The RPC checks the manifest's
    1 MiB, the settings' 10 MiB, and each file's type itself.
 6. **job-runner can't read from the local store.** Its SeaweedFS identity only has
@@ -102,6 +112,8 @@ Where the spec leaves room, this plan reads it as follows:
   `predictions.value`. For the manifest, it's the key's path, such as
   `manifest.model_groups[2].ensemble`.
 - After the 100th problem, one last entry says how many were left out.
+- A variable whose type in the manifest doesn't match its dataset column's type
+  isn't a problem. The tool may have converted it.
 
 ## PR 1: tables (`feat/modeling-run-tables`)
 
@@ -179,7 +191,8 @@ sizes and times, which go in the spec's Storage section in the same commit.
 - A generated county with a few hundred sales, as a property run and a land run.
   `test/modelingruns/build_grid.py` builds one grid from each with opengrids, and
   checks that no contribution or characteristic is missing. It pins its packages
-  inline and runs with `uv`.
+  inline and runs with `uv`, which CI's Go job now installs. The county's models
+  are linear, so the grids' rates must be exactly the models'.
 - **By hand, before the PR is opened:** a real Model Runner run on its synthetic
   county is converted to this format, checked, and used for a grid. So is a land
   run written from the same data. The script isn't committed, since Model Runner's

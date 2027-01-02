@@ -57,7 +57,8 @@ contributions it builds grids from.
 | `sale_model_weights.parquet` | With `contributions_sales`, if a group's ensemble is `median`, `mean` or `local` | Sale and model |
 | `allocations.parquet` | If `land_method` is `allocation` | [Allocation area](#allocation) |
 
-The rules match the draft input sets standard:
+The rules match the draft input sets standard, which doesn't have the one on
+encodings:
 
 - **IDs** are civil-os public IDs: lower-case UUIDs with hyphens, as strings.
 - **Names are exact.** A missing required file, column or key is an error, and
@@ -65,6 +66,8 @@ The rules match the draft input sets standard:
 - **Missing values** are null. `NaN` and infinity are errors.
 - **Numbers** may be `float`, `double` or `decimal`. Money is in the dataset's
   currency.
+- **Encodings** may be any of Parquet's except `DELTA_BYTE_ARRAY`, which can
+  unpack a few kilobytes into gigabytes. Common tools don't use it by default.
 - **Row order** never matters.
 - **No personal data:** no names of owners, buyers or sellers, in any file.
   civil-os can't check this for `settings.json` or notes, so it's the tool's job.
@@ -465,9 +468,18 @@ Permanent keys are
 `real_property_assessment/modeling-runs/<upload id>.<ext>`. They don't include
 the run's ID, which doesn't exist until the checks pass.
 
-**Rough size:** a contributions file is about 8 bytes per parcel per variable,
-because these numbers barely compress. With 30 variables that's 24 MB for
-100,000 parcels and 240 MB for a million. A whole run is about twice that.
+**Size and time:** these numbers barely compress, so a contributions file is about
+10 bytes per parcel per variable. Measured with `mise run perf:runs` on generated
+runs with every file but `allocations`, 30 variables, a median of three models,
+and one sale for every five parcels:
+
+| Parcels | `contributions_parcels` | Whole run | Time to check | Peak memory |
+|---|---|---|---|---|
+| 100,000 | 35 MB | 68 MB | 0.2 s | 29 MiB |
+| 250,000 | 80 MB | 161 MB | 0.6 s | 58 MiB |
+
+The time is from a local disk. In the job, reading from the bucket takes most of
+it. By the same rates, a million parcels is about 650 MB.
 
 ### Tables
 

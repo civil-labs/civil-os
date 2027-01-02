@@ -16,7 +16,7 @@ import (
 )
 
 // ModelingRunServer serves ModelingRunsService: reads from the database
-// reader, uploads and registering to job-runner (docs/modeling-runs/spec.md).
+// reader, uploads and registering to job-runner (docs/archive/modeling-runs/spec.md).
 type ModelingRunServer struct {
 	dbReaderClient  meshmodelingv1connect.ModelingRunsReadServiceClient
 	jobRunnerClient meshmodelingv1connect.ModelingRunsJobServiceClient // nil when job-runner isn't configured

@@ -50,7 +50,7 @@ demo and moved into the module later
 outcome 1).
 
 1. **A cost estimate set** is registered like an input set or run
-   ([`../modeling-runs/intent.md`](../modeling-runs/intent.md)): signed
+   ([`../archive/modeling-runs/intent.md`](../archive/modeling-runs/intent.md)): signed
    uploads, then a batch job that checks the files and records the
    catalog. Once registered, it never changes. A revised estimate is a
    new set naming the old one as its source.

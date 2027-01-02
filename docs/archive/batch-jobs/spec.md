@@ -6,7 +6,7 @@
 | **Date** | 2026-12-15 |
 | **Status** | Draft. Accepted when merged. |
 | **Intent** | [`intent.md`](intent.md) |
-| **Used by** | [`../../modeling-runs/intent.md`](../../modeling-runs/intent.md) (input sets first), [`../../valuation-certification/intent.md`](../../valuation-certification/intent.md), [`../../neighborhood-polygon-assignment/intent.md`](../../neighborhood-polygon-assignment/intent.md), [`../../cross-module-references/intent.md`](../../cross-module-references/intent.md), and the object storage cleanup job ([`../object-storage/spec.md`](../object-storage/spec.md)) |
+| **Used by** | [`../modeling-runs/intent.md`](../modeling-runs/intent.md) (input sets first), [`../../valuation-certification/intent.md`](../../valuation-certification/intent.md), [`../../neighborhood-polygon-assignment/intent.md`](../../neighborhood-polygon-assignment/intent.md), [`../../cross-module-references/intent.md`](../../cross-module-references/intent.md), and the object storage cleanup job ([`../object-storage/spec.md`](../object-storage/spec.md)) |
 
 This spec adds `job-runner`, a service that runs long work in the
 background, and the public API clients use to follow it. It covers the

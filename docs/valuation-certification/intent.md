@@ -35,7 +35,7 @@ frozen at different moments.
 ## Proposed outcome
 
 Certified rolls only. Modeling runs have their own tables
-([`../modeling-runs/intent.md`](../modeling-runs/intent.md)).
+([`../archive/modeling-runs/intent.md`](../archive/modeling-runs/intent.md)).
 
 1. **The roll owns the timeframe.** `valuations` gains `legal_valid_range`,
    bounded at both ends (not empty and no infinite bounds), with

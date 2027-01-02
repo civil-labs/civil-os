@@ -58,7 +58,7 @@ here. The order of the work goes in `plan.md`.
 | Question | Decision |
 |---|---|
 | Kinds of definition | **Legal only.** `is_legal` goes from definitions, assignments and their history twins. Every assignment has a `legal_valid_range`, history rows too. |
-| Non-legal data | **Dropped**, history rows included, before the migration ([Migration](#migration)). Assessment neighborhoods become modeling input sets ([`../../modeling-runs/intent.md`](../../modeling-runs/intent.md)). |
+| Non-legal data | **Dropped**, history rows included, before the migration ([Migration](#migration)). Assessment neighborhoods become modeling input sets ([`../modeling-runs/intent.md`](../modeling-runs/intent.md)). |
 | Neighborhoods and definitions | **A neighborhood belongs to one definition**, set on create and never changed. Every assignment's neighborhood belongs to the assignment's definition, which the database enforces. |
 | The assignment table | **Renamed `core.parcel_neighborhoods`**, with its history twin, columns and constraints to match. It keeps `neighborhood_definition_id`, a copy of its neighborhood's definition that the composite foreign key keeps true: the exclusion constraint needs it to allow one neighborhood per parcel and definition at a time. |
 | Getting existing rows linked | **One release, with a reload.** Before migrating, operators delete every assignment and neighborhood and every non-legal definition. The migration adds the link `NOT NULL`, and loaders reload, keeping public_ids. |
@@ -675,7 +675,7 @@ history rows and `trace_id` of what it writes:
 - Assigning by polygon
   ([`../../neighborhood-polygon-assignment/intent.md`](../../neighborhood-polygon-assignment/intent.md)).
 - Assessment neighborhoods and packaging definitions as input sets
-  ([`../../modeling-runs/intent.md`](../../modeling-runs/intent.md)).
+  ([`../modeling-runs/intent.md`](../modeling-runs/intent.md)).
 - Neighborhood geometry, nesting and a definition code.
 - Moving a neighborhood to another definition.
 - Requiring every parcel to have a neighborhood under a definition.

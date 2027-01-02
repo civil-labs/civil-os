@@ -14,7 +14,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/objectstore"
 )
 
-// Modeling run reads (docs/modeling-runs/spec.md, Public API).
+// Modeling run reads (docs/archive/modeling-runs/spec.md, Public API).
 
 func (s *APIServer) GetModelingRun(
 	ctx context.Context,

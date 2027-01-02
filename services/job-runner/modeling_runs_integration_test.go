@@ -37,7 +37,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/testutil/runfiles"
 )
 
-// The job and its RPCs (docs/modeling-runs/spec.md, Testing). Every rule on the
+// The job and its RPCs (docs/archive/modeling-runs/spec.md, Testing). Every rule on the
 // files is tested in internal/modelingruns; here each run is of a dataset that
 // job-runner made.
 

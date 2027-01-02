@@ -5,8 +5,8 @@
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-31 |
 | **Status** | Draft. Accepted when merged. |
-| **Intent** | [`intent.md`](intent.md), as amended by [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
-| **Depends on** | [`../archive/modeling-datasets/spec.md`](../archive/modeling-datasets/spec.md), [`../archive/object-storage/spec.md`](../archive/object-storage/spec.md), [`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md) |
+| **Intent** | [`intent.md`](intent.md), as amended by [`../../assessment-workflow/intent.md`](../../assessment-workflow/intent.md) |
+| **Depends on** | [`../modeling-datasets/spec.md`](../modeling-datasets/spec.md), [`../object-storage/spec.md`](../object-storage/spec.md), [`../batch-jobs/spec.md`](../batch-jobs/spec.md) |
 | **Lines up with** | The draft input sets standard, [PR #251](https://github.com/civil-labs/civil-os/pull/251) |
 
 A run is one finished set of model values for a dataset's parcels, with the
@@ -38,7 +38,7 @@ contributions it builds grids from.
 | Input sets | **Can't be named yet.** They're added in a minor version once civil-os can register them ([Later additions](#later-additions)). |
 | Checking keys | **Against the dataset's files, not the live tables.** The dataset is what the run valued, and it never changes. |
 | Visibility | **Everyone policy allows** (owner, 2026-12-15). The default policy lets any signed-in caller use every RPC here, as for datasets. |
-| Who uploaded it | **Not recorded yet**, as for datasets. It waits for [`../users/intent.md`](../users/intent.md). |
+| Who uploaded it | **Not recorded yet**, as for datasets. It waits for [`../../users/intent.md`](../../users/intent.md). |
 | Which service | **job-runner issues upload URLs and runs the check. database-reader serves the rest.** job-runner already writes to the bucket and this schema, so no other service needs to. |
 
 ## The files
@@ -904,7 +904,7 @@ Without job-runner, runs can be read but not uploaded (`UNAVAILABLE`).
   database-reader gets `SELECT` on the three tables.
 - **The owner's AWS check, part 2.** This is the first feature with client
   uploads, so part 2 of the object storage spec's
-  [manual check](../archive/object-storage/spec.md) must pass in one environment
+  [manual check](../object-storage/spec.md) must pass in one environment
   before any other gets the release.
 - **Network.** The tool must reach the bucket's address itself. Model Runner's
   server uploads, not the browser, so it doesn't rely on the bucket's CORS rules.
@@ -1012,6 +1012,6 @@ county, since the synthetic fixtures have only seven sales.
 - Deleting runs, and retention.
 - Private runs.
 - Citing a run from a certified roll, and stopping a cited run's deletion
-  ([`../valuation-certification/intent.md`](../valuation-certification/intent.md)).
+  ([`../../valuation-certification/intent.md`](../../valuation-certification/intent.md)).
 - The cleanup job for unused copies.
 - Building grids, or running models, in civil-os.

@@ -6202,7 +6202,7 @@ table "modeling_dataset_files" {
 }
 
 // Modeling runs: the values a tool's models gave a dataset's parcels, with the
-// evidence behind them (docs/modeling-runs/spec.md, Tables). A run, its groups
+// evidence behind them (docs/archive/modeling-runs/spec.md, Tables). A run, its groups
 // and its files are recorded in one transaction and never change, so no history
 // twin.
 table "modeling_runs" {
@@ -6466,7 +6466,7 @@ table "modeling_run_model_groups" {
     null = false
   }
 
-  // How well the contributions add up (docs/modeling-runs/spec.md, Adding up).
+  // How well the contributions add up (docs/archive/modeling-runs/spec.md, Adding up).
   // Each pair is null when the run doesn't have that contributions file.
   column "parcel_largest_gap_ratio" {
     type = double_precision

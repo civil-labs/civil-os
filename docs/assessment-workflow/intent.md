@@ -7,7 +7,7 @@
 | **Status** | Draft, written at the owner's request. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **New with it** | [`../archive/modeling-datasets/intent.md`](../archive/modeling-datasets/intent.md), [`../cost-estimates/intent.md`](../cost-estimates/intent.md), [`../enrichment-sets/intent.md`](../enrichment-sets/intent.md), [`../valuation-provenance/intent.md`](../valuation-provenance/intent.md) |
-| **Lines up** | [`../modeling-runs/intent.md`](../modeling-runs/intent.md), [`../valuation-certification/intent.md`](../valuation-certification/intent.md), [`../roll-certification/intent.md`](../roll-certification/intent.md), [`../roll-exports/intent.md`](../roll-exports/intent.md), [`../valuation-writes/intent.md`](../valuation-writes/intent.md), [`../platform-architecture/intent.md`](../platform-architecture/intent.md) |
+| **Lines up** | [`../archive/modeling-runs/intent.md`](../archive/modeling-runs/intent.md), [`../valuation-certification/intent.md`](../valuation-certification/intent.md), [`../roll-certification/intent.md`](../roll-certification/intent.md), [`../roll-exports/intent.md`](../roll-exports/intent.md), [`../valuation-writes/intent.md`](../valuation-writes/intent.md), [`../platform-architecture/intent.md`](../platform-architecture/intent.md) |
 
 ## Problem
 
@@ -150,12 +150,12 @@ this, each on its own, and don't line up end to end:
    - **A dataset** ([`../archive/modeling-datasets/intent.md`](../archive/modeling-datasets/intent.md))
      is a snapshot of the module's and the core's data, as files, made on
      request and kept. It is what Land Painter and openavmkit start from.
-   - **An input set** ([`../modeling-runs/intent.md`](../modeling-runs/intent.md),
+   - **An input set** ([`../archive/modeling-runs/intent.md`](../archive/modeling-runs/intent.md),
      items 6 to 10) is a neighborhood set or a land table set. A land table
      set holds its tables and adjustments, names the neighborhood set they
      apply to, and holds each parcel's computed land value. It names the
      dataset it was built from.
-   - **A run** ([`../modeling-runs/intent.md`](../modeling-runs/intent.md))
+   - **A run** ([`../archive/modeling-runs/intent.md`](../archive/modeling-runs/intent.md))
      holds per-parcel predictions in one format for every tool, and its
      contributions. Of the values its models saw, it stores only those it
      made itself or brought from elsewhere, such as time-adjusted prices or
@@ -203,7 +203,7 @@ when its work starts:
     frozen.
   Roll exports and valuation writes then depend on valuation certification
   alone.
-- **[`modeling-runs`](../modeling-runs/intent.md):**
+- **[`modeling-runs`](../archive/modeling-runs/intent.md):**
   - A run records the tool and its version, not the openavmkit version.
   - A run has a required, tool-neutral predictions file: per parcel, the
     model group and market value, with land value when the run has one.

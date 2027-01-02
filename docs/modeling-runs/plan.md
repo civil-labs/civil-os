@@ -75,9 +75,11 @@ Checked against the code on `main` at `164c90c`.
 3. **`MarkRecorded` accepts a row already recorded under the same key.** So it
    doesn't stop a second operation from inserting a second run with no files. The
    job locks the rows and checks them first (step 3.1).
-4. **The Parquet library has no limit on a page's unpacked size**, and some bad
-   files make it panic. It does take the memory allocator as a setting, so a
-   capped one covers both the limit and files that lie about their sizes.
+4. **The Parquet library limits a page's unpacked size, but not a column's
+   memory**, and some bad files make it panic. It takes the page limit and the
+   memory allocator as settings, so a capped one covers most of the rest. Some
+   decoders allocate outside it, so step 2.3 checks those itself.
+   *(Corrected in PR 2: this first said there was no page limit.)*
 5. **Purpose limits are per purpose, not per file.** The RPC checks the manifest's
    1 MiB, the settings' 10 MiB, and each file's type itself.
 6. **job-runner can't read from the local store.** Its SeaweedFS identity only has

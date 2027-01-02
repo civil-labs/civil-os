@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.2](https://github.com/civil-labs/civil-os/compare/public-api-v0.9.1...public-api-v0.9.2) (2027-01-02)
+
+
+### Features
+
+* modeling runs API ([#265](https://github.com/civil-labs/civil-os/issues/265)) ([e781ca9](https://github.com/civil-labs/civil-os/commit/e781ca9a7209ae9bd7764c8d614cf66c2f179665))
+
 ## [0.9.1](https://github.com/civil-labs/civil-os/compare/public-api-v0.9.0...public-api-v0.9.1) (2026-12-29)
 
 

@@ -1,6 +1,6 @@
 {
   "name": "@civil-labs/civil-os-api",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "type": "module",
   "description": "Protobuf messages and ConnectRPC service definitions for the civil-os public API",
   "keywords": [

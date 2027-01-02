@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.12.0](https://github.com/civil-labs/civil-os/compare/v0.11.1...v0.12.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* (1) GET /health is removed from the gateway and job-runner. Every Go service now answers GET /readyz, for deciding whether to send it traffic, and GET /livez, for deciding whether to restart it. (2) grpc.health.v1.Health on the database reader, database writer and job-runner now reports NOT_SERVING whenever the database is down, so don't restart a service on it: use GET /livez. (3) The database-reader, database-writer and job-runner images no longer contain grpc_health_probe.
+
+### Features
+
+* modeling run checks ([#264](https://github.com/civil-labs/civil-os/issues/264)) ([34b4483](https://github.com/civil-labs/civil-os/commit/34b44831369fab20af9f748d3b95aebe821110f1))
+* modeling run tables ([#260](https://github.com/civil-labs/civil-os/issues/260)) ([da8760c](https://github.com/civil-labs/civil-os/commit/da8760c3fe0b9f09f21a90d5eca9d60aae06bf56))
+* modeling runs API ([#265](https://github.com/civil-labs/civil-os/issues/265)) ([e781ca9](https://github.com/civil-labs/civil-os/commit/e781ca9a7209ae9bd7764c8d614cf66c2f179665))
+* serve /readyz and /livez on every Go service ([08e0022](https://github.com/civil-labs/civil-os/commit/08e00229cabc1963ba376f093b966db1e914c471))
+
 ## [0.11.1](https://github.com/civil-labs/civil-os/compare/v0.11.0...v0.11.1) (2026-12-29)
 
 

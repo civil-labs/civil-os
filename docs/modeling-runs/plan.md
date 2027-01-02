@@ -116,9 +116,10 @@ Where the spec leaves room, this plan reads it as follows:
 - Two list indexes, newest first: one on `created_at`, and one that starts with
   the dataset, which also serves its foreign key. `value_kind` filters within
   them, since it has two values.
-- `modeling_run_model_groups`, unique on the run and `group_id`, and on the run
-  and `position`; with checks that `ensemble` is null for one model only, and that
-  each pair of gap columns is set or null together.
+- `modeling_run_model_groups`, with its own ID and `public_id`, unique on the run
+  and `group_key`, and on the run and `position`; with checks that `ensemble` is
+  null for one model only, and that each pair of gap columns is set or null
+  together.
 - `modeling_run_files`, with the storage spec's catalog columns and decision 1's
   check.
 - A `core.touch_system_updated_at` trigger where a table has

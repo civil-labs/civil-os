@@ -61,6 +61,9 @@ Merging this plan accepts these. The spec is corrected to match.
    synthetic fixtures have seven sales, too few to fit a rate.
 6. **The memory test runs locally, not in CI**, as for datasets. The bound is the
    same too: 512 MiB.
+7. **The `DELTA_BYTE_ARRAY` encoding is refused** (decided in PR 2). It
+   stores each value as what differs from the one before, so a small file can
+   unpack into gigabytes, and the library does that outside the memory limit.
 
 ## Findings from planning
 
@@ -111,12 +114,6 @@ Where the spec leaves room, this plan reads it as follows:
 - After the 100th problem, one last entry says how many were left out.
 - A variable whose type in the manifest doesn't match its dataset column's type
   isn't a problem. The tool may have converted it.
-
-**For the owner to decide before PR 2 merges:** the checker refuses text in the
-`DELTA_BYTE_ARRAY` encoding. It stores each value as what differs from the one
-before, so a few kilobytes can stand for gigabytes, and the library unpacks it
-outside the memory limit. Common tools don't use it unless they're asked to. The
-spec doesn't mention encodings, so it would gain a line.
 
 ## PR 1: tables (`feat/modeling-run-tables`)
 

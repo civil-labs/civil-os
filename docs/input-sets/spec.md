@@ -5,7 +5,7 @@
 | **Author / product owner** | Jackson |
 | **Date** | 2026-12-31 |
 | **Status** | **Draft 0.1, for review by the authors of tools that make these sets**, [Land Painter](https://github.com/JohnKossa/land_painter) first. Merging it records the draft and doesn't accept it. Nothing here is built, and no plan is written, until version 1.0 is agreed. |
-| **Intent** | [`../modeling-runs/intent.md`](../modeling-runs/intent.md), items 6 to 10, part of [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
+| **Intent** | [`../archive/modeling-runs/intent.md`](../archive/modeling-runs/intent.md), items 6 to 10, part of [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
 | **Depends on** | [`../archive/modeling-datasets/spec.md`](../archive/modeling-datasets/spec.md) (built, in civil-os v0.11.0) |
 | **Used by** | The modeling runs spec, to come, which relies only on [what's listed below](#what-runs-may-rely-on-now) |
 

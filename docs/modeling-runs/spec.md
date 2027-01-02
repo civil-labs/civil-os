@@ -465,9 +465,18 @@ Permanent keys are
 `real_property_assessment/modeling-runs/<upload id>.<ext>`. They don't include
 the run's ID, which doesn't exist until the checks pass.
 
-**Rough size:** a contributions file is about 8 bytes per parcel per variable,
-because these numbers barely compress. With 30 variables that's 24 MB for
-100,000 parcels and 240 MB for a million. A whole run is about twice that.
+**Size and time:** these numbers barely compress, so a contributions file is about
+10 bytes per parcel per variable. Measured with `mise run perf:runs` on generated
+runs with every file but `allocations`, 30 variables, a median of three models,
+and one sale for every five parcels:
+
+| Parcels | `contributions_parcels` | Whole run | Time to check | Peak memory |
+|---|---|---|---|---|
+| 100,000 | 35 MB | 68 MB | 0.2 s | 29 MiB |
+| 250,000 | 80 MB | 161 MB | 0.6 s | 58 MiB |
+
+The time is from a local disk. In the job, reading from the bucket takes most of
+it. By the same rates, a million parcels is about 650 MB.
 
 ### Tables
 

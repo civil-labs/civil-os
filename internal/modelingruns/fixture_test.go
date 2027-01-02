@@ -64,7 +64,7 @@ func (f *frame) encode(t testing.TB, props ...parquet.WriterProperty) []byte {
 	defer b.Release()
 	for _, row := range f.rows {
 		for i, c := range f.columns {
-			appendTo(t, b.Field(i), row[c.Name])
+			appendTo(b.Field(i), row[c.Name])
 		}
 	}
 	rec := b.NewRecordBatch()
@@ -84,8 +84,8 @@ func (f *frame) encode(t testing.TB, props ...parquet.WriterProperty) []byte {
 	return out.Bytes()
 }
 
-func appendTo(t testing.TB, b array.Builder, v any) {
-	t.Helper()
+// appendTo adds a value, or a null. It panics if the builder can't take it.
+func appendTo(b array.Builder, v any) {
 	if v == nil {
 		b.AppendNull()
 		return
@@ -102,7 +102,7 @@ func appendTo(t testing.TB, b array.Builder, v any) {
 	case *array.Decimal128Builder:
 		n, err := decimal128.FromFloat64(v.(float64), b.Type().(*arrow.Decimal128Type).Precision, b.Type().(*arrow.Decimal128Type).Scale)
 		if err != nil {
-			t.Fatal(err)
+			panic(err)
 		}
 		b.Append(n)
 	case *array.Int32Builder:
@@ -115,9 +115,9 @@ func appendTo(t testing.TB, b array.Builder, v any) {
 		b.Append(arrow.Timestamp(v.(time.Time).UnixMicro()))
 	case *array.ListBuilder:
 		b.Append(true)
-		appendTo(t, b.ValueBuilder(), v)
+		appendTo(b.ValueBuilder(), v)
 	default:
-		t.Fatalf("no value for %T", b)
+		panic(fmt.Sprintf("no value for %T", b))
 	}
 }
 

@@ -78,6 +78,8 @@ A set is a folder of files with fixed names:
 - **Names are exact.** A missing required file or column, or one this spec
   doesn't list, is an error, so a misspelt optional column isn't ignored.
 - **Missing values** are null. `NaN` and infinity are errors everywhere.
+- **Parquet encodings** may be any except `DELTA_BYTE_ARRAY`, which can unpack a
+  few kilobytes into gigabytes. Common tools don't use it by default.
 - **Row order** never matters.
 - **Text** is UTF-8. No file holds names of owners, buyers or sellers.
 

@@ -57,8 +57,7 @@ contributions it builds grids from.
 | `sale_model_weights.parquet` | With `contributions_sales`, if a group's ensemble is `median`, `mean` or `local` | Sale and model |
 | `allocations.parquet` | If `land_method` is `allocation` | [Allocation area](#allocation) |
 
-The rules match the draft input sets standard, which doesn't have the one on
-encodings:
+The rules match the draft input sets standard:
 
 - **IDs** are civil-os public IDs: lower-case UUIDs with hyphens, as strings.
 - **Names are exact.** A missing required file, column or key is an error, and

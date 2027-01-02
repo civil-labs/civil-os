@@ -18,7 +18,7 @@
           "secretKey": "civil-os-dev-job-runner-secret-local-only"
         }
       ],
-      "actions": ["Write:civil-os-dev"]
+      "actions": ["Read:civil-os-dev", "Write:civil-os-dev"]
     },
     {
       "name": "reader",

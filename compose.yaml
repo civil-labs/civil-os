@@ -123,6 +123,7 @@ services:
       CIVIL_OS_READER_DB_NAME: civil
       # Signs downloads of dataset files, with an identity that can only read.
       CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL: s3://civil-os-dev?endpoint=http://s3.localhost:8333&region=us-east-1&use_path_style=true&request_checksum_calculation=when_required
+      CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_MODELING_RUNS_BUCKET_URL: s3://civil-os-dev?endpoint=http://s3.localhost:8333&region=us-east-1&use_path_style=true&request_checksum_calculation=when_required
       AWS_ACCESS_KEY_ID: civil-os-dev-reader
       AWS_SECRET_ACCESS_KEY: civil-os-dev-reader-secret-local-only
     depends_on:
@@ -167,8 +168,9 @@ services:
       CIVIL_OS_JOB_RUNNER_DB_PASS: civil-os-dev
       CIVIL_OS_JOB_RUNNER_DB_NAME: civil
       CIVIL_OS_JOB_RUNNER_OPERATION_RETENTION_INTERVAL: 5s
-      # Writes dataset files, with an identity that can only write.
+      # Writes dataset files, and reads them and uploaded runs to check the runs.
       CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL: s3://civil-os-dev?endpoint=http://s3.localhost:8333&region=us-east-1&use_path_style=true&request_checksum_calculation=when_required
+      CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_MODELING_RUNS_BUCKET_URL: s3://civil-os-dev?endpoint=http://s3.localhost:8333&region=us-east-1&use_path_style=true&request_checksum_calculation=when_required
       AWS_ACCESS_KEY_ID: civil-os-dev-job-runner
       AWS_SECRET_ACCESS_KEY: civil-os-dev-job-runner-secret-local-only
     depends_on:

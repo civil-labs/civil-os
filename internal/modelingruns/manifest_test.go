@@ -288,7 +288,7 @@ func TestCheckFiles(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			p := &problems{}
-			p.checkFiles(c.m, func(name string) bool { return slices.Contains(c.files, name) }, c.files)
+			p.checkFiles(c.m, c.files)
 			wantProblems(t, p.all(), c.want...)
 		})
 	}

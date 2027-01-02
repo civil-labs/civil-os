@@ -167,8 +167,9 @@ func (f fileDef) forRun(m *Manifest) []columnDef {
 }
 
 // checkFiles reports the files the run should have and doesn't, and those it
-// has and shouldn't.
-func (p *problems) checkFiles(m *Manifest, has func(name string) bool, names []string) {
+// has and shouldn't, which it also returns.
+func (p *problems) checkFiles(m *Manifest, names []string) (unexpected []string) {
+	has := func(name string) bool { return slices.Contains(names, name) }
 	const optional = "optional"
 	// A file's value is why it's required, or optional.
 	wanted := map[string]string{
@@ -201,11 +202,13 @@ func (p *problems) checkFiles(m *Manifest, has func(name string) bool, names []s
 	for _, name := range names {
 		if wanted[name] == "" {
 			p.add(name, "isn't a file this run should have")
+			unexpected = append(unexpected, name)
 		}
 	}
 	if len(m.Variables) == 0 && (has(fileContributionsParcel) || has(fileContributionsSale)) {
 		p.add(fileManifest+".variables", "is empty, but the run has contributions")
 	}
+	return unexpected
 }
 
 func fileNames() []string {

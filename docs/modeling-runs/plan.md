@@ -79,7 +79,12 @@ Checked against the code on `main` at `164c90c`.
    memory**, and some bad files make it panic. It takes the page limit and the
    memory allocator as settings, so a capped one covers most of the rest. Some
    decoders allocate outside it, so step 2.3 checks those itself.
-   *(Corrected in PR 2: this first said there was no page limit.)*
+   *(Corrected in PR 2: this first said there was no page limit.)* PR 2 found
+   three more ways for a small file to fill the memory, and closes each: some
+   codecs unpack more than a page declares, a dictionary of empty text takes six
+   times its size, and a 16 MiB footer of tiny entries takes over 500 MiB. So a
+   footer can have at most 1,000,000 entries, enough for 500 columns in over 200
+   row groups.
 5. **Purpose limits are per purpose, not per file.** The RPC checks the manifest's
    1 MiB, the settings' 10 MiB, and each file's type itself.
 6. **job-runner can't read from the local store.** Its SeaweedFS identity only has
@@ -104,6 +109,14 @@ Where the spec leaves room, this plan reads it as follows:
   `predictions.value`. For the manifest, it's the key's path, such as
   `manifest.model_groups[2].ensemble`.
 - After the 100th problem, one last entry says how many were left out.
+- A variable whose type in the manifest doesn't match its dataset column's type
+  isn't a problem. The tool may have converted it.
+
+**For the owner to decide before PR 2 merges:** the checker refuses text in the
+`DELTA_BYTE_ARRAY` encoding. It stores each value as what differs from the one
+before, so a few kilobytes can stand for gigabytes, and the library unpacks it
+outside the memory limit. Common tools don't use it unless they're asked to. The
+spec doesn't mention encodings, so it would gain a line.
 
 ## PR 1: tables (`feat/modeling-run-tables`)
 

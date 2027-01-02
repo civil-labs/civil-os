@@ -11,16 +11,17 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync/atomic"
 	"syscall"
 	"time"
 
-	"connectrpc.com/grpchealth"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/civil-labs/civil-os/internal/envconfig"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/modeling/v1/modelingv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/operations/v1/operationsv1connect"
+	"github.com/civil-labs/civil-os/internal/health"
 	"github.com/civil-labs/civil-os/internal/jobs"
 	"github.com/civil-labs/civil-os/internal/modelingdatasets"
 	"github.com/civil-labs/civil-os/internal/objectstore"
@@ -125,13 +126,26 @@ func run(ctx context.Context, config *Config, registry *jobs.Registry, workers m
 		return fmt.Errorf("job kind %s isn't registered", modelingDatasetKindName)
 	}
 
-	h := &health{}
+	dbHealth := health.NewDatabase(poolConfig.ConnConfig)
+	defer dbHealth.Close()
+	// Ready from when the database first answers until shutdown starts.
+	var started atomic.Bool
+	ready := func(pingCtx context.Context) error {
+		switch {
+		case ctx.Err() != nil:
+			return errors.New("shutting down")
+		case !started.Load():
+			return errors.New("waiting for the database")
+		}
+		return dbHealth.Ping(pingCtx)
+	}
+
 	mux := http.NewServeMux()
 	mux.Handle(operationsv1connect.NewOperationsJobServiceHandler(&OperationServer{db: db, logger: logger}))
 	mux.Handle(modelingv1connect.NewModelingDatasetsJobServiceHandler(
 		&ModelingDatasetServer{db: db, kind: datasetKind, logger: logger}))
-	mux.Handle(grpchealth.NewHandler(h))
-	mux.Handle("GET /health", h)
+	health.New(ready, logger, operationsv1connect.OperationsJobServiceName,
+		modelingv1connect.ModelingDatasetsJobServiceName).Register(mux)
 	p := new(http.Protocols)
 	p.SetHTTP1(true)
 	p.SetUnencryptedHTTP2(true)
@@ -146,7 +160,7 @@ func run(ctx context.Context, config *Config, registry *jobs.Registry, workers m
 	if err := waitForDatabase(ctx, db, logger); err != nil {
 		return shutdown(&httpSrv, nil, logger)
 	}
-	h.serving.Store(true)
+	started.Store(true)
 
 	runnerCtx, stopRunner := context.WithCancel(context.Background())
 	defer stopRunner()
@@ -167,7 +181,6 @@ func run(ctx context.Context, config *Config, registry *jobs.Registry, workers m
 		return nil
 	case <-ctx.Done():
 		logger.Info("received shutdown signal")
-		h.serving.Store(false)
 		stopRunner()
 		return shutdown(&httpSrv, runnerDone, logger)
 	}

@@ -14,8 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/civil-labs/civil-os/internal/envconfig"
-
-	"connectrpc.com/grpchealth"
+	"github.com/civil-labs/civil-os/internal/health"
 
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1/addressesv1connect"
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/affordances/v1/affordancesv1connect"
@@ -80,12 +79,17 @@ func run(ctx context.Context, config *Config, logger *slog.Logger) error {
 		logger.Info("ping test to PostgreSQL/PostGIS succeeded")
 	}
 
+	dbHealth := health.NewDatabase(dbPoolConfig.ConnConfig)
+	defer dbHealth.Close()
+	mux := newHandler(dbPool, logger)
+	health.New(dbHealth.Ping, logger, services...).Register(mux)
+
 	p := new(http.Protocols)
 	p.SetHTTP1(true)
 	p.SetUnencryptedHTTP2(true)
 	httpSrv := http.Server{
 		Addr:      fmt.Sprintf(":%d", config.Port),
-		Handler:   newHandler(dbPool, logger),
+		Handler:   mux,
 		Protocols: p,
 	}
 
@@ -112,8 +116,20 @@ func run(ctx context.Context, config *Config, logger *slog.Logger) error {
 	}
 }
 
-// newHandler builds the service's Connect handlers and gRPC health check.
-func newHandler(pool *pgxpool.Pool, logger *slog.Logger) http.Handler {
+// services are the gRPC services newHandler serves, for
+// grpc.health.v1.Health to report on.
+var services = []string{
+	parcelsv1connect.ParcelsWriteServiceName,
+	addressesv1connect.AddressesWriteServiceName,
+	landusesv1connect.LandUsesWriteServiceName,
+	improvementsv1connect.ImprovementsWriteServiceName,
+	affordancesv1connect.AffordancesWriteServiceName,
+	partiesv1connect.PartiesWriteServiceName,
+	neighborhoodsv1connect.NeighborhoodsWriteServiceName,
+}
+
+// newHandler builds the service's Connect handlers. run adds the health checks.
+func newHandler(pool *pgxpool.Pool, logger *slog.Logger) *http.ServeMux {
 	srv := &ParcelServer{
 		db:     pool,
 		logger: logger,
@@ -134,21 +150,6 @@ func newHandler(pool *pgxpool.Pool, logger *slog.Logger) http.Handler {
 	mux.Handle(path, handler)
 	path, handler = neighborhoodsv1connect.NewNeighborhoodsWriteServiceHandler(&NeighborhoodServer{db: pool, logger: logger})
 	mux.Handle(path, handler)
-
-	// Pass the fully qualified name of the service so the health check
-	// can report on this specific service, as well as the global server status.
-	checker := grpchealth.NewStaticChecker(
-		parcelsv1connect.ParcelsWriteServiceName,
-		addressesv1connect.AddressesWriteServiceName,
-		landusesv1connect.LandUsesWriteServiceName,
-		improvementsv1connect.ImprovementsWriteServiceName,
-		affordancesv1connect.AffordancesWriteServiceName,
-		partiesv1connect.PartiesWriteServiceName,
-		neighborhoodsv1connect.NeighborhoodsWriteServiceName,
-	)
-
-	healthPath, healthHandler := grpchealth.NewHandler(checker)
-	mux.Handle(healthPath, healthHandler)
 
 	return mux
 }

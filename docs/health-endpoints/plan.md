@@ -36,6 +36,7 @@ off `/health` together.
 | F1 | **A hung connection attempt outlives its ping.** pgx carries on connecting after the ping's 2 seconds are up, for up to 2 minutes by default. With one connection allowed, that attempt holds the only place, so `/readyz` could keep failing for minutes after the database is back. | The check's pool sets a 2 second connect timeout. A test covers it (step 1.1). |
 | F2 | **Tests can't stop PostGIS.** All of a package's tests share one container, and a restarted one gets a new port. | Tests reach the database through a small TCP proxy they can cut and restore. It can also hang without answering, which stopping a container can't show. The real stop is checked once in compose (step 1.6). |
 | F3 | **Every writer and reader test calls `newHandler(pool, …)`.** | `newHandler` keeps its parameters. `run` adds the health endpoints, and the new tests call `run`, so they test the service as it starts. |
+| F4 | **Found in step 1.1: F1's fix wasn't enough.** When a database stops answering, pgx's pool also keeps the dead connection's place for up to 15 seconds while it cleans up. `/readyz` failed for more than 5 seconds after the database was back. | The check keeps one plain connection instead of a pool of one, and drops it as soon as it fails. The spec said "a second pool", and is corrected. What was decided, a connection outside the main pool, is the same. |
 
 ## PR 1: `feat/health-endpoints`
 
@@ -49,8 +50,8 @@ off `/health` together.
   It returns the patterns, for the gateway's request log to skip.
 - `/readyz` and gRPC health call the same method, which applies the 2 second
   limit and logs when the answer changes.
-- `DatabasePool(ctx, config)` copies a service's pool settings, with a maximum
-  of one connection, no minimum, and a 2 second connect timeout (F1).
+- `NewDatabase(config)` holds the check's one connection, and opens it again when
+  it fails (F4).
 
 `internal/testutil` gains the proxy (F2), with `Cut()` (refuse connections and
 close open ones), `Hang()` (accept and never answer) and `Restore()`.
@@ -77,14 +78,14 @@ Tests:
 **1.3 Reader and writer** (commit
 `feat!: report the database's state from the reader and writer`).
 
-- Each `run` opens the check's pool and registers the endpoints, with today's
+- Each `run` opens the check's connection and registers the endpoints, with today's
   gRPC service names. The static checkers go.
 - The ping at startup stays, for its log line.
 - `compose.yaml` checks both with a plain `GET /readyz`.
 - Integration tests, one for each service, start `run` through the proxy:
   - down and back, for `/readyz`, gRPC health and `/livez`;
-  - `/readyz` still passes with every connection in the main pool held. This
-    one tests the two pools directly, since `run` doesn't expose its own.
+  - `/readyz` still passes with every connection in the main pool held, by
+    requests waiting on a locked table.
 
 **1.4 job-runner** (commit `feat!: serve /readyz and /livez from job-runner`).
 

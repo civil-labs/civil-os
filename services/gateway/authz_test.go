@@ -342,8 +342,10 @@ func TestAuthzSkipsPublicEndpoints(t *testing.T) {
 		t.Errorf("InstanceService under a deny-all policy: %v", err)
 	}
 	g.token = token
-	if res := get(t, g.url+"/health", nil); res.StatusCode != http.StatusOK {
-		t.Errorf("/health status %d", res.StatusCode)
+	for _, path := range []string{"/readyz", "/livez"} {
+		if res := get(t, g.url+path, nil); res.StatusCode != http.StatusOK {
+			t.Errorf("%s status %d", path, res.StatusCode)
+		}
 	}
 
 	// The same policy does deny an authenticated RPC.

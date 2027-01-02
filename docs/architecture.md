@@ -403,8 +403,8 @@ In compose, SeaweedFS serves the `civil-os-dev` bucket at
 ## Request log
 
 The gateway logs one JSON line per request on stdout, at `INFO`, with `msg` set to
-`request`, after the response finishes. Health checks (`/health` and
-`grpc.health.v1.Health`) aren't logged. The keys follow OpenTelemetry's semantic
+`request`, after the response finishes. Health checks (`/readyz`,
+`/livez` and `grpc.health.v1.Health`) aren't logged. The keys follow OpenTelemetry's semantic
 conventions where one exists:
 
 | Key | Value |
@@ -451,6 +451,38 @@ receivers:
         to: body
 ```
 
+## Health checks
+
+Every Go service answers two checks on its own port, with no authentication:
+
+| | `GET /readyz` | `GET /livez` |
+|---|---|---|
+| **Means** | This service can do its job now. | This process is running and answering HTTP. |
+| **Use it to** | Decide whether to send it traffic. | Decide whether to restart it. |
+| **200** | `{"status":"OK"}` | `{"status":"OK"}` |
+| **503** | `{"status":"UNAVAILABLE"}` | Never sent: a stuck process doesn't answer. |
+
+**Never restart a service on `/readyz`.** It fails while the database is down,
+and a restart doesn't bring the database back.
+
+| Service | `/readyz` is 200 when |
+|---|---|
+| gateway | It's answering. It doesn't check the services behind it: when one is down, the gateway still answers, with `Unavailable`. |
+| database-reader, database-writer | The database answers a ping. |
+| job-runner | It has started, isn't shutting down, and the database answers a ping. |
+| tile-server | It has neither. Martin's `GET /tiles/health` is a fixed 200 that doesn't check the database, so it suits both uses, but never shows an outage. |
+
+- **The ping has 2 seconds**, so a check that allows more than that always gets
+  an answer. It runs for each request, and nothing is cached.
+- **It has its own connection**, one for each process, outside the pool that
+  serves requests. A busy service isn't a broken one.
+- **Object storage isn't checked.** Losing it only affects modeling datasets.
+- **`grpc.health.v1.Health`** gives the same answer as `/readyz`.
+- A service logs `not ready`, with the error, when its answer changes, and
+  `ready again` when it recovers. The checks themselves aren't logged.
+
+`internal/health` holds the code.
+
 ## Authorization
 
 The gateway is the only place civil-os authorizes requests. After authentication,
@@ -468,7 +500,7 @@ request ─► request log ─► CORS ─► authentication ─► authorizatio
 - **Tiles and TileJSON** under `/tiles/` are authorized by middleware. A deny is HTTP
   403 `not allowed`.
 - **Not authorized:** `InstanceService` (public, so clients can find the issuer before
-  signing in) and the health checks.
+  signing in) and the [health checks](#health-checks).
 
 ### Input and output
 

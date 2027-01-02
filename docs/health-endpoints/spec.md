@@ -62,9 +62,8 @@ What each service checks:
 - Each request pings the database with a **2 second** limit. So a service
   reports an outage, or a recovery, on the first request after it, within
   2 seconds.
-- **The ping has its own connection**, outside the pool that serves queries:
-  a second pool with the same settings and a maximum of one connection. On
-  the main pool, a ping would wait behind slow queries, and a busy service
+- **The ping has its own connection**, outside the pool that serves queries,
+  with the same settings. It's opened again when it fails. On the main pool, a ping would wait behind slow queries, and a busy service
   would report itself down and lose its traffic just when it's needed.
 - The cost is one more database connection for each reader, writer and
   job-runner process.

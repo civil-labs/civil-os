@@ -23,6 +23,8 @@ const _ = connect.IsAtLeastVersion1_13_0
 const (
 	// ModelingDatasetsServiceName is the fully-qualified name of the ModelingDatasetsService service.
 	ModelingDatasetsServiceName = "civil.public.modeling.v1.ModelingDatasetsService"
+	// ModelingRunsServiceName is the fully-qualified name of the ModelingRunsService service.
+	ModelingRunsServiceName = "civil.public.modeling.v1.ModelingRunsService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -45,6 +47,21 @@ const (
 	// ModelingDatasetsServiceGetModelingDatasetDownloadUrlsProcedure is the fully-qualified name of the
 	// ModelingDatasetsService's GetModelingDatasetDownloadUrls RPC.
 	ModelingDatasetsServiceGetModelingDatasetDownloadUrlsProcedure = "/civil.public.modeling.v1.ModelingDatasetsService/GetModelingDatasetDownloadUrls"
+	// ModelingRunsServiceCreateModelingRunUploadUrlsProcedure is the fully-qualified name of the
+	// ModelingRunsService's CreateModelingRunUploadUrls RPC.
+	ModelingRunsServiceCreateModelingRunUploadUrlsProcedure = "/civil.public.modeling.v1.ModelingRunsService/CreateModelingRunUploadUrls"
+	// ModelingRunsServiceCreateModelingRunProcedure is the fully-qualified name of the
+	// ModelingRunsService's CreateModelingRun RPC.
+	ModelingRunsServiceCreateModelingRunProcedure = "/civil.public.modeling.v1.ModelingRunsService/CreateModelingRun"
+	// ModelingRunsServiceGetModelingRunProcedure is the fully-qualified name of the
+	// ModelingRunsService's GetModelingRun RPC.
+	ModelingRunsServiceGetModelingRunProcedure = "/civil.public.modeling.v1.ModelingRunsService/GetModelingRun"
+	// ModelingRunsServiceListModelingRunsProcedure is the fully-qualified name of the
+	// ModelingRunsService's ListModelingRuns RPC.
+	ModelingRunsServiceListModelingRunsProcedure = "/civil.public.modeling.v1.ModelingRunsService/ListModelingRuns"
+	// ModelingRunsServiceGetModelingRunDownloadUrlsProcedure is the fully-qualified name of the
+	// ModelingRunsService's GetModelingRunDownloadUrls RPC.
+	ModelingRunsServiceGetModelingRunDownloadUrlsProcedure = "/civil.public.modeling.v1.ModelingRunsService/GetModelingRunDownloadUrls"
 )
 
 // ModelingDatasetsServiceClient is a client for the
@@ -236,4 +253,235 @@ func (UnimplementedModelingDatasetsServiceHandler) ListModelingDatasets(context.
 
 func (UnimplementedModelingDatasetsServiceHandler) GetModelingDatasetDownloadUrls(context.Context, *connect.Request[v1.GetModelingDatasetDownloadUrlsRequest]) (*connect.Response[v1.GetModelingDatasetDownloadUrlsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.modeling.v1.ModelingDatasetsService.GetModelingDatasetDownloadUrls is not implemented"))
+}
+
+// ModelingRunsServiceClient is a client for the civil.public.modeling.v1.ModelingRunsService
+// service.
+type ModelingRunsServiceClient interface {
+	// Returns an upload URL for each file, valid for 15 minutes. Ask again for
+	// one that expires. Files not registered within 7 days are deleted.
+	//
+	// `INVALID_ARGUMENT`, naming the file, when one is too large or of the wrong
+	// type, and `UNAVAILABLE` on an instance that doesn't run jobs.
+	CreateModelingRunUploadUrls(context.Context, *connect.Request[v1.CreateModelingRunUploadUrlsRequest]) (*connect.Response[v1.CreateModelingRunUploadUrlsResponse], error)
+	// Starts checking and recording uploaded files as a run, and returns the
+	// operation to follow (`OperationsService.GetOperation`). When it succeeds,
+	// its response is the `ModelingRun`. When the files break a rule, it fails
+	// with `INVALID_ARGUMENT` and a `google.rpc.BadRequest` listing the problems,
+	// and there's no run.
+	//
+	// Fails at once with `INVALID_ARGUMENT` when a required file is missing or
+	// one is given twice, `NOT_FOUND` when an upload doesn't exist,
+	// `ALREADY_EXISTS`, naming the run, when an upload already belongs to one,
+	// and `UNAVAILABLE` on an instance that doesn't run jobs. Safe to retry: the
+	// same uploads never make two runs.
+	CreateModelingRun(context.Context, *connect.Request[v1.CreateModelingRunRequest]) (*connect.Response[v1.CreateModelingRunResponse], error)
+	// Returns the run. `NOT_FOUND` when it doesn't exist, which includes one
+	// still being checked.
+	GetModelingRun(context.Context, *connect.Request[v1.GetModelingRunRequest]) (*connect.Response[v1.GetModelingRunResponse], error)
+	// Returns the runs, newest first (by `create_time`, then ID), optionally only
+	// those of one dataset, one value kind, or both.
+	ListModelingRuns(context.Context, *connect.Request[v1.ListModelingRunsRequest]) (*connect.Response[v1.ListModelingRunsResponse], error)
+	// Returns a signed URL for each file asked for, valid for 15 minutes.
+	// `NOT_FOUND` when the run doesn't exist, and `INVALID_ARGUMENT`, naming the
+	// file, when the run doesn't hold one asked for.
+	GetModelingRunDownloadUrls(context.Context, *connect.Request[v1.GetModelingRunDownloadUrlsRequest]) (*connect.Response[v1.GetModelingRunDownloadUrlsResponse], error)
+}
+
+// NewModelingRunsServiceClient constructs a client for the
+// civil.public.modeling.v1.ModelingRunsService service. By default, it uses the Connect protocol
+// with the binary Protobuf Codec, asks for gzipped responses, and sends uncompressed requests. To
+// use the gRPC or gRPC-Web protocols, supply the connect.WithGRPC() or connect.WithGRPCWeb()
+// options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewModelingRunsServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) ModelingRunsServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	modelingRunsServiceMethods := v1.File_civil_public_modeling_v1_modeling_proto.Services().ByName("ModelingRunsService").Methods()
+	return &modelingRunsServiceClient{
+		createModelingRunUploadUrls: connect.NewClient[v1.CreateModelingRunUploadUrlsRequest, v1.CreateModelingRunUploadUrlsResponse](
+			httpClient,
+			baseURL+ModelingRunsServiceCreateModelingRunUploadUrlsProcedure,
+			connect.WithSchema(modelingRunsServiceMethods.ByName("CreateModelingRunUploadUrls")),
+			connect.WithClientOptions(opts...),
+		),
+		createModelingRun: connect.NewClient[v1.CreateModelingRunRequest, v1.CreateModelingRunResponse](
+			httpClient,
+			baseURL+ModelingRunsServiceCreateModelingRunProcedure,
+			connect.WithSchema(modelingRunsServiceMethods.ByName("CreateModelingRun")),
+			connect.WithClientOptions(opts...),
+		),
+		getModelingRun: connect.NewClient[v1.GetModelingRunRequest, v1.GetModelingRunResponse](
+			httpClient,
+			baseURL+ModelingRunsServiceGetModelingRunProcedure,
+			connect.WithSchema(modelingRunsServiceMethods.ByName("GetModelingRun")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		listModelingRuns: connect.NewClient[v1.ListModelingRunsRequest, v1.ListModelingRunsResponse](
+			httpClient,
+			baseURL+ModelingRunsServiceListModelingRunsProcedure,
+			connect.WithSchema(modelingRunsServiceMethods.ByName("ListModelingRuns")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		getModelingRunDownloadUrls: connect.NewClient[v1.GetModelingRunDownloadUrlsRequest, v1.GetModelingRunDownloadUrlsResponse](
+			httpClient,
+			baseURL+ModelingRunsServiceGetModelingRunDownloadUrlsProcedure,
+			connect.WithSchema(modelingRunsServiceMethods.ByName("GetModelingRunDownloadUrls")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// modelingRunsServiceClient implements ModelingRunsServiceClient.
+type modelingRunsServiceClient struct {
+	createModelingRunUploadUrls *connect.Client[v1.CreateModelingRunUploadUrlsRequest, v1.CreateModelingRunUploadUrlsResponse]
+	createModelingRun           *connect.Client[v1.CreateModelingRunRequest, v1.CreateModelingRunResponse]
+	getModelingRun              *connect.Client[v1.GetModelingRunRequest, v1.GetModelingRunResponse]
+	listModelingRuns            *connect.Client[v1.ListModelingRunsRequest, v1.ListModelingRunsResponse]
+	getModelingRunDownloadUrls  *connect.Client[v1.GetModelingRunDownloadUrlsRequest, v1.GetModelingRunDownloadUrlsResponse]
+}
+
+// CreateModelingRunUploadUrls calls
+// civil.public.modeling.v1.ModelingRunsService.CreateModelingRunUploadUrls.
+func (c *modelingRunsServiceClient) CreateModelingRunUploadUrls(ctx context.Context, req *connect.Request[v1.CreateModelingRunUploadUrlsRequest]) (*connect.Response[v1.CreateModelingRunUploadUrlsResponse], error) {
+	return c.createModelingRunUploadUrls.CallUnary(ctx, req)
+}
+
+// CreateModelingRun calls civil.public.modeling.v1.ModelingRunsService.CreateModelingRun.
+func (c *modelingRunsServiceClient) CreateModelingRun(ctx context.Context, req *connect.Request[v1.CreateModelingRunRequest]) (*connect.Response[v1.CreateModelingRunResponse], error) {
+	return c.createModelingRun.CallUnary(ctx, req)
+}
+
+// GetModelingRun calls civil.public.modeling.v1.ModelingRunsService.GetModelingRun.
+func (c *modelingRunsServiceClient) GetModelingRun(ctx context.Context, req *connect.Request[v1.GetModelingRunRequest]) (*connect.Response[v1.GetModelingRunResponse], error) {
+	return c.getModelingRun.CallUnary(ctx, req)
+}
+
+// ListModelingRuns calls civil.public.modeling.v1.ModelingRunsService.ListModelingRuns.
+func (c *modelingRunsServiceClient) ListModelingRuns(ctx context.Context, req *connect.Request[v1.ListModelingRunsRequest]) (*connect.Response[v1.ListModelingRunsResponse], error) {
+	return c.listModelingRuns.CallUnary(ctx, req)
+}
+
+// GetModelingRunDownloadUrls calls
+// civil.public.modeling.v1.ModelingRunsService.GetModelingRunDownloadUrls.
+func (c *modelingRunsServiceClient) GetModelingRunDownloadUrls(ctx context.Context, req *connect.Request[v1.GetModelingRunDownloadUrlsRequest]) (*connect.Response[v1.GetModelingRunDownloadUrlsResponse], error) {
+	return c.getModelingRunDownloadUrls.CallUnary(ctx, req)
+}
+
+// ModelingRunsServiceHandler is an implementation of the
+// civil.public.modeling.v1.ModelingRunsService service.
+type ModelingRunsServiceHandler interface {
+	// Returns an upload URL for each file, valid for 15 minutes. Ask again for
+	// one that expires. Files not registered within 7 days are deleted.
+	//
+	// `INVALID_ARGUMENT`, naming the file, when one is too large or of the wrong
+	// type, and `UNAVAILABLE` on an instance that doesn't run jobs.
+	CreateModelingRunUploadUrls(context.Context, *connect.Request[v1.CreateModelingRunUploadUrlsRequest]) (*connect.Response[v1.CreateModelingRunUploadUrlsResponse], error)
+	// Starts checking and recording uploaded files as a run, and returns the
+	// operation to follow (`OperationsService.GetOperation`). When it succeeds,
+	// its response is the `ModelingRun`. When the files break a rule, it fails
+	// with `INVALID_ARGUMENT` and a `google.rpc.BadRequest` listing the problems,
+	// and there's no run.
+	//
+	// Fails at once with `INVALID_ARGUMENT` when a required file is missing or
+	// one is given twice, `NOT_FOUND` when an upload doesn't exist,
+	// `ALREADY_EXISTS`, naming the run, when an upload already belongs to one,
+	// and `UNAVAILABLE` on an instance that doesn't run jobs. Safe to retry: the
+	// same uploads never make two runs.
+	CreateModelingRun(context.Context, *connect.Request[v1.CreateModelingRunRequest]) (*connect.Response[v1.CreateModelingRunResponse], error)
+	// Returns the run. `NOT_FOUND` when it doesn't exist, which includes one
+	// still being checked.
+	GetModelingRun(context.Context, *connect.Request[v1.GetModelingRunRequest]) (*connect.Response[v1.GetModelingRunResponse], error)
+	// Returns the runs, newest first (by `create_time`, then ID), optionally only
+	// those of one dataset, one value kind, or both.
+	ListModelingRuns(context.Context, *connect.Request[v1.ListModelingRunsRequest]) (*connect.Response[v1.ListModelingRunsResponse], error)
+	// Returns a signed URL for each file asked for, valid for 15 minutes.
+	// `NOT_FOUND` when the run doesn't exist, and `INVALID_ARGUMENT`, naming the
+	// file, when the run doesn't hold one asked for.
+	GetModelingRunDownloadUrls(context.Context, *connect.Request[v1.GetModelingRunDownloadUrlsRequest]) (*connect.Response[v1.GetModelingRunDownloadUrlsResponse], error)
+}
+
+// NewModelingRunsServiceHandler builds an HTTP handler from the service implementation. It returns
+// the path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewModelingRunsServiceHandler(svc ModelingRunsServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	modelingRunsServiceMethods := v1.File_civil_public_modeling_v1_modeling_proto.Services().ByName("ModelingRunsService").Methods()
+	modelingRunsServiceCreateModelingRunUploadUrlsHandler := connect.NewUnaryHandler(
+		ModelingRunsServiceCreateModelingRunUploadUrlsProcedure,
+		svc.CreateModelingRunUploadUrls,
+		connect.WithSchema(modelingRunsServiceMethods.ByName("CreateModelingRunUploadUrls")),
+		connect.WithHandlerOptions(opts...),
+	)
+	modelingRunsServiceCreateModelingRunHandler := connect.NewUnaryHandler(
+		ModelingRunsServiceCreateModelingRunProcedure,
+		svc.CreateModelingRun,
+		connect.WithSchema(modelingRunsServiceMethods.ByName("CreateModelingRun")),
+		connect.WithHandlerOptions(opts...),
+	)
+	modelingRunsServiceGetModelingRunHandler := connect.NewUnaryHandler(
+		ModelingRunsServiceGetModelingRunProcedure,
+		svc.GetModelingRun,
+		connect.WithSchema(modelingRunsServiceMethods.ByName("GetModelingRun")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	modelingRunsServiceListModelingRunsHandler := connect.NewUnaryHandler(
+		ModelingRunsServiceListModelingRunsProcedure,
+		svc.ListModelingRuns,
+		connect.WithSchema(modelingRunsServiceMethods.ByName("ListModelingRuns")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	modelingRunsServiceGetModelingRunDownloadUrlsHandler := connect.NewUnaryHandler(
+		ModelingRunsServiceGetModelingRunDownloadUrlsProcedure,
+		svc.GetModelingRunDownloadUrls,
+		connect.WithSchema(modelingRunsServiceMethods.ByName("GetModelingRunDownloadUrls")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/civil.public.modeling.v1.ModelingRunsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case ModelingRunsServiceCreateModelingRunUploadUrlsProcedure:
+			modelingRunsServiceCreateModelingRunUploadUrlsHandler.ServeHTTP(w, r)
+		case ModelingRunsServiceCreateModelingRunProcedure:
+			modelingRunsServiceCreateModelingRunHandler.ServeHTTP(w, r)
+		case ModelingRunsServiceGetModelingRunProcedure:
+			modelingRunsServiceGetModelingRunHandler.ServeHTTP(w, r)
+		case ModelingRunsServiceListModelingRunsProcedure:
+			modelingRunsServiceListModelingRunsHandler.ServeHTTP(w, r)
+		case ModelingRunsServiceGetModelingRunDownloadUrlsProcedure:
+			modelingRunsServiceGetModelingRunDownloadUrlsHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedModelingRunsServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedModelingRunsServiceHandler struct{}
+
+func (UnimplementedModelingRunsServiceHandler) CreateModelingRunUploadUrls(context.Context, *connect.Request[v1.CreateModelingRunUploadUrlsRequest]) (*connect.Response[v1.CreateModelingRunUploadUrlsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.modeling.v1.ModelingRunsService.CreateModelingRunUploadUrls is not implemented"))
+}
+
+func (UnimplementedModelingRunsServiceHandler) CreateModelingRun(context.Context, *connect.Request[v1.CreateModelingRunRequest]) (*connect.Response[v1.CreateModelingRunResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.modeling.v1.ModelingRunsService.CreateModelingRun is not implemented"))
+}
+
+func (UnimplementedModelingRunsServiceHandler) GetModelingRun(context.Context, *connect.Request[v1.GetModelingRunRequest]) (*connect.Response[v1.GetModelingRunResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.modeling.v1.ModelingRunsService.GetModelingRun is not implemented"))
+}
+
+func (UnimplementedModelingRunsServiceHandler) ListModelingRuns(context.Context, *connect.Request[v1.ListModelingRunsRequest]) (*connect.Response[v1.ListModelingRunsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.modeling.v1.ModelingRunsService.ListModelingRuns is not implemented"))
+}
+
+func (UnimplementedModelingRunsServiceHandler) GetModelingRunDownloadUrls(context.Context, *connect.Request[v1.GetModelingRunDownloadUrlsRequest]) (*connect.Response[v1.GetModelingRunDownloadUrlsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("civil.public.modeling.v1.ModelingRunsService.GetModelingRunDownloadUrls is not implemented"))
 }

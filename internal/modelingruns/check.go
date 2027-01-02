@@ -50,10 +50,10 @@ type Gaps struct {
 }
 
 // Check checks a run's files against its manifest, which ParseManifest read,
-// and against its dataset. It returns what's wrong with the run, or the result
-// if nothing is. An error means the check couldn't be made, and says nothing
-// of the run.
-func Check(ctx context.Context, m *Manifest, run Files, d *Dataset) (*Result, []Problem, error) {
+// and against its dataset. known are problems already found, which it lists
+// first. It returns what's wrong with the run, or the result if nothing is. An
+// error means the check couldn't be made, and says nothing of the run.
+func Check(ctx context.Context, m *Manifest, run Files, d *Dataset, known []Problem) (*Result, []Problem, error) {
 	if m.DatasetID != d.ID {
 		return nil, nil, fmt.Errorf("the run is of dataset %s, not %s", m.DatasetID, d.ID)
 	}
@@ -62,6 +62,9 @@ func Check(ctx context.Context, m *Manifest, run Files, d *Dataset) (*Result, []
 		result:  Result{Groups: make([]GroupResult, len(m.ModelGroups)), Rows: map[string]int64{}},
 		parcels: newSubject("parcel", filePredictions, &d.parcels),
 		sales:   newSubject("sale", fileSales, &d.sales),
+	}
+	for _, x := range known {
+		c.p.insert(&x)
 	}
 	for i, g := range m.ModelGroups {
 		c.groups[g.Key] = int32(i)

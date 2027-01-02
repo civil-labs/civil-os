@@ -106,14 +106,23 @@ func TestRegistry(t *testing.T) {
 		k.MaxAttempts != 3 || k.Timeout != 4*time.Hour {
 		t.Errorf("%s: %+v, registered %v", modelingDatasetKindName, k, ok)
 	}
+	k, ok = r.Kind(modelingRunKindName)
+	if !ok || k.FullName() != "real_property_assessment.modeling_run" || k.Periodic() ||
+		k.MaxAttempts != 3 || k.Timeout != 2*time.Hour {
+		t.Errorf("%s: %+v, registered %v", modelingRunKindName, k, ok)
+	}
 }
 
-// job-runner refuses to start without the bucket of a purpose it writes to.
+// job-runner refuses to start without the bucket of a purpose it uses.
 func TestOpenStoreNamesTheMissingSetting(t *testing.T) {
-	const name = "CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL"
-	env := envconfig.FromMap(testutil.WithEnv(testutil.SharedEnv(), map[string]string{name: "-"}))
-	if _, err := openStore(t.Context(), env); err == nil || !strings.Contains(err.Error(), name) {
-		t.Errorf("err = %v, want one naming %s", err, name)
+	for _, name := range []string{
+		"CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL",
+		"CIVIL_OS_JOB_RUNNER_REAL_PROPERTY_ASSESSMENT_MODELING_RUNS_BUCKET_URL",
+	} {
+		env := envconfig.FromMap(testutil.WithEnv(testutil.SharedEnv(), map[string]string{name: "-"}))
+		if _, err := openStore(t.Context(), env); err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("err = %v, want one naming %s", err, name)
+		}
 	}
 	store, err := openStore(t.Context(), envconfig.FromMap(testutil.SharedEnv()))
 	if err != nil {

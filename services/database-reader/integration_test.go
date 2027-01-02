@@ -57,6 +57,7 @@ type readerClients struct {
 	affordances   affordancesv1connect.AffordancesReadServiceClient
 	operations    operationsv1connect.OperationsReadServiceClient
 	datasets      modelingv1connect.ModelingDatasetsReadServiceClient
+	runs          modelingv1connect.ModelingRunsReadServiceClient
 }
 
 func startReader(t *testing.T) readerClients {
@@ -90,6 +91,7 @@ func startReaderWithStore(t *testing.T, pool *pgxpool.Pool, store *objectstore.S
 		affordances:   affordancesv1connect.NewAffordancesReadServiceClient(c, srv.URL),
 		operations:    operationsv1connect.NewOperationsReadServiceClient(c, srv.URL),
 		datasets:      modelingv1connect.NewModelingDatasetsReadServiceClient(c, srv.URL),
+		runs:          modelingv1connect.NewModelingRunsReadServiceClient(c, srv.URL),
 	}
 }
 

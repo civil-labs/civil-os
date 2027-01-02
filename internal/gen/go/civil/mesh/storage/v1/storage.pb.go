@@ -128,6 +128,88 @@ func (x *SignedRequest) GetRequiredHeaders() map[string]string {
 	return nil
 }
 
+type UploadTarget struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	UploadId  string                 `protobuf:"bytes,1,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// Types that are valid to be assigned to Method:
+	//
+	//	*UploadTarget_Single
+	Method        isUploadTarget_Method `protobuf_oneof:"method"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadTarget) Reset() {
+	*x = UploadTarget{}
+	mi := &file_civil_mesh_storage_v1_storage_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadTarget) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadTarget) ProtoMessage() {}
+
+func (x *UploadTarget) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_storage_v1_storage_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadTarget.ProtoReflect.Descriptor instead.
+func (*UploadTarget) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_storage_v1_storage_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *UploadTarget) GetUploadId() string {
+	if x != nil {
+		return x.UploadId
+	}
+	return ""
+}
+
+func (x *UploadTarget) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+func (x *UploadTarget) GetMethod() isUploadTarget_Method {
+	if x != nil {
+		return x.Method
+	}
+	return nil
+}
+
+func (x *UploadTarget) GetSingle() *SignedRequest {
+	if x != nil {
+		if x, ok := x.Method.(*UploadTarget_Single); ok {
+			return x.Single
+		}
+	}
+	return nil
+}
+
+type isUploadTarget_Method interface {
+	isUploadTarget_Method()
+}
+
+type UploadTarget_Single struct {
+	Single *SignedRequest `protobuf:"bytes,3,opt,name=single,proto3,oneof"`
+}
+
+func (*UploadTarget_Single) isUploadTarget_Method() {}
+
 type DownloadTarget struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Request       *SignedRequest         `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
@@ -139,7 +221,7 @@ type DownloadTarget struct {
 
 func (x *DownloadTarget) Reset() {
 	*x = DownloadTarget{}
-	mi := &file_civil_mesh_storage_v1_storage_proto_msgTypes[1]
+	mi := &file_civil_mesh_storage_v1_storage_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -151,7 +233,7 @@ func (x *DownloadTarget) String() string {
 func (*DownloadTarget) ProtoMessage() {}
 
 func (x *DownloadTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_storage_v1_storage_proto_msgTypes[1]
+	mi := &file_civil_mesh_storage_v1_storage_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -164,7 +246,7 @@ func (x *DownloadTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DownloadTarget.ProtoReflect.Descriptor instead.
 func (*DownloadTarget) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_storage_v1_storage_proto_rawDescGZIP(), []int{1}
+	return file_civil_mesh_storage_v1_storage_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *DownloadTarget) GetRequest() *SignedRequest {
@@ -199,7 +281,7 @@ type Checksum struct {
 
 func (x *Checksum) Reset() {
 	*x = Checksum{}
-	mi := &file_civil_mesh_storage_v1_storage_proto_msgTypes[2]
+	mi := &file_civil_mesh_storage_v1_storage_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -211,7 +293,7 @@ func (x *Checksum) String() string {
 func (*Checksum) ProtoMessage() {}
 
 func (x *Checksum) ProtoReflect() protoreflect.Message {
-	mi := &file_civil_mesh_storage_v1_storage_proto_msgTypes[2]
+	mi := &file_civil_mesh_storage_v1_storage_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -224,7 +306,7 @@ func (x *Checksum) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Checksum.ProtoReflect.Descriptor instead.
 func (*Checksum) Descriptor() ([]byte, []int) {
-	return file_civil_mesh_storage_v1_storage_proto_rawDescGZIP(), []int{2}
+	return file_civil_mesh_storage_v1_storage_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Checksum) GetAlgorithm() ChecksumAlgorithm {
@@ -241,6 +323,66 @@ func (x *Checksum) GetValue() string {
 	return ""
 }
 
+type UploadRequestFields struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SizeBytes     int64                  `protobuf:"varint,1,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
+	ContentType   string                 `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	Checksums     []*Checksum            `protobuf:"bytes,3,rep,name=checksums,proto3" json:"checksums,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadRequestFields) Reset() {
+	*x = UploadRequestFields{}
+	mi := &file_civil_mesh_storage_v1_storage_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadRequestFields) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadRequestFields) ProtoMessage() {}
+
+func (x *UploadRequestFields) ProtoReflect() protoreflect.Message {
+	mi := &file_civil_mesh_storage_v1_storage_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadRequestFields.ProtoReflect.Descriptor instead.
+func (*UploadRequestFields) Descriptor() ([]byte, []int) {
+	return file_civil_mesh_storage_v1_storage_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *UploadRequestFields) GetSizeBytes() int64 {
+	if x != nil {
+		return x.SizeBytes
+	}
+	return 0
+}
+
+func (x *UploadRequestFields) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *UploadRequestFields) GetChecksums() []*Checksum {
+	if x != nil {
+		return x.Checksums
+	}
+	return nil
+}
+
 var File_civil_mesh_storage_v1_storage_proto protoreflect.FileDescriptor
 
 const file_civil_mesh_storage_v1_storage_proto_rawDesc = "" +
@@ -252,7 +394,13 @@ const file_civil_mesh_storage_v1_storage_proto_rawDesc = "" +
 	"\x10required_headers\x18\x03 \x03(\v29.civil.mesh.storage.v1.SignedRequest.RequiredHeadersEntryR\x0frequiredHeaders\x1aB\n" +
 	"\x14RequiredHeadersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xc8\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb0\x01\n" +
+	"\fUploadTarget\x12\x1b\n" +
+	"\tupload_id\x18\x01 \x01(\tR\buploadId\x129\n" +
+	"\n" +
+	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12>\n" +
+	"\x06single\x18\x03 \x01(\v2$.civil.mesh.storage.v1.SignedRequestH\x00R\x06singleB\b\n" +
+	"\x06method\"\xc8\x01\n" +
 	"\x0eDownloadTarget\x12>\n" +
 	"\arequest\x18\x01 \x01(\v2$.civil.mesh.storage.v1.SignedRequestR\arequest\x129\n" +
 	"\n" +
@@ -260,7 +408,12 @@ const file_civil_mesh_storage_v1_storage_proto_rawDesc = "" +
 	"\bchecksum\x18\x03 \x01(\v2\x1f.civil.mesh.storage.v1.ChecksumR\bchecksum\"h\n" +
 	"\bChecksum\x12F\n" +
 	"\talgorithm\x18\x01 \x01(\x0e2(.civil.mesh.storage.v1.ChecksumAlgorithmR\talgorithm\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value*V\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\"\x96\x01\n" +
+	"\x13UploadRequestFields\x12\x1d\n" +
+	"\n" +
+	"size_bytes\x18\x01 \x01(\x03R\tsizeBytes\x12!\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12=\n" +
+	"\tchecksums\x18\x03 \x03(\v2\x1f.civil.mesh.storage.v1.ChecksumR\tchecksums*V\n" +
 	"\x11ChecksumAlgorithm\x12\"\n" +
 	"\x1eCHECKSUM_ALGORITHM_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19CHECKSUM_ALGORITHM_SHA256\x10\x01B\xf0\x01\n" +
@@ -279,26 +432,31 @@ func file_civil_mesh_storage_v1_storage_proto_rawDescGZIP() []byte {
 }
 
 var file_civil_mesh_storage_v1_storage_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_civil_mesh_storage_v1_storage_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_civil_mesh_storage_v1_storage_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_civil_mesh_storage_v1_storage_proto_goTypes = []any{
 	(ChecksumAlgorithm)(0),        // 0: civil.mesh.storage.v1.ChecksumAlgorithm
 	(*SignedRequest)(nil),         // 1: civil.mesh.storage.v1.SignedRequest
-	(*DownloadTarget)(nil),        // 2: civil.mesh.storage.v1.DownloadTarget
-	(*Checksum)(nil),              // 3: civil.mesh.storage.v1.Checksum
-	nil,                           // 4: civil.mesh.storage.v1.SignedRequest.RequiredHeadersEntry
-	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
+	(*UploadTarget)(nil),          // 2: civil.mesh.storage.v1.UploadTarget
+	(*DownloadTarget)(nil),        // 3: civil.mesh.storage.v1.DownloadTarget
+	(*Checksum)(nil),              // 4: civil.mesh.storage.v1.Checksum
+	(*UploadRequestFields)(nil),   // 5: civil.mesh.storage.v1.UploadRequestFields
+	nil,                           // 6: civil.mesh.storage.v1.SignedRequest.RequiredHeadersEntry
+	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
 }
 var file_civil_mesh_storage_v1_storage_proto_depIdxs = []int32{
-	4, // 0: civil.mesh.storage.v1.SignedRequest.required_headers:type_name -> civil.mesh.storage.v1.SignedRequest.RequiredHeadersEntry
-	1, // 1: civil.mesh.storage.v1.DownloadTarget.request:type_name -> civil.mesh.storage.v1.SignedRequest
-	5, // 2: civil.mesh.storage.v1.DownloadTarget.expires_at:type_name -> google.protobuf.Timestamp
-	3, // 3: civil.mesh.storage.v1.DownloadTarget.checksum:type_name -> civil.mesh.storage.v1.Checksum
-	0, // 4: civil.mesh.storage.v1.Checksum.algorithm:type_name -> civil.mesh.storage.v1.ChecksumAlgorithm
-	5, // [5:5] is the sub-list for method output_type
-	5, // [5:5] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	6, // 0: civil.mesh.storage.v1.SignedRequest.required_headers:type_name -> civil.mesh.storage.v1.SignedRequest.RequiredHeadersEntry
+	7, // 1: civil.mesh.storage.v1.UploadTarget.expires_at:type_name -> google.protobuf.Timestamp
+	1, // 2: civil.mesh.storage.v1.UploadTarget.single:type_name -> civil.mesh.storage.v1.SignedRequest
+	1, // 3: civil.mesh.storage.v1.DownloadTarget.request:type_name -> civil.mesh.storage.v1.SignedRequest
+	7, // 4: civil.mesh.storage.v1.DownloadTarget.expires_at:type_name -> google.protobuf.Timestamp
+	4, // 5: civil.mesh.storage.v1.DownloadTarget.checksum:type_name -> civil.mesh.storage.v1.Checksum
+	0, // 6: civil.mesh.storage.v1.Checksum.algorithm:type_name -> civil.mesh.storage.v1.ChecksumAlgorithm
+	4, // 7: civil.mesh.storage.v1.UploadRequestFields.checksums:type_name -> civil.mesh.storage.v1.Checksum
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_civil_mesh_storage_v1_storage_proto_init() }
@@ -306,13 +464,16 @@ func file_civil_mesh_storage_v1_storage_proto_init() {
 	if File_civil_mesh_storage_v1_storage_proto != nil {
 		return
 	}
+	file_civil_mesh_storage_v1_storage_proto_msgTypes[1].OneofWrappers = []any{
+		(*UploadTarget_Single)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_civil_mesh_storage_v1_storage_proto_rawDesc), len(file_civil_mesh_storage_v1_storage_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

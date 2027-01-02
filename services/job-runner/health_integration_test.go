@@ -36,7 +36,7 @@ func runOn(t *testing.T, db tu.Database, extra ...jobs.Kind) (url string, stop f
 		for _, m := range registry.Modules() {
 			workers[m] = 1
 		}
-		return run(ctx, c, registry, workers, discard)
+		return run(ctx, c, registry, nil, workers, discard)
 	})
 }
 

@@ -24,6 +24,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/health"
 	"github.com/civil-labs/civil-os/internal/jobs"
 	"github.com/civil-labs/civil-os/internal/modelingdatasets"
+	"github.com/civil-labs/civil-os/internal/modelingruns"
 	"github.com/civil-labs/civil-os/internal/objectstore"
 )
 
@@ -71,14 +72,16 @@ func start(logger *slog.Logger, logLevel *slog.LevelVar) error {
 		slog.Any("workers", workers),
 	)
 
-	return run(ctx, config, registry, workers, logger)
+	return run(ctx, config, registry, store, workers, logger)
 }
 
-// openStore opens the bucket of every purpose job-runner's kinds write to.
+// openStore opens the bucket of every purpose job-runner's kinds use.
 func openStore(ctx context.Context, env envconfig.Env) (*objectstore.Store, error) {
 	var purposes objectstore.Registry
-	if err := purposes.Register(modelingdatasets.Purpose); err != nil {
-		return nil, err
+	for _, p := range []objectstore.Purpose{modelingdatasets.Purpose, modelingruns.Purpose} {
+		if err := purposes.Register(p); err != nil {
+			return nil, err
+		}
 	}
 	return objectstore.OpenAll(ctx, env, service, &purposes)
 }
@@ -89,6 +92,7 @@ func newRegistry(config *Config, store *objectstore.Store) (*jobs.Registry, erro
 	for _, k := range []jobs.Kind{
 		retentionKind(config.Retention, config.RetentionInterval, retentionBatch),
 		modelingDatasetKind(store),
+		modelingRunKind(store),
 	} {
 		if err := r.Register(k); err != nil {
 			return nil, err
@@ -99,7 +103,7 @@ func newRegistry(config *Config, store *objectstore.Store) (*jobs.Registry, erro
 
 // run serves health and runs the jobs until ctx ends, then stops serving
 // and claiming and gives running jobs the shutdown grace.
-func run(ctx context.Context, config *Config, registry *jobs.Registry, workers map[string]int, logger *slog.Logger) error {
+func run(ctx context.Context, config *Config, registry *jobs.Registry, store *objectstore.Store, workers map[string]int, logger *slog.Logger) error {
 	poolConfig, err := pgxpool.ParseConfig("")
 	if err != nil {
 		return err
@@ -125,6 +129,10 @@ func run(ctx context.Context, config *Config, registry *jobs.Registry, workers m
 	if !ok {
 		return fmt.Errorf("job kind %s isn't registered", modelingDatasetKindName)
 	}
+	runKind, ok := registry.Kind(modelingRunKindName)
+	if !ok {
+		return fmt.Errorf("job kind %s isn't registered", modelingRunKindName)
+	}
 
 	dbHealth := health.NewDatabase(poolConfig.ConnConfig)
 	defer dbHealth.Close()
@@ -144,8 +152,11 @@ func run(ctx context.Context, config *Config, registry *jobs.Registry, workers m
 	mux.Handle(operationsv1connect.NewOperationsJobServiceHandler(&OperationServer{db: db, logger: logger}))
 	mux.Handle(modelingv1connect.NewModelingDatasetsJobServiceHandler(
 		&ModelingDatasetServer{db: db, kind: datasetKind, logger: logger}))
+	mux.Handle(modelingv1connect.NewModelingRunsJobServiceHandler(
+		&ModelingRunServer{db: db, store: store, kind: runKind, logger: logger}))
 	health.New(ready, logger, operationsv1connect.OperationsJobServiceName,
-		modelingv1connect.ModelingDatasetsJobServiceName).Register(mux)
+		modelingv1connect.ModelingDatasetsJobServiceName,
+		modelingv1connect.ModelingRunsJobServiceName).Register(mux)
 	p := new(http.Protocols)
 	p.SetHTTP1(true)
 	p.SetUnencryptedHTTP2(true)

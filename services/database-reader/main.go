@@ -16,6 +16,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/envconfig"
 	"github.com/civil-labs/civil-os/internal/health"
 	"github.com/civil-labs/civil-os/internal/modelingdatasets"
+	"github.com/civil-labs/civil-os/internal/modelingruns"
 	"github.com/civil-labs/civil-os/internal/objectstore"
 
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/addresses/v1/addressesv1connect"
@@ -92,8 +93,10 @@ func main() {
 // signs.
 func openStore(ctx context.Context, env envconfig.Env) (*objectstore.Store, error) {
 	var purposes objectstore.Registry
-	if err := purposes.Register(modelingdatasets.Purpose); err != nil {
-		return nil, err
+	for _, p := range []objectstore.Purpose{modelingdatasets.Purpose, modelingruns.Purpose} {
+		if err := purposes.Register(p); err != nil {
+			return nil, err
+		}
 	}
 	return objectstore.OpenAll(ctx, env, service, &purposes)
 }
@@ -175,6 +178,7 @@ var services = []string{
 	affordancesv1connect.AffordancesReadServiceName,
 	operationsv1connect.OperationsReadServiceName,
 	modelingv1connect.ModelingDatasetsReadServiceName,
+	modelingv1connect.ModelingRunsReadServiceName,
 }
 
 // newHandler builds the service's Connect handlers. run adds the health checks.
@@ -225,6 +229,9 @@ func newHandler(pool *pgxpool.Pool, store *objectstore.Store, logger *slog.Logge
 
 	path12, handler12 := modelingv1connect.NewModelingDatasetsReadServiceHandler(srv)
 	mux.Handle(path12, handler12)
+
+	path13, handler13 := modelingv1connect.NewModelingRunsReadServiceHandler(srv)
+	mux.Handle(path13, handler13)
 
 	return mux
 }

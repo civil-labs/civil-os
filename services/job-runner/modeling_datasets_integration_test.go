@@ -31,6 +31,7 @@ import (
 	"github.com/civil-labs/civil-os/internal/gen/go/civil/mesh/modeling/v1/modelingv1connect"
 	"github.com/civil-labs/civil-os/internal/jobs"
 	"github.com/civil-labs/civil-os/internal/modelingdatasets"
+	"github.com/civil-labs/civil-os/internal/modelingruns"
 	"github.com/civil-labs/civil-os/internal/objectstore"
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
@@ -65,13 +66,7 @@ func newDatasetRig(t *testing.T) *datasetRig {
 		t.Fatal(err)
 	}
 	t.Cleanup(r.db.Close)
-	r.store, err = openStore(context.Background(), envconfig.FromMap(map[string]string{
-		objectstore.SettingName(service, modelingdatasets.Purpose): r.weed.BucketURL(r.bucket),
-	}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { r.store.Close() })
+	r.store = openRigStore(t, r.weed.BucketURL(r.bucket))
 
 	reg := r.registry(t)
 	r.kind, _ = reg.Kind(modelingDatasetKindName)
@@ -83,11 +78,27 @@ func newDatasetRig(t *testing.T) *datasetRig {
 	return r
 }
 
+// openRigStore opens job-runner's store, with every purpose in one bucket.
+func openRigStore(t *testing.T, bucketURL string) *objectstore.Store {
+	t.Helper()
+	store, err := openStore(context.Background(), envconfig.FromMap(map[string]string{
+		objectstore.SettingName(service, modelingdatasets.Purpose): bucketURL,
+		objectstore.SettingName(service, modelingruns.Purpose):     bucketURL,
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { store.Close() })
+	return store
+}
+
 func (r *datasetRig) registry(t *testing.T) *jobs.Registry {
 	t.Helper()
 	reg := jobs.NewRegistry()
-	if err := reg.Register(modelingDatasetKind(r.store)); err != nil {
-		t.Fatal(err)
+	for _, k := range []jobs.Kind{modelingDatasetKind(r.store), modelingRunKind(r.store)} {
+		if err := reg.Register(k); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return reg
 }

@@ -430,6 +430,11 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 		operations:     operationsServer,
 		logger:         logger,
 	}
+	modelingRunsServer := &ModelingRunServer{
+		dbReaderClient: meshmodelingv1connect.NewModelingRunsReadServiceClient(http.DefaultClient, dbReaderAddress),
+		operations:     operationsServer,
+		logger:         logger,
+	}
 	// Jobs are optional: without a job-runner host, starting or cancelling one
 	// returns Unavailable. Reading operations and what they made still works.
 	if config.JobRunnerHost != "" {
@@ -438,6 +443,10 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 			"http://"+config.JobRunnerHost,
 		)
 		modelingDatasetsServer.jobRunnerClient = meshmodelingv1connect.NewModelingDatasetsJobServiceClient(
+			http.DefaultClient,
+			"http://"+config.JobRunnerHost,
+		)
+		modelingRunsServer.jobRunnerClient = meshmodelingv1connect.NewModelingRunsJobServiceClient(
 			http.DefaultClient,
 			"http://"+config.JobRunnerHost,
 		)
@@ -454,6 +463,12 @@ func newHandler(ctx context.Context, config *Config, logger *slog.Logger) (http.
 		authed,
 	)
 	mux.Handle(modelingDatasetsPath, CORSMiddleware(auth(modelingDatasetsHandler), logger))
+
+	modelingRunsPath, modelingRunsHandler := publicmodelingv1connect.NewModelingRunsServiceHandler(
+		modelingRunsServer,
+		authed,
+	)
+	mux.Handle(modelingRunsPath, CORSMiddleware(auth(modelingRunsHandler), logger))
 
 	mux.Handle("/tiles/", CORSMiddleware(auth(authorizer.Tiles(proxy)), logger))
 

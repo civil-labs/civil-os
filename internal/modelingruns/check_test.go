@@ -364,7 +364,7 @@ func TestCheckStoreFailure(t *testing.T) {
 			files := maps.Clone(whole)
 			f := &failing{File: files[name], after: after, err: gone}
 			files[name] = f
-			_, found, err := Check(context.Background(), m, files, d)
+			_, found, err := Check(context.Background(), m, files, d, nil)
 			if f.after >= 0 { // it was never reached
 				if err != nil || found != nil {
 					t.Errorf("%s: %v, %v", name, describe(found), err)
@@ -383,11 +383,11 @@ func TestCheckStops(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	m, d := mustParse(t, x.manifest), x.openDataset(t)
 	cancel()
-	if _, found, err := Check(ctx, m, x.files(t), d); !errors.Is(err, context.Canceled) || found != nil {
+	if _, found, err := Check(ctx, m, x.files(t), d, nil); !errors.Is(err, context.Canceled) || found != nil {
 		t.Errorf("after the context ended: %v, %v", describe(found), err)
 	}
 	m.DatasetID = uuid.New()
-	if _, _, err := Check(context.Background(), m, x.files(t), d); err == nil {
+	if _, _, err := Check(context.Background(), m, x.files(t), d, nil); err == nil {
 		t.Error("checked a run against another dataset")
 	}
 }

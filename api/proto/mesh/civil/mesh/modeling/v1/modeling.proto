@@ -6,6 +6,7 @@ import "civil/mesh/operations/v1/operations.proto";
 import "civil/mesh/pagination/v1/pagination.proto";
 import "civil/mesh/storage/v1/storage.proto";
 import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
 
 // Reads modeling datasets. Served by the database reader; see
 // docs/archive/modeling-datasets/spec.md for the contract.
@@ -112,5 +113,176 @@ message GetModelingDatasetDownloadUrlsResponse {
 
 message ModelingDatasetDownload {
   ModelingDatasetFileName name = 1;
+  civil.mesh.storage.v1.DownloadTarget target = 2;
+}
+
+// Reads modeling runs. Served by the database reader; see
+// docs/modeling-runs/spec.md for the contract.
+service ModelingRunsReadService {
+  rpc GetModelingRun(GetModelingRunRequest) returns (GetModelingRunResponse) {}
+  rpc ListModelingRuns(ListModelingRunsRequest) returns (ListModelingRunsResponse) {}
+  rpc GetModelingRunDownloadUrls(GetModelingRunDownloadUrlsRequest) returns (GetModelingRunDownloadUrlsResponse) {}
+}
+
+// Takes uploaded modeling runs. Served by job-runner.
+service ModelingRunsJobService {
+  rpc CreateModelingRunUploadUrls(CreateModelingRunUploadUrlsRequest) returns (CreateModelingRunUploadUrlsResponse) {}
+  rpc CreateModelingRun(CreateModelingRunRequest) returns (CreateModelingRunResponse) {}
+}
+
+message CreateModelingRunUploadUrlsRequest {
+  repeated ModelingRunUploadFile files = 1;
+}
+
+message ModelingRunUploadFile {
+  ModelingRunFileName name = 1;
+  civil.mesh.storage.v1.UploadRequestFields file = 2;
+}
+
+message CreateModelingRunUploadUrlsResponse {
+  // One per file, in the order asked.
+  repeated ModelingRunUpload uploads = 1;
+}
+
+message ModelingRunUpload {
+  ModelingRunFileName name = 1;
+  civil.mesh.storage.v1.UploadTarget target = 2;
+}
+
+// Also the job's stored request.
+message CreateModelingRunRequest {
+  repeated string upload_ids = 1;
+}
+
+message CreateModelingRunResponse {
+  civil.mesh.operations.v1.Operation operation = 1;
+}
+
+// Also the job's stored response, which the gateway maps to the public
+// message of the same name.
+message ModelingRun {
+  string id = 1;
+  string dataset_id = 2;
+  optional string revises_id = 3;
+  ModelingRunValueKind value_kind = 4;
+  optional string property_run_id = 5;
+  optional ModelingLandMethod land_method = 6;
+  optional string land_method_description = 7;
+  google.type.Date valuation_date = 8;
+  string format_version = 9;
+  ModelingTool tool = 10;
+  optional string notes = 11;
+  // In the manifest's order.
+  repeated ModelingRunModelGroup model_groups = 12;
+  // In the order of ModelingRunFileName.
+  repeated ModelingRunFile files = 13;
+  google.protobuf.Timestamp create_time = 14;
+}
+
+// The same values as the public enum. A value's name is
+// MODELING_RUN_VALUE_KIND_ and the manifest's value in upper case.
+enum ModelingRunValueKind {
+  MODELING_RUN_VALUE_KIND_UNSPECIFIED = 0;
+  MODELING_RUN_VALUE_KIND_PROPERTY = 1;
+  MODELING_RUN_VALUE_KIND_LAND = 2;
+}
+
+// The same values as the public enum. A value's name is MODELING_LAND_METHOD_
+// and the manifest's value in upper case.
+enum ModelingLandMethod {
+  MODELING_LAND_METHOD_UNSPECIFIED = 0;
+  MODELING_LAND_METHOD_VACANT_SALES = 1;
+  MODELING_LAND_METHOD_BUILDINGS_ZEROED = 2;
+  MODELING_LAND_METHOD_RESIDUAL = 3;
+  MODELING_LAND_METHOD_ALLOCATION = 4;
+  MODELING_LAND_METHOD_OTHER = 5;
+}
+
+message ModelingTool {
+  string name = 1;
+  string version = 2;
+}
+
+message ModelingRunModelGroup {
+  string id = 1;
+  string key = 2;
+  string name = 3;
+  repeated string models = 4;
+  optional ModelingEnsemble ensemble = 5;
+  optional string ensemble_description = 6;
+  int64 parcel_count = 7;
+  int64 negative_value_count = 8;
+  int64 sale_count = 9;
+  optional double parcel_largest_gap_ratio = 10;
+  optional int64 parcel_rows_off_count = 11;
+  optional double sale_largest_gap_ratio = 12;
+  optional int64 sale_rows_off_count = 13;
+}
+
+// The same values as the public enum. A value's name is MODELING_ENSEMBLE_ and
+// the manifest's value in upper case.
+enum ModelingEnsemble {
+  MODELING_ENSEMBLE_UNSPECIFIED = 0;
+  MODELING_ENSEMBLE_MEDIAN = 1;
+  MODELING_ENSEMBLE_MEAN = 2;
+  MODELING_ENSEMBLE_LOCAL = 3;
+  MODELING_ENSEMBLE_OTHER = 4;
+}
+
+message ModelingRunFile {
+  ModelingRunFileName name = 1;
+  optional int64 row_count = 2;
+  int64 size_bytes = 3;
+  civil.mesh.storage.v1.Checksum checksum = 4;
+}
+
+// The same values as the public enum. A value's name is
+// MODELING_RUN_FILE_NAME_ and the file's name in upper case.
+enum ModelingRunFileName {
+  MODELING_RUN_FILE_NAME_UNSPECIFIED = 0;
+  MODELING_RUN_FILE_NAME_MANIFEST = 1;
+  MODELING_RUN_FILE_NAME_SETTINGS = 2;
+  MODELING_RUN_FILE_NAME_PREDICTIONS = 3;
+  MODELING_RUN_FILE_NAME_SALES = 4;
+  MODELING_RUN_FILE_NAME_CONTRIBUTIONS_PARCELS = 5;
+  MODELING_RUN_FILE_NAME_CONTRIBUTIONS_SALES = 6;
+  MODELING_RUN_FILE_NAME_PARCEL_FEATURES = 7;
+  MODELING_RUN_FILE_NAME_SALE_FEATURES = 8;
+  MODELING_RUN_FILE_NAME_PARCEL_MODEL_WEIGHTS = 9;
+  MODELING_RUN_FILE_NAME_SALE_MODEL_WEIGHTS = 10;
+  MODELING_RUN_FILE_NAME_ALLOCATIONS = 11;
+}
+
+message GetModelingRunRequest {
+  string id = 1;
+}
+
+message GetModelingRunResponse {
+  ModelingRun run = 1;
+}
+
+message ListModelingRunsRequest {
+  optional string dataset_id = 1;
+  optional ModelingRunValueKind value_kind = 2;
+  optional int32 first = 3;
+  optional string after = 4;
+}
+
+message ListModelingRunsResponse {
+  repeated ModelingRun runs = 1;
+  civil.mesh.pagination.v1.PageInfo page_info = 2;
+}
+
+message GetModelingRunDownloadUrlsRequest {
+  string id = 1;
+  repeated ModelingRunFileName names = 2;
+}
+
+message GetModelingRunDownloadUrlsResponse {
+  repeated ModelingRunDownload downloads = 1;
+}
+
+message ModelingRunDownload {
+  ModelingRunFileName name = 1;
   civil.mesh.storage.v1.DownloadTarget target = 2;
 }

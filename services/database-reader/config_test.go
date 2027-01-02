@@ -54,10 +54,14 @@ func TestLoadConfigErrors(t *testing.T) {
 // The reader refuses to start without the bucket of a purpose it signs
 // downloads for.
 func TestOpenStoreNamesTheMissingSetting(t *testing.T) {
-	const name = "CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL"
-	env := envconfig.FromMap(testutil.WithEnv(testutil.SharedEnv(), map[string]string{name: "-"}))
-	if _, err := openStore(t.Context(), env); err == nil || !strings.Contains(err.Error(), name) {
-		t.Errorf("err = %v, want one naming %s", err, name)
+	for _, name := range []string{
+		"CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_DATASETS_BUCKET_URL",
+		"CIVIL_OS_READER_REAL_PROPERTY_ASSESSMENT_MODELING_RUNS_BUCKET_URL",
+	} {
+		env := envconfig.FromMap(testutil.WithEnv(testutil.SharedEnv(), map[string]string{name: "-"}))
+		if _, err := openStore(t.Context(), env); err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("err = %v, want one naming %s", err, name)
+		}
 	}
 	store, err := openStore(t.Context(), envconfig.FromMap(testutil.SharedEnv()))
 	if err != nil {

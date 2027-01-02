@@ -149,11 +149,9 @@ func mapDownloadTarget(m *meshstoragev1.DownloadTarget) *publicstoragev1.Downloa
 	if m == nil {
 		return nil
 	}
-	p := &publicstoragev1.DownloadTarget{ExpiresAt: m.ExpiresAt, Checksum: mapChecksum(m.Checksum)}
-	if r := m.Request; r != nil {
-		p.Request = &publicstoragev1.SignedRequest{Url: r.GetUrl(), Method: r.GetMethod(), RequiredHeaders: r.RequiredHeaders}
+	return &publicstoragev1.DownloadTarget{
+		Request: mapSignedRequest(m.Request), ExpiresAt: m.ExpiresAt, Checksum: mapChecksum(m.Checksum),
 	}
-	return p
 }
 
 func mapChecksum(m *meshstoragev1.Checksum) *publicstoragev1.Checksum {

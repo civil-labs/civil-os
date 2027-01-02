@@ -20,8 +20,8 @@ import (
 	"github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Tests for the modeling run tables (docs/modeling-runs/spec.md, Tables;
-// docs/modeling-runs/plan.md, step 1.2).
+// Tests for the modeling run tables (docs/archive/modeling-runs/spec.md, Tables;
+// docs/archive/modeling-runs/plan.md, step 1.2).
 
 // insertRun inserts a valid property run of the dataset made by the given
 // operation, and returns its modeling_run_id.

@@ -7,7 +7,7 @@
 | **Status** | Draft, written at the owner's request. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Part of** | [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
-| **Depends on** | [`../valuation-certification/intent.md`](../valuation-certification/intent.md), [`../modeling-runs/intent.md`](../modeling-runs/intent.md), [`../cost-estimates/intent.md`](../cost-estimates/intent.md) |
+| **Depends on** | [`../valuation-certification/intent.md`](../valuation-certification/intent.md), [`../archive/modeling-runs/intent.md`](../archive/modeling-runs/intent.md), [`../cost-estimates/intent.md`](../cost-estimates/intent.md) |
 | **Used by** | [`../roll-exports/intent.md`](../roll-exports/intent.md), [`../valuation-writes/intent.md`](../valuation-writes/intent.md) |
 
 ## Problem
@@ -93,7 +93,7 @@ outcome 1).
 - **The format is tool-neutral.** Roll Reviewer is the first client, but
   any tool may push a roll with sources.
 - **Sources are evidence, not live links.** A cited run or set never
-  changes ([`../modeling-runs/intent.md`](../modeling-runs/intent.md),
+  changes ([`../archive/modeling-runs/intent.md`](../archive/modeling-runs/intent.md),
   item 7), so a source means the same thing years later.
 - **The values are still the record.** A source explains a value and never
   replaces it. Reads and tax figures use the stored values.

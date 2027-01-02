@@ -100,7 +100,7 @@ extensions, all in the `extensions` schema.
   `modeling_run_files`, their file catalog). A dataset or a run never changes
   once it's recorded, so none has a history twin
   ([`archive/modeling-datasets/spec.md`](archive/modeling-datasets/spec.md),
-  [`modeling-runs/spec.md`](modeling-runs/spec.md)).
+  [`archive/modeling-runs/spec.md`](archive/modeling-runs/spec.md)).
 - **Voiding.** A parcel recorded in error is marked `is_voided`. Every current
   read hides voided parcels, and parcel writes treat them as not found.
 - **Writes say which time they act in**
@@ -306,7 +306,7 @@ The files and columns are a public contract, described in
 ## Modeling runs
 
 `real_property_assessment.modeling_run` is the kind behind `CreateModelingRun`
-([`modeling-runs/spec.md`](modeling-runs/spec.md)). A tool uploads a run's files
+([`archive/modeling-runs/spec.md`](archive/modeling-runs/spec.md)). A tool uploads a run's files
 with signed URLs, then registers them. The format is a public contract, described
 in [`api/proto/public/README.md`](../api/proto/public/README.md#modeling-runs).
 

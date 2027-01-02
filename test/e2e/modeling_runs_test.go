@@ -31,7 +31,7 @@ func runFileName(name string) modelingv1.ModelingRunFileName {
 
 // TestModelingRun makes a dataset, uploads a run of it with only the public
 // API, finds it in the lists, and downloads every file. A run with mistakes
-// gets them all back (docs/modeling-runs/spec.md, Testing).
+// gets them all back (docs/archive/modeling-runs/spec.md, Testing).
 func TestModelingRun(t *testing.T) {
 	waitHealthy(t)
 	token := login(t)

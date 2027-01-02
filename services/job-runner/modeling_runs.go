@@ -25,7 +25,7 @@ import (
 )
 
 // modelingRunKindName is the full name of the kind that checks and records an
-// uploaded modeling run (docs/modeling-runs/spec.md, The job).
+// uploaded modeling run (docs/archive/modeling-runs/spec.md, The job).
 const modelingRunKindName = modelingruns.Module + ".modeling_run"
 
 func modelingRunKind(store *objectstore.Store) jobs.Kind {

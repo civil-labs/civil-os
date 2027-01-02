@@ -1,5 +1,5 @@
 // Package runfiles builds small modeling runs of the synthetic data, for tests
-// that upload one (docs/modeling-runs/spec.md, The files).
+// that upload one (docs/archive/modeling-runs/spec.md, The files).
 package runfiles
 
 import (

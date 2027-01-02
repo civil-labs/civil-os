@@ -26,7 +26,7 @@ import (
 	tu "github.com/civil-labs/civil-os/internal/testutil"
 )
 
-// Modeling run reads (docs/modeling-runs/spec.md, Testing). The rows are
+// Modeling run reads (docs/archive/modeling-runs/spec.md, Testing). The rows are
 // inserted as job-runner records them, with small stand-in files.
 
 const (

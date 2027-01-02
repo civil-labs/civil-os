@@ -28,7 +28,7 @@ import (
 	"github.com/apache/arrow-go/v18/parquet/pqarrow"
 )
 
-// TestMemory is the memory check (docs/modeling-runs/plan.md, step 2.4): checking
+// TestMemory is the memory check (docs/archive/modeling-runs/plan.md, step 2.4): checking
 // a run takes a bounded heap. It also logs each file's size and the time taken,
 // for the spec's Storage.
 //

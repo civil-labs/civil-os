@@ -20,7 +20,7 @@ import (
 )
 
 // Limits on files that may be crafted to fill the memory
-// (docs/modeling-runs/spec.md, The job).
+// (docs/archive/modeling-runs/spec.md, The job).
 const (
 	maxFooterSize   = 16 << 20
 	maxColumnMemory = 256 << 20

@@ -117,7 +117,7 @@ message ModelingDatasetDownload {
 }
 
 // Reads modeling runs. Served by the database reader; see
-// docs/modeling-runs/spec.md for the contract.
+// docs/archive/modeling-runs/spec.md for the contract.
 service ModelingRunsReadService {
   rpc GetModelingRun(GetModelingRunRequest) returns (GetModelingRunResponse) {}
   rpc ListModelingRuns(ListModelingRunsRequest) returns (ListModelingRunsResponse) {}

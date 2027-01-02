@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Author / product owner** | Jackson |
-| **Date** | 2026-12-12, amended 2026-12-14 (neighborhoods with legal standing only; assessment neighborhoods move to [`../../modeling-runs/intent.md`](../../modeling-runs/intent.md)) |
+| **Date** | 2026-12-12, amended 2026-12-14 (neighborhoods with legal standing only; assessment neighborhoods move to [`../modeling-runs/intent.md`](../modeling-runs/intent.md)) |
 | **Status** | Draft. Accepted when merged. |
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Template** | [`../land-use-writes/spec.md`](../land-use-writes/spec.md) for neighborhoods and definitions, which have no legal time; [`../address-writes/spec.md`](../address-writes/spec.md) for assignments |
@@ -30,7 +30,7 @@ The tables also hold two different things:
 the assignment table has two uniqueness rules and a composite foreign key
 to keep its flag in step, and a write API would need two verb sets.
 Assessment neighborhoods are files more than records: they belong with
-the runs that use them ([`../../modeling-runs/intent.md`](../../modeling-runs/intent.md),
+the runs that use them ([`../modeling-runs/intent.md`](../modeling-runs/intent.md),
 amended with this intent).
 
 The tables today:
@@ -144,7 +144,7 @@ The tables today:
 ## Out of scope
 
 - **Assessment neighborhoods**, which become modeling input sets
-  ([`../../modeling-runs/intent.md`](../../modeling-runs/intent.md)).
+  ([`../modeling-runs/intent.md`](../modeling-runs/intent.md)).
 - **Assignment by polygon**
   ([`../../neighborhood-polygon-assignment/intent.md`](../../neighborhood-polygon-assignment/intent.md)).
 - **Neighborhood geometry and nesting.** Membership stays by assignment,

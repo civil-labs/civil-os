@@ -8,7 +8,7 @@
 | **Repo** | `github.com/civil-labs/civil-os` |
 | **Part of** | [`../assessment-workflow/intent.md`](../assessment-workflow/intent.md) |
 | **Depends on** | [`../archive/modeling-datasets/spec.md`](../archive/modeling-datasets/spec.md), [`../archive/object-storage/spec.md`](../archive/object-storage/spec.md), [`../archive/batch-jobs/spec.md`](../archive/batch-jobs/spec.md) |
-| **Used by** | [`../modeling-runs/intent.md`](../modeling-runs/intent.md) (runs and land table sets), [`../valuation-provenance/intent.md`](../valuation-provenance/intent.md) (a roll's evidence) |
+| **Used by** | [`../archive/modeling-runs/intent.md`](../archive/modeling-runs/intent.md) (runs and land table sets), [`../valuation-provenance/intent.md`](../valuation-provenance/intent.md) (a roll's evidence) |
 
 ## Problem
 

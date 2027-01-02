@@ -66,4 +66,4 @@ schedules them.
 
 - Moving existing synchronous writes into jobs.
 - Running openavmkit models. Modelers run them on their own machines and
-  register the results ([`../../modeling-runs/intent.md`](../../modeling-runs/intent.md)).
+  register the results ([`../modeling-runs/intent.md`](../modeling-runs/intent.md)).

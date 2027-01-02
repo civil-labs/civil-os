@@ -75,7 +75,7 @@ func allVariables(m *Manifest) []Variable { return m.Variables }
 func isAllocation(m *Manifest) bool { return m.landMethodIs(LandMethodAllocation) }
 
 // fileDefs is every Parquet file of the format
-// (docs/modeling-runs/spec.md, The files).
+// (docs/archive/modeling-runs/spec.md, The files).
 var fileDefs = []fileDef{
 	{name: filePredictions, columns: []columnDef{
 		{name: "parcel_id", kind: kindID},

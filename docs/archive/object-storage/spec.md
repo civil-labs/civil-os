@@ -6,7 +6,7 @@
 | **Date** | 2026-12-12 |
 | **Status** | Draft. Accepted when merged. |
 | **Intent** | [`intent.md`](intent.md) |
-| **Used by** | [`../../valuation-certification/intent.md`](../../valuation-certification/intent.md), [`../../modeling-runs/intent.md`](../../modeling-runs/intent.md), [`../batch-jobs/intent.md`](../batch-jobs/intent.md), [`../../roll-exports/intent.md`](../../roll-exports/intent.md) |
+| **Used by** | [`../../valuation-certification/intent.md`](../../valuation-certification/intent.md), [`../modeling-runs/intent.md`](../modeling-runs/intent.md), [`../batch-jobs/intent.md`](../batch-jobs/intent.md), [`../../roll-exports/intent.md`](../../roll-exports/intent.md) |
 
 This spec sets out how civil-os stores files: how a deployment provides
 buckets, how objects are laid out and catalogued, how clients upload and

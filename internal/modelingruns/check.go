@@ -18,7 +18,7 @@ import (
 const (
 	// A row is off if its gap ratio is more than maxGapRatio. A file is refused
 	// if more than maxOffShare of a group's rows are off, and more than one is
-	// (docs/modeling-runs/spec.md, Adding up).
+	// (docs/archive/modeling-runs/spec.md, Adding up).
 	maxGapRatio = 0.05
 	maxOffShare = 0.01
 
